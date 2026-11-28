@@ -224,10 +224,10 @@
     "url": "https://usefulshelf.co",
     "submissionUrl": "https://usefulshelf.co/submit",
     "wave": "Mindcase evergreen directories & MCP registries",
-    "status": "submitted_pending_review",
+    "status": "live",
     "liveOrPrUrl": "https://usefulshelf.co/apps/waitlyze",
     "submittedAt": "2026-11-28T15:40:00Z",
-    "notes": "Free tier listing saved as 0662799a-9ae2-464c-82d9-881cf36a12b5 (slug waitlyze, category marketing). Lime badge added to the site footer and verified; automatic review could not pick a category, so the listing stays private pending admin review."
+    "notes": "Free tier listing live as 0662799a-9ae2-464c-82d9-881cf36a12b5 (slug waitlyze, category marketing, dofollow website link). Lime badge added to the site footer and verified. Automatic review could not pick a category while the site led with the developer/agent surface; the site and AI-facing files now state one primary job (pre-launch marketing) and the listing passed review."
   },
   {
     "name": "AgenticSkills",
