@@ -11,6 +11,7 @@ Waitlyze is a viral waitlist platform for founders and creators - launch page, r
 - Email builder with templates, broadcasts, and automations (Resend + BYOK)
 - Real-time analytics: signups, sources, geo, devices, referrals
 - Public API, API keys, and embeddable widgets for any site
+- Official [`waitlyze` CLI](https://www.npmjs.com/package/waitlyze) and [MCP server](https://waitlyze.com/docs/mcp) for agents and scripts
 - Custom share slugs and social sharing with OG cards
 
 ## Tech Stack
@@ -75,6 +76,22 @@ pnpm format        # format all files
 pnpm check         # lint + format check, as run in CI
 ```
 
+## CLI
+
+The official [`waitlyze` package on npm](https://www.npmjs.com/package/waitlyze) wraps the public signup endpoints and REST API v1 in a zero-dependency CLI (Node 18+):
+
+```bash
+npm install -g waitlyze
+export WAITLYZE_API_KEY=wl2_...   # create one at waitlyze.com/api-keys
+
+waitlyze signup dev@example.com --waitlist <waitlistId>   # create a signup (idempotent)
+waitlyze status dev@example.com --waitlist <waitlistId>   # live position, points, referrals
+waitlyze points dev@example.com --event webinar-attendee --waitlist <waitlistId>
+waitlyze request GET /api/v1/waitlists                    # call any v1 endpoint
+```
+
+Point `--base-url` (or `WAITLYZE_BASE_URL`) at a self-hosted instance to test against your own deployment. See the [CLI docs](https://waitlyze.com/docs/cli) for the full command reference.
+
 ## Releasing
 
 To cut a new release:
@@ -85,7 +102,8 @@ To cut a new release:
    - Creates the annotated Git tag `vX.Y.Z` and pushes it to GitHub.
    - Publishes an official GitHub Release with release notes.
    - Broadcasts the changelog release announcement email to all registered Waitlyze users.
-4. Alternatively, preview or trigger releases locally:
+4. To ship a new CLI release, bump `version` in `cli/package.json` in the same PR — the [Publish CLI workflow](.github/workflows/publish-cli.yml) publishes the new `waitlyze` npm package to npm after merge.
+5. Alternatively, preview or trigger releases locally:
    ```bash
    pnpm changelog:broadcast --dry-run     # Preview email and recipient list
    pnpm changelog:broadcast --test <mail> # Send single test email
