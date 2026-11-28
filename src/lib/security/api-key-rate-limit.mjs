@@ -70,9 +70,16 @@ export async function consumeApiKeyBudget(
 
 export function apiKeyRateLimitHeaders(budget) {
   if (!budget) return {};
+  const resetEpoch = Math.floor(new Date(budget.reset).getTime() / 1000);
+  const resetDelta = Math.max(0, resetEpoch - Math.floor(Date.now() / 1000));
   return {
+    // RFC 9331 standard headers so agents can self-throttle.
+    "RateLimit-Limit": String(budget.limit),
+    "RateLimit-Remaining": String(budget.remaining),
+    "RateLimit-Reset": String(resetDelta),
+    // X-RateLimit-* aliases kept for existing integrations.
     "X-RateLimit-Limit": String(budget.limit),
     "X-RateLimit-Remaining": String(budget.remaining),
-    "X-RateLimit-Reset": String(Math.floor(new Date(budget.reset).getTime() / 1000)),
+    "X-RateLimit-Reset": String(resetEpoch),
   };
 }

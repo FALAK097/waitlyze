@@ -3,7 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, Suspense } from "react";
 
-import { initClientPostHog, isExcludedPostHogPath, posthog } from "./client";
+import { getPostHogInstance, initClientPostHog, isExcludedPostHogPath } from "./client";
 import { POSTHOG_EVENTS } from "./events.mjs";
 
 const ALLOWED_QUERY_PARAMS = new Set([
@@ -61,11 +61,13 @@ function PostHogPageViewTracker() {
 
     // Route policy: immediately disable recording and tracking on customer waitlist routes
     if (isExcludedPostHogPath(pathname)) {
-      if (typeof posthog.stopSessionRecording === "function") {
-        posthog.stopSessionRecording();
+      const existing = getPostHogInstance();
+      if (!existing) return;
+      if (typeof existing.stopSessionRecording === "function") {
+        existing.stopSessionRecording();
       }
-      if (typeof posthog.set_config === "function") {
-        posthog.set_config({
+      if (typeof existing.set_config === "function") {
+        existing.set_config({
           disable_session_recording: true,
           opt_out_capturing_by_default: true,
         });
@@ -74,53 +76,60 @@ function PostHogPageViewTracker() {
     }
 
     // Defer SDK init and pageview capture until the main thread is idle so the
-    // PostHog bundle never competes with first paint or hydration on slow
-    // devices. `timeout` guarantees the capture still runs on busy pages.
+    // PostHog bundle (loaded on demand) never competes with first paint or
+    // hydration on slow devices. `timeout` guarantees the capture still runs
+    // on busy pages.
     const scheduleIdle =
       window.requestIdleCallback ?? ((callback) => window.setTimeout(callback, 300));
     const cancelIdle = window.cancelIdleCallback ?? ((handle) => window.clearTimeout(handle));
     const handle = scheduleIdle(
       () => {
-        initClientPostHog();
+        initClientPostHog()
+          .then((posthog) => {
+            if (!posthog) return;
 
-        if (typeof posthog.set_config === "function") {
-          posthog.set_config({
-            opt_out_capturing_by_default: false,
-            persistence: "localStorage+cookie",
-            disable_session_recording: false,
+            if (typeof posthog.set_config === "function") {
+              posthog.set_config({
+                opt_out_capturing_by_default: false,
+                persistence: "localStorage+cookie",
+                disable_session_recording: false,
+              });
+            }
+            if (
+              typeof posthog.sessionRecordingStarted === "function" &&
+              !posthog.sessionRecordingStarted() &&
+              typeof posthog.startSessionRecording === "function"
+            ) {
+              posthog.startSessionRecording();
+            }
+
+            const sanitizedUrl = buildSanitizedUrl(window.location.origin, pathname, searchParams);
+            const utmSource = searchParams?.get("utm_source") || undefined;
+            const utmMedium = searchParams?.get("utm_medium") || undefined;
+            const utmCampaign = searchParams?.get("utm_campaign") || undefined;
+
+            posthog.capture("$pageview", {
+              $current_url: sanitizedUrl,
+              page_path: pathname,
+              utm_source: utmSource,
+              utm_medium: utmMedium,
+              utm_campaign: utmCampaign,
+            });
+
+            if (isMarketingAcquisitionPath(pathname)) {
+              posthog.capture(POSTHOG_EVENTS.MARKETING_PAGE_VIEWED, {
+                page_path: pathname,
+                page_type: pathname === "/" ? "landing" : pathname.slice(1).split("/")[0],
+                utm_source: utmSource,
+                utm_medium: utmMedium,
+                utm_campaign: utmCampaign,
+                referrer_domain: safeReferrerDomain(),
+              });
+            }
+          })
+          .catch(() => {
+            // Analytics failures must never break the page.
           });
-        }
-        if (
-          typeof posthog.sessionRecordingStarted === "function" &&
-          !posthog.sessionRecordingStarted() &&
-          typeof posthog.startSessionRecording === "function"
-        ) {
-          posthog.startSessionRecording();
-        }
-
-        const sanitizedUrl = buildSanitizedUrl(window.location.origin, pathname, searchParams);
-        const utmSource = searchParams?.get("utm_source") || undefined;
-        const utmMedium = searchParams?.get("utm_medium") || undefined;
-        const utmCampaign = searchParams?.get("utm_campaign") || undefined;
-
-        posthog.capture("$pageview", {
-          $current_url: sanitizedUrl,
-          page_path: pathname,
-          utm_source: utmSource,
-          utm_medium: utmMedium,
-          utm_campaign: utmCampaign,
-        });
-
-        if (isMarketingAcquisitionPath(pathname)) {
-          posthog.capture(POSTHOG_EVENTS.MARKETING_PAGE_VIEWED, {
-            page_path: pathname,
-            page_type: pathname === "/" ? "landing" : pathname.slice(1).split("/")[0],
-            utm_source: utmSource,
-            utm_medium: utmMedium,
-            utm_campaign: utmCampaign,
-            referrer_domain: safeReferrerDomain(),
-          });
-        }
       },
       { timeout: 2000 },
     );

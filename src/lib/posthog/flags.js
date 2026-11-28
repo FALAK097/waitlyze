@@ -1,4 +1,4 @@
-import { posthog } from "./client";
+import { getPostHogInstance } from "./client";
 import { getServerPostHog } from "./server.mjs";
 
 /**
@@ -18,6 +18,8 @@ export const FEATURE_FLAGS = Object.freeze({
 export function isClientFeatureEnabled(flagKey, defaultValue = false) {
   if (typeof window === "undefined") return defaultValue;
   try {
+    const posthog = getPostHogInstance();
+    if (!posthog) return defaultValue;
     const isEnabled = posthog.isFeatureEnabled(flagKey);
     return typeof isEnabled === "boolean" ? isEnabled : defaultValue;
   } catch {

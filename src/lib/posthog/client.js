@@ -1,15 +1,37 @@
 "use client";
 
-import posthog from "posthog-js";
-
 import { env } from "../env.mjs";
 import { POSTHOG_RELAY_PREFIX } from "./proxy.mjs";
 
 let clientInitialized = false;
+let posthogInstance = null;
+let posthogLoadPromise = null;
 
 export function isExcludedPostHogPath(pathname) {
   if (!pathname) return false;
   return pathname.startsWith("/w/") || pathname.startsWith("/domain");
+}
+
+/**
+ * The posthog-js module is loaded on demand (dynamic import) so its bundle —
+ * roughly 100KB of SDK, surveys, and recorder code — never lands in the initial
+ * page weight. Call sites that fire-and-forget events keep working; callers
+ * that need the instance await this promise.
+ */
+export function loadPostHog() {
+  if (posthogInstance) return Promise.resolve(posthogInstance);
+  if (!posthogLoadPromise) {
+    posthogLoadPromise = import("posthog-js").then((module) => module.default);
+  }
+  return posthogLoadPromise;
+}
+
+/**
+ * The live SDK instance, or null while the module is still loading. Callers
+ * that only need "stop recording if it started" checks use this.
+ */
+export function getPostHogInstance() {
+  return posthogInstance;
 }
 
 export function isPublicPostHogPath(pathname) {
@@ -53,22 +75,25 @@ function resolveUiHost(configuredHost) {
  *   PostHog's internal/test account filter cohort.
  * - Strictly excludes customer-hosted waitlist pages (`/w/*` and `/domain`).
  */
-export function initClientPostHog() {
-  if (typeof window === "undefined" || clientInitialized) return posthog;
+export async function initClientPostHog() {
+  if (typeof window === "undefined" || clientInitialized) return posthogInstance;
 
   const token = env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
   const configuredHost = env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
 
-  if (!token) return posthog;
+  if (!token) return posthogInstance;
 
   const pathname = window.location.pathname;
   // Never run or track on hosted customer waitlist pages (/w/* or custom domains)
   if (isExcludedPostHogPath(pathname)) {
-    return posthog;
+    return posthogInstance;
   }
 
   try {
+    const posthog = await loadPostHog();
+    if (clientInitialized) return posthogInstance;
     clientInitialized = true;
+    posthogInstance = posthog;
     posthog.init(token, {
       api_host: POSTHOG_RELAY_PREFIX,
       ui_host: resolveUiHost(configuredHost),
@@ -123,23 +148,29 @@ export function initClientPostHog() {
     });
   } catch (error) {
     clientInitialized = false;
+    posthogInstance = null;
+    posthogLoadPromise = null;
     console.warn("PostHog browser init failed:", error?.message || error);
   }
 
-  return posthog;
+  return posthogInstance;
 }
 
 /**
- * Safe client-side event tracking helper.
+ * Safe client-side event tracking helper. Fire-and-forget: the SDK loads on
+ * demand and the event is captured once it is ready. Analytics failures must
+ * never break UI.
  */
 export function trackClientEvent(eventName, properties = {}, options = undefined) {
   if (typeof window === "undefined") return;
-  try {
-    if (!clientInitialized) initClientPostHog();
-    posthog.capture(eventName, properties, options);
-  } catch {
-    // Fail open: analytics failures must never break UI
-  }
+  loadPostHog()
+    .then(async (posthog) => {
+      if (!clientInitialized) await initClientPostHog();
+      posthog?.capture(eventName, properties, options);
+    })
+    .catch(() => {
+      // Fail open: analytics failures must never break UI
+    });
 }
 
 /**
@@ -148,12 +179,14 @@ export function trackClientEvent(eventName, properties = {}, options = undefined
  */
 export function identifyClientUser(userId, userProperties = {}) {
   if (typeof window === "undefined" || !userId) return;
-  try {
-    if (!clientInitialized) initClientPostHog();
-    posthog.identify(String(userId), userProperties);
-  } catch {
-    // Fail open
-  }
+  loadPostHog()
+    .then(async (posthog) => {
+      if (!clientInitialized) await initClientPostHog();
+      posthog?.identify(String(userId), userProperties);
+    })
+    .catch(() => {
+      // Fail open
+    });
 }
 
 /**
@@ -161,12 +194,14 @@ export function identifyClientUser(userId, userProperties = {}) {
  */
 export function setClientGroup(workspaceId, groupProperties = {}) {
   if (typeof window === "undefined" || !workspaceId) return;
-  try {
-    if (!clientInitialized) initClientPostHog();
-    posthog.group("company", String(workspaceId), groupProperties);
-  } catch {
-    // Fail open
-  }
+  loadPostHog()
+    .then(async (posthog) => {
+      if (!clientInitialized) await initClientPostHog();
+      posthog?.group("company", String(workspaceId), groupProperties);
+    })
+    .catch(() => {
+      // Fail open
+    });
 }
 
 /**
@@ -175,10 +210,8 @@ export function setClientGroup(workspaceId, groupProperties = {}) {
 export function resetClientUser() {
   if (typeof window === "undefined") return;
   try {
-    if (clientInitialized) posthog.reset();
+    if (clientInitialized) posthogInstance?.reset();
   } catch {
     // Fail open
   }
 }
-
-export { posthog };

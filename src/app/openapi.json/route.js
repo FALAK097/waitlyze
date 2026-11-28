@@ -7,20 +7,7 @@ function buildSpec() {
     description: "Error response",
     content: {
       "application/json": {
-        schema: {
-          type: "object",
-          properties: {
-            success: { type: "boolean", enum: [false] },
-            error: {
-              type: "object",
-              properties: {
-                code: { type: "string" },
-                message: { type: "string" },
-              },
-            },
-            message: { type: "string" },
-          },
-        },
+        schema: { $ref: "#/components/schemas/Error" },
       },
     },
   };
@@ -32,6 +19,10 @@ function buildSpec() {
       version: "1.3.0",
       description:
         "Complete REST API for Waitlyze: high-throughput subscriber signup & lookup, referral points, waitlist lifecycle, hosted page snapshots, form rules, referral fraud review, analytics, email templates/automations/broadcasts, webhooks, custom domains, integrations, and workspaces.",
+      "x-versioning-policy":
+        "The current stable version is v1, versioned in the URL path (/api/v1). Backward-compatible additions (new optional fields, new endpoints) ship without a version bump. Breaking changes ship behind a new /api/vN path. Deprecations are announced on the changelog (https://waitlyze.com/docs/changelog) and signalled mechanically: deprecated responses carry 'Deprecation: true' and a 'Sunset' HTTP date header at least 90 days before removal.",
+      "x-rate-limit-policy":
+        "Rate limits are per API key and per client identity. Responses carry standard RateLimit-Limit, RateLimit-Remaining, and RateLimit-Reset (RFC 9331) headers plus X-RateLimit-* aliases. When a limit is exhausted, requests receive HTTP 429 with a Retry-After header (seconds).",
     },
     servers: [{ url: BASE_URL, description: "Waitlyze API Host" }],
     components: {
@@ -47,9 +38,117 @@ function buildSpec() {
           name: "X-Api-Key",
           description: "Waitlyze API key (wl2_<keyId>_<secret>).",
         },
+        OAuth2: {
+          type: "oauth2",
+          description:
+            "OAuth 2.0 authorization-code flow for agents and MCP clients. Discovery: /.well-known/oauth-protected-resource and /.well-known/oauth-authorization-server.",
+          flows: {
+            authorizationCode: {
+              authorizationUrl: `${BASE_URL}/api/auth/oauth2/authorize`,
+              tokenUrl: `${BASE_URL}/api/auth/oauth2/token`,
+              refreshUrl: `${BASE_URL}/api/auth/oauth2/token`,
+              scopes: {
+                openid: "OpenID Connect identity",
+                profile: "Read basic profile",
+                email: "Read email address",
+                offline_access: "Refresh tokens",
+                "mcp:read": "Read Waitlyze data via MCP",
+                "mcp:write": "Change Waitlyze data via MCP",
+              },
+            },
+          },
+        },
+      },
+      schemas: {
+        Error: {
+          type: "object",
+          description:
+            "Consistent error envelope. 'error.code' is a machine-readable code, 'error.message' and top-level 'message' are human-readable.",
+          properties: {
+            success: { type: "boolean", enum: [false] },
+            error: {
+              type: "object",
+              properties: {
+                code: { type: "string" },
+                message: { type: "string" },
+              },
+            },
+            message: { type: "string" },
+          },
+        },
+        SuccessEnvelope: {
+          type: "object",
+          description: "Success envelope. 'data' carries the endpoint-specific payload.",
+          properties: {
+            success: { type: "boolean", enum: [true] },
+            data: { type: "object" },
+          },
+          required: ["success", "data"],
+        },
+        SignupResult: {
+          type: "object",
+          description: "Live signup state returned by the public signup endpoints.",
+          properties: {
+            success: { type: "boolean", enum: [true] },
+            data: {
+              type: "object",
+              properties: {
+                id: { type: "string" },
+                email: { type: "string", format: "email" },
+                waitlist_id: { type: "string" },
+                waitlist_name: { type: ["string", "null"] },
+                waitlist_slug: { type: ["string", "null"] },
+                public_url: { type: ["string", "null"] },
+                total_signups: { type: ["integer", "null"] },
+                rank: { type: ["integer", "null"] },
+                position: { type: ["integer", "null"] },
+                display_position: { type: ["integer", "null"] },
+                points: { type: "integer" },
+                referral_count: { type: ["integer", "null"] },
+                next_reward: { type: ["string", "object", "null"] },
+                unlocked_rewards: { type: "array", items: { type: "object" } },
+                spots_to_advance: { type: ["integer", "null"] },
+                counts_hidden: { type: "boolean" },
+                referral_code: { type: ["string", "null"] },
+                referral_link: { type: ["string", "null"] },
+                verified: { type: "boolean" },
+                verified_at: { type: ["string", "null"] },
+                marketing_consent: { type: "boolean" },
+                phone: { type: ["string", "null"] },
+                custom_fields: { type: "array", items: { type: "object" } },
+                created_at: { type: ["string", "null"] },
+                idempotentReplay: { type: "boolean" },
+              },
+            },
+          },
+          required: ["success", "data"],
+        },
+      },
+      responses: {
+        Unauthorized: {
+          description: "Missing, invalid, or out-of-scope API key.",
+          content: {
+            "application/json": { schema: { $ref: "#/components/schemas/Error" } },
+          },
+        },
+        RateLimited: {
+          description: "Rate limit exhausted. Includes a Retry-After header (seconds).",
+          headers: {
+            "Retry-After": { schema: { type: "integer" }, description: "Seconds to wait." },
+          },
+          content: {
+            "application/json": { schema: { $ref: "#/components/schemas/Error" } },
+          },
+        },
+        ServerError: {
+          description: "Unexpected server error.",
+          content: {
+            "application/json": { schema: { $ref: "#/components/schemas/Error" } },
+          },
+        },
       },
     },
-    security: [{ BearerAuth: [] }, { ApiKeyHeader: [] }],
+    security: [{ BearerAuth: [] }, { ApiKeyHeader: [] }, { OAuth2: ["mcp:read"] }],
     paths: {
       "/api/waitlist": {
         get: {
@@ -685,6 +784,45 @@ function buildSpec() {
         )
         .join("");
       operation.operationId = `${method}${camel.charAt(0).toUpperCase()}${camel.slice(1)}`;
+    }
+  }
+
+  // Typed response coverage: every operation must tell agents what it returns.
+  // 2xx responses without an explicit schema get the success envelope (the
+  // public signup endpoints get the fully typed SignupResult); 4xx/5xx get the
+  // shared Error schema, so the error model is consistently referenced.
+  const RESPONSE_SCHEMA_OVERRIDES = {
+    createSignup: "SignupResult",
+    lookupSignup: "SignupResult",
+    awardEventPoints: "SignupResult",
+  };
+
+  for (const [, methods] of Object.entries(spec.paths)) {
+    for (const [, operation] of Object.entries(methods)) {
+      if (!operation || typeof operation !== "object") continue;
+      operation.responses = operation.responses || {};
+      // Shared error contract on every operation: auth failures, rate limits,
+      // and server faults, all referencing the typed Error schema.
+      if (!operation.responses[401]) {
+        operation.responses[401] = { $ref: "#/components/responses/Unauthorized" };
+      }
+      if (!operation.responses[429]) {
+        operation.responses[429] = { $ref: "#/components/responses/RateLimited" };
+      }
+      if (!operation.responses[500] && !operation.responses.default) {
+        operation.responses.default = { $ref: "#/components/responses/ServerError" };
+      }
+      for (const [status, response] of Object.entries(operation.responses)) {
+        if (!response || typeof response !== "object" || response.$ref) continue;
+        const isSuccess = Number(status) >= 200 && Number(status) < 300;
+        if (response.content?.["application/json"]?.schema) continue;
+        const schemaRef = isSuccess
+          ? (RESPONSE_SCHEMA_OVERRIDES[operation.operationId] ?? "SuccessEnvelope")
+          : "Error";
+        response.content = {
+          "application/json": { schema: { $ref: `#/components/schemas/${schemaRef}` } },
+        };
+      }
     }
   }
 

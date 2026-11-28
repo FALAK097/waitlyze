@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { apiKeyHasScope } from "@/lib/campaigns/api-key.mjs";
 import { resolveMcpAuth, resolveWorkspaceContext } from "@/lib/mcp/auth.js";
+import { getMcpBaseUrl } from "@/lib/mcp/config.mjs";
 import prisma from "@/lib/prisma.js";
 import { apiKeyRateLimitHeaders, consumeApiKeyBudget } from "@/lib/security/api-key-rate-limit.mjs";
 import { PublicRateLimitError } from "@/lib/security/public-rate-limit.mjs";
@@ -44,6 +45,16 @@ export function v1Json(data, { status = 200, budget = null, pagination = undefin
 }
 
 export function v1Error(status, code, message, extra = {}, budget = null) {
+  const headers = {
+    ...DEFAULT_HEADERS,
+    ...apiKeyRateLimitHeaders(budget),
+  };
+  if (status === 401) {
+    // RFC 9728: point unauthorized clients at the OAuth 2.0 protected-resource
+    // metadata so they can discover the authorization server.
+    headers["WWW-Authenticate"] =
+      `Bearer resource_metadata="${getMcpBaseUrl()}/.well-known/oauth-protected-resource"`;
+  }
   return NextResponse.json(
     {
       success: false,
@@ -53,10 +64,7 @@ export function v1Error(status, code, message, extra = {}, budget = null) {
     },
     {
       status,
-      headers: {
-        ...DEFAULT_HEADERS,
-        ...apiKeyRateLimitHeaders(budget),
-      },
+      headers,
     },
   );
 }

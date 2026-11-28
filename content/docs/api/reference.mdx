@@ -35,6 +35,23 @@ Create a key in **Settings → API keys** or via `POST /api/v1/api-keys` and pas
 - Use Platform API v1 or the [MCP server](/docs/mcp) to automate waitlists, analytics, broadcasts, subscribers, and domains from CI or AI agents.
 - Use [webhooks](/docs/webhooks) when your stack reacts asynchronously to live signups, verification, referrals, or reward unlocks.
 
+## Rate limits
+
+Every API response carries standard rate-limit headers so agents can self-throttle in real time:
+
+| Header | Meaning |
+|---|---|
+| `RateLimit-Limit` | Request budget for the current window (RFC 9331) |
+| `RateLimit-Remaining` | Requests left in the window |
+| `RateLimit-Reset` | Seconds until the window resets |
+| `Retry-After` | Seconds to wait after an HTTP 429 |
+
+`X-RateLimit-Limit` / `X-RateLimit-Remaining` / `X-RateLimit-Reset` (absolute epoch reset) are also set for existing integrations. When a limit is exhausted you get `429` with a `Retry-After` header.
+
+## Versioning and deprecation policy
+
+The current stable version is **v1**, versioned in the URL path (`/api/v1`). Backward-compatible additions — new optional fields and new endpoints — ship without a version bump; breaking changes ship behind a new `/api/vN` path. When an endpoint or field is deprecated, responses carry a `Deprecation: true` header and a `Sunset` HTTP date at least **90 days** before removal, and the change is announced on the [changelog](/docs/changelog).
+
 <Callout title="Machine-readable specification">
 Fetch the live OpenAPI 3.1 schema at `/openapi.json` or agent setup instructions at `/agent-instructions.md`.
 </Callout>
