@@ -291,6 +291,20 @@ export default function PublicShell({ children }) {
               <HugeiconsIcon icon={ArrowUpRight01Icon} size={14} aria-hidden="true" />
             </a>
           </div>
+          <div className="mt-8">
+            <a
+              href="https://usefulshelf.co/apps/waitlyze?utm_source=waitlyze.com&utm_medium=referral&utm_campaign=badge&utm_content=lime"
+              target="_blank"
+              rel="nofollow noopener"
+            >
+              <img
+                src="https://usefulshelf.co/badge/waitlyze.svg?theme=lime"
+                alt="Featured on UsefulShelf"
+                width={248}
+                height={66}
+              />
+            </a>
+          </div>
         </div>
       </footer>
     </div>
