@@ -4,8 +4,9 @@ import { apiKeyHasScope } from "@/lib/campaigns/api-key.mjs";
 import { resolveMcpAuth, resolveWorkspaceContext } from "@/lib/mcp/auth.js";
 import { getMcpBaseUrl } from "@/lib/mcp/config.mjs";
 import prisma from "@/lib/prisma.js";
+import { consumeRateLimit } from "@/lib/rate-limit.js";
 import { apiKeyRateLimitHeaders, consumeApiKeyBudget } from "@/lib/security/api-key-rate-limit.mjs";
-import { PublicRateLimitError } from "@/lib/security/public-rate-limit.mjs";
+import { publicClientIdentity, PublicRateLimitError } from "@/lib/security/public-rate-limit.mjs";
 import { campaignScope, createWorkspaceService } from "@/lib/workspaces/service.mjs";
 
 const DEFAULT_HEADERS = {
@@ -69,11 +70,57 @@ export function v1Error(status, code, message, extra = {}, budget = null) {
   );
 }
 
+// Rate-limit policy for unauthenticated / failed auth attempts, per client IP.
+// Gives 401 responses real RFC 9331 headers so agents can self-throttle before
+// ever holding a key. Matches the MCP unauthenticated allowance.
+const AUTH_FAILURE_LIMIT = 60;
+const AUTH_FAILURE_WINDOW_MS = 60 * 1000;
+
+async function authFailureBudget(request) {
+  try {
+    const identity = publicClientIdentity(request.headers);
+    const outcome = await consumeRateLimit(
+      prisma,
+      `v1:auth-failure:${identity}`,
+      AUTH_FAILURE_LIMIT,
+      AUTH_FAILURE_WINDOW_MS,
+    );
+    return {
+      limit: outcome.limit,
+      remaining: outcome.remaining,
+      reset: new Date(Date.now() + outcome.resetSeconds * 1000),
+      exhausted: !outcome.allowed,
+      retryAfterSeconds: outcome.resetSeconds,
+    };
+  } catch {
+    // Rate-limit storage unavailable: let the auth failure through unscored.
+    return null;
+  }
+}
+
 export async function authenticateV1(request, requiredScope) {
   const authContext = await resolveMcpAuth(request);
   if (!authContext?.authenticated || !authContext?.userId) {
+    const budget = await authFailureBudget(request);
+    if (budget?.exhausted) {
+      const response = v1Error(
+        429,
+        "rate_limit_exceeded",
+        "Too many failed authentication attempts. Retry after the reset window.",
+        {},
+        budget,
+      );
+      response.headers.set("Retry-After", String(budget.retryAfterSeconds));
+      return { response };
+    }
     return {
-      response: v1Error(401, "unauthorized", authContext?.error || "Authentication required."),
+      response: v1Error(
+        401,
+        "unauthorized",
+        authContext?.error || "Authentication required.",
+        {},
+        budget,
+      ),
     };
   }
   if (requiredScope && !apiKeyHasScope(authContext.scopes, requiredScope)) {
