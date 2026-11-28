@@ -36,6 +36,10 @@ Bcrypt
 BcryptJS
 Sonner
 Framer Motion
+Glama
+Gurbinder
+mcptry
+(?i)geo
 
 # Domain-specific terms and acronyms
 (?i)waitlist

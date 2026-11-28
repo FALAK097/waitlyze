@@ -102,7 +102,7 @@ To cut a new release:
    - Creates the annotated Git tag `vX.Y.Z` and pushes it to GitHub.
    - Publishes an official GitHub Release with release notes.
    - Broadcasts the changelog release announcement email to all registered Waitlyze users.
-4. To ship a new CLI release, bump `version` in `cli/package.json` in the same PR — the [Publish CLI workflow](.github/workflows/publish-cli.yml) publishes the new `waitlyze` npm package to npm after merge.
+4. To ship a new CLI release, bump `version` in `cli/package.json` in the same PR—the [Publish CLI workflow](.github/workflows/publish-cli.yml) publishes the new `waitlyze` npm package to npm after merge.
 5. Alternatively, preview or trigger releases locally:
    ```bash
    pnpm changelog:broadcast --dry-run     # Preview email and recipient list

@@ -5,6 +5,8 @@ ignorecase: false
 action:
   name: replace
 exceptions:
+  - waitlyze
+  - publish-cli.yml
   - x-waitlyze-signature
   - x-waitlyze-event-id
   - nextjs-waitlist-seo-guide
