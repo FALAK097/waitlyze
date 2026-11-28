@@ -1,4 +1,4 @@
-import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site-metadata";
+import { SITE_URL } from "@/lib/site-metadata";
 
 export const revalidate = false;
 
@@ -7,7 +7,9 @@ export async function GET() {
 
 Product: Waitlyze
 URL: ${SITE_URL}
-Description: ${SITE_DESCRIPTION}
+Category: Marketing (pre-launch marketing software)
+Description: Waitlyze is open-source pre-launch marketing software: publish a branded waitlist landing page, grow signups with a referral campaign, send launch email, and report which channels convert.
+Primary job: pre-launch audience growth for founders and creators who are launching a product.
 
 ## Permissions
 - Search & Retrieval Assistants (Googlebot, bingbot, Applebot, OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, DuckAssistBot, Bravebot, YouBot, ExaSearchBot, LinkupBot, ShapBot): ALLOWED to crawl public marketing, blog, template, and documentation pages, extract markdown, and cite in answers.

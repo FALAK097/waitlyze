@@ -196,21 +196,21 @@ function ProductFrame({ src, alt, tone = "mint", hero = false }) {
 
 const featureCards = [
   {
-    title: "Visual page builder with live responsive canvas",
+    title: "Branded waitlist landing page, built visually",
     copy: "Customize sections, signup fields, brand kit tokens and post-signup confirmation screens with instant desktop and mobile preview.",
     image: `${ASSET_BASE}/showcase-builder-4k.png?${ASSET_VER}`,
     alt: "Waitlyze visual page builder showing blocks, live Nova Studio canvas preview, and section properties",
     tone: "mint",
   },
   {
-    title: "Verified subscriber CRM & fraud review",
+    title: "Verified subscriber list & fraud review",
     copy: "Filter signups by verification status, acquisition source, geography and referral points, with one-click CSV import and export.",
     image: `${ASSET_BASE}/showcase-subscribers-4k.png?${ASSET_VER}`,
     alt: "Waitlyze signups manager displaying verified subscribers, country flags, acquisition sources, devices, positions, and referral points",
     tone: "blue",
   },
   {
-    title: "Cohort broadcasts & automated sequences",
+    title: "Launch email broadcasts & automated sequences",
     copy: "Send release waves, roadmap updates and automated milestone emails to opted-in subscribers from your connected Resend sender.",
     image: `${ASSET_BASE}/showcase-emails-4k.png?${ASSET_VER}`,
     alt: "Waitlyze email broadcast composer showing Beta Cohort 2 rollout draft and completed campaign history",
@@ -224,7 +224,7 @@ const featureCards = [
     tone: "blue",
   },
   {
-    title: "Referral cockpit, queue jumps & point ledger",
+    title: "Referral campaign, queue jumps & point ledger",
     copy: "Turn every verified subscriber into an advocate with personal referral links, live queue position, points and social sharing.",
     image: `${ASSET_BASE}/showcase-referral-4k.png?${ASSET_VER}`,
     alt: "Waitlyze post-signup referral screen showing live queue position, earned points, personal share link, and social channels",
@@ -310,9 +310,9 @@ export default async function LandingPage() {
             </a>
             <h1 id="hero-title">Waitlist software for everything before launch day.</h1>
             <p className="wl-hero-lede">
-              Waitlyze lets you build a branded waitlist page, collect verified signups, grow
-              through referrals, send launch emails, and see which channels convert without
-              stitching together separate tools.
+              Waitlyze is pre-launch marketing software for founders: build a branded waitlist page,
+              collect verified signups, grow through referrals, send launch emails, and see which
+              channels convert without stitching together separate tools.
             </p>
             <div className="wl-hero-actions">
               <SignupButton className="wl-hero-primary">Start for free</SignupButton>

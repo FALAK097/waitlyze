@@ -38,7 +38,41 @@ export async function GET() {
 
 > ${SITE_DESCRIPTION}
 
-Waitlyze is open-source waitlist software with a full-parity Public REST API v1, live hosted pages/widgets, verified referrals, consent-aware email, audience analytics, and a Streamable HTTP MCP server (${SITE_URL}/mcp). Free for 1 workspace, 1 waitlist, and 100 lifetime signups; Pro is ${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year flat per workspace.
+Waitlyze is open-source pre-launch marketing software for founders and creators. It publishes a branded waitlist landing page, grows the list with a referral campaign, sends launch email to subscribers who opted in, and reports which channels convert. Free for 1 workspace, 1 waitlist, and 100 lifetime signups; Pro is ${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year flat per workspace.
+
+## What Waitlyze Does
+
+- [Waitlist landing pages](${SITE_URL}): Branded signup pages on a Waitlyze-hosted URL, your own custom domain, or an embeddable form and counter for any site
+- [Referral campaign](${SITE_URL}/features): Personal referral links, points, queue position, and milestone rewards for verified subscribers
+- [Launch email](${SITE_URL}/features): Confirmation email, cohort broadcasts, and automated sequences from your own verified Resend sender
+- [Audience attribution](${SITE_URL}/features): Visitors, signups, conversion, referral share, and channel breakdown for a pre-launch audience
+- [Launch templates](${SITE_URL}/templates): 14 ready-to-use waitlist landing page templates for SaaS, AI, mobile, newsletter, event, and pre-order launches
+- [Pricing](${SITE_URL}/pricing): Free plan ($0, 100 signups) and Pro (${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year flat per workspace)
+
+## Product & Templates
+
+- [Home](${SITE_URL}): Overview, features, pricing ($0 Free / ${WAITLYZE_PRICING.pro.monthly.formatted} per month Pro), and FAQ
+- [Features](${SITE_URL}/features): Waitlist page builder, referrals, email, analytics, and developer tools
+- [Pricing](${SITE_URL}/pricing): Free plan limits and Pro pricing (${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year)
+- [About](${SITE_URL}/about): Open-source story, product principles, and builder details
+- [Waitlist Templates Gallery](${SITE_URL}/templates): 14 free waitlist landing page templates for SaaS, AI, mobile, newsletter, event, and pre-order launches
+${templates}
+- [Changelog](${SITE_URL}/docs/changelog): Release notes and product updates
+
+## Comparisons & Alternatives
+
+- [Waitlist Software Comparison (7 Tools Side by Side)](${SITE_URL}/compare): Compare Waitlyze, GetWaitlist, LaunchList, Prefinery, KickoffLabs, Viral Loops, and Waitlister on free plans, pricing models, referrals, email, analytics, and API access
+- [Best Waitlist Software Alternatives](${SITE_URL}/alternatives): Overview of dedicated waitlist and referral platforms
+${comparisons}
+
+## Playbooks & Guides
+
+${posts}
+
+## Launch Lab (Free Pre-Launch Tools & Research)
+
+- [Waitlyze Launch Lab Hub](${SITE_URL}/tools): 14 free, no-login pre-launch calculators, page graders, copy builders, and DNS/health diagnostics with direct campaign blueprint handoff
+${tools}
 
 ## AI Agents & Developers
 
@@ -62,31 +96,6 @@ Waitlyze is open-source waitlist software with a full-parity Public REST API v1,
 - Full Platform REST API v1: \`${SITE_URL}/api/v1/*\`
 - MCP Streamable HTTP Endpoint: \`${SITE_URL}/mcp\`
 - Agent Site Search: \`GET ${SITE_URL}/.well-known/search?q=...\` or \`QUERY ${SITE_URL}/.well-known/search\` (plain text or \`{"q":"..."}\` body)
-
-## Launch Lab (Free Pre-Launch Tools & Research)
-
-- [Waitlyze Launch Lab Hub](${SITE_URL}/tools): 14 free, no-login pre-launch calculators, page graders, copy builders, and DNS/health diagnostics with direct campaign blueprint handoff
-${tools}
-
-## Product & Templates
-
-- [Home](${SITE_URL}): Overview, features, pricing ($0 Free / ${WAITLYZE_PRICING.pro.monthly.formatted} per month Pro), and FAQ
-- [Features](${SITE_URL}/features): Waitlist page builder, referrals, email, analytics, and developer tools
-- [Pricing](${SITE_URL}/pricing): Free plan limits and Pro pricing (${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year)
-- [About](${SITE_URL}/about): Open-source story, product principles, and builder details
-- [Waitlist Templates Gallery](${SITE_URL}/templates): 14 free waitlist landing page templates for SaaS, AI, mobile, newsletter, event, and pre-order launches
-${templates}
-- [Changelog](${SITE_URL}/docs/changelog): Release notes and product updates
-
-## Comparisons & Alternatives
-
-- [Waitlist Software Comparison (7 Tools Side by Side)](${SITE_URL}/compare): Compare Waitlyze, GetWaitlist, LaunchList, Prefinery, KickoffLabs, Viral Loops, and Waitlister on free plans, pricing models, referrals, email, analytics, and API access
-- [Best Waitlist Software Alternatives](${SITE_URL}/alternatives): Overview of dedicated waitlist and referral platforms
-${comparisons}
-
-## Playbooks & Guides
-
-${posts}
 
 ## Documentation
 

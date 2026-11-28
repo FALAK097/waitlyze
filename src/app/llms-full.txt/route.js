@@ -59,7 +59,7 @@ Canonical: ${SITE_URL}
 ---
 
 ## 1. Product Overview & Architecture
-Waitlyze is a waitlist and pre-launch platform for builders, founders, and creators.
+Waitlyze is pre-launch marketing software: a waitlist and referral platform for founders and creators who are launching a product.
 - Product features: ${SITE_URL}/features
 - Pricing: ${SITE_URL}/pricing
 - About Waitlyze: ${SITE_URL}/about

@@ -26,6 +26,10 @@ const siteGraph = {
         contactType: "customer support",
         email: SITE_SUPPORT_EMAIL,
       },
+      address: {
+        "@type": "PostalAddress",
+        addressCountry: "IN",
+      },
       sameAs: [GITHUB_URL],
     },
     {
@@ -44,12 +48,12 @@ const siteGraph = {
       "@id": `${SITE_URL}/#software`,
       name: "Waitlyze",
       url: SITE_URL,
-      applicationCategory: "BusinessApplication",
+      applicationCategory: "Marketing",
       applicationSubCategory: "Waitlist and pre-launch marketing software",
       operatingSystem: "Web",
       isAccessibleForFree: true,
       keywords:
-        "waitlist software, viral waitlist, referral waitlist, pre-launch waitlist, open-source waitlist",
+        "waitlist software, viral waitlist, referral waitlist, pre-launch waitlist, open-source waitlist, pre-launch marketing software",
       description: SITE_DESCRIPTION,
       publisher: { "@id": `${SITE_URL}/#organization` },
       offers: [
@@ -99,10 +103,10 @@ const siteGraph = {
         "Email broadcasts and automations",
         "Audience and K-factor analytics",
         "Custom domains",
+        "Subscriber CSV export",
+        "Open-source codebase",
         "Public API, webhooks, and Slack/Discord notifications",
         "Model Context Protocol (MCP) server",
-        "Open-source codebase",
-        "Subscriber CSV export",
       ],
     },
   ],
