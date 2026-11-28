@@ -24,6 +24,7 @@
     "api/lookup-signup",
     "api/award-points",
     "api-keys",
+    "cli",
     "custom-frontend",
     "---Integrations---",
     "mcp",
