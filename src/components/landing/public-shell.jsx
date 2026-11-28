@@ -291,7 +291,7 @@ export default function PublicShell({ children }) {
               <HugeiconsIcon icon={ArrowUpRight01Icon} size={14} aria-hidden="true" />
             </a>
           </div>
-          <div className="mt-8">
+          <div className="mt-8 flex flex-col items-start gap-4">
             <a
               href="https://usefulshelf.co/apps/waitlyze?utm_source=waitlyze.com&utm_medium=referral&utm_campaign=badge&utm_content=lime"
               target="_blank"
@@ -304,6 +304,32 @@ export default function PublicShell({ children }) {
                 height={66}
               />
             </a>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              <a
+                href="https://launchpad.scienceofapps.com/p/waitlyze?src=badge"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <img
+                  src="https://launchpad.scienceofapps.com/badge/waitlyze/vouches"
+                  alt="Waitlyze on Science of Apps"
+                  width={189}
+                  height={54}
+                />
+              </a>
+              <a
+                href="https://mcpcollection.com/server/waitlyze"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <img
+                  src="https://mcpcollection.com/badge/waitlyze.svg"
+                  alt="Listed on MCP Collection"
+                  width={183}
+                  height={20}
+                />
+              </a>
+            </div>
           </div>
         </div>
       </footer>

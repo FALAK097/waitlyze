@@ -87,7 +87,7 @@
     "status": "submitted_pending_review",
     "liveOrPrUrl": null,
     "submittedAt": "2026-11-22T12:45:00Z",
-    "notes": "Free listing form accepted; review estimate 5–7 days. Paid featured slots not selected."
+    "notes": "Free listing form accepted; review estimate 5\u20137 days. Paid featured slots not selected."
   },
   {
     "name": "DealHunt",
@@ -154,10 +154,20 @@
     "url": "https://didyouseo.com/blog/black-friday-saas-deals",
     "submissionUrl": "https://didyouseo.com/blog/black-friday-saas-deals#submit",
     "wave": "Black Friday SaaS directories",
-    "status": "submitted_pending_review",
-    "liveOrPrUrl": null,
+    "status": "live",
+    "liveOrPrUrl": "https://didyouseo.com/blog/black-friday-saas-deals#deal-71",
     "submittedAt": "2026-11-22T14:32:57Z",
-    "notes": "Free form submitted to /api/black-friday-deals (verified via subsequent 409 duplicate check). Pending manual pricing-page verification and email notification."
+    "notes": "Approved and live as deal #71 (40% off Pro Annual first year). Seasonal Black Friday list: the deal and its badge code expire with the season, so no site badge was added."
+  },
+  {
+    "name": "blackfriday.tools",
+    "url": "https://blackfriday.tools",
+    "submissionUrl": "https://blackfriday.tools/submit",
+    "wave": "Black Friday SaaS directories",
+    "status": "live",
+    "liveOrPrUrl": "https://blackfriday.tools/deals/waitlyze",
+    "submittedAt": "2026-11-22T00:00:00Z",
+    "notes": "Verified and live on the Black Friday deal list. Seasonal listing: the badge links to a deal page that only exists during the season, so it was deliberately not added to the site."
   },
   {
     "name": "Indie Black Friday (Indie Goodies)",
@@ -184,10 +194,40 @@
     "url": "https://mcpservers.org",
     "submissionUrl": "https://mcpservers.org/submit",
     "wave": "Mindcase evergreen directories & MCP registries",
-    "status": "submitted_pending_review",
-    "liveOrPrUrl": null,
+    "status": "live",
+    "liveOrPrUrl": "https://mcpservers.org/servers/falak097/waitlyze",
     "submittedAt": "2026-11-26T09:34:32Z",
-    "notes": "Free $0 plan submitted with category=marketing, registryName=io.github.FALAK097/waitlyze, GitHub repo, remoteUrl=https://waitlyze.com/mcp (OAuth). Confirmation: Your MCP server \"Waitlyze\" has been submitted successfully. Review within 2 weeks."
+    "notes": "Approved and live. Listed on mcpservers.org badge is in README.md."
+  },
+  {
+    "name": "MCP Collection",
+    "url": "https://mcpcollection.com",
+    "submissionUrl": "https://mcpcollection.com/submit",
+    "wave": "Mindcase evergreen directories & MCP registries",
+    "status": "live",
+    "liveOrPrUrl": "https://mcpcollection.com/server/waitlyze",
+    "submittedAt": "2026-11-28T11:00:00Z",
+    "notes": "Listed and live. Badge added to the site footer and to README.md."
+  },
+  {
+    "name": "mcptry",
+    "url": "https://mcptry.com",
+    "submissionUrl": "https://mcptry.com",
+    "wave": "Mindcase evergreen directories & MCP registries",
+    "status": "live",
+    "liveOrPrUrl": "https://mcptry.com/servers/io.github.FALAK097/waitlyze",
+    "submittedAt": "2026-11-28T15:31:35Z",
+    "notes": "Listed from the official MCP Registry and checked remotely (Marketing & SEO, score 70/100). The email offered score improvements, not a badge, so no site badge was added."
+  },
+  {
+    "name": "UsefulShelf",
+    "url": "https://usefulshelf.co",
+    "submissionUrl": "https://usefulshelf.co/submit",
+    "wave": "Mindcase evergreen directories & MCP registries",
+    "status": "submitted_pending_review",
+    "liveOrPrUrl": "https://usefulshelf.co/apps/waitlyze",
+    "submittedAt": "2026-11-28T15:40:00Z",
+    "notes": "Free tier listing saved as 0662799a-9ae2-464c-82d9-881cf36a12b5 (slug waitlyze, category marketing). Lime badge added to the site footer and verified; automatic review could not pick a category, so the listing stays private pending admin review."
   },
   {
     "name": "AgenticSkills",
@@ -214,10 +254,10 @@
     "url": "https://launchpad.scienceofapps.com",
     "submissionUrl": "https://launchpad.scienceofapps.com/founder/new",
     "wave": "Mindcase evergreen directories & MCP registries",
-    "status": "needs_login",
-    "liveOrPrUrl": null,
-    "submittedAt": null,
-    "notes": "Redirected to https://launchpad.scienceofapps.com/signup?next=/founder/new requiring free founder account creation."
+    "status": "live",
+    "liveOrPrUrl": "https://launchpad.scienceofapps.com/p/waitlyze",
+    "submittedAt": "2026-11-26T09:59:00Z",
+    "notes": "Approved, live, and indexed. Live vouch-count badge added to the site footer (src=badge link)."
   },
   {
     "name": "Glama",
