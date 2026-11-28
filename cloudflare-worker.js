@@ -277,18 +277,22 @@ export default {
       return finalizeResponse(await nextWorker.fetch(request, env, ctx));
 
     if (!isCustomHost) {
+      // Well-known URIs (RFC 8615) are fixed machine endpoints — never rewrite
+      // them into the markdown catalog.
       const directMarkdown =
         isReadMethod &&
         pathname.endsWith(".md") &&
         !pathname.startsWith("/api") &&
+        !pathname.startsWith("/.well-known/") &&
         !pathname.startsWith("/llms.mdx/");
       const negotiatedMarkdown =
         isReadMethod &&
+        prefersMarkdown(request.headers.get("accept")) &&
         !pathname.startsWith("/api") &&
         !pathname.startsWith("/_next") &&
         !pathname.startsWith("/domain") &&
-        !pathname.startsWith("/llms.mdx/") &&
-        prefersMarkdown(request.headers.get("accept"));
+        !pathname.startsWith("/.well-known/") &&
+        !pathname.startsWith("/llms.mdx/");
       if (directMarkdown || negotiatedMarkdown) {
         const cleanPath = directMarkdown ? pathname.replace(/\.md$/, "") : pathname;
         const mdResponse = await nextWorker.fetch(

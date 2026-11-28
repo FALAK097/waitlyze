@@ -2,6 +2,8 @@
 // Shared by /.well-known/ard.json and /.well-known/ai-catalog.json.
 import { SITE_URL } from "@/lib/site-metadata";
 
+const UPDATED_AT = "2026-11-28T00:00:00.000Z";
+
 export function buildArdManifest() {
   return {
     entries: [
