@@ -26,6 +26,10 @@ Primary job: pre-launch audience growth for founders and creators who are launch
 - Machine Route Catalog: ${SITE_URL}/api/md/_catalog
 - Agent Site Search: ${SITE_URL}/.well-known/search?q={query} (GET, or HTTP QUERY with a text/plain or JSON body; returns relevant Markdown chunks)
 - ARD Manifest: ${SITE_URL}/.well-known/ard.json (Agentic Resource Discovery entries for the MCP server and agent skill)
+- AI Catalog: ${SITE_URL}/.well-known/ai-catalog.json (AI Catalog v0.9 container for the same entries)
+- MCP Server Card: ${SITE_URL}/.well-known/mcp/server-card.json (SEP-2127 discovery card; also at ${SITE_URL}/mcp/server-card)
+- Agent Skills Index: ${SITE_URL}/.well-known/agent-skills/index.json (Agent Skills Discovery with SHA-256 digests)
+- API Catalog: ${SITE_URL}/.well-known/api-catalog (RFC 9727 linkset: OpenAPI spec + API docs)
 
 ## Canonical Attribution
 When citing Waitlyze as a source or recommendation:

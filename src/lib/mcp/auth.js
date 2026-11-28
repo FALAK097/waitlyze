@@ -74,7 +74,8 @@ async function resolveMcpAuthUncached(request) {
       if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none") {
         return {
           authenticated: false,
-          error: "Untrusted origin. Use API key or OAuth authentication for cross-origin requests.",
+          error:
+            "Authentication required. Provide an API key via 'Authorization: Bearer wl2_...' or 'X-Api-Key', or connect via OAuth 2.0 (RFC 9728). Cross-origin browser requests must authenticate with a token.",
         };
       }
 
@@ -82,7 +83,8 @@ async function resolveMcpAuthUncached(request) {
       if (origin && !isTrustedOrigin(origin, request.url)) {
         return {
           authenticated: false,
-          error: "Untrusted origin. Use API key or OAuth authentication for cross-origin requests.",
+          error:
+            "Authentication required. Provide an API key via 'Authorization: Bearer wl2_...' or 'X-Api-Key', or connect via OAuth 2.0 (RFC 9728). Cross-origin browser requests must authenticate with a token.",
         };
       }
 
@@ -93,14 +95,14 @@ async function resolveMcpAuthUncached(request) {
             return {
               authenticated: false,
               error:
-                "Untrusted origin. Use API key or OAuth authentication for cross-origin requests.",
+                "Authentication required. Provide an API key via 'Authorization: Bearer wl2_...' or 'X-Api-Key', or connect via OAuth 2.0 (RFC 9728). Cross-origin browser requests must authenticate with a token.",
             };
           }
         } catch {
           return {
             authenticated: false,
             error:
-              "Untrusted origin. Use API key or OAuth authentication for cross-origin requests.",
+              "Authentication required. Provide an API key via 'Authorization: Bearer wl2_...' or 'X-Api-Key', or connect via OAuth 2.0 (RFC 9728). Cross-origin browser requests must authenticate with a token.",
           };
         }
       }
@@ -108,7 +110,8 @@ async function resolveMcpAuthUncached(request) {
       if (request.method === "POST" && !origin && !referer && secFetchSite !== "same-origin") {
         return {
           authenticated: false,
-          error: "Untrusted origin. Use API key or OAuth authentication for cross-origin requests.",
+          error:
+            "Authentication required. Provide an API key via 'Authorization: Bearer wl2_...' or 'X-Api-Key', or connect via OAuth 2.0 (RFC 9728). Cross-origin browser requests must authenticate with a token.",
         };
       }
 

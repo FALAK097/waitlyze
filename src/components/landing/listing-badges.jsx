@@ -30,6 +30,14 @@ const BADGES = [
     height: 52,
     rel: "noopener noreferrer",
   },
+  {
+    href: "https://peerpush.com/p/waitlyze",
+    src: "https://peerpush.com/p/waitlyze/badge.png",
+    alt: "Waitlyze on PeerPush",
+    width: 230,
+    height: 65,
+    rel: "noopener",
+  },
 ];
 
 export default function ListingBadges() {

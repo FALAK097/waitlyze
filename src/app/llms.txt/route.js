@@ -84,6 +84,10 @@ ${tools}
 - [Agent Integration Instructions](${SITE_URL}/agent-instructions.md): How to connect Cursor, Claude Code, Codex, ChatGPT, and AI assistants to Waitlyze
 - [CLI](https://www.npmjs.com/package/waitlyze): Official \`waitlyze\` CLI on npm — signup, status, points, and REST API v1 passthrough from scripts and agents (\`npx waitlyze@latest --help\`)
 - [ARD Manifest](${SITE_URL}/.well-known/ard.json): Agentic Resource Discovery entries for the MCP server and the Waitlyze agent skill
+- [AI Catalog](${SITE_URL}/.well-known/ai-catalog.json): AI Catalog v0.9 container for the same entries
+- [MCP Server Card](${SITE_URL}/.well-known/mcp/server-card.json): SEP-2127 discovery card for the Waitlyze MCP server (also at ${SITE_URL}/mcp/server-card)
+- [Agent Skills Index](${SITE_URL}/.well-known/agent-skills/index.json): Agent Skills Discovery index with SHA-256 digests
+- [API Catalog](${SITE_URL}/.well-known/api-catalog): RFC 9727 linkset pointing at the OpenAPI spec and API docs
 - [Full LLMs Context](${SITE_URL}/llms-full.txt): Complete product knowledge base in one file
 - [Markdown Route Catalog](${SITE_URL}/api/md/_catalog): Machine-readable index of all markdown routes
 - [AI Policy (ai.txt)](${SITE_URL}/ai.txt): Permissions and crawler policy

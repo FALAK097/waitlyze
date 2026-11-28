@@ -22,6 +22,25 @@ const publicClientEnv = {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async headers() {
+    return [
+      {
+        // RFC 8288 Link headers advertising the agent-facing surfaces next to
+        // the canonical homepage.
+        source: "/",
+        headers: [
+          {
+            key: "Link",
+            value:
+              '</.well-known/api-catalog>; rel="api-catalog", ' +
+              '</openapi.json>; rel="service-desc", ' +
+              '</docs/api/reference>; rel="service-doc", ' +
+              '</.well-known/ard.json>; rel="ard"',
+          },
+        ],
+      },
+    ];
+  },
   // Worker vars are runtime-only. Explicitly expose the public client values
   // while Next.js builds the browser bundle, using wrangler.jsonc as the source.
   env: publicClientEnv,

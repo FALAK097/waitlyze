@@ -132,7 +132,6 @@ export default function PromoBanner({
     };
   }, []);
 
-
   if (!promoActive || dismissed) return null;
 
   function flashCopyStatus(status, timeoutMs) {
