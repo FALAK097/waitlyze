@@ -60,7 +60,7 @@ function PromoCountdown() {
       aria-label={ariaLabel}
       className="inline-flex min-h-7 items-center gap-1.5 rounded-md bg-product-bg-inset px-2.5 py-0.5 text-xs whitespace-nowrap text-product-text-secondary"
     >
-      <span className="font-medium">Ends in</span>
+      <span className="font-medium max-sm:sr-only">Ends in</span>
       <span
         aria-hidden="true"
         className="inline-block min-w-[11ch] font-product-mono font-semibold tracking-wide text-product-text-primary tabular-nums"
@@ -131,6 +131,7 @@ export default function PromoBanner({
       if (redeemTimerRef.current) window.clearTimeout(redeemTimerRef.current);
     };
   }, []);
+
 
   if (!promoActive || dismissed) return null;
 
@@ -218,7 +219,7 @@ export default function PromoBanner({
     <aside
       aria-label="Black Friday promotion"
       className={cn(
-        "text-product-text-primary",
+        "relative text-product-text-primary",
         isInline
           ? "rounded-2xl border border-product-border-subtle bg-product-bg-surface px-4 py-3.5 shadow-2xs sm:px-6"
           : "border-b border-product-border-subtle bg-product-bg-surface",
@@ -227,16 +228,16 @@ export default function PromoBanner({
     >
       <div
         className={cn(
-          "mx-auto flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2.5",
+          "mx-auto flex w-full flex-col items-stretch gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:gap-y-2.5",
           isInline
             ? "max-w-none"
             : isApp
               ? "max-w-288 px-8 py-2.5 max-[359px]:px-4 max-md:px-5"
-              : "max-w-[1120px] px-5 py-2.5 sm:px-6",
+              : "max-w-[1120px] px-5 py-3 sm:px-6 sm:py-2.5",
         )}
       >
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[13.5px] leading-snug">
-          <span className="inline-flex items-center gap-2 text-product-text-primary">
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-2 text-[13.5px] leading-snug max-sm:flex-none sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2.5 sm:gap-y-1.5">
+          <span className="inline-flex items-center gap-2 text-product-text-primary max-sm:pr-8">
             <HugeiconsIcon
               icon={DiscountTag01Icon}
               size={17}
@@ -253,42 +254,44 @@ export default function PromoBanner({
             </span>
           </span>
 
-          <button
-            type="button"
-            onClick={handleCopyCode}
-            aria-label={`Copy discount code ${WAITLYZE_BFCM_PROMO.code}`}
-            title="Click to copy discount code"
-            className="inline-flex min-h-7 cursor-pointer items-center gap-1.5 rounded-md border border-dashed border-product-border-control bg-product-bg-inset px-2.5 py-0.5 font-product-mono text-xs font-semibold tracking-wider text-product-text-primary transition-colors hover:border-product-text-primary hover:bg-product-border-subtle/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
-          >
-            <span>{WAITLYZE_BFCM_PROMO.code}</span>
-            <HugeiconsIcon
-              icon={copyStatus === "copied" ? Tick01Icon : Copy01Icon}
-              size={13}
-              className={cn(
-                "shrink-0 transition-colors",
-                copyStatus === "copied"
-                  ? "text-product-success-text"
-                  : "text-product-text-secondary",
-              )}
-              aria-hidden="true"
-            />
-            <span className="sr-only" role="status" aria-live="polite">
-              {copyStatus === "copied"
-                ? "Discount code copied to clipboard"
-                : copyStatus === "failed"
-                  ? "Clipboard blocked. Select the discount code and copy it manually."
-                  : ""}
-            </span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 sm:contents">
+            <button
+              type="button"
+              onClick={handleCopyCode}
+              aria-label={`Copy discount code ${WAITLYZE_BFCM_PROMO.code}`}
+              title="Click to copy discount code"
+              className="inline-flex min-h-7 cursor-pointer items-center gap-1.5 rounded-md border border-dashed border-product-border-control bg-product-bg-inset px-2.5 py-0.5 font-product-mono text-xs font-semibold tracking-wider text-product-text-primary transition-colors hover:border-product-text-primary hover:bg-product-border-subtle/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+            >
+              <span>{WAITLYZE_BFCM_PROMO.code}</span>
+              <HugeiconsIcon
+                icon={copyStatus === "copied" ? Tick01Icon : Copy01Icon}
+                size={13}
+                className={cn(
+                  "shrink-0 transition-colors",
+                  copyStatus === "copied"
+                    ? "text-product-success-text"
+                    : "text-product-text-secondary",
+                )}
+                aria-hidden="true"
+              />
+              <span className="sr-only" role="status" aria-live="polite">
+                {copyStatus === "copied"
+                  ? "Discount code copied to clipboard"
+                  : copyStatus === "failed"
+                    ? "Clipboard blocked. Select the discount code and copy it manually."
+                    : ""}
+              </span>
+            </button>
 
-          <PromoCountdown />
+            <PromoCountdown />
+          </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 max-sm:contents">
           <button
             type="button"
             onClick={handleRedeem}
-            className="inline-flex min-h-8 cursor-pointer items-center justify-center rounded-full bg-product-text-primary px-4 py-1.5 text-xs font-semibold text-product-bg-page transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+            className="inline-flex min-h-8 cursor-pointer items-center justify-center rounded-full bg-product-text-primary px-4 py-1.5 text-xs font-semibold text-product-bg-page transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 max-sm:self-start"
           >
             {isInline && (redeemedInline || isAnnualSelected) ? "Copy & redeem" : "Redeem now"}
           </button>
@@ -298,7 +301,7 @@ export default function PromoBanner({
               type="button"
               onClick={handleDismiss}
               aria-label="Dismiss Black Friday banner"
-              className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-product-text-secondary transition-colors hover:bg-product-bg-inset hover:text-product-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+              className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-product-text-secondary transition-colors hover:bg-product-bg-inset hover:text-product-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 max-sm:absolute max-sm:top-2 max-sm:right-2"
             >
               <HugeiconsIcon icon={Cancel01Icon} size={14} aria-hidden="true" />
             </button>

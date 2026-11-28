@@ -207,7 +207,7 @@
     "status": "live",
     "liveOrPrUrl": "https://mcpcollection.com/server/waitlyze",
     "submittedAt": "2026-11-28T11:00:00Z",
-    "notes": "Listed and live. Badge added to the site footer and to README.md."
+    "notes": "Listed and live. Badge kept in README.md only; removed from the site footer so the footer shows one badge per directory."
   },
   {
     "name": "mcptry",

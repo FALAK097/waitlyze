@@ -16,7 +16,7 @@ const BADGES = [
   },
   {
     href: "https://launchpad.scienceofapps.com/p/waitlyze?ref=badge",
-    src: "https://launchpad.scienceofapps.com/badge/waitlyze?type=auto&theme=light",
+    src: "https://launchpad.scienceofapps.com/badge/waitlyze?type=listed&theme=light",
     alt: "Waitlyze on Science of Apps",
     width: 240,
     height: 69,
@@ -28,14 +28,6 @@ const BADGES = [
     alt: "Waitlyze on DodoLaunch",
     width: 240,
     height: 52,
-    rel: "noopener noreferrer",
-  },
-  {
-    href: "https://mcpcollection.com/server/waitlyze",
-    src: "https://mcpcollection.com/badge/waitlyze.svg",
-    alt: "Listed on MCP Collection",
-    width: 240,
-    height: 26,
     rel: "noopener noreferrer",
   },
 ];
