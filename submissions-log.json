@@ -250,6 +250,16 @@
     "notes": "Free open-source fields completed in session; clicking Submit opened Sign-in modal requiring email magic link or Google OAuth."
   },
   {
+    "name": "DodoLaunch",
+    "url": "https://dodolaunch.com",
+    "submissionUrl": "https://dodolaunch.com/submit",
+    "wave": "Black Friday SaaS directories",
+    "status": "live",
+    "liveOrPrUrl": "https://dodolaunch.com/p/waitlyze",
+    "submittedAt": "2026-11-26T00:00:00Z",
+    "notes": "Listed and live. Light-theme badge added to the site footer."
+  },
+  {
     "name": "Science of Apps Launchpad",
     "url": "https://launchpad.scienceofapps.com",
     "submissionUrl": "https://launchpad.scienceofapps.com/founder/new",
