@@ -1,10 +1,13 @@
 // Directory badges shown in the public footer.
 //
 // Each badge keeps the markup its directory published, so the href and img src
-// stay exactly as issued. The rendered width is shared (240px) so the row reads
-// as one set; the height follows each SVG's own aspect ratio so nothing is
+// stay exactly as issued. All badges render at a shared 200px width so the
+// five-badge row fits the footer's 1088px content width on one line on
+// desktop; the height follows each badge's own aspect ratio so nothing is
 // stretched. `max-w-full` lets the badges shrink proportionally on narrow
 // screens instead of overflowing the footer.
+const RENDER_WIDTH = 200;
+
 const BADGES = [
   {
     href: "https://usefulshelf.co/apps/waitlyze?utm_source=waitlyze.com&utm_medium=referral&utm_campaign=badge&utm_content=lime",
@@ -66,6 +69,7 @@ export default function ListingBadges() {
             height={badge.height}
             loading="lazy"
             decoding="async"
+            style={{ width: RENDER_WIDTH }}
             className="h-auto max-w-full"
           />
         </a>
