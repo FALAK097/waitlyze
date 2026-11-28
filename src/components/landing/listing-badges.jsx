@@ -38,6 +38,14 @@ const BADGES = [
     height: 65,
     rel: "noopener",
   },
+  {
+    href: "https://www.claudeai.directory/launches/waitlyze",
+    src: "https://www.claudeai.directory/badge/waitlyze",
+    alt: "Waitlyze - Listed on Claude AI Directory",
+    width: 220,
+    height: 54,
+    rel: "noopener",
+  },
 ];
 
 export default function ListingBadges() {
