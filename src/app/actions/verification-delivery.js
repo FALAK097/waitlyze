@@ -11,15 +11,6 @@ import { AccessError } from "@/lib/workspaces/service.mjs";
 const cooldownMs = 5 * 60 * 1000;
 
 export async function retryFailedVerification({ waitListId, signupIds }) {
-  if (
-    typeof waitListId !== "string" ||
-    !Array.isArray(signupIds) ||
-    !signupIds.length ||
-    signupIds.length > 25 ||
-    signupIds.some((id) => typeof id !== "string" || !id || id.length > 128) ||
-    new Set(signupIds).size !== signupIds.length
-  )
-    return { ok: false, message: "Select up to 25 signups on this page." };
   let campaign;
   try {
     await requireAuth();
@@ -30,6 +21,15 @@ export async function retryFailedVerification({ waitListId, signupIds }) {
     }
     throw error;
   }
+  if (
+    typeof waitListId !== "string" ||
+    !Array.isArray(signupIds) ||
+    !signupIds.length ||
+    signupIds.length > 25 ||
+    signupIds.some((id) => typeof id !== "string" || !id || id.length > 128) ||
+    new Set(signupIds).size !== signupIds.length
+  )
+    return { ok: false, message: "Select up to 25 signups on this page." };
   if (campaign.status !== "PUBLISHED")
     return { ok: false, message: "Publish the waitlist before resending confirmation emails." };
   const results = [];

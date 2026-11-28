@@ -135,7 +135,3 @@ export function isUniqueConstraintError(err) {
     msg.toLowerCase().includes("unique constraint")
   );
 }
-
-export function isNotFoundError(err) {
-  return Boolean(err && typeof err === "object" && err.code === "P2025");
-}

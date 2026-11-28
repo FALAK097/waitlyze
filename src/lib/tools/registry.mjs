@@ -1520,10 +1520,6 @@ export function getToolBySlug(slug) {
   return TOOL_BY_SLUG.get(slug) || null;
 }
 
-export function getToolsByCategory(categoryId) {
-  return TOOLS_REGISTRY.filter((tool) => tool.category === categoryId);
-}
-
 export function getRelatedTools(slug, limit = 3) {
   const current = getToolBySlug(slug);
   if (!current) return TOOLS_REGISTRY.slice(0, limit);

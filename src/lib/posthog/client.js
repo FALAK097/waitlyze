@@ -34,26 +34,6 @@ export function getPostHogInstance() {
   return posthogInstance;
 }
 
-export function isPublicPostHogPath(pathname) {
-  if (!pathname) return false;
-  return (
-    pathname === "/" ||
-    pathname.startsWith("/features") ||
-    pathname.startsWith("/about") ||
-    pathname.startsWith("/tools") ||
-    pathname.startsWith("/research") ||
-    pathname.startsWith("/templates") ||
-    pathname.startsWith("/blog") ||
-    pathname.startsWith("/pricing") ||
-    pathname.startsWith("/compare") ||
-    pathname.startsWith("/alternatives") ||
-    pathname.startsWith("/privacy") ||
-    pathname.startsWith("/terms") ||
-    pathname.startsWith("/support") ||
-    pathname.startsWith("/refund-policy")
-  );
-}
-
 function resolveUiHost(configuredHost) {
   const normalized = String(configuredHost || "")
     .trim()

@@ -70,7 +70,7 @@ export function getPrisma() {
   return globalForPrisma.prisma;
 }
 
-export const prisma = new Proxy(
+const prisma = new Proxy(
   {},
   {
     get(target, prop, _receiver) {

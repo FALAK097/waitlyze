@@ -454,7 +454,3 @@ export function generateQrResult(text, pixelSize = 200) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${pixelSize}" height="${pixelSize}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#ffffff"/><g fill="#00160d">${rects.join("")}</g></svg>`;
   return { svg, matrix, error: "", byteLength, maxBytes: QR_MAX_BYTES_V10_L };
 }
-
-export function generateQrSvg(text, pixelSize = 200) {
-  return generateQrResult(text, pixelSize).svg;
-}

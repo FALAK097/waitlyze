@@ -172,11 +172,10 @@ function renderLegacyTemplateEmail({ template, waitList, variables }) {
 }
 
 export async function upsertEmailTemplate({ waitListId, templateType, data }) {
-  const enumType = emailTemplateType(templateType);
-  if (!enumType) return { success: false, message: "Invalid template type" };
-
   try {
     await requireAuth();
+    const enumType = emailTemplateType(templateType);
+    if (!enumType) return { success: false, message: "Invalid template type" };
     const content = validateComposerContent(data);
     if (
       typeof data.subject !== "string" ||

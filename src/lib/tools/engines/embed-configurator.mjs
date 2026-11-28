@@ -185,23 +185,3 @@ export function WaitlistEmbed() {
     installNote: `Drop directly into any static HTML page. Automatically forwards ?r= referral codes and UTM query parameters. ${styleSyncNote}`,
   };
 }
-
-export function getCspChecklist() {
-  return [
-    {
-      directive: "script-src",
-      value: "https://waitlyze.com",
-      note: "Allows the deferred /js/embed.js loader.",
-    },
-    {
-      directive: "frame-src",
-      value: "https://waitlyze.com",
-      note: "Allows the sandboxed waitlist signup and post-signup referral iframe.",
-    },
-    {
-      directive: "Performance",
-      value: "Zero blocking JS",
-      note: "Uses defer / lazyOnload and postMessage height resizing with zero secret keys exposed.",
-    },
-  ];
-}

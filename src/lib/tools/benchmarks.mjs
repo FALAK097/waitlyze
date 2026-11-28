@@ -26,38 +26,6 @@ export const TRAFFIC_CHANNELS = Object.freeze([
   { value: "paid_ads", label: "Paid search / social ads" },
 ]);
 
-export const METRIC_DEFINITIONS = Object.freeze([
-  {
-    name: "Visitor",
-    formula: "Unique browser session impression recorded on a published waitlist page or embed.",
-  },
-  {
-    name: "Signup",
-    formula:
-      "Unique canonical normalized email submitted (excluding velocity-blocked spam bursts).",
-  },
-  {
-    name: "Verified Signup",
-    formula: "Signup where double opt-in confirmation completed (verifiedAt is recorded).",
-  },
-  {
-    name: "Conversion Rate",
-    formula: "Unique Signups ÷ Unique Visitors × 100%.",
-  },
-  {
-    name: "Verification Rate",
-    formula: "Verified Signups ÷ Total Signups × 100%.",
-  },
-  {
-    name: "Share Rate",
-    formula: "Verified Subscribers generating >= 1 referral click ÷ Verified Subscribers × 100%.",
-  },
-  {
-    name: "Effective K-Factor",
-    formula: "Share Rate × Clicks per Sharer × Referred Conversion Rate × Verification Rate.",
-  },
-]);
-
 // Transparent Reference Planning Cohort Models used strictly while live eligible
 // campaign volume in a segment is below MIN_COHORT_SAMPLE_SIZE (N >= 30).
 const BASE_BY_CATEGORY = Object.freeze({

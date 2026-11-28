@@ -8,7 +8,8 @@
       "entry": [
         "src/app/**/*.{js,jsx,ts,tsx,mjs}",
         "src/emails/templates/**/*.{js,jsx,ts,tsx}",
-        "scripts/**/*.mjs"
+        "scripts/**/*.mjs",
+        "mdx-components.jsx"
       ],
       "project": ["src/**/*.{js,jsx,ts,tsx,mjs}", "scripts/**/*.mjs"],
       "paths": {
@@ -19,12 +20,16 @@
     "workers/outbox-dispatch": {
       "project": ["src/**/*.js"]
     },
-    "cli": {
-      "entry": ["waitlyze.mjs"],
-      "project": ["waitlyze.mjs"]
-    }
+    "cli": {}
   },
-  "ignoreDependencies": ["tw-animate-css", "wrangler"],
-  "ignoreBinaries": ["agentation-mcp"],
+  "ignoreDependencies": [
+    "tw-animate-css",
+    "wrangler",
+    "@better-auth/cimd",
+    "@better-auth/kysely-adapter",
+    "@prisma/adapter-better-sqlite3",
+    "kysely"
+  ],
+  "ignoreBinaries": ["agentation-mcp", "vale"],
   "ignoreExportsUsedInFile": true
 }
