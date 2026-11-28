@@ -1,6 +1,6 @@
 # Waitlyze
 
-[![Waitlyze MCP connector on Glama](https://glama.ai/mcp/connectors/com.waitlyze/waitlyze/badges/score.svg)](https://glama.ai/mcp/connectors/com.waitlyze/waitlyze) [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/falak097/waitlyze) [![Listed on MCP Collection](https://mcpcollection.com/badge/waitlyze.svg)](https://mcpcollection.com/server/waitlyze)
+[![Waitlyze MCP connector on Glama](https://glama.ai/mcp/connectors/com.waitlyze/waitlyze/badges/score.svg)](https://glama.ai/mcp/connectors/com.waitlyze/waitlyze) [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/falak097/waitlyze) [![Listed on MCP Collection](https://mcpcollection.com/badge/waitlyze.svg)](https://mcpcollection.com/server/waitlyze) [![mcptry](https://mcptry.com/badge/io.github.FALAK097/waitlyze)](https://mcptry.com/servers/io.github.FALAK097/waitlyze)
 
 Waitlyze is a viral waitlist platform for founders and creators - launch page, referral loop, email automation, and analytics from a single list. Create a beautiful page in minutes, turn signups into referrers, and launch to a primed audience.
 
