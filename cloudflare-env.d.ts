@@ -28,9 +28,6 @@ interface __BaseEnv_CloudflareEnv {
   R2_SECRET_ACCESS_KEY: string;
   R2_BUCKET_NAME: string;
   NEXT_PUBLIC_R2_PUBLIC_URL: string;
-  RESEND_API_KEY: string;
-  RESEND_FROM_EMAIL: string;
-  RESEND_REPLY_TO: string;
   WEBHOOK_SECRET_ENCRYPTION_KEY: string;
   OUTBOX_DISPATCH_SECRET: string;
   TURNSTILE_SITE_KEY: string;
@@ -84,9 +81,6 @@ declare namespace NodeJS {
       | "R2_SECRET_ACCESS_KEY"
       | "R2_BUCKET_NAME"
       | "NEXT_PUBLIC_R2_PUBLIC_URL"
-      | "RESEND_API_KEY"
-      | "RESEND_FROM_EMAIL"
-      | "RESEND_REPLY_TO"
       | "WEBHOOK_SECRET_ENCRYPTION_KEY"
       | "OUTBOX_DISPATCH_SECRET"
       | "TURNSTILE_SITE_KEY"
