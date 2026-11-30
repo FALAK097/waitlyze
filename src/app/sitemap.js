@@ -8,6 +8,7 @@ import { listTools, TOOLS_UPDATED_DATE } from "@/lib/tools/registry.mjs";
 // Editorial update dates, not the time a crawler requests this file. Bump
 // SITE_UPDATED when marketing, template or docs pages change in a meaningful way.
 const SITE_UPDATED = "2026-11-22";
+const SITE_MAP_UPDATED = "2026-11-30";
 const PRIVACY_UPDATED = "2026-11-18";
 const LEGAL_UPDATED = "2026-11-18";
 
@@ -34,6 +35,7 @@ export default function sitemap() {
     { url: `${SITE_URL}/templates`, lastModified: SITE_UPDATED, priority: 0.8 },
     { url: `${SITE_URL}/alternatives`, lastModified: "2026-11-09", priority: 0.8 },
     { url: `${SITE_URL}/compare`, lastModified: "2026-11-09", priority: 0.8 },
+    { url: `${SITE_URL}/site-map`, lastModified: SITE_MAP_UPDATED, priority: 0.5 },
     ...competitors.map(({ slug }) => ({
       url: `${SITE_URL}/alternatives/${slug}`,
       lastModified: "2026-11-09",
