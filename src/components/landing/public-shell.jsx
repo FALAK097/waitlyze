@@ -178,6 +178,12 @@ export default function PublicShell({ children }) {
                 RSS feed
               </Link>
               <Link
+                href="/site-map"
+                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+              >
+                Site map
+              </Link>
+              <Link
                 href="/docs/changelog"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >
