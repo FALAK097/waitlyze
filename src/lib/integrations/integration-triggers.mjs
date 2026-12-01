@@ -1,0 +1,5 @@
+export const CHAT_TRIGGERS = Object.freeze([
+  "MILESTONE_COUNTS",
+  "VERIFIED_SIGNUP",
+  "REWARD_TIER_UNLOCKED",
+]);

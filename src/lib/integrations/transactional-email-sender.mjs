@@ -3,6 +3,10 @@ import { Resend } from "resend";
 import { resolveTransactionalEmailSender } from "@/lib/email/sender-resolution.mjs";
 import { sendPlatformEmail } from "@/lib/emails/platform.mjs";
 import { sendCloudflareEmail } from "@/lib/integrations/cloudflare-email-sender.mjs";
+import {
+  sendTransactionalProviderEmail,
+  TRANSACTIONAL_API_PROVIDERS,
+} from "@/lib/integrations/smtp-api-email-senders.mjs";
 import prisma from "@/lib/prisma";
 import { SITE_SUPPORT_EMAIL } from "@/lib/site-metadata";
 
@@ -24,6 +28,18 @@ export function createTransactionalEmailSender({ db = prisma } = {}) {
         apiToken: provider.apiToken,
         fromEmail: provider.fromEmail,
         replyTo: provider.replyTo,
+        to,
+        subject,
+        html,
+        text,
+      });
+
+    if (TRANSACTIONAL_API_PROVIDERS.includes(provider.provider))
+      return sendTransactionalProviderEmail(provider.provider, {
+        apiToken: provider.apiToken,
+        fromEmail: provider.fromEmail,
+        replyTo: provider.replyTo,
+        messageStream: provider.messageStream,
         to,
         subject,
         html,

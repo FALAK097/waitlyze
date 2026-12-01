@@ -1,6 +1,6 @@
 import {
-  resolveWorkspaceCloudflareEmailSender,
   resolveWorkspaceEmailSender,
+  resolveWorkspaceTransactionalEmailSender,
 } from "@/lib/integrations/email-sender.mjs";
 import { decryptIntegrationSecret } from "@/lib/integrations/secrets.mjs";
 
@@ -77,8 +77,8 @@ export async function resolveTransactionalEmailSender(
     if (waitlist) return { ...waitlist, provider: "RESEND" };
   }
   if (workspaceId) {
-    const cloudflare = await resolveWorkspaceCloudflareEmailSender(db, workspaceId);
-    if (cloudflare) return cloudflare;
+    const transactional = await resolveWorkspaceTransactionalEmailSender(db, workspaceId);
+    if (transactional) return transactional;
     const resend = await resolveWorkspaceEmailSender(db, workspaceId, null);
     if (resend) return { ...resend, provider: "RESEND" };
   }

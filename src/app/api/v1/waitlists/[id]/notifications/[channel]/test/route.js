@@ -7,7 +7,7 @@ import {
   v1Json,
 } from "@/lib/api/v1-auth.mjs";
 import { mapOpError } from "@/lib/api/v1-errors.mjs";
-import { isSupportedChatProvider } from "@/lib/integrations/chat-notifiers.mjs";
+import { parseChatProvider } from "@/lib/integrations/chat-notifiers.mjs";
 
 export function OPTIONS() {
   return v1CorsResponse();
@@ -19,12 +19,12 @@ export async function POST(request, { params }) {
   if (auth.response) return auth.response;
   const { authContext, budget } = auth;
 
-  const upper = String(channel || "").toUpperCase();
-  if (!isSupportedChatProvider(upper)) {
+  const provider = parseChatProvider(channel);
+  if (!provider) {
     return v1Error(
       400,
       "INVALID_CHANNEL",
-      "Channel must be 'slack' or 'discord'.",
+      "Channel must be 'slack', 'discord', 'teams', 'google_chat', or 'telegram'.",
       undefined,
       budget,
     );
@@ -39,7 +39,7 @@ export async function POST(request, { params }) {
   try {
     const result = await testNotificationChannelOp({
       waitlistId: check.waitlist.id,
-      channel: upper,
+      channel: provider,
     });
     return v1Json(result, { budget });
   } catch (error) {

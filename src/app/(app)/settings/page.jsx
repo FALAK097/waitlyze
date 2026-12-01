@@ -17,6 +17,7 @@ import {
   isDetachedCustomerId,
 } from "@/lib/billing/plans.mjs";
 import { env } from "@/lib/env.mjs";
+import { TRANSACTIONAL_API_PROVIDERS } from "@/lib/integrations/smtp-api-email-senders.mjs";
 import prisma from "@/lib/prisma";
 import { currentWorkspace } from "@/lib/workspaces/current";
 
@@ -30,6 +31,8 @@ async function SelectedSettings({
   role,
   checkoutReturn,
   workspaceIsSelected,
+  composioReturnContext,
+  returnWaitlistId,
 }) {
   const canManage = ["OWNER", "ADMIN"].includes(role);
   if (section === "api-keys")
@@ -270,15 +273,17 @@ async function SelectedSettings({
       />
     );
   }
-  let connection;
+  let integrationRows;
   try {
-    connection = await prisma.workspaceIntegration.findUnique({
-      where: { workspaceId_provider: { workspaceId: workspace.id, provider: "RESEND" } },
+    integrationRows = await prisma.workspaceIntegration.findMany({
+      where: { workspaceId: workspace.id },
       select: {
         id: true,
         workspaceId: true,
+        provider: true,
         status: true,
         fromEmail: true,
+        providerConfig: true,
         lastTestedAt: true,
         lastErrorCode: true,
         webhookSecretCiphertext: true,
@@ -292,8 +297,31 @@ async function SelectedSettings({
       />
     );
   }
+  const byProvider = new Map(integrationRows.map((row) => [row.provider, row]));
+  const connection = byProvider.get("RESEND");
+  const cloudflareConnection = byProvider.get("CLOUDFLARE_EMAIL");
+  const initialTransactionalConnections = Object.fromEntries(
+    TRANSACTIONAL_API_PROVIDERS.map((provider) => {
+      const row = byProvider.get(provider);
+      return [
+        provider,
+        row
+          ? {
+              id: row.id,
+              workspaceId: row.workspaceId,
+              provider: row.provider,
+              status: row.status,
+              fromEmail: row.fromEmail,
+              messageStream: row.providerConfig?.messageStream || null,
+              lastTestedAt: row.lastTestedAt,
+              lastErrorCode: row.lastErrorCode,
+            }
+          : null,
+      ];
+    }),
+  );
   return (
-    <section className="max-w-190 min-w-0 flex-1" aria-labelledby="settings-panel-heading">
+    <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
       <IntegrationsPanel
         key={workspace.id}
         workspaceId={workspace.id}
@@ -308,9 +336,23 @@ async function SelectedSettings({
             webhookConfigured: Boolean(connection.webhookSecretCiphertext),
           }
         }
+        initialCloudflareConnection={
+          cloudflareConnection && {
+            id: cloudflareConnection.id,
+            workspaceId: cloudflareConnection.workspaceId,
+            status: cloudflareConnection.status,
+            fromEmail: cloudflareConnection.fromEmail,
+            accountId: cloudflareConnection.providerConfig?.accountId || null,
+            lastTestedAt: cloudflareConnection.lastTestedAt,
+            lastErrorCode: cloudflareConnection.lastErrorCode,
+          }
+        }
+        initialTransactionalConnections={initialTransactionalConnections}
         accountEmail={user.email}
         canManage={canManage}
         appOrigin={env.BETTER_AUTH_URL}
+        composioReturnContext={composioReturnContext}
+        returnWaitlistId={returnWaitlistId}
       />
     </section>
   );
@@ -350,6 +392,19 @@ export default async function SettingsPage({ searchParams }) {
             role={context.workspace.members[0]?.role}
             checkoutReturn={query.checkout === "return"}
             workspaceIsSelected={context.workspace.id === currentContext.workspace.id}
+            composioReturnContext={
+              query.composioAttempt
+                ? {
+                    attemptId: query.composioAttempt,
+                    toolkitSlug: query.composioToolkit,
+                    accountId: query.connected_account_id,
+                    status: query.status,
+                  }
+                : null
+            }
+            returnWaitlistId={
+              typeof query.returnWaitlistId === "string" ? query.returnWaitlistId : null
+            }
           />
         </Suspense>
       </div>

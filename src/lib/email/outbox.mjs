@@ -4,6 +4,7 @@ import { renderSubscriberVerification } from "../../emails/render.jsx";
 import { getWorkspaceEntitlements } from "../billing/plans.mjs";
 import { notifyBroadcastSummary } from "../emails/founder-notifications.mjs";
 import { deliverChatNotification } from "../integrations/chat-notifiers.mjs";
+import { deliverComposioAction } from "../integrations/composio-actions.mjs";
 import { dispatchAutomationStep, processAutomationTrigger } from "./automations.mjs";
 import { emailBrandFromSnapshot } from "./brand.mjs";
 import { queueDueBroadcasts } from "./broadcast-queue.mjs";
@@ -722,6 +723,35 @@ export async function dispatchPendingOutboxEvents(
         });
         result.failed++;
       }
+      return;
+    }
+    if (event.type === "COMPOSIO_ACTION_REQUESTED") {
+      const actionId =
+        event.payload && typeof event.payload.actionId === "string" ? event.payload.actionId : "";
+      let outcome;
+      if (attempt > 1) {
+        outcome = { ok: false, errorCode: "DELIVERY_UNCERTAIN" };
+        if (actionId) {
+          await db.waitlistComposioAction.updateMany({
+            where: { id: actionId, waitListId: event.waitListId },
+            data: { lastRunAt: now, lastErrorCode: outcome.errorCode },
+          });
+        }
+      } else {
+        outcome = await deliverComposioAction(db, event, now);
+      }
+      await db.outboxEvent.update({
+        where: { id: event.id },
+        data: {
+          status: outcome.ok ? "DELIVERED" : "FAILED",
+          processedAt: now,
+          lockedAt: null,
+          payload: { actionId, trigger: event.payload?.trigger },
+          lastErrorCode: outcome.ok ? null : outcome.errorCode || "COMPOSIO_ACTION_FAILED",
+        },
+      });
+      if (outcome.ok) result.accepted++;
+      else result.failed++;
       return;
     }
     if (event.type === "FOUNDER_NOTICE_REQUESTED") {

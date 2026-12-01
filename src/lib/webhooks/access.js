@@ -14,8 +14,8 @@ export async function webhookAccess(request, waitListId, permission = "manageCon
   const scope = campaignScope(session.user.id, permission, workspace.id);
   const waitList = await prisma.waitList.findFirst({
     where: { id: waitListId, ...scope },
-    select: { id: true },
+    select: { id: true, workspaceId: true },
   });
   if (!waitList) return { response: NextResponse.json({ error: "Not found" }, { status: 404 }) };
-  return { waitList };
+  return { waitList, user: session.user };
 }

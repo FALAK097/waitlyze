@@ -9,7 +9,7 @@ Waitlyze sends short, best-effort Discord messages for a published waitlist. Sig
 ## Connect Discord
 
 1. In Discord, open **Channel settings → Integrations → Webhooks**, create a webhook, and copy its URL. Supported hosts are `discord.com`, `discordapp.com`, and `ptb.discord.com`.
-2. In **Waitlist settings → Notifications**, paste the URL in the Discord card and save. Select one or more triggers, then select **Save triggers** when changing an existing channel.
+2. In **Waitlist settings → Integrations → Team notifications**, paste the URL in the Discord card and save. Select one or more triggers, then select **Save triggers** when changing an existing channel.
 3. Select **Send test**. The channel connects only if Discord accepts the test message. You can replace its URL or disconnect from the same card.
 
 The session-protected API also supports `PUT /api/wait-lists/{id}/notifications/discord` with `{ "webhookUrl": "https://discord.com/api/webhooks/…", "triggers": ["MILESTONE_COUNTS", "VERIFIED_SIGNUP"] }`. `PATCH` with `{ "triggers": ["REWARD_TIER_UNLOCKED"] }` updates preferences without replacing the URL. At least one unique trigger is required. Omit `triggers` on `PUT` to keep existing preferences (new connections default to milestones).

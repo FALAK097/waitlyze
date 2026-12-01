@@ -1,30 +1,38 @@
 ---
 title: Integrations
-description: Choose how Waitlyze connects to email, notifications, event receivers, and automation tools.
+description: Choose how Waitlyze connects to email, team notifications, event receivers, CRMs, spreadsheets, and automation tools.
 ---
 
-Connect the part of your launch workflow that needs to leave Waitlyze. Some connections are configured in workspace or waitlist settings; others are event-based recipes rather than native apps. Each guide calls out the setup path and its current limits.
+Connect the part of your launch workflow that needs to leave Waitlyze. Connect reusable accounts in workspace settings, then choose how each waitlist uses them. Team notification webhooks and signed HTTP endpoints stay specific to a waitlist.
+
+## App connections
+
+Open **Settings → Connections** to browse the unified integrations grid (including Resend, Cloudflare Email, Postmark, SendGrid, Brevo, Google Sheets, HubSpot, Notion, Airtable, Mailchimp, Klaviyo, Attio, Linear, Pipedrive, Salesforce, Intercom, Coda, Calendly, Google Calendar, ClickUp, Asana, and Jira) and connect an account once for the workspace. You can also connect directly from any waitlist’s **Settings → Integrations** grid, which returns to the waitlist and opens the configuration drawer automatically.
+
+Choose a verified-signup, signup-milestone, or referral-reward event, select an app action, and map fields. Automatic actions remain paused until you explicitly enable them, and destructive-leaning actions are filtered out.
+
+You can use `{{subscriber.email}}`, `{{subscriber.name}}`, `{{subscriber.phone}}`, `{{subscriber.referralCode}}`, `{{subscriber.points}}`, `{{subscriber.rank}}`, `{{subscriber.verifiedAt}}`, `{{subscriber.utmSource}}`, `{{subscriber.utmMedium}}`, `{{subscriber.utmCampaign}}`, `{{subscriber.referrer}}`, `{{waitlist.name}}`, `{{waitlist.slug}}`, `{{event.count}}`, and `{{event.reward}}` in action inputs. Waitlyze sends subscriber fields only when you include them in your mapping. For uncertain external action outcomes, Waitlyze does not retry automatically to avoid duplicate side effects.
 
 ## Email delivery
 
-Connect your Resend account in **Settings → Integrations** to send waitlist confirmation emails, broadcasts, and marketing sequences from your verified custom domain.
+Connect **Resend** in **Settings → Connections** for full subscriber email (confirmations, broadcasts, and automations), or connect **Cloudflare Email**, **Postmark**, **SendGrid**, or **Brevo** for transactional signup confirmation delivery from your verified sender domain.
 
 <Cards>
 <Card className="waitlyze-integration-card" icon={<img src="/integrations/resend.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Resend" href="/docs/resend" description="Connect a sender, configure bounce and complaint events, and send email from your custom domain." />
 </Cards>
 
-## Notifications
+## Team notifications
 
-Slack and Discord receive a best-effort milestone message when a waitlist reaches a signup milestone. They are separate destinations; neither is a general-purpose event stream.
+**Slack**, **Discord**, **Microsoft Teams**, **Google Chat**, and **Telegram** receive best-effort messages when a waitlist reaches a signup milestone, confirms a subscriber, or unlocks a referral reward. Messages never include subscriber contact details.
 
 <Cards>
-<Card className="waitlyze-integration-card" icon={<img src="/integrations/slack.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Slack" href="/docs/slack" description="Send signup-milestone pings to a Slack channel." />
-<Card className="waitlyze-integration-card" icon={<img src="/integrations/discord.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Discord" href="/docs/discord" description="Send signup-milestone pings to a Discord channel." />
+<Card className="waitlyze-integration-card" icon={<img src="/integrations/slack.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Slack" href="/docs/slack" description="Send signup and milestone pings to a Slack channel." />
+<Card className="waitlyze-integration-card" icon={<img src="/integrations/discord.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Discord" href="/docs/discord" description="Send signup and milestone pings to a Discord channel or thread." />
 </Cards>
 
 ## Event delivery
 
-Use Waitlyze webhooks when another system needs a signed, retryable event for signup, verification, referral, or milestone activity. The payload contains IDs rather than subscriber email addresses.
+Use Waitlyze webhooks when another system needs a signed, retryable event for signup, verification, referral, or milestone activity. Payloads contain IDs by default unless you explicitly enable subscriber data on a trusted endpoint.
 
 <Cards>
 <Card className="waitlyze-integration-card" icon={<img src="/integrations/webhooks.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Webhooks" href="/docs/webhooks" description="Create endpoints, verify signatures, and recover failed deliveries." />
@@ -32,7 +40,7 @@ Use Waitlyze webhooks when another system needs a signed, retryable event for si
 
 ## Automation recipes
 
-Zapier is not a native Waitlyze app. Connect it through **Webhooks by Zapier** with the Catch Raw Hook trigger, then use a Code step and the Waitlyze signing secret to verify each event's raw body and `x-waitlyze-signature` header before the Zap acts on it. Mirroring signups into an email provider (Klaviyo, Mailchimp, Kit) follows the same webhook-first pattern: consume `signup.verified` in a function you own and call the ESP's subscribe API.
+Zapier is not a native Waitlyze app. Connect it through **Webhooks by Zapier** with the Catch Raw Hook trigger, then use a Code step and the Waitlyze signing secret to verify each event's raw body and `x-waitlyze-signature` header before the Zap acts on it.
 
 <Cards>
 <Card className="waitlyze-integration-card" icon={<img src="/integrations/zapier.webp" width={20} height={20} className="size-5 object-contain" alt="" />} title="Zapier" href="/docs/zapier" description="Send Waitlyze events to a Zap with Webhooks by Zapier." />
@@ -40,4 +48,4 @@ Zapier is not a native Waitlyze app. Connect it through **Webhooks by Zapier** w
 
 ## API or webhook?
 
-Use the [API](/docs/api/reference) when your server needs to create a signup, retrieve its status, or award points. Use a [webhook](/docs/webhooks) when Waitlyze should tell your system that something happened. Slack and Discord are simple milestone notifications; Zapier is a recipe that consumes the same webhooks.
+Use the [API](/docs/api/reference) when your server needs to create a signup, retrieve its status, or award points. Use a [webhook](/docs/webhooks) when Waitlyze should tell your system that something happened. Team notifications are privacy-safe launch pings; Zapier and custom endpoints consume signed webhooks.

@@ -1,0 +1,88 @@
+import { Composio } from "@composio/core";
+
+import { env } from "@/lib/env.mjs";
+
+let composio;
+
+export function getComposio() {
+  if (!env.COMPOSIO_API_KEY) {
+    const error = new Error("Composio is not configured for this deployment.");
+    error.code = "COMPOSIO_NOT_CONFIGURED";
+    throw error;
+  }
+
+  composio ||= new Composio({ apiKey: env.COMPOSIO_API_KEY });
+  return composio;
+}
+
+export async function listComposioToolkits({
+  userId,
+  search = "",
+  category = "",
+  cursor = "",
+} = {}) {
+  const client = getComposio();
+  const url = new URL("https://backend.composio.dev/api/v3.1/toolkits");
+  url.searchParams.set("limit", "100");
+  url.searchParams.set("sort_by", "alphabetically");
+  url.searchParams.set("type", "all");
+  if (userId) url.searchParams.set("user_id", userId);
+  if (search) url.searchParams.set("search", search);
+  if (category) url.searchParams.set("category", category);
+  if (cursor) url.searchParams.set("cursor", cursor);
+
+  const [response, categories] = await Promise.all([
+    fetch(url, {
+      headers: { "x-api-key": env.COMPOSIO_API_KEY, Accept: "application/json" },
+      cache: "no-store",
+    }),
+    client.toolkits.listCategories(),
+  ]);
+  if (!response.ok) {
+    const error = new Error("Composio toolkit catalog request failed.");
+    error.code = "COMPOSIO_CATALOG_FAILED";
+    throw error;
+  }
+  const payload = await response.json();
+  if (!payload || !Array.isArray(payload.items)) {
+    const error = new Error("Composio toolkit catalog response was invalid.");
+    error.code = "COMPOSIO_CATALOG_FAILED";
+    throw error;
+  }
+  return {
+    items: payload.items,
+    nextCursor: typeof payload.next_cursor === "string" ? payload.next_cursor : null,
+    categories: (categories.items || []).map((item) => ({
+      slug: item.id,
+      name: item.name,
+    })),
+  };
+}
+
+export function normalizeComposioToolkitSlug(value) {
+  const slug = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return /^[a-z0-9][a-z0-9_]{0,99}$/.test(slug) ? slug : null;
+}
+
+export function safeComposioAccountLabel(account) {
+  const value =
+    account?.state?.val?.displayName ||
+    account?.state?.displayName ||
+    account?.state?.val?.email ||
+    account?.state?.email;
+  return typeof value === "string"
+    ? value
+        .replace(/[\r\n]/g, " ")
+        .trim()
+        .slice(0, 120)
+    : null;
+}
+
+export function composioApiErrorResponse(error) {
+  if (error?.code === "COMPOSIO_NOT_CONFIGURED")
+    return {
+      status: 503,
+      error: "Composio is not configured yet. Ask a workspace owner to finish setup.",
+    };
+  return { status: 502, error: "Composio could not complete that request. Try again shortly." };
+}

@@ -174,3 +174,12 @@ Codex
 OpenCode
 Gemini
 (?i)opencode
+Composio
+Brevo
+Attio
+Pipedrive
+Calendly
+Asana
+Postmark
+SendGrid
+CRMs

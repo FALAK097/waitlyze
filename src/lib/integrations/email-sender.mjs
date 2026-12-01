@@ -1,4 +1,10 @@
 import { decryptIntegrationSecret } from "./secrets.mjs";
+import { TRANSACTIONAL_API_PROVIDERS } from "./smtp-api-email-senders.mjs";
+
+export const WORKSPACE_TRANSACTIONAL_PROVIDERS = Object.freeze([
+  "CLOUDFLARE_EMAIL",
+  ...TRANSACTIONAL_API_PROVIDERS,
+]);
 
 export async function resolveWorkspaceEmailSender(db, workspaceId, fallback) {
   if (!workspaceId) return fallback;
@@ -32,48 +38,76 @@ export async function resolveWorkspaceEmailSender(db, workspaceId, fallback) {
   }
 }
 
+function mapTransactionalConnection(db, connection) {
+  if (connection.status !== "CONNECTED") {
+    throw Object.assign(new Error("Connected transactional email sender needs attention"), {
+      code: "SENDER_NEEDS_ATTENTION",
+      statusCode: 503,
+    });
+  }
+  const config =
+    connection.providerConfig && typeof connection.providerConfig === "object"
+      ? connection.providerConfig
+      : {};
+  if (connection.provider === "CLOUDFLARE_EMAIL") {
+    const accountId = config.accountId;
+    if (typeof accountId !== "string" || !accountId) {
+      throw Object.assign(new Error("Connected Cloudflare email sender needs attention"), {
+        code: "SENDER_NEEDS_ATTENTION",
+        statusCode: 503,
+      });
+    }
+  }
+  return (async () => {
+    try {
+      const apiToken = decryptIntegrationSecret(connection);
+      return {
+        provider: connection.provider,
+        apiToken,
+        accountId: config.accountId || null,
+        messageStream: config.messageStream || "outbound",
+        fromEmail: connection.fromEmail,
+        replyTo: connection.fromEmail,
+        source: `workspace-${connection.provider.toLowerCase().replaceAll("_", "-")}`,
+      };
+    } catch {
+      await db.workspaceIntegration.update({
+        where: { id: connection.id },
+        data: { status: "NEEDS_ATTENTION", lastErrorCode: "SECRET_DECRYPTION_FAILED" },
+      });
+      throw Object.assign(new Error("Connected transactional email sender needs attention"), {
+        code: "SENDER_NEEDS_ATTENTION",
+        statusCode: 503,
+      });
+    }
+  })();
+}
+
 /** Cloudflare Email Sending BYOK is used only by transactional sending paths. */
 export async function resolveWorkspaceCloudflareEmailSender(db, workspaceId) {
   if (!workspaceId) return null;
   const connection = await db.workspaceIntegration.findUnique({
     where: { workspaceId_provider: { workspaceId, provider: "CLOUDFLARE_EMAIL" } },
   });
-  if (!connection) return null;
-  // A saved-but-untested connection stays dormant so verification falls back
-  // to the workspace Resend or platform sender while setup is in progress.
-  // A configured-but-broken connection still fails closed.
-  if (connection.status === "NEEDS_TEST") return null;
-  if (connection.status !== "CONNECTED")
-    throw Object.assign(new Error("Connected Cloudflare email sender needs attention"), {
-      code: "SENDER_NEEDS_ATTENTION",
-      statusCode: 503,
-    });
-  const accountId =
-    connection.providerConfig && typeof connection.providerConfig === "object"
-      ? connection.providerConfig.accountId
-      : null;
-  if (typeof accountId !== "string" || !accountId)
-    throw Object.assign(new Error("Connected Cloudflare email sender needs attention"), {
-      code: "SENDER_NEEDS_ATTENTION",
-      statusCode: 503,
-    });
-  try {
-    return {
-      provider: "CLOUDFLARE_EMAIL",
-      apiToken: decryptIntegrationSecret(connection),
-      accountId,
-      fromEmail: connection.fromEmail,
-      replyTo: connection.fromEmail,
-      source: "workspace-cloudflare",
-    };
-  } catch {
-    await db.workspaceIntegration.update({
-      where: { id: connection.id },
-      data: { status: "NEEDS_ATTENTION", lastErrorCode: "SECRET_DECRYPTION_FAILED" },
-    });
-    throw Object.assign(new Error("Connected Cloudflare email sender needs attention"), {
-      code: "SENDER_NEEDS_ATTENTION",
-      statusCode: 503,
-    });
+  if (!connection || connection.status === "NEEDS_TEST") return null;
+  return mapTransactionalConnection(db, connection);
+}
+
+/**
+ * Resolve any customer-configured transactional email sender on the workspace
+ * (Cloudflare Email, Postmark, SendGrid, Brevo). Untested rows stay dormant;
+ * broken rows fail closed so delivery issues surface immediately.
+ */
+export async function resolveWorkspaceTransactionalEmailSender(db, workspaceId) {
+  if (!workspaceId) return null;
+  if (typeof db.workspaceIntegration.findMany !== "function") {
+    return resolveWorkspaceCloudflareEmailSender(db, workspaceId);
   }
+  const rows = await db.workspaceIntegration.findMany({
+    where: { workspaceId, provider: { in: WORKSPACE_TRANSACTIONAL_PROVIDERS } },
+    orderBy: { updatedAt: "desc" },
+  });
+  const active = rows.find((row) => row.status !== "NEEDS_TEST");
+  if (!active) return null;
+  return mapTransactionalConnection(db, active);
 }

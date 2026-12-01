@@ -8,13 +8,14 @@ import {
 } from "@/lib/api/v1-auth.mjs";
 import { mapOpError } from "@/lib/api/v1-errors.mjs";
 import { parseJsonStringArray } from "@/lib/db/sqlite-helpers.mjs";
-import { CHAT_TRIGGERS, isSupportedChatProvider } from "@/lib/integrations/chat-notifiers.mjs";
+import { CHAT_TRIGGERS, parseChatProvider } from "@/lib/integrations/chat-notifiers.mjs";
 import prisma from "@/lib/prisma.js";
 import { AUDIT_ACTIONS, recordAuditEvent } from "@/lib/workspaces/audit.mjs";
 
+const CHANNEL_ERROR = "Channel must be 'slack', 'discord', 'teams', 'google_chat', or 'telegram'.";
+
 function parseChannelProvider(raw) {
-  const upper = String(raw || "").toUpperCase();
-  return isSupportedChatProvider(upper) ? upper : null;
+  return parseChatProvider(raw);
 }
 
 export function OPTIONS() {
@@ -29,13 +30,7 @@ export async function GET(request, { params }) {
 
   const provider = parseChannelProvider(channel);
   if (!provider) {
-    return v1Error(
-      400,
-      "INVALID_CHANNEL",
-      "Channel must be 'slack' or 'discord'.",
-      undefined,
-      budget,
-    );
+    return v1Error(400, "INVALID_CHANNEL", CHANNEL_ERROR, undefined, budget);
   }
 
   const check = await requireV1Waitlist(authContext, id, "viewCampaign", {
@@ -85,13 +80,7 @@ export async function PUT(request, { params }) {
 
   const provider = parseChannelProvider(channel);
   if (!provider) {
-    return v1Error(
-      400,
-      "INVALID_CHANNEL",
-      "Channel must be 'slack' or 'discord'.",
-      undefined,
-      budget,
-    );
+    return v1Error(400, "INVALID_CHANNEL", CHANNEL_ERROR, undefined, budget);
   }
 
   let body;
@@ -129,13 +118,7 @@ export async function DELETE(request, { params }) {
 
   const provider = parseChannelProvider(channel);
   if (!provider) {
-    return v1Error(
-      400,
-      "INVALID_CHANNEL",
-      "Channel must be 'slack' or 'discord'.",
-      undefined,
-      budget,
-    );
+    return v1Error(400, "INVALID_CHANNEL", CHANNEL_ERROR, undefined, budget);
   }
 
   const check = await requireV1Waitlist(authContext, id, "manageConnections", {
