@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -17,62 +18,10 @@ import {
 } from "@/components/ui/sheet";
 import { formatProductDate } from "@/lib/product-date.mjs";
 
-import { IntegrationGridCard } from "./integration-grid-card";
-
 const choices = [
   ["MILESTONE_COUNTS", "Milestone counts (1, 10, 100, 1,000)"],
   ["VERIFIED_SIGNUP", "Every verified signup"],
   ["REWARD_TIER_UNLOCKED", "Reward tier unlocked"],
-];
-
-export const CHAT_CHANNELS = [
-  {
-    provider: "SLACK",
-    slug: "slack",
-    name: "Slack",
-    description: "Send signup and milestone notifications to a Slack channel.",
-    sheetDescription: "Post signup updates to a Slack channel using an incoming webhook.",
-    placeholder: "https://hooks.slack.com/services/…",
-    logo: "/integrations/slack.svg",
-  },
-  {
-    provider: "DISCORD",
-    slug: "discord",
-    name: "Discord",
-    description: "Send signup and milestone notifications to your Discord server.",
-    sheetDescription: "Post signup updates to a Discord channel or thread using a webhook.",
-    placeholder: "https://discord.com/api/webhooks/…",
-    logo: "/integrations/discord.svg",
-  },
-  {
-    provider: "TEAMS",
-    slug: "teams",
-    name: "Microsoft Teams",
-    description: "Post signup milestones and reward alerts to a Microsoft Teams channel.",
-    sheetDescription: "Connect a Microsoft Teams incoming webhook or Teams Workflows URL.",
-    placeholder: "https://…webhook.office.com/webhookb2/…",
-    logo: "/integrations/teams.svg",
-  },
-  {
-    provider: "GOOGLE_CHAT",
-    slug: "google_chat",
-    name: "Google Chat",
-    description: "Deliver signup and milestone updates to a Google Workspace Chat space.",
-    sheetDescription:
-      "Create an incoming webhook in your Google Chat space settings and paste its URL.",
-    placeholder: "https://chat.googleapis.com/v1/spaces/…/messages?key=…&token=…",
-    logo: "/integrations/google-chat.svg",
-  },
-  {
-    provider: "TELEGRAM",
-    slug: "telegram",
-    name: "Telegram",
-    description: "Send instant launch updates to a Telegram group, channel, or topic.",
-    sheetDescription:
-      "Provide a BotFather bot token and target chat ID. Credentials are encrypted and never displayed again.",
-    placeholder: "123456789:ABCdefGHIjklMNOpqrSTUvwxYZ…",
-    logo: "/integrations/telegram.svg",
-  },
 ];
 
 async function safeReadJson(response, defaultError = "Request failed") {
@@ -90,9 +39,6 @@ async function safeReadJson(response, defaultError = "Request failed") {
 function useChannel(endpoint, initialRecord = undefined) {
   const [record, setRecord] = useState(initialRecord ?? null);
   const [url, setUrl] = useState("");
-  const [botToken, setBotToken] = useState("");
-  const [chatId, setChatId] = useState("");
-  const [topicId, setTopicId] = useState("");
   const [triggers, setTriggers] = useState(initialRecord?.triggers || ["MILESTONE_COUNTS"]);
   const [loading, setLoading] = useState(initialRecord === undefined);
   const [error, setError] = useState("");
@@ -144,21 +90,17 @@ function useChannel(endpoint, initialRecord = undefined) {
           lastErrorCode: result?.data?.lastErrorCode ?? null,
         }));
       }
-      if (method === "PUT") {
-        setUrl("");
-        setBotToken("");
-        setChatId("");
-        setTopicId("");
-      }
+      if (method === "PUT") setUrl("");
       toast.success(
         method === "POST"
           ? "Test message sent. Channel connected."
           : method === "DELETE"
             ? "Channel disconnected."
-            : "Channel settings saved. Send a test to activate it.",
+            : "Channel settings saved.",
       );
     } catch (failure) {
       toast.error(failure.message || "Please try again.");
+      // A failed test can move the channel to NEEDS_ATTENTION on the server.
       try {
         const response = await fetch(endpoint, { cache: "no-store" });
         const refreshed = await safeReadJson(response, "").catch(() => null);
@@ -175,12 +117,6 @@ function useChannel(endpoint, initialRecord = undefined) {
     record,
     url,
     setUrl,
-    botToken,
-    setBotToken,
-    chatId,
-    setChatId,
-    topicId,
-    setTopicId,
     triggers,
     setTriggers,
     loading,
@@ -192,31 +128,13 @@ function useChannel(endpoint, initialRecord = undefined) {
   };
 }
 
-function buildTelegramWebhookUrl(botToken, chatId, topicId) {
-  const cleanToken = botToken.trim().replace(/^bot/i, "");
-  const cleanChatId = chatId.trim();
-  const cleanTopicId = topicId.trim();
-  const endpoint = new URL(
-    `https://api.telegram.org/bot${encodeURIComponent(cleanToken)}/sendMessage`,
-  );
-  endpoint.searchParams.set("chat_id", cleanChatId);
-  if (cleanTopicId) endpoint.searchParams.set("message_thread_id", cleanTopicId);
-  return endpoint.toString();
-}
-
-export function ChatChannelCard({ waitListId, meta, canManage, initialRecord }) {
+function ChannelRow({ waitListId, provider, name, description, logo, canManage, initialRecord }) {
   const [open, setOpen] = useState(false);
-  const endpoint = `/api/wait-lists/${encodeURIComponent(waitListId)}/notifications/${meta.slug}`;
+  const endpoint = `/api/wait-lists/${encodeURIComponent(waitListId)}/notifications/${provider.toLowerCase()}`;
   const {
     record,
     url,
     setUrl,
-    botToken,
-    setBotToken,
-    chatId,
-    setChatId,
-    topicId,
-    setTopicId,
     triggers,
     setTriggers,
     error,
@@ -231,50 +149,43 @@ export function ChatChannelCard({ waitListId, meta, canManage, initialRecord }) 
     setOpen(next);
     if (!next) {
       setConfirmDisconnect(false);
-      if (!record) {
-        setUrl("");
-        setBotToken("");
-        setChatId("");
-        setTopicId("");
-      }
+      if (!record) setUrl("");
     }
   }
 
-  const statusLabel =
-    record?.status === "CONNECTED"
-      ? "Connected"
-      : record?.status === "NEEDS_TEST"
-        ? "Needs test"
-        : record?.status === "NEEDS_ATTENTION"
-          ? "Needs attention"
-          : null;
-  const statusTone =
-    record?.status === "CONNECTED"
-      ? "connected"
-      : record?.status === "NEEDS_ATTENTION"
-        ? "danger"
-        : "neutral";
-
   return (
     <Sheet open={open} onOpenChange={changeOpen}>
-      <IntegrationGridCard
-        name={meta.name}
-        description={meta.description}
-        logo={meta.logo}
-        status={statusLabel}
-        statusTone={statusTone}
-        action={
-          <SheetTrigger render={<Button variant="outline" size="sm" />}>
+      <div className="flex items-center justify-between gap-4 py-6 max-[600px]:items-start max-[600px]:gap-3 max-[400px]:flex-col max-[400px]:gap-5">
+        <div className="flex items-center gap-4 max-[600px]:gap-3">
+          <Image
+            src={logo}
+            width={32}
+            height={32}
+            alt=""
+            unoptimized
+            className="h-8 w-8 shrink-0 bg-transparent object-contain outline-none"
+          />
+          <div>
+            <h3 className="mb-1! text-base font-semibold">{name}</h3>
+            <p className="m-0 text-sm text-product-text-secondary">{description}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-4 max-[600px]:flex-col max-[600px]:items-end max-[600px]:gap-2 max-[400px]:w-full max-[400px]:flex-row max-[400px]:items-center max-[400px]:justify-between [&_button]:max-[400px]:shrink-0 [&_button]:max-[400px]:whitespace-nowrap">
+          <SheetTrigger render={<Button variant="outline" />}>
             {canManage ? (record ? "Manage" : "Connect") : "View"}
           </SheetTrigger>
-        }
-      />
+        </div>
+      </div>
       <SheetContent>
         <SheetHeader>
-          <SheetTitle>{record ? `Manage ${meta.name}` : `Connect ${meta.name}`}</SheetTitle>
-          <SheetDescription>{meta.sheetDescription}</SheetDescription>
+          <SheetTitle>{record ? `Manage ${name}` : `Connect ${name}`}</SheetTitle>
+          <SheetDescription>
+            {provider === "SLACK"
+              ? "Post signup updates to a Slack channel using an incoming webhook."
+              : "Post signup updates to a Discord channel using a Discord webhook."}
+          </SheetDescription>
         </SheetHeader>
-        <div className="overflow-y-auto px-6 pb-6">
+        <div className="px-6 pb-6">
           <div className="grid gap-6">
             {error ? (
               <p role="alert" className="text-sm text-product-danger-text">
@@ -284,13 +195,7 @@ export function ChatChannelCard({ waitListId, meta, canManage, initialRecord }) 
 
             {record && (
               <div className="rounded-lg border border-product-border-subtle bg-product-bg-inset p-4">
-                <p className="m-0 text-sm font-medium text-product-text-primary">
-                  {record.status === "CONNECTED"
-                    ? "Connected"
-                    : record.status === "NEEDS_TEST"
-                      ? "Saved · awaiting test"
-                      : "Needs attention"}
-                </p>
+                <p className="m-0 text-sm font-medium text-product-text-primary">Status</p>
                 <p className="mt-1 mb-0 text-sm text-product-text-secondary">
                   {record.lastTestedAt
                     ? `Last tested ${formatProductDate(record.lastTestedAt)}`
@@ -303,91 +208,40 @@ export function ChatChannelCard({ waitListId, meta, canManage, initialRecord }) 
             {canManage ? (
               <>
                 <form
-                  className="grid gap-2.5"
+                  className="grid gap-2"
                   onSubmit={(event) => {
                     event.preventDefault();
-                    const resolvedUrl =
-                      meta.provider === "TELEGRAM"
-                        ? buildTelegramWebhookUrl(botToken, chatId, topicId)
-                        : url;
-                    request("PUT", { webhookUrl: resolvedUrl, triggers });
+                    request("PUT", { webhookUrl: url, triggers });
                   }}
                 >
-                  {meta.provider === "TELEGRAM" ? (
-                    <>
-                      <div className="grid gap-1.5">
-                        <Label htmlFor="telegram-bot-token">
-                          {record ? "Replace bot token" : "Bot token"}
-                        </Label>
-                        <Input
-                          id="telegram-bot-token"
-                          type="password"
-                          value={botToken}
-                          onChange={(event) => setBotToken(event.target.value)}
-                          placeholder={meta.placeholder}
-                          autoComplete="new-password"
-                          spellCheck="false"
-                          required
-                          maxLength={160}
-                          disabled={busy}
-                        />
-                      </div>
-                      <div className="grid gap-1.5">
-                        <Label htmlFor="telegram-chat-id">Chat ID or @channel</Label>
-                        <Input
-                          id="telegram-chat-id"
-                          value={chatId}
-                          onChange={(event) => setChatId(event.target.value)}
-                          placeholder="-1001234567890 or @launchchannel"
-                          autoComplete="off"
-                          spellCheck="false"
-                          required
-                          maxLength={80}
-                          disabled={busy}
-                        />
-                      </div>
-                      <div className="grid gap-1.5">
-                        <Label htmlFor="telegram-topic-id">Topic ID (optional)</Label>
-                        <Input
-                          id="telegram-topic-id"
-                          value={topicId}
-                          onChange={(event) => setTopicId(event.target.value)}
-                          placeholder="Forum topic message_thread_id"
-                          autoComplete="off"
-                          inputMode="numeric"
-                          maxLength={12}
-                          disabled={busy}
-                        />
-                      </div>
-                    </>
-                  ) : (
-                    <div className="grid gap-1.5">
-                      <Label htmlFor={`${meta.provider}-webhook`}>
-                        {record ? "Replace webhook URL" : "Webhook URL"}
-                      </Label>
-                      <Input
-                        id={`${meta.provider}-webhook`}
-                        type="url"
-                        value={url}
-                        onChange={(event) => setUrl(event.target.value)}
-                        placeholder={meta.placeholder}
-                        autoComplete="off"
-                        required
-                        maxLength={2048}
-                        disabled={busy}
-                      />
-                    </div>
-                  )}
+                  <Label htmlFor={`${provider}-webhook`}>
+                    {record ? "Replace webhook URL" : "Webhook URL"}
+                  </Label>
+                  <Input
+                    id={`${provider}-webhook`}
+                    type="url"
+                    value={url}
+                    onChange={(event) => setUrl(event.target.value)}
+                    placeholder={
+                      provider === "SLACK"
+                        ? "https://hooks.slack.com/services/…"
+                        : "https://discord.com/api/webhooks/…"
+                    }
+                    autoComplete="off"
+                    required
+                    maxLength={2048}
+                    disabled={busy}
+                  />
                   <p className="m-0 text-xs text-product-text-secondary">
-                    Credentials are encrypted and never displayed again. Saving requires a
-                    successful test message to activate delivery.
+                    The URL is encrypted and never displayed again. Saving a URL requires a
+                    successful test to activate it.
                   </p>
                   <Button
                     type="submit"
                     className="justify-self-start"
                     disabled={busy || triggers.length === 0}
                   >
-                    {record ? "Save replacement" : "Save destination"}
+                    {record ? "Replace URL" : "Save URL"}
                   </Button>
                 </form>
 
@@ -399,7 +253,7 @@ export function ChatChannelCard({ waitListId, meta, canManage, initialRecord }) 
                   {choices.map(([key, label]) => (
                     <div key={key} className="flex items-center gap-3">
                       <Checkbox
-                        id={`${meta.provider}-${key}`}
+                        id={`${provider}-${key}`}
                         checked={triggers.includes(key)}
                         disabled={busy}
                         onCheckedChange={(checked) =>
@@ -408,7 +262,7 @@ export function ChatChannelCard({ waitListId, meta, canManage, initialRecord }) 
                           )
                         }
                       />
-                      <Label htmlFor={`${meta.provider}-${key}`}>{label}</Label>
+                      <Label htmlFor={`${provider}-${key}`}>{label}</Label>
                     </div>
                   ))}
                   <p className="m-0 text-xs text-product-text-secondary">
@@ -473,19 +327,29 @@ export function ChatChannelCard({ waitListId, meta, canManage, initialRecord }) 
 }
 
 export function ChatNotificationSettings({ waitListId, canManage, initialChannels = [] }) {
+  const slackChannel = initialChannels.find((c) => c.provider === "SLACK") || null;
+  const discordChannel = initialChannels.find((c) => c.provider === "DISCORD") || null;
+
   return (
-    <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-      {CHAT_CHANNELS.map((meta) => (
-        <ChatChannelCard
-          key={meta.provider}
-          waitListId={waitListId}
-          meta={meta}
-          canManage={canManage}
-          initialRecord={
-            initialChannels.find((channel) => channel.provider === meta.provider) || null
-          }
-        />
-      ))}
+    <div className="divide-y divide-product-border-subtle">
+      <ChannelRow
+        waitListId={waitListId}
+        provider="SLACK"
+        name="Slack"
+        description="Send new signup and milestone notifications to your Slack channels."
+        logo="/integrations/slack.svg"
+        canManage={canManage}
+        initialRecord={slackChannel}
+      />
+      <ChannelRow
+        waitListId={waitListId}
+        provider="DISCORD"
+        name="Discord"
+        description="Send new signup and milestone notifications to your Discord server."
+        logo="/integrations/discord.svg"
+        canManage={canManage}
+        initialRecord={discordChannel}
+      />
     </div>
   );
 }

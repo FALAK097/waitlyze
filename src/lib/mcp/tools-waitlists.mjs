@@ -717,12 +717,11 @@ export function registerWaitlistMcpTools(server, authContext) {
   server.registerTool(
     "waitlyze_manage_chat_notifications",
     {
-      title: "Manage Team Notifications",
-      description:
-        "Get, configure, test, or disconnect Slack, Discord, Microsoft Teams, Google Chat, or Telegram waitlist notifications.",
+      title: "Manage Slack / Discord Notifications",
+      description: "Get, configure, test, or disconnect Slack or Discord waitlist notifications.",
       inputSchema: {
         waitlistId: z.string().min(1),
-        channel: z.enum(["slack", "discord", "teams", "google_chat", "telegram"]),
+        channel: z.enum(["slack", "discord"]),
         action: z.enum(["get", "configure", "test", "disconnect"]).default("get"),
         webhookUrl: z.string().optional(),
         triggers: z
@@ -733,7 +732,7 @@ export function registerWaitlistMcpTools(server, authContext) {
     },
     ({ waitlistId, channel, action, webhookUrl, triggers }) =>
       runTool(async () => {
-        const provider = channel.toUpperCase();
+        const provider = channel === "discord" ? "DISCORD" : "SLACK";
         const { waitlist } = await requireWaitlistAccess(
           authContext,
           waitlistId,

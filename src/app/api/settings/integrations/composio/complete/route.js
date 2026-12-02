@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { integrationAccess } from "@/lib/integrations/access";
 import {
   composioApiErrorResponse,
+  findWorkspaceComposioAccount,
   getComposio,
   normalizeComposioToolkitSlug,
   safeComposioAccountLabel,
@@ -50,16 +51,17 @@ export async function POST(request) {
 
   try {
     const composio = getComposio();
-    const accounts = await composio.connectedAccounts.list({
-      userIds: [access.workspace.id],
-      toolkitSlugs: [toolkitSlug],
-      connectedAccountIds: [connectedAccountId],
-      limit: 1,
+    const { account } = await findWorkspaceComposioAccount(composio, {
+      workspaceId: access.workspace.id,
+      toolkitSlug,
+      connectedAccountId,
     });
-    const account = accounts.items.find((item) => item.id === connectedAccountId);
-    if (!account || account.toolkit.slug !== toolkitSlug || account.status !== "ACTIVE") {
+    if (!account || account.toolkit?.slug !== toolkitSlug || account.status !== "ACTIVE") {
       return NextResponse.json(
-        { error: "The provider did not confirm an active connection. Please try again." },
+        {
+          error:
+            "The provider did not confirm an active connection yet. Retry verification shortly.",
+        },
         { status: 409 },
       );
     }
@@ -90,19 +92,7 @@ export async function POST(request) {
     });
     await prisma.composioConnectionAttempt.deleteMany({ where: { id: attemptId } });
 
-    const returnWaitlist = attempt.returnWaitlistId
-      ? await prisma.waitList.findFirst({
-          where: {
-            id: attempt.returnWaitlistId,
-            workspaceId: access.workspace.id,
-          },
-          select: { id: true },
-        })
-      : null;
-    return NextResponse.json(
-      { data: { ...connection, returnWaitlistId: returnWaitlist?.id || null } },
-      { headers: { "Cache-Control": "no-store" } },
-    );
+    return NextResponse.json({ data: connection }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const result = composioApiErrorResponse(error);
     return NextResponse.json({ error: result.error }, { status: result.status });

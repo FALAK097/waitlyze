@@ -1,8 +1,8 @@
 import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
-import { ComposioWaitlistActions } from "@/components/product/composio-waitlist-actions";
 import { CustomDomainSettings } from "@/components/product/custom-domain-settings";
 import { DeleteWaitlist } from "@/components/product/delete-waitlist";
 import { ReferralSettings } from "@/components/product/referral-settings";
@@ -13,56 +13,17 @@ import {
 } from "@/components/tools/in-product-launch-lab";
 import { Button } from "@/components/ui/button";
 import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
-import { parseJsonStringArray } from "@/lib/db/sqlite-helpers.mjs";
 import { env } from "@/lib/env.mjs";
-import { EMAIL_PROVIDER_LABELS } from "@/lib/integrations/smtp-api-email-senders.mjs";
 import prisma from "@/lib/prisma";
 import { SITE_URL } from "@/lib/site-metadata";
 import { getClaimedBlueprintForWaitlist } from "@/lib/tools/blueprint.mjs";
 import { getToolBySlug } from "@/lib/tools/registry.mjs";
-import { validateWebhookUrl } from "@/lib/webhooks/security.mjs";
 import { requireCampaignPage } from "@/lib/workspaces/authorize";
 
 export const metadata = { title: "Waitlist settings" };
 
-const VALID_SECTIONS = new Set(["referral", "domain", "integrations", "delete"]);
-const LEGACY_INTEGRATION_SECTIONS = new Set(["webhooks", "notifications"]);
-
-const webhookSelect = {
-  id: true,
-  name: true,
-  url: true,
-  eventTypes: true,
-  enabled: true,
-  includeSubscriberData: true,
-  createdAt: true,
-  lastDeliveredAt: true,
-  deliveries: {
-    select: {
-      id: true,
-      eventType: true,
-      status: true,
-      attempts: true,
-      responseStatus: true,
-      lastErrorCode: true,
-      createdAt: true,
-      deliveredAt: true,
-    },
-    orderBy: { createdAt: "desc" },
-    take: 10,
-  },
-};
-
-const notificationSelect = {
-  id: true,
-  waitListId: true,
-  provider: true,
-  status: true,
-  triggers: true,
-  lastTestedAt: true,
-  lastErrorCode: true,
-  updatedAt: true,
-};
+const VALID_SECTIONS = new Set(["referral", "domain", "delete"]);
+const REDIRECT_TO_GLOBAL_INTEGRATIONS = new Set(["integrations", "webhooks", "notifications"]);
 
 function safeDomain(row) {
   if (!row) return null;
@@ -93,77 +54,8 @@ function SelectedWaitlistSettings({
   canManageBilling,
   domainAvailable,
   proAvailable,
-  composioConfigured,
   initialSectionData,
-  composioToolkit,
 }) {
-  if (section === "integrations") {
-    const waitlistSender = initialSectionData?.email?.waitlistSender;
-    const workspaceSender = initialSectionData?.email?.workspaceSender;
-    const transactionalSender = initialSectionData?.email?.transactionalSender;
-    const providerLogos = {
-      RESEND: "/integrations/resend.svg",
-      CLOUDFLARE_EMAIL: "/integrations/cloudflare.svg",
-      POSTMARK: "/integrations/postmark.svg",
-      SENDGRID: "/integrations/sendgrid.svg",
-      BREVO: "/integrations/brevo.svg",
-    };
-    const effectiveSender =
-      waitlistSender?.status === "CONNECTED"
-        ? {
-            connected: true,
-            logo: "/integrations/resend.svg",
-            title: `${waitlistSender.fromEmail} · Waitlist Resend override`,
-            detail: `${waitlistSender.fromEmail} · Sends confirmations and campaigns for this waitlist.`,
-          }
-        : workspaceSender?.status === "CONNECTED"
-          ? {
-              connected: true,
-              logo: "/integrations/resend.svg",
-              title: `${workspaceSender.fromEmail} · Workspace Resend`,
-              detail:
-                transactionalSender?.status === "CONNECTED"
-                  ? `Campaigns via Resend; confirmations via ${EMAIL_PROVIDER_LABELS[transactionalSender.provider] || transactionalSender.provider}.`
-                  : `${workspaceSender.fromEmail} · Inherited from workspace connections.`,
-            }
-          : transactionalSender?.status === "CONNECTED"
-            ? {
-                connected: true,
-                logo: providerLogos[transactionalSender.provider] || "/integrations/resend.svg",
-                title: `${transactionalSender.fromEmail} · Workspace ${EMAIL_PROVIDER_LABELS[transactionalSender.provider] || transactionalSender.provider}`,
-                detail: `${transactionalSender.fromEmail} · Sends signup confirmation email.`,
-              }
-            : {
-                connected: false,
-                logo: "/integrations/resend.svg",
-                title: "No customer email sender connected",
-                detail:
-                  "Connect Resend, Cloudflare Email, Postmark, SendGrid, or Brevo in workspace settings.",
-              };
-    return (
-      <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
-        <header className="mb-5">
-          <h2 id="settings-panel-heading" className="mb-1.5!">
-            Integrations
-          </h2>
-          <p className="m-0 max-w-prose text-product-text-secondary">
-            Connect notifications, webhooks, email, spreadsheets, and CRMs for this waitlist.
-          </p>
-        </header>
-        <ComposioWaitlistActions
-          waitListId={waitlist.id}
-          workspaceId={waitlist.workspaceId}
-          canManage={canManage}
-          composioConfigured={composioConfigured}
-          emailInfo={effectiveSender}
-          initialNotifications={initialSectionData?.notifications || []}
-          initialWebhooks={initialSectionData?.webhooks}
-          initialData={initialSectionData?.composio}
-          initialOpenToolkit={composioToolkit}
-        />
-      </section>
-    );
-  }
   if (section === "domain")
     return (
       <section className="max-w-190 min-w-0 flex-1" aria-labelledby="settings-panel-heading">
@@ -176,6 +68,7 @@ function SelectedWaitlistSettings({
           </div>
           <Button
             variant="ghost"
+            nativeButton={false}
             render={<Link prefetch={false} href="/docs/domains" target="_blank" rel="noreferrer" />}
           >
             View docs <HugeiconsIcon icon={ArrowUpRight01Icon} size={16} aria-hidden="true" />
@@ -230,114 +123,20 @@ function SelectedWaitlistSettings({
 export default async function WaitlistSettings({ params, searchParams }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const requestedSection = typeof query?.section === "string" ? query.section : "";
-  const section = LEGACY_INTEGRATION_SECTIONS.has(requestedSection)
-    ? "integrations"
-    : VALID_SECTIONS.has(requestedSection)
-      ? requestedSection
-      : "referral";
   const { campaign: waitlist, role } = await requireCampaignPage(id, "viewCampaign");
+  if (REDIRECT_TO_GLOBAL_INTEGRATIONS.has(requestedSection)) {
+    redirect(
+      `/settings?section=integrations&workspaceId=${encodeURIComponent(waitlist.workspaceId)}`,
+    );
+  }
+
+  const section = VALID_SECTIONS.has(requestedSection) ? requestedSection : "referral";
   const canManage = ["OWNER", "ADMIN"].includes(role);
 
   const [entitlements, claimedBlueprint, initialSectionData] = await Promise.all([
     getWorkspaceEntitlements(prisma, waitlist.workspaceId),
     getClaimedBlueprintForWaitlist(prisma, waitlist.id),
     (async () => {
-      if (section === "integrations") {
-        const [
-          rows,
-          channels,
-          waitlistSender,
-          workspaceSenders,
-          composioConnections,
-          composioActions,
-        ] = await Promise.all([
-          prisma.webhookSubscription.findMany({
-            where: { waitListId: waitlist.id },
-            select: webhookSelect,
-            orderBy: { createdAt: "asc" },
-          }),
-          prisma.waitlistNotificationChannel.findMany({
-            where: { waitListId: waitlist.id },
-            select: notificationSelect,
-          }),
-          prisma.waitlistEmailSender.findUnique({
-            where: { waitListId: waitlist.id },
-            select: {
-              id: true,
-              status: true,
-              fromEmail: true,
-              lastTestedAt: true,
-              lastErrorCode: true,
-            },
-          }),
-          prisma.workspaceIntegration.findMany({
-            where: { workspaceId: waitlist.workspaceId },
-            select: {
-              id: true,
-              provider: true,
-              status: true,
-              fromEmail: true,
-              lastTestedAt: true,
-              lastErrorCode: true,
-              updatedAt: true,
-            },
-            orderBy: { updatedAt: "desc" },
-          }),
-          prisma.workspaceComposioConnection.findMany({
-            where: { workspaceId: waitlist.workspaceId, status: "ACTIVE" },
-            select: {
-              id: true,
-              toolkitSlug: true,
-              connectedAccountId: true,
-              accountLabel: true,
-              status: true,
-            },
-            orderBy: [{ toolkitSlug: "asc" }, { createdAt: "desc" }],
-          }),
-          prisma.waitlistComposioAction.findMany({
-            where: { waitListId: waitlist.id, workspaceId: waitlist.workspaceId },
-            select: {
-              id: true,
-              connectionId: true,
-              trigger: true,
-              toolSlug: true,
-              arguments: true,
-              enabled: true,
-              lastRunAt: true,
-              lastErrorCode: true,
-              updatedAt: true,
-            },
-            orderBy: { updatedAt: "desc" },
-          }),
-        ]);
-        const workspaceSender = workspaceSenders.find((row) => row.provider === "RESEND") || null;
-        const transactionalSender =
-          workspaceSenders.find((row) => row.provider !== "RESEND" && row.status === "CONNECTED") ||
-          null;
-        return JSON.parse(
-          JSON.stringify({
-            email: { waitlistSender, workspaceSender, transactionalSender },
-            notifications: channels.map((channel) => ({
-              ...channel,
-              triggers: parseJsonStringArray(channel.triggers, ["MILESTONE_COUNTS"]),
-            })),
-            webhooks: {
-              data: rows.map((row) => ({
-                ...row,
-                eventTypes: parseJsonStringArray(row.eventTypes),
-                url: validateWebhookUrl(row.url).safeUrl,
-              })),
-              configured: Boolean(env.WEBHOOK_SECRET_ENCRYPTION_KEY),
-            },
-            composio: {
-              connections: composioConnections,
-              actions: canManage
-                ? composioActions
-                : composioActions.map((action) => ({ ...action, arguments: undefined })),
-            },
-          }),
-        );
-      }
       if (section === "domain") {
         const domainRow = await prisma.customDomain.findUnique({
           where: { waitListId: waitlist.id },
@@ -379,9 +178,7 @@ export default async function WaitlistSettings({ params, searchParams }) {
           canManageBilling={role === "OWNER"}
           domainAvailable={domainAvailable}
           proAvailable={entitlements.customDomains}
-          composioConfigured={Boolean(env.COMPOSIO_API_KEY)}
           initialSectionData={initialSectionData}
-          composioToolkit={typeof query.composioToolkit === "string" ? query.composioToolkit : null}
         />
       </div>
     </div>

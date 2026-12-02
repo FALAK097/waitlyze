@@ -74,7 +74,7 @@ export async function GET(request) {
         slug: toolkit.slug,
         name: toolkit.name,
         description: toolkit.meta?.description || featured?.description || "",
-        logo: toolkit.meta?.logo || featured?.logo || null,
+        logo: featured?.logo || toolkit.meta?.logo || null,
         categories: (toolkit.meta?.categories || []).map((item) => ({
           slug: item.id,
           name: item.name,

@@ -4,6 +4,7 @@ import { integrationAccess } from "@/lib/integrations/access";
 import {
   composioApiErrorResponse,
   getComposio,
+  isSafeComposioTool,
   normalizeComposioToolkitSlug,
 } from "@/lib/integrations/composio.mjs";
 
@@ -18,30 +19,29 @@ export async function GET(request) {
     return NextResponse.json({ error: "Choose an integration first." }, { status: 400 });
 
   try {
-    const response = await getComposio().tools.get(access.workspace.id, {
-      toolkits: [toolkitSlug.toUpperCase()],
+    const tools = await getComposio().tools.getRawComposioTools({
+      toolkits: [toolkitSlug],
       limit: 50,
       ...(search ? { search } : {}),
     });
-    const tools = Array.isArray(response) ? response : [];
-    const data = tools
-      .map((tool) => {
-        const item = tool?.function || tool;
-        const slug = item?.name || item?.slug;
-        if (typeof slug !== "string" || !slug.startsWith(`${toolkitSlug.toUpperCase()}_`))
-          return null;
-        return {
-          slug,
-          name: slug
-            .slice(toolkitSlug.length + 1)
-            .toLowerCase()
-            .replaceAll("_", " "),
-          description: typeof item.description === "string" ? item.description.slice(0, 500) : "",
-          inputParameters:
-            item.parameters && typeof item.parameters === "object" ? item.parameters : {},
-        };
-      })
-      .filter(Boolean);
+    const list = Array.isArray(tools) ? tools : [];
+    const prefix = `${toolkitSlug.toUpperCase()}_`;
+    const data = list
+      .filter(
+        (tool) =>
+          typeof tool?.slug === "string" &&
+          tool.slug.startsWith(prefix) &&
+          isSafeComposioTool(tool),
+      )
+      .map((tool) => ({
+        slug: tool.slug,
+        name: tool.slug.slice(prefix.length).toLowerCase().replaceAll("_", " "),
+        description: typeof tool.description === "string" ? tool.description.slice(0, 500) : "",
+        inputParameters:
+          tool.inputParameters && typeof tool.inputParameters === "object"
+            ? tool.inputParameters
+            : {},
+      }));
 
     return NextResponse.json({ data }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

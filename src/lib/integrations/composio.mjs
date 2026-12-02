@@ -64,6 +64,58 @@ export function normalizeComposioToolkitSlug(value) {
   return /^[a-z0-9][a-z0-9_]{0,99}$/.test(slug) ? slug : null;
 }
 
+const DESTRUCTIVE_TOOL_SLUG_RE =
+  /(?:^|_)(?:DELETE|REMOVE|REVOKE|ARCHIVE|DESTROY|PURGE|UNSUBSCRIBE)(?:_|$)/i;
+const DESTRUCTIVE_TOOL_TEXT_RE = /\b(delete|remove|revoke|archive|destroy|purge|unsubscribe)\b/i;
+
+export function toolkitRequiresAuth(toolkit) {
+  if (!toolkit || typeof toolkit !== "object") return false;
+  const rawModes = [
+    ...(Array.isArray(toolkit.authConfigDetails)
+      ? toolkit.authConfigDetails.map((detail) => detail?.mode)
+      : []),
+    ...(Array.isArray(toolkit.composioManagedAuthSchemes)
+      ? toolkit.composioManagedAuthSchemes
+      : []),
+    ...(Array.isArray(toolkit.authSchemes) ? toolkit.authSchemes : []),
+  ];
+  const modes = rawModes
+    .map((mode) => (typeof mode === "string" ? mode.trim().toUpperCase() : ""))
+    .filter((mode) => Boolean(mode) && mode !== "NO_AUTH");
+  return modes.length > 0;
+}
+
+export async function findWorkspaceComposioAccount(
+  composio,
+  { workspaceId, toolkitSlug, connectedAccountId },
+) {
+  let cursor;
+  for (let page = 0; page < 20; page += 1) {
+    const response = await composio.connectedAccounts.list({
+      userIds: [workspaceId],
+      toolkitSlugs: [toolkitSlug],
+      limit: 50,
+      ...(cursor ? { cursor } : {}),
+    });
+    const items = Array.isArray(response?.items) ? response.items : [];
+    const matched = items.find((item) => item?.id === connectedAccountId);
+    if (matched) return { account: matched, exhausted: false };
+    if (!response?.nextCursor || response.nextCursor === cursor) {
+      return { account: null, exhausted: true };
+    }
+    cursor = response.nextCursor;
+  }
+  return { account: null, exhausted: false };
+}
+
+export function isSafeComposioTool(tool) {
+  const slug = typeof tool?.slug === "string" ? tool.slug : "";
+  if (!slug) return false;
+  if (Array.isArray(tool?.tags) && tool.tags.includes("destructiveHint")) return false;
+  const text = `${slug} ${tool?.name || ""} ${tool?.description || ""}`;
+  return !DESTRUCTIVE_TOOL_SLUG_RE.test(slug) && !DESTRUCTIVE_TOOL_TEXT_RE.test(text);
+}
+
 export function safeComposioAccountLabel(account) {
   const value =
     account?.state?.val?.displayName ||

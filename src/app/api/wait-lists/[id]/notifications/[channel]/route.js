@@ -5,8 +5,9 @@ import { parseJsonStringArray, serializeJsonStringArray } from "@/lib/db/sqlite-
 import { env } from "@/lib/env.mjs";
 import {
   CHAT_TRIGGERS,
-  parseChatProvider,
-  postChatNotification,
+  isSupportedChatProvider,
+  postDiscordMessage,
+  postSlackMessage,
   validateChatWebhookUrl,
   validChatTriggers,
 } from "@/lib/integrations/chat-notifiers.mjs";
@@ -36,7 +37,8 @@ function formatChannelRecord(record) {
 }
 
 function providerOf(channel) {
-  return parseChatProvider(channel);
+  const provider = String(channel || "").toUpperCase();
+  return isSupportedChatProvider(provider) ? provider : null;
 }
 
 // Slack/Discord notifications per waitlist. POST sends a live test
@@ -233,11 +235,8 @@ export async function POST(request, { params }) {
   }
   const now = new Date();
   try {
-    await postChatNotification(
-      provider,
-      validated.url,
-      "Waitlyze test: notifications for this waitlist will arrive here.",
-    );
+    const post = provider === "SLACK" ? postSlackMessage : postDiscordMessage;
+    await post(validated.url, "Waitlyze test: notifications for this waitlist will arrive here.");
     const updated = await prisma.waitlistNotificationChannel.updateMany({
       where: {
         id: record.id,

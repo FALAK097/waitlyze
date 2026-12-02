@@ -21,7 +21,7 @@ const sections = [
   { id: "workspace", label: "Workspace", icon: Building02Icon },
   { id: "billing", label: "Billing", icon: CreditCardIcon },
   { id: "team", label: "Members", icon: UserGroupIcon },
-  { id: "integrations", label: "Connections", icon: Plug01Icon },
+  { id: "integrations", label: "Integrations", icon: Plug01Icon },
   { id: "api-keys", label: "API keys", icon: Key02Icon },
   { id: "audit", label: "Audit", icon: HistoryIcon },
 ];

@@ -1,5 +1,5 @@
 import { COMPOSIO_ALLOWED_TOKEN_SET } from "./composio-presets.mjs";
-import { getComposio } from "./composio.mjs";
+import { getComposio, isSafeComposioTool } from "./composio.mjs";
 import { CHAT_TRIGGERS } from "./integration-triggers.mjs";
 
 const MAX_SOURCE_EVENT_KEY_LENGTH = 180;
@@ -16,10 +16,17 @@ function extractSubscriberName(customFields) {
 }
 
 export async function queueComposioActions(db, { waitListId, trigger, eventKey, payload = {} }) {
-  if (!CHAT_TRIGGERS.includes(trigger) || typeof eventKey !== "string") return false;
+  if (!CHAT_TRIGGERS.includes(trigger) || typeof eventKey !== "string" || !waitListId) return false;
+  const waitList = await db.waitList.findUnique({
+    where: { id: waitListId },
+    select: { workspaceId: true, status: true },
+  });
+  if (!waitList || waitList.status !== "PUBLISHED") return false;
+
   const actions = await db.waitlistComposioAction.findMany({
     where: {
-      waitListId,
+      workspaceId: waitList.workspaceId,
+      OR: [{ waitListId }, { waitListId: null }],
       trigger,
       enabled: true,
       connection: { status: "ACTIVE" },
@@ -86,27 +93,29 @@ function cleanErrorCode(value) {
 export async function deliverComposioAction(db, event, now = new Date()) {
   const payload = event.payload && typeof event.payload === "object" ? event.payload : {};
   const actionId = typeof payload.actionId === "string" ? payload.actionId : "";
-  const action = actionId
-    ? await db.waitlistComposioAction.findFirst({
-        where: {
-          id: actionId,
-          waitListId: event.waitListId,
-          enabled: true,
-          connection: { status: "ACTIVE" },
-        },
-        include: {
-          connection: true,
-          waitList: {
-            select: { id: true, workspaceId: true, name: true, publicSlug: true, status: true },
-          },
-        },
-      })
-    : null;
+  if (!actionId || !event.waitListId) return { ok: false, errorCode: "ACTION_NOT_AVAILABLE" };
+
+  const [waitList, action] = await Promise.all([
+    db.waitList.findUnique({
+      where: { id: event.waitListId },
+      select: { id: true, workspaceId: true, name: true, publicSlug: true, status: true },
+    }),
+    db.waitlistComposioAction.findFirst({
+      where: {
+        id: actionId,
+        enabled: true,
+        connection: { status: "ACTIVE" },
+      },
+      include: { connection: true },
+    }),
+  ]);
 
   if (
+    !waitList ||
+    waitList.status !== "PUBLISHED" ||
     !action ||
-    action.waitList.workspaceId !== action.workspaceId ||
-    action.waitList.status !== "PUBLISHED"
+    action.workspaceId !== waitList.workspaceId ||
+    (action.waitListId !== null && action.waitListId !== waitList.id)
   ) {
     return { ok: false, errorCode: "ACTION_NOT_AVAILABLE" };
   }
@@ -160,8 +169,8 @@ export async function deliverComposioAction(db, event, now = new Date()) {
           }
         : {},
       waitlist: {
-        name: action.waitList.name || "Your waitlist",
-        slug: action.waitList.publicSlug || "",
+        name: waitList.name || "Your waitlist",
+        slug: waitList.publicSlug || "",
       },
       event: {
         count: Number.isInteger(payload.source?.count) ? payload.source.count : "",
@@ -175,14 +184,7 @@ export async function deliverComposioAction(db, event, now = new Date()) {
       throw new Error("ACTION_TOOLKIT_MISMATCH");
     }
     const tool = await composio.tools.getRawComposioToolBySlug(action.toolSlug);
-    if (
-      /(?:^|_)(?:DELETE|REMOVE|REVOKE|ARCHIVE|DESTROY|PURGE|UNSUBSCRIBE)(?:_|$)/i.test(
-        action.toolSlug,
-      ) ||
-      /\b(delete|remove|revoke|archive|destroy|purge|unsubscribe)\b/i.test(
-        `${tool.name} ${tool.description || ""}`,
-      )
-    ) {
+    if (!tool || tool.slug !== action.toolSlug || !isSafeComposioTool(tool)) {
       throw new Error("ACTION_NOT_ALLOWED");
     }
     const session = await composio.sessions.create(action.workspaceId, {
@@ -190,8 +192,8 @@ export async function deliverComposioAction(db, event, now = new Date()) {
       connectedAccounts: { [toolkit]: action.connection.connectedAccountId },
       tools: { [toolkit]: { enable: [action.toolSlug] } },
       tags: { disable: ["destructiveHint"] },
-      manageConnections: { enabled: false },
-      workbench: { enable: false },
+      manageConnections: false,
+      sandbox: { enable: false },
     });
     const result = await session.execute(action.toolSlug, arguments_);
     if (result?.resultType !== "completed") throw new Error("ACTION_EXECUTION_NOT_COMPLETED");

@@ -661,22 +661,19 @@ function buildSpec() {
             name: "channel",
             in: "path",
             required: true,
-            schema: {
-              type: "string",
-              enum: ["slack", "discord", "teams", "google_chat", "telegram"],
-            },
+            schema: { type: "string", enum: ["slack", "discord"] },
           },
         ],
         get: {
-          summary: "Get team notification channel config",
+          summary: "Get Slack/Discord channel config",
           responses: { 200: { description: "Config" } },
         },
         put: {
-          summary: "Configure team notification webhook & triggers",
+          summary: "Configure Slack/Discord webhook & triggers",
           responses: { 200: { description: "Saved" } },
         },
         delete: {
-          summary: "Disconnect team notification channel",
+          summary: "Disconnect Slack/Discord channel",
           responses: { 200: { description: "Disconnected" } },
         },
       },
@@ -687,14 +684,11 @@ function buildSpec() {
             name: "channel",
             in: "path",
             required: true,
-            schema: {
-              type: "string",
-              enum: ["slack", "discord", "teams", "google_chat", "telegram"],
-            },
+            schema: { type: "string", enum: ["slack", "discord"] },
           },
         ],
         post: {
-          summary: "Send test team notification",
+          summary: "Send test Slack/Discord notification",
           responses: { 200: { description: "Sent" } },
         },
       },

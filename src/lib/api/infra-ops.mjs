@@ -17,8 +17,9 @@ import {
 import { env } from "@/lib/env.mjs";
 import {
   CHAT_TRIGGERS,
-  parseChatProvider,
-  postChatNotification,
+  isSupportedChatProvider,
+  postDiscordMessage,
+  postSlackMessage,
   validateChatWebhookUrl,
   validChatTriggers,
 } from "@/lib/integrations/chat-notifiers.mjs";
@@ -604,9 +605,9 @@ export async function configureNotificationChannelOp({
   webhookUrl,
   triggers,
 }) {
-  const provider = parseChatProvider(channel);
-  if (!provider) {
-    throw new TypeError("Channel must be slack, discord, teams, google_chat, or telegram.");
+  const provider = String(channel || "").toUpperCase();
+  if (!isSupportedChatProvider(provider)) {
+    throw new TypeError("Channel must be SLACK or DISCORD.");
   }
   if (!env.WEBHOOK_SECRET_ENCRYPTION_KEY) {
     throw Object.assign(new Error("Secret encryption is not configured."), { status: 503 });
@@ -675,9 +676,9 @@ export async function configureNotificationChannelOp({
 }
 
 export async function testNotificationChannelOp({ waitlistId, channel }) {
-  const provider = parseChatProvider(channel);
-  if (!provider) {
-    throw new TypeError("Channel must be slack, discord, teams, google_chat, or telegram.");
+  const provider = String(channel || "").toUpperCase();
+  if (!isSupportedChatProvider(provider)) {
+    throw new TypeError("Channel must be SLACK or DISCORD.");
   }
   const record = await prisma.waitlistNotificationChannel.findUnique({
     where: { waitListId_provider: { waitListId: waitlistId, provider } },
@@ -689,11 +690,8 @@ export async function testNotificationChannelOp({ waitlistId, channel }) {
   const validated = validateChatWebhookUrl(provider, url);
   if (validated.error) throw new TypeError(validated.error);
   const now = new Date();
-  await postChatNotification(
-    provider,
-    validated.url,
-    "Waitlyze test: notifications for this waitlist will arrive here.",
-  );
+  const post = provider === "SLACK" ? postSlackMessage : postDiscordMessage;
+  await post(validated.url, "Waitlyze test: notifications for this waitlist will arrive here.");
   await prisma.waitlistNotificationChannel.update({
     where: { id: record.id },
     data: { status: "CONNECTED", lastTestedAt: now, lastErrorCode: null },

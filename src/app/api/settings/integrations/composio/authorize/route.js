@@ -8,6 +8,7 @@ import {
   composioApiErrorResponse,
   getComposio,
   normalizeComposioToolkitSlug,
+  toolkitRequiresAuth,
 } from "@/lib/integrations/composio.mjs";
 import prisma from "@/lib/prisma";
 
@@ -25,8 +26,6 @@ export async function POST(request) {
   const toolkitSlug = normalizeComposioToolkitSlug(body?.toolkitSlug);
   if (!toolkitSlug)
     return NextResponse.json({ error: "Choose a valid integration." }, { status: 400 });
-  const returnWaitlistId =
-    typeof body?.returnWaitlistId === "string" ? body.returnWaitlistId : null;
   if (!env.BETTER_AUTH_URL)
     return NextResponse.json({ error: "The application URL is not configured." }, { status: 503 });
 
@@ -39,19 +38,11 @@ export async function POST(request) {
     const result = composioApiErrorResponse(error);
     return NextResponse.json({ error: result.error }, { status: result.status });
   }
-  if (toolkit.noAuth || !(toolkit.authSchemes || []).length) {
+  if (!toolkitRequiresAuth(toolkit)) {
     return NextResponse.json(
       { error: "This integration does not require an account connection." },
       { status: 400 },
     );
-  }
-  if (returnWaitlistId) {
-    const waitlist = await prisma.waitList.findFirst({
-      where: { id: returnWaitlistId, workspaceId: access.workspace.id },
-      select: { id: true },
-    });
-    if (!waitlist)
-      return NextResponse.json({ error: "Waitlist not found in this workspace." }, { status: 404 });
   }
 
   const attemptId = randomUUID();
@@ -65,7 +56,6 @@ export async function POST(request) {
       workspaceId: access.workspace.id,
       userId: access.user.id,
       toolkitSlug,
-      returnWaitlistId,
       expiresAt,
     },
   });

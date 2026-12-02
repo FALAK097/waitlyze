@@ -679,6 +679,7 @@ export async function dispatchPendingOutboxEvents(
     const claimed = await db.outboxEvent.updateMany({
       where: {
         id: event.id,
+        attempts: event.attempts,
         OR: chatOnly
           ? [{ status: "PENDING" }]
           : [{ status: "PENDING" }, { status: "PROCESSING", lockedAt: { lt: staleBefore } }],
@@ -733,7 +734,10 @@ export async function dispatchPendingOutboxEvents(
         outcome = { ok: false, errorCode: "DELIVERY_UNCERTAIN" };
         if (actionId) {
           await db.waitlistComposioAction.updateMany({
-            where: { id: actionId, waitListId: event.waitListId },
+            where: {
+              id: actionId,
+              OR: [{ waitListId: event.waitListId }, { waitListId: null }],
+            },
             data: { lastRunAt: now, lastErrorCode: outcome.errorCode },
           });
         }

@@ -1,51 +1,74 @@
 ---
 title: Integrations
-description: Choose how Waitlyze connects to email, team notifications, event receivers, CRMs, spreadsheets, and automation tools.
+description: Connect Waitlyze with chat, spreadsheets, CRMs, email tools, webhooks, Zapier, and the REST API or MCP server from Settings → Integrations.
 ---
 
-Connect the part of your launch workflow that needs to leave Waitlyze. Connect reusable accounts in workspace settings, then choose how each waitlist uses them. Team notification webhooks and signed HTTP endpoints stay specific to a waitlist.
+Manage every integration globally from **Settings → Integrations**. Waitlyze uses Composio to handle OAuth sign-in and hosted app authentication for third-party apps, so you do not have to paste manual tokens or channel webhooks in the dashboard.
 
-## App connections
+## Connect an integration with Composio
 
-Open **Settings → Connections** to browse the unified integrations grid (including Resend, Cloudflare Email, Postmark, SendGrid, Brevo, Google Sheets, HubSpot, Notion, Airtable, Mailchimp, Klaviyo, Attio, Linear, Pipedrive, Salesforce, Intercom, Coda, Calendly, Google Calendar, ClickUp, Asana, and Jira) and connect an account once for the workspace. You can also connect directly from any waitlist’s **Settings → Integrations** grid, which returns to the waitlist and opens the configuration drawer automatically.
+<Steps>
+<Step>
+### Choose an app
+Open **Settings → Integrations**, search the grid by app name or category, and select **Connect** on the card you want to add. Only workspace owners and admins can connect, modify, or disconnect integrations.
+</Step>
+<Step>
+### Complete sign-in in Composio
+Waitlyze redirects you to Composio’s hosted connection flow for that provider. Sign in, approve permissions, and you return directly to **Settings → Integrations** with that app’s drawer open.
+</Step>
+<Step>
+### Configure an automation
+Select **Applies to** (**All waitlists** across the workspace or a single waitlist), pick a trigger event, choose an app action, map fields in JSON inputs, and save.
+</Step>
+<Step>
+### Enable when ready
+New automations start paused by default so you can inspect inputs before traffic flows. Toggle **Paused** to **Enabled** when you are ready to run live events.
+</Step>
+</Steps>
 
-Choose a verified-signup, signup-milestone, or referral-reward event, select an app action, and map fields. Automatic actions remain paused until you explicitly enable them, and destructive-leaning actions are filtered out.
+## Supported integrations
 
-You can use `{{subscriber.email}}`, `{{subscriber.name}}`, `{{subscriber.phone}}`, `{{subscriber.referralCode}}`, `{{subscriber.points}}`, `{{subscriber.rank}}`, `{{subscriber.verifiedAt}}`, `{{subscriber.utmSource}}`, `{{subscriber.utmMedium}}`, `{{subscriber.utmCampaign}}`, `{{subscriber.referrer}}`, `{{waitlist.name}}`, `{{waitlist.slug}}`, `{{event.count}}`, and `{{event.reward}}` in action inputs. Waitlyze sends subscriber fields only when you include them in your mapping. For uncertain external action outcomes, Waitlyze does not retry automatically to avoid duplicate side effects.
+The **Settings → Integrations** catalog pins 27 ready-to-connect apps with full search across Composio’s catalog:
 
-## Email delivery
+| Category | Apps | Typical launch workflows |
+| --- | --- | --- |
+| **Team chat** | **Slack**, **Discord**, **Microsoft Teams**, **Google Chat**, **Telegram** | Announce confirmed signups, milestone counts (1, 10, 100, 1,000), and referral reward unlocks. |
+| **Spreadsheets and databases** | **Google Sheets**, **Notion**, **Airtable**, **Coda** | Append verified signups, referral codes, queue rank, and UTM tags into live launch trackers. |
+| **Email and audience** | **Resend**, **Postmark**, **SendGrid**, **Brevo**, **Mailchimp**, **Klaviyo** | Trigger transactional emails or sync opted-in waitlist contacts and audience tags. |
+| **CRM and lead pipelines** | **HubSpot**, **Attio**, **Pipedrive**, **Salesforce**, **Intercom** | Create or update contacts, leads, and beta pipeline records on signup verification. |
+| **Launch and project tracking** | **Linear**, **ClickUp**, **Asana**, **Jira**, **Cloudflare** | File customer-onboarding issues or beta-review tasks when rewards unlock or milestones hit. |
+| **Onboarding and scheduling** | **Calendly**, **Google Calendar** | Schedule launch holds or trigger founder onboarding workflows for qualified signups. |
 
-Connect **Resend** in **Settings → Connections** for full subscriber email (confirmations, broadcasts, and automations), or connect **Cloudflare Email**, **Postmark**, **SendGrid**, or **Brevo** for transactional signup confirmation delivery from your verified sender domain.
+## Triggers, fields, and safety controls
+
+Every Composio automation runs asynchronously from Waitlyze’s event outbox for published waitlists when one of three triggers fires:
+
+- **Subscriber confirms email** (`VERIFIED_SIGNUP`): fires once a signup completes email verification.
+- **Signup milestone reached** (`MILESTONE_COUNTS`): fires when a waitlist reaches 1, 10, 100, or 1,000 signups.
+- **Referral reward unlocked** (`REWARD_TIER_UNLOCKED`): fires when a referrer earns enough verified referrals to cross a configured reward tier.
+
+Inside **Action inputs (JSON)**, you can insert clickable Waitlyze variables:
+
+- **Subscriber**: `{{subscriber.email}}`, `{{subscriber.name}}`, `{{subscriber.phone}}`, `{{subscriber.referralCode}}`, `{{subscriber.points}}`, `{{subscriber.rank}}`, `{{subscriber.verifiedAt}}`, `{{subscriber.utmSource}}`, `{{subscriber.utmMedium}}`, `{{subscriber.utmCampaign}}`, `{{subscriber.referrer}}`
+- **Waitlist and event**: `{{waitlist.name}}`, `{{waitlist.slug}}`, `{{event.count}}`, `{{event.reward}}`
+
+Waitlyze sends subscriber fields only when you explicitly map them into an action’s JSON inputs. Destructive-leaning actions (such as deleting, removing, revoking, or unsubscribing records) are filtered out when loading app actions and blocked at execution time. If an external delivery attempt ends with an uncertain outcome, Waitlyze does not automatically replay it so side effects never run twice.
 
 <Cards>
-<Card className="waitlyze-integration-card" icon={<img src="/integrations/resend.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Resend" href="/docs/resend" description="Connect a sender, configure bounce and complaint events, and send email from your custom domain." />
+<Card className="waitlyze-integration-card" icon={<img src="/integrations/slack.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Slack" href="/docs/slack" description="Set up Slack channel updates and milestone alerts." />
+<Card className="waitlyze-integration-card" icon={<img src="/integrations/discord.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Discord" href="/docs/discord" description="Send signup and milestone pings to a Discord channel." />
+<Card className="waitlyze-integration-card" icon={<img src="/integrations/resend.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Resend" href="/docs/resend" description="Connect Resend automations and custom-domain sending." />
 </Cards>
 
-## Team notifications
+## Signed webhooks and Zapier
 
-**Slack**, **Discord**, **Microsoft Teams**, **Google Chat**, and **Telegram** receive best-effort messages when a waitlist reaches a signup milestone, confirms a subscriber, or unlocks a referral reward. Messages never include subscriber contact details.
-
-<Cards>
-<Card className="waitlyze-integration-card" icon={<img src="/integrations/slack.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Slack" href="/docs/slack" description="Send signup and milestone pings to a Slack channel." />
-<Card className="waitlyze-integration-card" icon={<img src="/integrations/discord.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Discord" href="/docs/discord" description="Send signup and milestone pings to a Discord channel or thread." />
-</Cards>
-
-## Event delivery
-
-Use Waitlyze webhooks when another system needs a signed, retryable event for signup, verification, referral, or milestone activity. Payloads contain IDs by default unless you explicitly enable subscriber data on a trusted endpoint.
+Use the **Webhooks** card inside **Settings → Integrations** when another service needs a signed, retryable HTTPS feed for `signup.created`, `signup.verified`, `referral.completed`, or `milestone.reached`. Select the target waitlist inside the Webhooks drawer to create up to five endpoints per waitlist, toggle subscriber enrichment, copy or rotate signing secrets, test delivery, or replay failures.
 
 <Cards>
 <Card className="waitlyze-integration-card" icon={<img src="/integrations/webhooks.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Webhooks" href="/docs/webhooks" description="Create endpoints, verify signatures, and recover failed deliveries." />
+<Card className="waitlyze-integration-card" icon={<img src="/integrations/zapier.webp" width={20} height={20} className="size-5 object-contain" alt="" />} title="Zapier" href="/docs/zapier" description="Send signed Waitlyze events to a Zap with Webhooks by Zapier." />
 </Cards>
 
-## Automation recipes
+## REST API and MCP server
 
-Zapier is not a native Waitlyze app. Connect it through **Webhooks by Zapier** with the Catch Raw Hook trigger, then use a Code step and the Waitlyze signing secret to verify each event's raw body and `x-waitlyze-signature` header before the Zap acts on it.
-
-<Cards>
-<Card className="waitlyze-integration-card" icon={<img src="/integrations/zapier.webp" width={20} height={20} className="size-5 object-contain" alt="" />} title="Zapier" href="/docs/zapier" description="Send Waitlyze events to a Zap with Webhooks by Zapier." />
-</Cards>
-
-## API or webhook?
-
-Use the [API](/docs/api/reference) when your server needs to create a signup, retrieve its status, or award points. Use a [webhook](/docs/webhooks) when Waitlyze should tell your system that something happened. Team notifications are privacy-safe launch pings; Zapier and custom endpoints consume signed webhooks.
+Use the [REST API](/docs/api/reference) with a scoped key from **Settings → API keys** when your server needs to create signups, check queue rank, or award referral points. Use the [MCP server](/docs/mcp) to manage campaigns, inspect signups, and trigger broadcasts directly from AI coding assistants.

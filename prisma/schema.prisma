@@ -1129,14 +1129,13 @@ model WorkspaceComposioConnection {
 }
 
 model ComposioConnectionAttempt {
-  id                String   @id
+  id                String    @id
   workspaceId       String
   userId            String
   toolkitSlug       String
   expectedAccountId String?
-  returnWaitlistId  String?
   expiresAt         DateTime
-  createdAt         DateTime @default(now())
+  createdAt         DateTime  @default(now())
   workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@index([workspaceId, userId, expiresAt])
@@ -1144,22 +1143,24 @@ model ComposioConnectionAttempt {
 }
 
 model WaitlistComposioAction {
-  id            String   @id @default(cuid())
-  waitListId    String
+  id            String                      @id @default(cuid())
+  waitListId    String?
+  scopeKey      String                      @default("*")
   workspaceId   String
   connectionId  String
   trigger       String
   toolSlug      String
   arguments     Json
-  enabled       Boolean  @default(false)
+  enabled       Boolean                     @default(false)
   lastRunAt     DateTime?
   lastErrorCode String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  waitList      WaitList @relation(fields: [waitListId], references: [id], onDelete: Cascade)
+  createdAt     DateTime                    @default(now())
+  updatedAt     DateTime                    @updatedAt
+  waitList      WaitList?                   @relation(fields: [waitListId], references: [id], onDelete: Cascade)
   connection    WorkspaceComposioConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
 
-  @@unique([waitListId, connectionId, trigger, toolSlug])
+  @@unique([workspaceId, scopeKey, connectionId, trigger, toolSlug])
+  @@index([workspaceId, enabled, trigger])
   @@index([waitListId, enabled, trigger])
   @@index([workspaceId, connectionId])
   @@map("waitlist_composio_actions")

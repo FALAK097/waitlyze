@@ -2,21 +2,23 @@
 
 import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  TRANSACTIONAL_API_PROVIDERS,
-  TRANSACTIONAL_PROVIDER_META,
-} from "@/lib/integrations/smtp-api-email-senders.mjs";
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 
-import { CloudflareEmailIntegration } from "./cloudflare-email-integration";
 import { ComposioIntegrationsPanel } from "./composio-integrations-panel";
-import { ResendIntegration } from "./resend-integration";
-import { TransactionalEmailIntegration } from "./transactional-email-integration";
+import { IntegrationGridCard } from "./integration-grid-card";
+import { WebhookSettings } from "./webhook-settings";
 
 function matchesSearch(query, text) {
   const needle = query.trim().toLowerCase();
@@ -26,26 +28,24 @@ function matchesSearch(query, text) {
 
 export function IntegrationsPanel({
   workspaceId,
-  initialConnection,
-  initialCloudflareConnection,
-  initialTransactionalConnections = {},
-  accountEmail,
+  waitlists = [],
+  webhookCount = 0,
   canManage,
-  appOrigin,
-  composioReturnContext,
-  returnWaitlistId = null,
+  composioReturnContext = null,
 }) {
   const [search, setSearch] = useState("");
+  const [webhooksOpen, setWebhooksOpen] = useState(false);
+  const [selectedWaitlistId, setSelectedWaitlistId] = useState(() => waitlists[0]?.id || "");
 
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div>
           <h2 id="settings-panel-heading" className="mb-1.5! text-2xl!">
-            Connections
+            Integrations
           </h2>
           <p className="m-0 text-product-text-secondary">
-            Connect your tools once for this workspace, then use them across your waitlists.
+            Connect your apps and manage webhooks and automations across your waitlists.
           </p>
         </div>
         <Button
@@ -76,53 +76,78 @@ export function IntegrationsPanel({
       </div>
 
       <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-        {matchesSearch(search, "Resend email confirmation broadcast automation domain") ? (
-          <ResendIntegration
-            workspaceId={workspaceId}
-            initialConnection={initialConnection}
-            accountEmail={accountEmail}
-            canManage={canManage}
-            appOrigin={appOrigin}
-            logo={
-              <Image
-                src="/integrations/resend.svg"
-                width={32}
-                height={32}
-                alt=""
-                unoptimized
-                className="size-8 shrink-0 bg-transparent object-contain outline-none"
-              />
-            }
-          />
-        ) : null}
-        {matchesSearch(search, "Cloudflare Email transactional confirmation sender") ? (
-          <CloudflareEmailIntegration
-            workspaceId={workspaceId}
-            initialConnection={initialCloudflareConnection}
-            canManage={canManage}
-          />
-        ) : null}
-        {TRANSACTIONAL_API_PROVIDERS.map((provider) => {
-          const meta = TRANSACTIONAL_PROVIDER_META[provider];
-          if (!matchesSearch(search, `${meta.label} ${meta.description} email transactional`)) {
-            return null;
-          }
-          return (
-            <TransactionalEmailIntegration
-              key={provider}
-              workspaceId={workspaceId}
-              meta={meta}
-              initialConnection={initialTransactionalConnections[provider] || null}
-              canManage={canManage}
+        {matchesSearch(search, "Webhooks HTTP signed event delivery zapier endpoint") ? (
+          <Sheet open={webhooksOpen} onOpenChange={setWebhooksOpen}>
+            <IntegrationGridCard
+              name="Webhooks"
+              description={
+                webhookCount > 0
+                  ? `${webhookCount} signed HTTPS endpoint${webhookCount === 1 ? "" : "s"} configured across your waitlists.`
+                  : "Send signed signup, referral, and milestone events to an HTTPS endpoint."
+              }
+              logo="/integrations/webhooks.svg"
+              status={webhookCount > 0 ? `${webhookCount} configured` : null}
+              statusTone={webhookCount > 0 ? "connected" : "neutral"}
+              action={
+                <SheetTrigger render={<Button variant="outline" size="sm" />}>
+                  {webhookCount > 0 ? "Manage" : canManage ? "Configure" : "View"}
+                </SheetTrigger>
+              }
             />
-          );
-        })}
+            <SheetContent className="sm:max-w-lg">
+              <SheetHeader>
+                <SheetTitle>Webhooks</SheetTitle>
+                <SheetDescription>
+                  Receive signed HTTP events for signups, email verifications, referrals, and
+                  milestones.
+                </SheetDescription>
+              </SheetHeader>
+              <div className="grid gap-4 overflow-y-auto px-6 pb-6">
+                {waitlists.length > 0 ? (
+                  <>
+                    <label
+                      className="grid gap-1.5 text-sm font-medium text-product-text-primary"
+                      htmlFor="webhook-waitlist-select"
+                    >
+                      Waitlist
+                      <select
+                        id="webhook-waitlist-select"
+                        name="webhook-waitlist-select"
+                        className="h-9 rounded-lg border border-product-border-subtle bg-product-bg-surface px-2.5 font-normal text-product-text-primary"
+                        value={selectedWaitlistId}
+                        onChange={(event) => setSelectedWaitlistId(event.target.value)}
+                      >
+                        {waitlists.map((waitlist) => (
+                          <option key={waitlist.id} value={waitlist.id}>
+                            {waitlist.name || "Untitled waitlist"}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {webhooksOpen && selectedWaitlistId ? (
+                      <WebhookSettings
+                        key={selectedWaitlistId}
+                        waitListId={selectedWaitlistId}
+                        canManage={canManage}
+                      />
+                    ) : null}
+                  </>
+                ) : (
+                  <p className="m-0 text-sm leading-relaxed text-product-text-secondary">
+                    Create a waitlist first to add and test webhook endpoints.
+                  </p>
+                )}
+              </div>
+            </SheetContent>
+          </Sheet>
+        ) : null}
+
         <ComposioIntegrationsPanel
           workspaceId={workspaceId}
+          waitlists={waitlists}
           canManage={canManage}
           search={search}
           returnContext={composioReturnContext}
-          returnWaitlistId={returnWaitlistId}
         />
       </div>
     </div>

@@ -14,7 +14,6 @@ import { VALID_API_KEY_SCOPES } from "@/lib/db/sqlite-helpers.mjs";
 import { sendPlatformEmail } from "@/lib/emails/platform.mjs";
 import { env } from "@/lib/env.mjs";
 import { encryptIntegrationSecret } from "@/lib/integrations/secrets.mjs";
-import { validateTransactionalSenderInput } from "@/lib/integrations/smtp-api-email-senders.mjs";
 import {
   assertScope,
   requireWaitlistAccess,
@@ -729,7 +728,7 @@ export function registerWorkspaceMcpTools(server, authContext) {
     {
       title: "Manage Workspace Email Integration",
       description:
-        "Inspect, connect, test, list Resend domains, or disconnect workspace-level Resend, Cloudflare Email, Postmark, SendGrid, or Brevo sending.",
+        "Inspect, connect, test, list Resend domains, or disconnect workspace-level Resend or Cloudflare Email sending.",
       inputSchema: {
         workspaceId: z.string().optional(),
         action: z.enum([
@@ -740,22 +739,12 @@ export function registerWorkspaceMcpTools(server, authContext) {
           "disconnect_resend",
           "connect_cloudflare_email",
           "disconnect_cloudflare_email",
-          "connect_postmark",
-          "disconnect_postmark",
-          "connect_sendgrid",
-          "disconnect_sendgrid",
-          "connect_brevo",
-          "disconnect_brevo",
         ]),
         fromEmail: z.string().optional(),
         apiKey: z.string().optional(),
         webhookSecret: z.string().optional(),
         accountId: z.string().optional().describe("32-char Cloudflare account ID"),
-        apiToken: z
-          .string()
-          .optional()
-          .describe("Cloudflare, Postmark, SendGrid, or Brevo API token"),
-        messageStream: z.string().optional().describe("Postmark message stream (default outbound)"),
+        apiToken: z.string().optional().describe("Cloudflare API token"),
         testRecipientEmail: z.string().optional(),
       },
       annotations: { readOnlyHint: false, destructiveHint: true },
@@ -768,7 +757,6 @@ export function registerWorkspaceMcpTools(server, authContext) {
       webhookSecret,
       accountId,
       apiToken,
-      messageStream,
       testRecipientEmail,
     }) =>
       runTool(async () => {
@@ -859,56 +847,10 @@ export function registerWorkspaceMcpTools(server, authContext) {
           });
           return row;
         }
-        if (action === "disconnect_cloudflare_email") {
-          const res = await prisma.workspaceIntegration.deleteMany({
-            where: { workspaceId: ws.workspaceId, provider: "CLOUDFLARE_EMAIL" },
-          });
-          return { disconnected: res.count > 0, provider: "CLOUDFLARE_EMAIL" };
-        }
-        const providerMap = {
-          connect_postmark: ["POSTMARK", true],
-          disconnect_postmark: ["POSTMARK", false],
-          connect_sendgrid: ["SENDGRID", true],
-          disconnect_sendgrid: ["SENDGRID", false],
-          connect_brevo: ["BREVO", true],
-          disconnect_brevo: ["BREVO", false],
-        };
-        const [txProvider, isConnect] = providerMap[action] || [];
-        if (!txProvider) throw new TypeError("Unsupported email integration action.");
-        if (!isConnect) {
-          const res = await prisma.workspaceIntegration.deleteMany({
-            where: { workspaceId: ws.workspaceId, provider: txProvider },
-          });
-          return { disconnected: res.count > 0, provider: txProvider };
-        }
-        if (!env.WEBHOOK_SECRET_ENCRYPTION_KEY) {
-          throw new Error("Secret encryption is not configured.");
-        }
-        const validated = validateTransactionalSenderInput(txProvider, {
-          apiToken: apiToken || apiKey,
-          fromEmail,
-          messageStream,
+        const res = await prisma.workspaceIntegration.deleteMany({
+          where: { workspaceId: ws.workspaceId, provider: "CLOUDFLARE_EMAIL" },
         });
-        if (validated.error) throw new TypeError(validated.error);
-        const secret = encryptIntegrationSecret(validated.apiToken);
-        return prisma.workspaceIntegration.upsert({
-          where: { workspaceId_provider: { workspaceId: ws.workspaceId, provider: txProvider } },
-          create: {
-            workspaceId: ws.workspaceId,
-            provider: txProvider,
-            fromEmail: validated.fromEmail,
-            providerConfig: validated.providerConfig,
-            ...secret,
-          },
-          update: {
-            fromEmail: validated.fromEmail,
-            providerConfig: validated.providerConfig,
-            status: "NEEDS_TEST",
-            lastErrorCode: null,
-            ...secret,
-          },
-          select: { id: true, provider: true, status: true, fromEmail: true, updatedAt: true },
-        });
+        return { disconnected: res.count > 0, provider: "CLOUDFLARE_EMAIL" };
       }),
   );
 }

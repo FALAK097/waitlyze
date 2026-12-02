@@ -19,14 +19,39 @@ export const COMPOSIO_TEMPLATE_TOKENS = Object.freeze([
 export const COMPOSIO_ALLOWED_TOKEN_SET = new Set(COMPOSIO_TEMPLATE_TOKENS.map(([token]) => token));
 
 export const FEATURED_COMPOSIO_CATEGORIES = Object.freeze([
+  { slug: "chat", name: "Team chat" },
   { slug: "spreadsheets", name: "Spreadsheets & databases" },
+  { slug: "email", name: "Email & audience" },
   { slug: "crm", name: "CRM & lead pipelines" },
-  { slug: "email-marketing", name: "Audience & lifecycle email" },
   { slug: "operations", name: "Launch & project tracking" },
   { slug: "scheduling", name: "Onboarding & scheduling" },
 ]);
 
 export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
+  {
+    slug: "slack",
+    name: "Slack",
+    description: "Post signup confirmations, milestones, and referral rewards to Slack channels.",
+    logo: "/integrations/slack.svg",
+    categorySlug: "chat",
+    categoryName: "Team chat",
+  },
+  {
+    slug: "discord",
+    name: "Discord",
+    description: "Send launch milestones, signups, and reward updates to Discord channels.",
+    logo: "/integrations/discord.svg",
+    categorySlug: "chat",
+    categoryName: "Team chat",
+  },
+  {
+    slug: "resend",
+    name: "Resend",
+    description: "Send transactional confirmation emails and updates through Resend.",
+    logo: "/integrations/resend.svg",
+    categorySlug: "email",
+    categoryName: "Email & audience",
+  },
   {
     slug: "googlesheets",
     name: "Google Sheets",
@@ -34,7 +59,6 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     logo: "/integrations/googlesheets.svg",
     categorySlug: "spreadsheets",
     categoryName: "Spreadsheets & databases",
-    quickConnect: true,
   },
   {
     slug: "hubspot",
@@ -43,7 +67,6 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     logo: "/integrations/hubspot.svg",
     categorySlug: "crm",
     categoryName: "CRM & lead pipelines",
-    quickConnect: true,
   },
   {
     slug: "notion",
@@ -53,7 +76,6 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     logo: "/integrations/notion.svg",
     categorySlug: "spreadsheets",
     categoryName: "Spreadsheets & databases",
-    quickConnect: true,
   },
   {
     slug: "airtable",
@@ -62,25 +84,22 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     logo: "/integrations/airtable.svg",
     categorySlug: "spreadsheets",
     categoryName: "Spreadsheets & databases",
-    quickConnect: true,
   },
   {
     slug: "mailchimp",
     name: "Mailchimp",
     description: "Add confirmed waitlist subscribers and tags to a Mailchimp audience.",
     logo: "/integrations/mailchimp.svg",
-    categorySlug: "email-marketing",
-    categoryName: "Audience & lifecycle email",
-    quickConnect: true,
+    categorySlug: "email",
+    categoryName: "Email & audience",
   },
   {
     slug: "klaviyo",
     name: "Klaviyo",
     description: "Sync opted-in subscribers and referral milestones to Klaviyo lists and profiles.",
     logo: "/integrations/klaviyo.svg",
-    categorySlug: "email-marketing",
-    categoryName: "Audience & lifecycle email",
-    quickConnect: true,
+    categorySlug: "email",
+    categoryName: "Email & audience",
   },
   {
     slug: "attio",
@@ -89,7 +108,6 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     logo: "/integrations/attio.svg",
     categorySlug: "crm",
     categoryName: "CRM & lead pipelines",
-    quickConnect: true,
   },
   {
     slug: "linear",
@@ -99,16 +117,54 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     logo: "/integrations/linear.svg",
     categorySlug: "operations",
     categoryName: "Launch & project tracking",
-    quickConnect: true,
+  },
+  {
+    slug: "microsoft_teams",
+    name: "Microsoft Teams",
+    description: "Notify channels in Microsoft Teams when signups verify or milestones trigger.",
+    logo: "/integrations/teams.svg",
+    categorySlug: "chat",
+    categoryName: "Team chat",
+  },
+  {
+    slug: "google_chat",
+    name: "Google Chat",
+    description: "Send waitlist activity updates to Google Chat spaces.",
+    logo: "/integrations/google-chat.svg",
+    categorySlug: "chat",
+    categoryName: "Team chat",
+  },
+  {
+    slug: "telegram",
+    name: "Telegram",
+    description: "Deliver real-time signup and milestone alerts to a Telegram chat or channel.",
+    logo: "/integrations/telegram.svg",
+    categorySlug: "chat",
+    categoryName: "Team chat",
+  },
+  {
+    slug: "postmark",
+    name: "Postmark",
+    description: "Deliver transactional signup and launch emails through Postmark.",
+    logo: "/integrations/postmark.svg",
+    categorySlug: "email",
+    categoryName: "Email & audience",
+  },
+  {
+    slug: "sendgrid",
+    name: "SendGrid",
+    description: "Send transactional notifications and sync contacts with SendGrid.",
+    logo: "/integrations/sendgrid.svg",
+    categorySlug: "email",
+    categoryName: "Email & audience",
   },
   {
     slug: "brevo",
-    name: "Brevo CRM",
-    description: "Sync confirmed waitlist contacts into Brevo CRM lists.",
+    name: "Brevo",
+    description: "Sync confirmed waitlist contacts and email updates with Brevo.",
     logo: "/integrations/brevo.svg",
-    categorySlug: "email-marketing",
-    categoryName: "Audience & lifecycle email",
-    quickConnect: true,
+    categorySlug: "email",
+    categoryName: "Email & audience",
   },
   {
     slug: "pipedrive",
@@ -117,7 +173,6 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     logo: "/integrations/pipedrive.svg",
     categorySlug: "crm",
     categoryName: "CRM & lead pipelines",
-    quickConnect: true,
   },
   {
     slug: "salesforce",
@@ -126,7 +181,6 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     logo: "/integrations/salesforce.svg",
     categorySlug: "crm",
     categoryName: "CRM & lead pipelines",
-    quickConnect: true,
   },
   {
     slug: "intercom",
@@ -135,7 +189,6 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     logo: "/integrations/intercom.svg",
     categorySlug: "crm",
     categoryName: "CRM & lead pipelines",
-    quickConnect: true,
   },
   {
     slug: "coda",
@@ -144,7 +197,6 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     logo: "/integrations/coda.svg",
     categorySlug: "spreadsheets",
     categoryName: "Spreadsheets & databases",
-    quickConnect: true,
   },
   {
     slug: "calendly",
@@ -153,7 +205,6 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     logo: "/integrations/calendly.svg",
     categorySlug: "scheduling",
     categoryName: "Onboarding & scheduling",
-    quickConnect: true,
   },
   {
     slug: "googlecalendar",
@@ -162,7 +213,6 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     logo: "/integrations/googlecalendar.svg",
     categorySlug: "scheduling",
     categoryName: "Onboarding & scheduling",
-    quickConnect: true,
   },
   {
     slug: "clickup",
@@ -171,7 +221,6 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     logo: "/integrations/clickup.svg",
     categorySlug: "operations",
     categoryName: "Launch & project tracking",
-    quickConnect: true,
   },
   {
     slug: "asana",
@@ -180,7 +229,6 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     logo: "/integrations/asana.svg",
     categorySlug: "operations",
     categoryName: "Launch & project tracking",
-    quickConnect: true,
   },
   {
     slug: "jira",
@@ -189,13 +237,16 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     logo: "/integrations/jira.svg",
     categorySlug: "operations",
     categoryName: "Launch & project tracking",
-    quickConnect: true,
+  },
+  {
+    slug: "cloudflare",
+    name: "Cloudflare",
+    description: "Connect Cloudflare workflows for domain, routing, and launch automation.",
+    logo: "/integrations/cloudflare.svg",
+    categorySlug: "operations",
+    categoryName: "Launch & project tracking",
   },
 ]);
-
-export const QUICK_CONNECT_COMPOSIO_TOOLKITS = Object.freeze(
-  FEATURED_COMPOSIO_TOOLKITS.filter((item) => item.quickConnect),
-);
 
 export const FEATURED_COMPOSIO_BY_SLUG = new Map(
   FEATURED_COMPOSIO_TOOLKITS.map((item, index) => [item.slug, { ...item, rank: index }]),

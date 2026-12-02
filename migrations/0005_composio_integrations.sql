@@ -24,7 +24,6 @@ CREATE TABLE IF NOT EXISTS "composio_connection_attempts" (
   "userId" TEXT NOT NULL,
   "toolkitSlug" TEXT NOT NULL,
   "expectedAccountId" TEXT,
-  "returnWaitlistId" TEXT,
   "expiresAt" DATETIME NOT NULL,
   "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "composio_connection_attempts_workspaceId_fkey"
@@ -35,7 +34,8 @@ CREATE INDEX IF NOT EXISTS "composio_connection_attempts_workspaceId_userId_expi
 
 CREATE TABLE IF NOT EXISTS "waitlist_composio_actions" (
   "id" TEXT NOT NULL PRIMARY KEY,
-  "waitListId" TEXT NOT NULL,
+  "waitListId" TEXT,
+  "scopeKey" TEXT NOT NULL DEFAULT '*',
   "workspaceId" TEXT NOT NULL,
   "connectionId" TEXT NOT NULL,
   "trigger" TEXT NOT NULL,
@@ -51,8 +51,10 @@ CREATE TABLE IF NOT EXISTS "waitlist_composio_actions" (
   CONSTRAINT "waitlist_composio_actions_connectionId_fkey"
     FOREIGN KEY ("connectionId") REFERENCES "workspace_composio_connections"("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
-CREATE UNIQUE INDEX IF NOT EXISTS "waitlist_composio_actions_waitListId_connectionId_trigger_toolSlug_key"
-  ON "waitlist_composio_actions"("waitListId", "connectionId", "trigger", "toolSlug");
+CREATE UNIQUE INDEX IF NOT EXISTS "waitlist_composio_actions_workspaceId_scopeKey_connectionId_trigger_toolSlug_key"
+  ON "waitlist_composio_actions"("workspaceId", "scopeKey", "connectionId", "trigger", "toolSlug");
+CREATE INDEX IF NOT EXISTS "waitlist_composio_actions_workspaceId_enabled_trigger_idx"
+  ON "waitlist_composio_actions"("workspaceId", "enabled", "trigger");
 CREATE INDEX IF NOT EXISTS "waitlist_composio_actions_waitListId_enabled_trigger_idx"
   ON "waitlist_composio_actions"("waitListId", "enabled", "trigger");
 CREATE INDEX IF NOT EXISTS "waitlist_composio_actions_workspaceId_connectionId_idx"

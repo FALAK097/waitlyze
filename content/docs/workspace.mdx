@@ -12,7 +12,7 @@ Workspace controls live at `/settings?section=profile|team|integrations`. Your c
 | View and edit campaigns and audiences | Yes | Yes | Yes |
 | Publish, pause, roll back | Yes | Yes | No |
 | Send email (templates, broadcasts, automations) | Yes | Yes | No |
-| Manage connections (Resend, API keys, domains, webhooks) | Yes | Yes | No |
+| Manage integrations (connected apps, Resend, API keys, domains, webhooks) | Yes | Yes | No |
 | Delete campaigns | Yes | Yes | No |
 | Manage workspace (invite, remove, change roles) | Yes | Yes, except cannot invite admins | No |
 | Transfer ownership | Yes | No | No |
@@ -60,15 +60,13 @@ An owner can hand the workspace to another member from Settings → **Members** 
 
 ## Integrations
 
-Settings → **Connections** holds reusable workspace-level connections:
+Settings → **Integrations** holds all third-party integrations and outbound webhook endpoints for your workspace:
 
-- **Resend**, **Cloudflare Email**, **Postmark**, **SendGrid**, and **Brevo** sender connections and tests. See [Resend](/docs/resend).
-- **App connections** from the Composio catalog (Google Sheets, HubSpot, Notion, Airtable, Mailchimp, Klaviyo, Attio, Linear, and more). Connect a provider account once, then configure its waitlist actions under that waitlist’s Integrations settings.
-- **API keys** per waitlist with expiry and overlapping keys for rotation. See [API keys](/docs/api-keys).
+- **Connected apps via Composio**: connect Slack, Discord, Microsoft Teams, Google Chat, Telegram, Resend, Postmark, SendGrid, Brevo, Google Sheets, Notion, Airtable, Coda, Mailchimp, Klaviyo, HubSpot, Attio, Pipedrive, Salesforce, Intercom, Linear, ClickUp, Asana, Jira, Calendly, Google Calendar, Cloudflare, and additional Composio apps once per workspace, then automate actions across **All waitlists** or a single waitlist.
+- **Webhooks**: open the **Webhooks** card in **Settings → Integrations** and choose a waitlist in the drawer to manage signed HTTPS endpoints and replay deliveries.
+- **API keys**: manage per-waitlist or workspace API keys with expiry and rotation in **Settings → API keys**. See [API keys](/docs/api-keys).
 
-Slack, Discord, Microsoft Teams, Google Chat, and Telegram destinations and signed webhook endpoints remain waitlist-specific. The waitlist’s Integrations section shows these alongside its effective email sender and connected app actions.
-
-Legacy `#developers` hashes redirect to this section. Bookmark `?section=integrations` going forward.
+Legacy `#developers` hashes on Settings and legacy `?section=integrations|webhooks|notifications` links on waitlist settings redirect to **Settings → Integrations** automatically. Bookmark `/settings?section=integrations` going forward.
 
 ## Audit log
 

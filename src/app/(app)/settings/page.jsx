@@ -16,8 +16,6 @@ import {
   getWorkspaceEntitlements,
   isDetachedCustomerId,
 } from "@/lib/billing/plans.mjs";
-import { env } from "@/lib/env.mjs";
-import { TRANSACTIONAL_API_PROVIDERS } from "@/lib/integrations/smtp-api-email-senders.mjs";
 import prisma from "@/lib/prisma";
 import { currentWorkspace } from "@/lib/workspaces/current";
 
@@ -32,7 +30,6 @@ async function SelectedSettings({
   checkoutReturn,
   workspaceIsSelected,
   composioReturnContext,
-  returnWaitlistId,
 }) {
   const canManage = ["OWNER", "ADMIN"].includes(role);
   if (section === "api-keys")
@@ -273,86 +270,35 @@ async function SelectedSettings({
       />
     );
   }
-  let integrationRows;
-  try {
-    integrationRows = await prisma.workspaceIntegration.findMany({
+
+  const [waitlistsResult, webhookCountResult] = await Promise.allSettled([
+    prisma.waitList.findMany({
       where: { workspaceId: workspace.id },
-      select: {
-        id: true,
-        workspaceId: true,
-        provider: true,
-        status: true,
-        fromEmail: true,
-        providerConfig: true,
-        lastTestedAt: true,
-        lastErrorCode: true,
-        webhookSecretCiphertext: true,
-      },
-    });
-  } catch {
+      select: { id: true, name: true },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.webhookSubscription.count({
+      where: { waitList: { workspaceId: workspace.id } },
+    }),
+  ]);
+  if (waitlistsResult.status !== "fulfilled" || webhookCountResult.status !== "fulfilled") {
     return (
       <SettingsLoadError
         title="Integrations couldn’t load"
-        message="Try again to see your connected services."
+        message="Try again to see your integrations."
       />
     );
   }
-  const byProvider = new Map(integrationRows.map((row) => [row.provider, row]));
-  const connection = byProvider.get("RESEND");
-  const cloudflareConnection = byProvider.get("CLOUDFLARE_EMAIL");
-  const initialTransactionalConnections = Object.fromEntries(
-    TRANSACTIONAL_API_PROVIDERS.map((provider) => {
-      const row = byProvider.get(provider);
-      return [
-        provider,
-        row
-          ? {
-              id: row.id,
-              workspaceId: row.workspaceId,
-              provider: row.provider,
-              status: row.status,
-              fromEmail: row.fromEmail,
-              messageStream: row.providerConfig?.messageStream || null,
-              lastTestedAt: row.lastTestedAt,
-              lastErrorCode: row.lastErrorCode,
-            }
-          : null,
-      ];
-    }),
-  );
+
   return (
     <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
       <IntegrationsPanel
         key={workspace.id}
         workspaceId={workspace.id}
-        initialConnection={
-          connection && {
-            id: connection.id,
-            workspaceId: connection.workspaceId,
-            status: connection.status,
-            fromEmail: connection.fromEmail,
-            lastTestedAt: connection.lastTestedAt,
-            lastErrorCode: connection.lastErrorCode,
-            webhookConfigured: Boolean(connection.webhookSecretCiphertext),
-          }
-        }
-        initialCloudflareConnection={
-          cloudflareConnection && {
-            id: cloudflareConnection.id,
-            workspaceId: cloudflareConnection.workspaceId,
-            status: cloudflareConnection.status,
-            fromEmail: cloudflareConnection.fromEmail,
-            accountId: cloudflareConnection.providerConfig?.accountId || null,
-            lastTestedAt: cloudflareConnection.lastTestedAt,
-            lastErrorCode: cloudflareConnection.lastErrorCode,
-          }
-        }
-        initialTransactionalConnections={initialTransactionalConnections}
-        accountEmail={user.email}
+        waitlists={waitlistsResult.value}
+        webhookCount={webhookCountResult.value}
         canManage={canManage}
-        appOrigin={env.BETTER_AUTH_URL}
         composioReturnContext={composioReturnContext}
-        returnWaitlistId={returnWaitlistId}
       />
     </section>
   );
@@ -401,9 +347,6 @@ export default async function SettingsPage({ searchParams }) {
                     status: query.status,
                   }
                 : null
-            }
-            returnWaitlistId={
-              typeof query.returnWaitlistId === "string" ? query.returnWaitlistId : null
             }
           />
         </Suspense>

@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 
 import { integrationAccess } from "@/lib/integrations/access";
-import { composioApiErrorResponse, getComposio } from "@/lib/integrations/composio.mjs";
+import {
+  composioApiErrorResponse,
+  findWorkspaceComposioAccount,
+  getComposio,
+} from "@/lib/integrations/composio.mjs";
 import prisma from "@/lib/prisma";
 
 const noStore = { "Cache-Control": "private, no-store" };
@@ -42,23 +46,23 @@ export async function DELETE(request) {
         select: { id: true, connectedAccountId: true, toolkitSlug: true },
       })
     : null;
-  if (!connection) return NextResponse.json({ error: "Connection not found." }, { status: 404 });
+  if (!connection) return NextResponse.json({ error: "Integration not found." }, { status: 404 });
 
   try {
     const composio = getComposio();
-    const accounts = await composio.connectedAccounts.list({
-      userIds: [access.workspace.id],
-      toolkitSlugs: [connection.toolkitSlug],
-      connectedAccountIds: [connection.connectedAccountId],
-      limit: 1,
+    const { account, exhausted } = await findWorkspaceComposioAccount(composio, {
+      workspaceId: access.workspace.id,
+      toolkitSlug: connection.toolkitSlug,
+      connectedAccountId: connection.connectedAccountId,
     });
-    if (!accounts.items.some((account) => account.id === connection.connectedAccountId)) {
+    if (account) {
+      await composio.connectedAccounts.delete(connection.connectedAccountId);
+    } else if (!exhausted) {
       return NextResponse.json(
-        { error: "Connection ownership could not be verified." },
+        { error: "Integration ownership could not be verified." },
         { status: 409 },
       );
     }
-    await composio.connectedAccounts.delete(connection.connectedAccountId);
     await prisma.workspaceComposioConnection.delete({ where: { id: connection.id } });
     return NextResponse.json({ ok: true }, { headers: noStore });
   } catch (error) {

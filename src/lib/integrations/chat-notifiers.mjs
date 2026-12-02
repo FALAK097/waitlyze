@@ -4,22 +4,7 @@ import { queueComposioActions } from "./composio-actions.mjs";
 import { CHAT_TRIGGERS } from "./integration-triggers.mjs";
 import { decryptIntegrationSecret } from "./secrets.mjs";
 
-export const CHAT_PROVIDERS = Object.freeze([
-  "SLACK",
-  "DISCORD",
-  "TEAMS",
-  "GOOGLE_CHAT",
-  "TELEGRAM",
-]);
-
-export const CHAT_PROVIDER_LABELS = Object.freeze({
-  SLACK: "Slack",
-  DISCORD: "Discord",
-  TEAMS: "Microsoft Teams",
-  GOOGLE_CHAT: "Google Chat",
-  TELEGRAM: "Telegram",
-});
-
+export const CHAT_PROVIDERS = Object.freeze(["SLACK", "DISCORD"]);
 export { CHAT_TRIGGERS };
 
 export function validChatTriggers(triggers) {
@@ -32,69 +17,21 @@ export function validChatTriggers(triggers) {
   );
 }
 
+// Incoming-webhook hosts we will POST to. Anything else is rejected at save
+// time so a misconfigured channel can never exfiltrate milestone text to an
+// arbitrary URL.
+const ALLOWED_HOSTS = Object.freeze({
+  SLACK: new Set(["hooks.slack.com"]),
+  DISCORD: new Set(["discord.com", "discordapp.com", "ptb.discord.com"]),
+});
+
+const ALLOWED_PATHS = Object.freeze({
+  SLACK: /^\/services\/[A-Za-z0-9/_-]+$/,
+  DISCORD: /^\/api\/(?:v\d+\/)?webhooks\/\d+\/[A-Za-z0-9_-]+$/,
+});
+
 export function isSupportedChatProvider(value) {
   return CHAT_PROVIDERS.includes(value);
-}
-
-export function parseChatProvider(raw) {
-  const normalized = String(raw || "")
-    .trim()
-    .toUpperCase()
-    .replaceAll("-", "_");
-  if (normalized === "MICROSOFT_TEAMS") return "TEAMS";
-  return isSupportedChatProvider(normalized) ? normalized : null;
-}
-
-function isValidTeamsEndpoint(url) {
-  const host = url.hostname.toLowerCase();
-  if (
-    (host === "webhook.office.com" ||
-      host.endsWith(".webhook.office.com") ||
-      host === "outlook.office.com" ||
-      host === "outlook.office365.com") &&
-    /^\/webhookb2\/[A-Za-z0-9@._-]+\/IncomingWebhook\/[A-Za-z0-9/_-]+$/.test(url.pathname)
-  ) {
-    return true;
-  }
-  if (
-    host.endsWith(".logic.azure.com") &&
-    /^\/workflows\/[A-Za-z0-9-]+\/triggers\/manual\/paths\/invoke$/.test(url.pathname) &&
-    Boolean(url.searchParams.get("sig"))
-  ) {
-    return true;
-  }
-  if (
-    host.endsWith(".environment.api.powerplatform.com") &&
-    /^\/powerautomate\/automations\/direct\/workflows\/[A-Za-z0-9-]+\/triggers\/manual\/paths\/invoke$/.test(
-      url.pathname,
-    ) &&
-    Boolean(url.searchParams.get("sig"))
-  ) {
-    return true;
-  }
-  return false;
-}
-
-function isValidGoogleChatEndpoint(url) {
-  return (
-    url.hostname === "chat.googleapis.com" &&
-    /^\/v1\/spaces\/[A-Za-z0-9_-]+\/messages$/.test(url.pathname) &&
-    Boolean(url.searchParams.get("key")) &&
-    Boolean(url.searchParams.get("token"))
-  );
-}
-
-function isValidTelegramEndpoint(url) {
-  if (url.hostname !== "api.telegram.org") return false;
-  if (!/^\/bot\d+:[A-Za-z0-9_-]{20,120}\/sendMessage$/.test(url.pathname)) return false;
-  const chatId = url.searchParams.get("chat_id") || "";
-  if (!/^(?:-?\d{4,24}|@[A-Za-z0-9_]{5,64})$/.test(chatId)) return false;
-  const threadId = url.searchParams.get("message_thread_id");
-  if (threadId !== null && !/^\d{1,12}$/.test(threadId)) return false;
-  for (const key of url.searchParams.keys()) {
-    if (key !== "chat_id" && key !== "message_thread_id") return false;
-  }
-  return true;
 }
 
 export function validateChatWebhookUrl(provider, value) {
@@ -106,66 +43,20 @@ export function validateChatWebhookUrl(provider, value) {
   } catch {
     return { error: "Enter a valid https webhook URL." };
   }
+  const allowedPath = ALLOWED_PATHS[provider];
   if (
     url.protocol !== "https:" ||
     (url.port && url.port !== "443") ||
     url.username ||
     url.password ||
-    url.hash
-  ) {
+    url.hash ||
+    !ALLOWED_HOSTS[provider]?.has(url.hostname) ||
+    !allowedPath?.test(url.pathname)
+  )
     return {
-      error: `Enter an official ${CHAT_PROVIDER_LABELS[provider] || "notification"} HTTPS URL.`,
+      error: `Enter an official ${provider === "SLACK" ? "Slack" : "Discord"} webhook URL.`,
     };
-  }
-
-  if (provider === "SLACK") {
-    if (
-      url.hostname !== "hooks.slack.com" ||
-      !/^\/services\/[A-Za-z0-9/_-]+$/.test(url.pathname) ||
-      url.search
-    ) {
-      return { error: "Enter an official Slack webhook URL." };
-    }
-    return { url: url.toString() };
-  }
-
-  if (provider === "DISCORD") {
-    const allowedHosts = new Set(["discord.com", "discordapp.com", "ptb.discord.com"]);
-    const threadId = url.searchParams.get("thread_id");
-    const extraParams = [...url.searchParams.keys()].some((key) => key !== "thread_id");
-    if (
-      !allowedHosts.has(url.hostname) ||
-      !/^\/api\/(?:v\d+\/)?webhooks\/\d+\/[A-Za-z0-9_-]+$/.test(url.pathname) ||
-      extraParams ||
-      (threadId !== null && !/^\d+$/.test(threadId))
-    ) {
-      return { error: "Enter an official Discord webhook URL." };
-    }
-    return { url: url.toString() };
-  }
-
-  if (provider === "TEAMS") {
-    if (!isValidTeamsEndpoint(url)) {
-      return { error: "Enter an official Microsoft Teams incoming webhook or Workflows URL." };
-    }
-    return { url: url.toString() };
-  }
-
-  if (provider === "GOOGLE_CHAT") {
-    if (!isValidGoogleChatEndpoint(url)) {
-      return { error: "Enter an official Google Chat space webhook URL." };
-    }
-    return { url: url.toString() };
-  }
-
-  if (provider === "TELEGRAM") {
-    if (!isValidTelegramEndpoint(url)) {
-      return { error: "Enter a valid Telegram bot token and chat ID." };
-    }
-    return { url: url.toString() };
-  }
-
-  return { error: "Unsupported notification provider." };
+  return { url: url.toString() };
 }
 
 async function postJson(url, payload, { fetchFn = fetch } = {}) {
@@ -198,71 +89,7 @@ export function postDiscordMessage(webhookUrl, text, options) {
   );
 }
 
-/** Posts an Adaptive Card + text message compatible with Teams Connectors and Workflows. */
-export function postTeamsMessage(webhookUrl, text, options) {
-  const message = String(text).slice(0, 2000);
-  return postJson(
-    webhookUrl,
-    {
-      type: "message",
-      text: message,
-      attachments: [
-        {
-          contentType: "application/vnd.microsoft.card.adaptive",
-          content: {
-            $schema: "http://adaptivecards.io/schemas/adaptive-card.json",
-            type: "AdaptiveCard",
-            version: "1.4",
-            body: [{ type: "TextBlock", text: message, wrap: true }],
-          },
-        },
-      ],
-    },
-    options,
-  );
-}
-
-/** Posts plain text to a Google Chat space incoming webhook. */
-export function postGoogleChatMessage(webhookUrl, text, options) {
-  return postJson(webhookUrl, { text: String(text).slice(0, 2000) }, options);
-}
-
-/** Posts plain text to a Telegram chat/channel via the Bot API without query params on wire. */
-export function postTelegramMessage(webhookUrl, text, options) {
-  const parsed = new URL(webhookUrl);
-  const chatId = parsed.searchParams.get("chat_id");
-  const threadId = parsed.searchParams.get("message_thread_id");
-  const endpoint = `${parsed.origin}${parsed.pathname}`;
-  return postJson(
-    endpoint,
-    {
-      chat_id: chatId,
-      text: String(text).slice(0, 2000),
-      disable_web_page_preview: true,
-      ...(threadId ? { message_thread_id: Number(threadId) } : {}),
-    },
-    options,
-  );
-}
-
-const postByProvider = Object.freeze({
-  SLACK: postSlackMessage,
-  DISCORD: postDiscordMessage,
-  TEAMS: postTeamsMessage,
-  GOOGLE_CHAT: postGoogleChatMessage,
-  TELEGRAM: postTelegramMessage,
-});
-
-export function postChatNotification(provider, webhookUrl, text, options) {
-  const post = postByProvider[provider];
-  if (!post) throw new TypeError("Unsupported chat notification provider.");
-  const sanitized = String(text).replaceAll("@", "＠");
-  const message =
-    provider === "SLACK"
-      ? sanitized.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
-      : sanitized;
-  return post(webhookUrl, message, options);
-}
+const postByProvider = { SLACK: postSlackMessage, DISCORD: postDiscordMessage };
 
 /**
  * Best-effort fan-out of a milestone line to every CONNECTED chat channel on
@@ -286,15 +113,24 @@ export async function notifyChatChannels(db, waitListId, text, trigger = "MILEST
   const channels = rows.filter((row) =>
     parseJsonStringArray(row.triggers, [CHAT_TRIGGERS[0]]).includes(trigger),
   );
+  // The schema allows only one channel per provider, so this fans out to at
+  // most two independent providers with no cross-channel ordering requirement.
   const deliveries = await Promise.all(
     channels.map(async (record) => {
-      if (record.status !== "CONNECTED" || !postByProvider[record.provider]) return false;
+      if (record.status !== "CONNECTED") return false;
+      const post = postByProvider[record.provider];
+      if (!post) return false;
       try {
         const url = decryptIntegrationSecret(record);
         const validated = validateChatWebhookUrl(record.provider, url);
         if (validated.error)
           throw Object.assign(new Error("Invalid chat webhook"), { code: "INVALID_WEBHOOK" });
-        await postChatNotification(record.provider, validated.url, text);
+        const sanitized = text.replaceAll("@", "＠");
+        const message =
+          record.provider === "SLACK"
+            ? sanitized.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+            : sanitized;
+        await post(validated.url, message);
         return true;
       } catch (error) {
         await db.waitlistNotificationChannel
@@ -373,6 +209,8 @@ export async function queueVerifiedChatNotifications(db, { waitListId, signUpId,
       payload: { signUpId: referrerId, count, reward },
     })),
   ];
+  // Each enqueue is independent and courtesy-only. An outage must not change
+  // the result of an already committed signup.
   await Promise.all(
     notifications.map(async (notification) => {
       try {

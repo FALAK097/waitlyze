@@ -183,3 +183,12 @@ Asana
 Postmark
 SendGrid
 CRMs
+HubSpot
+Airtable
+Mailchimp
+Intercom
+ClickUp
+Jira
+Telegram
+Salesforce
+Coda

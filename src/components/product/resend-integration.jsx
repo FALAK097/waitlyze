@@ -22,8 +22,6 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 
-import { IntegrationGridCard } from "./integration-grid-card";
-
 export function ResendIntegration({
   workspaceId,
   initialConnection,
@@ -133,39 +131,24 @@ export function ResendIntegration({
       toast.error("Copy is unavailable. Select the URL and copy it manually.");
     }
   }
-  const statusLabel =
-    connection?.status === "CONNECTED"
-      ? "Connected"
-      : connection?.status === "NEEDS_TEST"
-        ? "Needs test"
-        : connection?.status === "NEEDS_ATTENTION"
-          ? "Needs attention"
-          : null;
-  const statusTone =
-    connection?.status === "CONNECTED"
-      ? "connected"
-      : connection?.status === "NEEDS_ATTENTION"
-        ? "danger"
-        : "neutral";
   return (
     <Sheet open={open} onOpenChange={changeOpen}>
-      <IntegrationGridCard
-        name="Resend"
-        description={
-          connection?.fromEmail
-            ? `${connection.fromEmail} · Confirmation, broadcast, and automation email.`
-            : "Send confirmation, broadcast, and automation email from your domain."
-        }
-        logo="/integrations/resend.svg"
-        logoNode={logo}
-        status={statusLabel}
-        statusTone={statusTone}
-        action={
-          <SheetTrigger render={<Button variant="outline" size="sm" />}>
+      <div className="flex items-center justify-between gap-4 py-6 max-[600px]:items-start max-[600px]:gap-3 max-[400px]:flex-col max-[400px]:gap-5">
+        <div className="flex items-center gap-4 max-[600px]:gap-3">
+          {logo}
+          <div>
+            <h3 className="mb-1!">Resend</h3>
+            <p className="m-0 text-sm text-product-text-secondary">
+              Send your waitlist email from your own domain.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-4 max-[600px]:flex-col max-[600px]:items-end max-[600px]:gap-2 max-[400px]:w-full max-[400px]:flex-row max-[400px]:items-center max-[400px]:justify-between [&_button]:max-[400px]:shrink-0 [&_button]:max-[400px]:whitespace-nowrap">
+          <SheetTrigger render={<Button variant="outline" />}>
             {canManage ? (connection ? "Manage" : "Connect") : "View"}
           </SheetTrigger>
-        }
-      />
+        </div>
+      </div>
       <SheetContent>
         <SheetHeader>
           <SheetTitle>{connection ? "Manage Resend" : "Connect Resend"}</SheetTitle>
