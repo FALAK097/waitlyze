@@ -179,6 +179,9 @@ async function main() {
       console.warn(
         `[WARN] Release tag and GitHub release succeeded. You can re-run broadcast anytime.`,
       );
+      if (hasFlag("--ci")) {
+        throw new Error(`Changelog announcement broadcast failed: ${err.message}`, { cause: err });
+      }
     }
   } else {
     console.log(`[SKIP] Email broadcast skipped per --skip-email flag.`);
