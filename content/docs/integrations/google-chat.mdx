@@ -15,18 +15,18 @@ Connect Google Chat to share launch wins and confirmed signups in your workspace
 ## Space alert setup
 
 1. Pick **All waitlists** or one list under **Applies to**.
-2. Choose **Subscriber confirms email**, **Signup milestone reached**, or **Referral reward unlocked**.
+2. Choose **Signup milestone reached** under **When this happens**.
 3. Pick a post action under **Do this**.
 4. Enter your target space ID and message text with Waitlyze chips.
 5. Click **Save automation**.
 
 ## Example inputs
 
-Send clear updates with Waitlyze template tags:
+Send clear milestone updates with Waitlyze template tags:
 
 ```json
 {
-  "text": "{{waitlist.name}} reached {{event.count}} signups ({{subscriber.email}})"
+  "text": "{{waitlist.name}} reached {{event.count}} signups ({{waitlist.slug}})"
 }
 ```
 

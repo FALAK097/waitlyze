@@ -15,19 +15,19 @@ Connect Google Calendar to record launch milestones or set team check-in times w
 ## Event rule setup
 
 1. Pick **All waitlists** or one list under **Applies to**.
-2. Pick a trigger under **When this happens**.
+2. Choose **Signup milestone reached** under **When this happens**.
 3. Pick a create event task under **Do this**.
 4. Enter your calendar ID, event title, times, and Waitlyze chips.
 5. Click **Save automation**.
 
 ## Example inputs
 
-Include waitlist goals and user tags in your event note:
+Include waitlist goals and slug tags in your event note:
 
 ```json
 {
   "summary": "{{waitlist.name}} hit {{event.count}} signups",
-  "description": "Triggered by {{subscriber.email}} (rank #{{subscriber.rank}})"
+  "description": "Waitlist {{waitlist.slug}} reached {{event.count}} signups."
 }
 ```
 

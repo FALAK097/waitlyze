@@ -117,8 +117,10 @@ export function ComposioIntegrationsPanel({
   const [toolkits, setToolkits] = useState([]);
   const [actions, setActions] = useState([]);
   const [workspaceConnections, setWorkspaceConnections] = useState([]);
+  const [connectionsWorkspaceId, setConnectionsWorkspaceId] = useState("");
   const [configured, setConfigured] = useState(true);
   const [nextCursor, setNextCursor] = useState("");
+  const [catalogQuery, setCatalogQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [busyToolkit, setBusyToolkit] = useState("");
   const [error, setError] = useState("");
@@ -155,6 +157,9 @@ export function ComposioIntegrationsPanel({
   const drawerSessionRef = useRef(0);
   const activeSaveIdRef = useRef(0);
   const completionCallbacksRef = useRef(null);
+  const searchRef = useRef(search.trim());
+  searchRef.current = search.trim();
+  const catalogQueryRef = useRef("");
 
   useEffect(() => {
     editingActionIdRef.current = editingActionId;
@@ -187,31 +192,48 @@ export function ComposioIntegrationsPanel({
   const loadCatalog = useCallback(
     async ({ cursor = "", append = false, signal } = {}) => {
       const requestId = ++catalogRequestIdRef.current;
+      const currentSearch = searchRef.current;
+      const currentCatalogKey = `${workspaceId}:${currentSearch}`;
       setLoading(true);
       if (!append) setError("");
       try {
+        if (append && catalogQueryRef.current !== currentCatalogKey) return;
         const query = new URLSearchParams({ workspaceId });
-        if (search.trim()) query.set("q", search.trim());
+        if (currentSearch) query.set("q", currentSearch);
         if (cursor) query.set("cursor", cursor);
         const response = await fetch(`/api/settings/integrations/composio/catalog?${query}`, {
           cache: "no-store",
           signal,
         });
         const data = await response.json();
-        if (signal?.aborted || requestId !== catalogRequestIdRef.current) return;
+        if (
+          signal?.aborted ||
+          requestId !== catalogRequestIdRef.current ||
+          currentSearch !== searchRef.current
+        )
+          return;
         if (!response.ok) throw new Error(requestError(data, "Could not load integrations."));
         const results = Array.isArray(data.data) ? data.data : [];
         setToolkits((previous) => (append ? [...previous, ...results] : results));
+        if (!append) {
+          catalogQueryRef.current = currentCatalogKey;
+          setCatalogQuery(currentCatalogKey);
+        }
         setConfigured(data.configured !== false);
         setNextCursor(typeof data.nextCursor === "string" ? data.nextCursor : "");
       } catch (loadError) {
-        if (signal?.aborted || requestId !== catalogRequestIdRef.current) return;
+        if (
+          signal?.aborted ||
+          requestId !== catalogRequestIdRef.current ||
+          currentSearch !== searchRef.current
+        )
+          return;
         setError(loadError.message || "Could not load integrations.");
       } finally {
         if (!signal?.aborted && requestId === catalogRequestIdRef.current) setLoading(false);
       }
     },
-    [search, workspaceId],
+    [workspaceId],
   );
 
   const loadActions = useCallback(
@@ -232,6 +254,7 @@ export function ComposioIntegrationsPanel({
           throw new Error(requestError(body, "Could not load configured automations."));
         }
         setWorkspaceConnections(Array.isArray(body.data?.connections) ? body.data.connections : []);
+        setConnectionsWorkspaceId(workspaceId);
         setActions(Array.isArray(body.data?.actions) ? body.data.actions : []);
         setActionsRefreshError("");
         return true;
@@ -265,15 +288,19 @@ export function ComposioIntegrationsPanel({
   const activeToolkit = useMemo(() => {
     if (!openToolkit) return null;
     const found = toolkits.find((item) => item.slug === openToolkit);
-    if (found) return found;
+    const connections =
+      connectionsWorkspaceId === workspaceId
+        ? workspaceConnections.filter((item) => item.toolkitSlug === openToolkit)
+        : found?.connections || [];
+    if (found) return { ...found, connections };
     const preset = FEATURED_COMPOSIO_BY_SLUG.get(openToolkit);
     return {
       slug: openToolkit,
       name: preset?.name || openToolkit,
       description: preset?.description || "",
-      connections: workspaceConnections.filter((item) => item.toolkitSlug === openToolkit),
+      connections,
     };
-  }, [openToolkit, toolkits, workspaceConnections]);
+  }, [connectionsWorkspaceId, openToolkit, toolkits, workspaceConnections, workspaceId]);
 
   const selectedConnections = useMemo(() => activeToolkit?.connections || [], [activeToolkit]);
   const selectedConnectionIds = useMemo(
@@ -428,11 +455,27 @@ export function ComposioIntegrationsPanel({
         return;
       }
 
-      if (result.outcome === "error" || !result.ok) {
-        const message =
+      if (result.outcome === "error" || (result.outcome === "completed" && result.status >= 500)) {
+        setPendingRetryReturn({
+          attemptId: returnAttemptId,
+          toolkitSlug: returnToolkitSlug,
+          accountId: returnAccountId,
+        });
+        setVerificationError(
           result.outcome === "error"
             ? result.message
-            : requestError(result.data, "Could not verify the connection.");
+            : requestError(result.data, "Could not verify the connection. Try again shortly."),
+        );
+        return;
+      }
+
+      if (!result.ok) {
+        const message = requestError(
+          result.data,
+          "This connection link has expired. Connect the app again.",
+        );
+        setPendingRetryReturn(null);
+        setVerificationError("");
         toast.error(message);
         latest.router.replace(latest.cleanSettingsUrl(), { scroll: false });
         return;
@@ -816,8 +859,7 @@ export function ComposioIntegrationsPanel({
     "Connected account";
   const selectedToolLabel = missingEditingTool
     ? `${prettyTool(toolSlug)} (unavailable)`
-    : tools.find((item) => item.slug === toolSlug)?.name ||
-      (loadingTools ? "Loading available actions…" : "Choose an action");
+    : selectedTool?.name || (loadingTools ? "Loading available actions…" : "Choose an action");
 
   return (
     <>
@@ -952,7 +994,7 @@ export function ComposioIntegrationsPanel({
         </Alert>
       ) : null}
 
-      {!loading && nextCursor ? (
+      {!loading && nextCursor && catalogQuery === `${workspaceId}:${search.trim()}` ? (
         <div className="col-span-full pt-2">
           <Button
             variant="outline"
@@ -1395,10 +1437,13 @@ export function ComposioIntegrationsPanel({
                       spellCheck={false}
                       aria-invalid={!argumentsValidation.valid || undefined}
                       disabled={savingAction}
-                      aria-describedby="integration-argument-help"
+                      aria-describedby={`integration-argument-help${!argumentsValidation.valid ? " integration-arguments-error" : ""}`}
                     />
                     {!argumentsValidation.valid ? (
-                      <p className="m-0 text-xs text-product-danger-text">
+                      <p
+                        id="integration-arguments-error"
+                        className="m-0 text-xs text-product-danger-text"
+                      >
                         {argumentsValidation.error}
                       </p>
                     ) : null}

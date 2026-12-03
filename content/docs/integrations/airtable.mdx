@@ -15,14 +15,14 @@ Connect Airtable to build a live base of confirmed signups, referral points, and
 ## Record sync setup
 
 1. Pick **All waitlists** or one list under **Applies to**.
-2. Choose a trigger under **When this happens**.
+2. Choose **Subscriber confirms email** or **Referral reward unlocked** under **When this happens**.
 3. Pick an Airtable create or update record task under **Do this**.
 4. Enter your base ID, table name, and Waitlyze tags inside **Action inputs**.
 5. Click **Save automation**.
 
 ## Example inputs
 
-Map Waitlyze field tags into your Airtable record fields:
+Map Waitlyze field tags into your Airtable record fields. Set `"typecast": true` in **Action inputs** if `points` or `rank` write to Number columns, or use single-line text columns instead:
 
 ```json
 {
@@ -30,7 +30,8 @@ Map Waitlyze field tags into your Airtable record fields:
   "name": "{{subscriber.name}}",
   "points": "{{subscriber.points}}",
   "rank": "{{subscriber.rank}}",
-  "utm_campaign": "{{subscriber.utmCampaign}}"
+  "utm_campaign": "{{subscriber.utmCampaign}}",
+  "typecast": true
 }
 ```
 

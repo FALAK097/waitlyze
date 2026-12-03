@@ -15,22 +15,23 @@ Connect HubSpot to add verified waitlist users to your contact list and launch d
 ## Contact sync setup
 
 1. Pick **All waitlists** or one list under **Applies to**.
-2. Choose **Subscriber confirms email** or another trigger under **When this happens**.
-3. Pick a HubSpot create or update task under **Do this**.
-4. Map email, name, phone, and source tags inside **Action inputs**.
+2. Choose **Subscriber confirms email** or **Referral reward unlocked** under **When this happens**.
+3. Pick `HUBSPOT_CREATE_CRM_OBJECT_WITH_PROPERTIES` under **Do this**.
+4. Nest fields under `properties` inside **Action inputs**. Add any custom HubSpot contact property in HubSpot before mapping it.
 5. Click **Save automation**.
 
 ## Example inputs
 
-Map Waitlyze field tags into your HubSpot payload:
+Pass contact fields under `properties` for `contacts`:
 
 ```json
 {
-  "email": "{{subscriber.email}}",
-  "firstname": "{{subscriber.name}}",
-  "phone": "{{subscriber.phone}}",
-  "waitlist": "{{waitlist.name}}",
-  "utm_source": "{{subscriber.utmSource}}"
+  "objectType": "contacts",
+  "properties": {
+    "email": "{{subscriber.email}}",
+    "firstname": "{{subscriber.name}}",
+    "phone": "{{subscriber.phone}}"
+  }
 }
 ```
 

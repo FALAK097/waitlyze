@@ -45,13 +45,15 @@ Any connected app outside the featured set stays pinned at the top of your **Set
 Automations run asynchronously from the event outbox for published waitlists on three events:
 
 - **Subscriber confirms email**: runs on `VERIFIED_SIGNUP` when a user confirms mail, or joins with confirmation turned off.
-- **Signup milestone reached**: runs on `MILESTONE_COUNTS` at 1, 10, 100, and 1,000 verified signups.
+- **Signup milestone reached**: runs on `MILESTONE_COUNTS` at 1, 10, 100, and 1,000 signups.
 - **Referral reward unlocked**: runs on `REWARD_TIER_UNLOCKED` when a referrer qualifies for a tier.
 
 Draft and paused waitlists don't run automations. Inside **Action inputs**, click any variable chip to copy a Waitlyze token:
 
 - **Subscriber**: `{{subscriber.email}}`, `{{subscriber.name}}`, `{{subscriber.phone}}`, `{{subscriber.referralCode}}`, `{{subscriber.points}}`, `{{subscriber.rank}}`, `{{subscriber.verifiedAt}}`, `{{subscriber.utmSource}}`, `{{subscriber.utmMedium}}`, `{{subscriber.utmCampaign}}`, `{{subscriber.referrer}}`
 - **Waitlist and event**: `{{waitlist.name}}`, `{{waitlist.slug}}`, `{{event.count}}`, `{{event.reward}}`
+
+Use `{{subscriber.*}}` tokens on **Subscriber confirms email** and **Referral reward unlocked** only. Milestone events don't include a subscriber record and use `{{waitlist.*}}` and `{{event.count}}` tokens instead.
 
 Waitlyze sends subscriber fields only when you include those tokens in **Action inputs**. Waitlyze hides delete, remove, revoke, archive, purge, and unsubscribe actions from the picker and blocks them on the server. Uncertain external deliveries don't retry automatically so actions won't duplicate.
 

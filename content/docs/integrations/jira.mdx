@@ -15,19 +15,19 @@ Connect Jira to track launch work or user setup steps next to your team sprint.
 ## Issue rule setup
 
 1. Pick **All waitlists** or one list under **Applies to**.
-2. Pick a trigger under **When this happens**.
+2. Choose **Signup milestone reached** under **When this happens**.
 3. Pick an issue task under **Do this**.
 4. Set your project key, issue type, summary, and text in **Action inputs**.
 5. Click **Save automation**.
 
 ## Example inputs
 
-Map Waitlyze fields into a Jira summary and note:
+Map waitlist and goal fields into a Jira summary and note:
 
 ```json
 {
   "summary": "{{waitlist.name}}: milestone {{event.count}} reached",
-  "description": "Triggered by {{subscriber.email}} ({{subscriber.referralCode}})"
+  "description": "Waitlist {{waitlist.slug}} hit {{event.count}} signups."
 }
 ```
 

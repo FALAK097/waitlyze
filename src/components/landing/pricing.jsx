@@ -28,7 +28,6 @@ const freeFeatures = [
   "Hosted page and embeddable form",
   "Page builder and launch templates",
   "Referral links and queue position",
-  "Confirmation email via Resend",
   "Signed webhooks and 1,000+ app integrations",
   "CSV export and full data ownership",
 ];
