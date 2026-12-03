@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { audienceVisibility } from "@/lib/billing/audience-visibility.mjs";
 import prisma from "@/lib/prisma";
 import { displayPosition, getPublishedRewards } from "@/lib/referrals/rewards.mjs";
 import { consumePublicBudget, PublicRateLimitError } from "@/lib/security/public-rate-limit.mjs";
@@ -41,7 +42,14 @@ export async function GET(request) {
     const [waitList, { rewards }] = await Promise.all([
       prisma.waitList.findUnique({
         where: { id: waitlistId },
-        select: { id: true, name: true, status: true, showReferrals: true, publicSlug: true },
+        select: {
+          id: true,
+          name: true,
+          status: true,
+          showReferrals: true,
+          publicSlug: true,
+          workspaceId: true,
+        },
       }),
       getPublishedRewards(prisma, waitlistId),
     ]);
@@ -56,6 +64,7 @@ export async function GET(request) {
       return NextResponse.json({ message: "Leaderboard not found." }, { status: 404 });
 
     // Verified-only scoring, same rules as the cockpit position query.
+    const visibility = await audienceVisibility(prisma, waitList.workspaceId);
     const rows = await prisma.$queryRaw`
       WITH referral_scores AS (
         SELECT referral."referredById" AS "referrerId", COUNT(*) AS score
@@ -73,7 +82,7 @@ export async function GET(request) {
           AND referral."referredById" <> referral."signUpId"
         GROUP BY referral."referredById"
       ), ranked AS (
-        SELECT signup."id", signup."email", COALESCE(score.score, 0) AS score,
+        SELECT signup."id", signup."email", signup."freeAudienceVisible", COALESCE(score.score, 0) AS score,
           ROW_NUMBER() OVER (
             ORDER BY COALESCE(score.score, 0) DESC, REPLACE(signup."createdAt", ' ', 'T') ASC, signup."id" ASC
           ) AS position,
@@ -82,7 +91,7 @@ export async function GET(request) {
         LEFT JOIN referral_scores AS score ON score."referrerId" = signup."id"
         WHERE signup."waitListId" = ${waitlistId}
       )
-      SELECT "id", "email", score, position, total FROM ranked
+      SELECT "id", "email", "freeAudienceVisible", score, position, total FROM ranked
       WHERE position <= ${limit}
       ORDER BY position ASC
     `;
@@ -90,7 +99,10 @@ export async function GET(request) {
     const total = rows.length ? Number(rows[0].total) : 0;
     const entries = rows.map((row) => ({
       position: displayPosition(Number(row.position), rewards),
-      maskedEmail: maskEmail(row.email ?? ""),
+      maskedEmail:
+        !visibility.unrestricted && !row.freeAudienceVisible
+          ? "Private signup"
+          : maskEmail(row.email ?? ""),
       referrals: Number(row.score),
     }));
     const name = waitList.name || "Waitlist";

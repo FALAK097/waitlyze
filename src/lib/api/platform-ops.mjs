@@ -3,7 +3,8 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Resend } from "resend";
 
 import { Prisma } from "@/generated/prisma/client";
-import { getWorkspaceEntitlements, requireCapacity, requireFeature } from "@/lib/billing/plans.mjs";
+import { audienceVisibility, recordSignupVisibility } from "@/lib/billing/audience-visibility.mjs";
+import { getWorkspaceEntitlements, requireFeature } from "@/lib/billing/plans.mjs";
 import { createDraft, RESERVED_WAITLIST_SLUGS } from "@/lib/campaigns/create-draft.mjs";
 import {
   normalizePhoneNumber,
@@ -327,6 +328,15 @@ export async function addSubscriberDirectOp({
 
   const existing = await findSignupByEmail(prisma, waitlist.id, email);
   if (existing) {
+    const visibility = await audienceVisibility(prisma, waitlist.workspaceId);
+    if (!visibility.unrestricted && !existing.freeAudienceVisible) {
+      return {
+        alreadyExists: true,
+        hidden: true,
+        subscriber: existing,
+        totalSignups: await prisma.signUp.count({ where: { waitListId: waitlist.id } }),
+      };
+    }
     const [summary, totalSignups] = await Promise.all([
       summarizeSignupRewards(prisma, waitlist.id, existing),
       prisma.signUp.count({ where: { waitListId: waitlist.id } }),
@@ -346,23 +356,6 @@ export async function addSubscriberDirectOp({
 
   const customAnswerResult = sanitizeCustomFieldAnswers(snapshot.form, customFields);
   if (customAnswerResult.error) throw new TypeError(customAnswerResult.error);
-
-  const [usage, entitlements] = await Promise.all([
-    waitlist.workspaceId
-      ? prisma.workspace.findUnique({
-          where: { id: waitlist.workspaceId },
-          select: { signupUsageCount: true },
-        })
-      : prisma.signUp.count({ where: { waitListId: waitlist.id } }),
-    getWorkspaceEntitlements(prisma, waitlist.workspaceId, now),
-  ]);
-  const currentUsage = waitlist.workspaceId ? usage?.signupUsageCount || 0 : usage;
-  requireCapacity({
-    entitlements,
-    feature: "subscribers",
-    used: currentUsage,
-    message: `The ${entitlements.plan === "FREE" ? "Free" : "Pro"} plan includes ${entitlements.subscribers} signups per workspace. Upgrade to add more subscribers.`,
-  });
 
   if (!autoVerify) {
     const verificationSender = await resolveTransactionalEmailSender(prisma, {
@@ -408,12 +401,7 @@ export async function addSubscriberDirectOp({
     },
   });
 
-  if (waitlist.workspaceId) {
-    await prisma.workspace.update({
-      where: { id: waitlist.workspaceId },
-      data: { signupUsageCount: { increment: 1 } },
-    });
-  }
+  await recordSignupVisibility(prisma, waitlist.workspaceId, [subscriber.id]);
 
   if (marketingConsent) {
     const token = createUnsubscribeToken(subscriber.id, waitlist.id);
@@ -551,6 +539,15 @@ export async function addSubscriberDirectOp({
   }
 
   const freshSubscriber = await prisma.signUp.findUnique({ where: { id: subscriber.id } });
+  const visibility = await audienceVisibility(prisma, waitlist.workspaceId);
+  if (!visibility.unrestricted && !freshSubscriber.freeAudienceVisible) {
+    return {
+      alreadyExists: false,
+      hidden: true,
+      subscriber: freshSubscriber,
+      totalSignups: await prisma.signUp.count({ where: { waitListId: waitlist.id } }),
+    };
+  }
   const [summary, totalSignups] = await Promise.all([
     summarizeSignupRewards(prisma, waitlist.id, freshSubscriber),
     prisma.signUp.count({ where: { waitListId: waitlist.id } }),
@@ -573,13 +570,25 @@ export async function awardCustomPointsOp({
   pointsOverride,
   idempotencyKey = "once",
 }) {
+  const waitlist = await prisma.waitList.findUnique({
+    where: { id: waitlistId },
+    select: { workspaceId: true },
+  });
+  const visibility = await audienceVisibility(prisma, waitlist?.workspaceId);
   const signup = signupId
     ? await prisma.signUp.findFirst({
-        where: { id: signupId, waitListId: waitlistId },
-        select: { id: true, waitListId: true, verifiedAt: true, ipAddress: true, points: true },
+        where: { id: signupId, waitListId: waitlistId, ...visibility.where },
+        select: {
+          id: true,
+          waitListId: true,
+          verifiedAt: true,
+          ipAddress: true,
+          points: true,
+          freeAudienceVisible: true,
+        },
       })
     : await findSignupByEmail(prisma, waitlistId, email);
-  if (!signup) {
+  if (!signup || (!visibility.unrestricted && !signup.freeAudienceVisible)) {
     throw new Error("Subscriber not found.");
   }
   if (!signup.verifiedAt) {
@@ -1017,8 +1026,11 @@ export async function listSubscribersOp({
   limit = 25,
   offset = 0,
 }) {
+  const visibility = await audienceVisibility(prisma, waitlist.workspaceId);
+  const visibleOnly = !visibility.unrestricted;
   const where = {
     waitListId: waitlist.id,
+    ...visibility.where,
     ...(status === "VERIFIED"
       ? { verifiedAt: { not: null } }
       : status === "UNVERIFIED"
@@ -1087,6 +1099,7 @@ export async function listSubscribersOp({
         FROM ranked
         INNER JOIN "sign_ups" AS s ON s."id" = ranked."id"
         WHERE s."waitListId" = ${waitlist.id}
+          AND (${!visibleOnly} OR s."freeAudienceVisible" = 1)
           AND (${status} = 'ALL' OR (${status} = 'VERIFIED' AND s."verifiedAt" IS NOT NULL) OR (${status} = 'UNVERIFIED' AND s."verifiedAt" IS NULL))
           AND (${search} = '' OR LOWER(s."email") LIKE LOWER(${`%${search}%`}))
           AND (${country} = '' OR LOWER(COALESCE(s."country", '')) LIKE LOWER(${`%${country}%`}))
@@ -1233,8 +1246,9 @@ export async function deleteBroadcastOp({ waitListId, broadcastId }) {
 }
 
 export async function updateWaitlistSubscriberOp({ waitlist, subscriberId, updates }) {
+  const visibility = await audienceVisibility(prisma, waitlist.workspaceId);
   const existing = await prisma.signUp.findFirst({
-    where: { id: subscriberId, waitListId: waitlist.id },
+    where: { id: subscriberId, waitListId: waitlist.id, ...visibility.where },
     select: {
       id: true,
       email: true,
@@ -1334,8 +1348,13 @@ export async function updateWaitlistSubscriberOp({ waitlist, subscriberId, updat
 }
 
 export async function deleteWaitlistSubscriberOp({ waitlistId, subscriberId }) {
+  const waitlist = await prisma.waitList.findUnique({
+    where: { id: waitlistId },
+    select: { workspaceId: true },
+  });
+  const visibility = await audienceVisibility(prisma, waitlist?.workspaceId);
   const existing = await prisma.signUp.findFirst({
-    where: { id: subscriberId, waitListId: waitlistId },
+    where: { id: subscriberId, waitListId: waitlistId, ...visibility.where },
     select: { id: true, email: true },
   });
   if (!existing) throw new Error("Subscriber not found.");

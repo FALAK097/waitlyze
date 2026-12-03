@@ -17,6 +17,7 @@ import {
   parseAudienceFilters,
   parseExportColumns,
 } from "@/lib/audience-query.mjs";
+import { audienceVisibility } from "@/lib/billing/audience-visibility.mjs";
 import {
   getCampaignPositions,
   getEligibleReferralCounts,
@@ -50,10 +51,17 @@ async function getAccess(request, id) {
     request,
     id,
     permission: "viewAudience",
-    select: { id: true, showReferrals: true, sendEmailsToSubscribers: true, publicSlug: true },
+    select: {
+      id: true,
+      workspaceId: true,
+      showReferrals: true,
+      sendEmailsToSubscribers: true,
+      publicSlug: true,
+    },
   });
   if (access.response) return access;
-  return { scope: access.scope, ...access.waitlist };
+  const visibility = await audienceVisibility(prisma, access.waitlist.workspaceId);
+  return { scope: access.scope, visibility, ...access.waitlist };
 }
 
 async function verificationDelivery(waitListId, signupIds) {
@@ -100,6 +108,7 @@ const escapeLike = (v) => String(v ?? "").replace(/[\\%_]/g, (m) => "\\" + m);
 function failedVerificationWhere(waitListId, filters) {
   return Prisma.sql`
     "signup"."waitListId" = ${waitListId}
+    AND (${filters.visibleOnly === false} OR "signup"."freeAudienceVisible" = 1)
     AND (${filters.status} = 'all'
       OR (${filters.status} = 'verified' AND "signup"."verifiedAt" IS NOT NULL)
       OR (${filters.status} = 'pending' AND "signup"."verifiedAt" IS NULL))
@@ -252,6 +261,7 @@ function audienceExportAfter(sort, cursor) {
 function positionAudienceWhere(waitListId, filters) {
   return Prisma.sql`
     "signup"."waitListId" = ${waitListId}
+    AND (${filters.visibleOnly === false} OR "signup"."freeAudienceVisible" = 1)
     AND (${filters.status} = 'all'
       OR (${filters.status} = 'verified' AND "signup"."verifiedAt" IS NOT NULL)
       OR (${filters.status} = 'pending' AND "signup"."verifiedAt" IS NULL))
@@ -493,6 +503,7 @@ const ROW_SELECT = {
         select: {
           id: true,
           email: true,
+          freeAudienceVisible: true,
           phone: true,
           verifiedAt: true,
           createdAt: true,
@@ -521,6 +532,7 @@ export async function GET(request, { params }) {
     const url = new URL(request.url);
     const filters = parseAudienceFilters(url.searchParams);
     if (filters.error) return NextResponse.json({ error: filters.error }, { status: 400 });
+    filters.visibleOnly = !access.visibility.unrestricted;
     const direction = filters.sort === "joined_asc" ? "asc" : "desc";
     const cursor = url.searchParams.get("cursor");
     const pageIndex = Math.max(0, Number.parseInt(url.searchParams.get("page") || "0", 10) || 0);
@@ -674,7 +686,11 @@ export async function GET(request, { params }) {
     ]);
     const page = pageRows.map((row) => ({
       ...row,
-      referredBy: row.referredBy?.[0]?.referredBy ?? null,
+      referredBy:
+        row.referredBy?.[0]?.referredBy &&
+        (!filters.visibleOnly || row.referredBy[0].referredBy.freeAudienceVisible)
+          ? row.referredBy[0].referredBy
+          : null,
       verificationDelivery: delivery.get(row.id) ?? null,
       referralCount: referralCounts.get(row.id) ?? 0,
       position: pagePositions.get(row.id) ?? null,
@@ -683,6 +699,9 @@ export async function GET(request, { params }) {
       showReferrals: access.showReferrals,
       sendEmailsToSubscribers: access.sendEmailsToSubscribers,
       publicSlug: access.publicSlug,
+      hiddenSignups: filters.visibleOnly
+        ? await prisma.signUp.count({ where: { waitListId: id, freeAudienceVisible: false } })
+        : 0,
     };
     return NextResponse.json({
       data: page,
@@ -705,6 +724,7 @@ export async function POST(request, { params }) {
     const url = new URL(request.url);
     const filters = parseAudienceFilters(url.searchParams);
     if (filters.error) return NextResponse.json({ error: filters.error }, { status: 400 });
+    filters.visibleOnly = !access.visibility.unrestricted;
     // Rank positions only exist when the campaign shows referrals. The list
     // endpoint ignores a position sort otherwise and returns join order, so
     // normalize the same way here: a hand-crafted ?sort=position_desc export
@@ -735,7 +755,9 @@ export async function POST(request, { params }) {
     if (columns.includes("points") || filters.sort.startsWith("points_")) select.points = true;
     if (columns.includes("referral_code")) select.referralCode = true;
     if (columns.includes("referred_by"))
-      select.referredBy = { select: { referredBy: { select: { email: true } } } };
+      select.referredBy = {
+        select: { referredBy: { select: { email: true, freeAudienceVisible: true } } },
+      };
     const joinedSort = isJoinedSort(filters.sort);
     const positionSort = isPositionSort(filters.sort);
     const encoder = new TextEncoder();
@@ -751,6 +773,8 @@ export async function POST(request, { params }) {
         const ids = rows.map((row) => row.id);
         const counts = needReferrals ? await getEligibleReferralCounts(prisma, id, ids) : new Map();
         for (const row of rows) {
+          if (filters.visibleOnly && row.referredBy?.[0]?.referredBy?.freeAudienceVisible === false)
+            row.referredBy = [];
           const position = row.position ?? positions.get(row.id) ?? "";
           yield `${buildExportRow(row, columns, { referralCount: counts.get(row.id) ?? 0, position })}\r\n`;
         }

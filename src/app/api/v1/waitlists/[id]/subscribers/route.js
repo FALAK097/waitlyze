@@ -137,6 +137,11 @@ export async function POST(request, { params }) {
       referrer: body?.referrer ?? null,
       landingPage: body?.landingPage ?? null,
     });
+    if (result.hidden)
+      return v1Json(
+        { alreadyExists: result.alreadyExists, hidden: true, totalSignups: result.totalSignups },
+        { status: result.alreadyExists ? 200 : 201, budget },
+      );
     return v1Json(
       {
         alreadyExists: result.alreadyExists,

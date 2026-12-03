@@ -52,7 +52,7 @@ export function TemplateFinderWidget({
           callbackURL: nextUrl,
           heading: "Start your waitlist with this template.",
           description:
-            "Sign in with Google to open your preselected Waitlyze template draft. Free for up to 100 signups, no credit card needed.",
+            "Sign in with Google to open your preselected Waitlyze template draft. Free shows your first 500 signups, no credit card needed.",
         });
       }
     } finally {

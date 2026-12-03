@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { Prisma } from "@/generated/prisma/client";
+import { audienceVisibility } from "@/lib/billing/audience-visibility.mjs";
 import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
 import { isUniqueConstraintError, toSqliteIso } from "@/lib/db/sqlite-helpers.mjs";
 import { dispatchOffboardNow } from "@/lib/email/dispatch-now.mjs";
@@ -58,10 +59,10 @@ function pendingOffboardKeys(events, signUpIds) {
     .map((event) => event.eventKey);
 }
 
-async function bulkOffboard({ waitlist, user, ids, resubscribe, canEmail }) {
+async function bulkOffboard({ waitlist, user, ids, resubscribe, canEmail, visibility }) {
   const now = new Date();
   const targets = await prisma.signUp.findMany({
-    where: { id: { in: ids }, waitListId: waitlist.id },
+    where: { id: { in: ids }, waitListId: waitlist.id, ...visibility.where },
     select: { id: true, marketingUnsubscribedAt: true },
   });
   const eligible = resubscribe
@@ -210,9 +211,9 @@ async function bulkOffboard({ waitlist, user, ids, resubscribe, canEmail }) {
   };
 }
 
-async function bulkDelete({ waitlist, ids }) {
+async function bulkDelete({ waitlist, ids, visibility }) {
   const targets = await prisma.signUp.findMany({
-    where: { id: { in: ids }, waitListId: waitlist.id },
+    where: { id: { in: ids }, waitListId: waitlist.id, ...visibility.where },
     select: { id: true, email: true },
   });
   if (!targets.length) return { deleted: 0, referralsSevered: 0, sample: [] };
@@ -241,6 +242,7 @@ export async function POST(request, { params }) {
     const access = await getAccess(request, id);
     if (access.response) return access.response;
     const { waitlist, workspace, user } = access;
+    const visibility = await audienceVisibility(prisma, waitlist.workspaceId);
     let body = null;
     try {
       body = await request.json();
@@ -252,7 +254,7 @@ export async function POST(request, { params }) {
     const { action, ids } = parsed;
 
     if (action === "delete") {
-      const { deleted, referralsSevered, sample } = await bulkDelete({ waitlist, ids });
+      const { deleted, referralsSevered, sample } = await bulkDelete({ waitlist, ids, visibility });
       await recordWaitlistAuditEvent(prisma, {
         userId: user.id,
         waitListId: waitlist.id,
@@ -273,7 +275,7 @@ export async function POST(request, { params }) {
       !resubscribe &&
       entitlements.emailMarketing &&
       (await deliveryConfigured(workspaceId, waitlist.id));
-    const outcome = await bulkOffboard({ waitlist, user, ids, resubscribe, canEmail });
+    const outcome = await bulkOffboard({ waitlist, user, ids, resubscribe, canEmail, visibility });
     if (outcome.eventKeys.length) {
       // Best-effort: the scheduler delivers whatever is still pending.
       await dispatchOffboardNow(outcome.eventKeys);

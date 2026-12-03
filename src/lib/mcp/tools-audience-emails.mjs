@@ -25,6 +25,7 @@ import {
   updateWaitlistSubscriberOp,
   upsertEmailTemplateOp,
 } from "@/lib/api/platform-ops.mjs";
+import { audienceVisibility } from "@/lib/billing/audience-visibility.mjs";
 import { getCampaignPositions } from "@/lib/campaigns/referral-position.mjs";
 import { loadReferralReviews } from "@/lib/campaigns/referral-review-read.mjs";
 import { resolveReferralReview } from "@/lib/campaigns/referral-review.mjs";
@@ -111,9 +112,10 @@ export function registerAudienceAndEmailMcpTools(server, authContext) {
         if (!subscriberId && !email) {
           throw new TypeError("Provide subscriberId or email.");
         }
+        const visibility = await audienceVisibility(prisma, waitlist.workspaceId);
         const subscriber = subscriberId
           ? await prisma.signUp.findFirst({
-              where: { id: subscriberId, waitListId: waitlist.id },
+              where: { id: subscriberId, waitListId: waitlist.id, ...visibility.where },
               include: {
                 referredBy: {
                   select: {
@@ -125,7 +127,8 @@ export function registerAudienceAndEmailMcpTools(server, authContext) {
               },
             })
           : await findSignupByEmail(prisma, waitlist.id, email);
-        if (!subscriber) throw new Error("Subscriber not found.");
+        if (!subscriber || (!visibility.unrestricted && !subscriber.freeAudienceVisible))
+          throw new Error("Subscriber not found.");
 
         const [summary, totalSignups, recentPointEvents] = await Promise.all([
           summarizeSignupRewards(prisma, waitlist.id, subscriber),
@@ -201,6 +204,12 @@ export function registerAudienceAndEmailMcpTools(server, authContext) {
           },
         );
         const result = await addSubscriberDirectOp({ waitlist, ...args });
+        if (result.hidden)
+          return {
+            alreadyExists: result.alreadyExists,
+            hidden: true,
+            totalSignups: result.totalSignups,
+          };
         const host =
           waitlist.customDomain?.status === "ACTIVE" ? waitlist.customDomain.hostname : null;
         return {
@@ -486,7 +495,11 @@ export function registerAudienceAndEmailMcpTools(server, authContext) {
         const [signups, positions] = await Promise.all([
           ids.length
             ? prisma.signUp.findMany({
-                where: { id: { in: ids }, waitListId: waitlist.id },
+                where: {
+                  id: { in: ids },
+                  waitListId: waitlist.id,
+                  ...(await audienceVisibility(prisma, waitlist.workspaceId)).where,
+                },
                 select: {
                   id: true,
                   email: true,
@@ -538,7 +551,8 @@ export function registerAudienceAndEmailMcpTools(server, authContext) {
           "viewAudience",
           { id: true, workspaceId: true },
         );
-        return { reviews: await loadReferralReviews(prisma, waitlist.id) };
+        const visibility = await audienceVisibility(prisma, waitlist.workspaceId);
+        return { reviews: await loadReferralReviews(prisma, waitlist.id, visibility.where) };
       }),
   );
 

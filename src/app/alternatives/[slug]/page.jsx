@@ -115,7 +115,7 @@ export default async function AlternativeDetailPage({ params }) {
             <p className="compare-lede">
               {competitor.summary} {competitor.name} starts at {competitor.price} (
               {competitor.freePlan.toLowerCase()}), while Waitlyze includes a free plan for 1
-              waitlist and 100 signups and flat workspace pricing on Pro.
+              waitlist with its first 500 signups visible and flat workspace pricing on Pro.
             </p>
             <div className="compare-hero-actions">
               <SignupButton>Start free</SignupButton>
@@ -152,7 +152,7 @@ export default async function AlternativeDetailPage({ params }) {
 
         <ComparisonCta
           title={`Ready to try the ${competitor.name} alternative?`}
-          copy="Build your page, verify your audience, and grow through referrals. Free for your first 100 signups, no credit card required."
+          copy="Build your page, verify your audience, and grow through referrals. Free shows your first 500 signups and keeps collecting, no credit card required."
           secondary={{ href: "/templates", label: "Browse templates" }}
         />
       </main>

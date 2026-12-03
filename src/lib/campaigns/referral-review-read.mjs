@@ -1,7 +1,11 @@
-export async function loadReferralReviews(db, waitListId) {
+export async function loadReferralReviews(db, waitListId, visibility = {}) {
   try {
     const reviews = await db.referral.findMany({
-      where: { signUp: { is: { waitListId } }, reviewStatus: { not: "CLEAR" } },
+      where: {
+        signUp: { is: { waitListId, ...visibility } },
+        ...(visibility.freeAudienceVisible ? { referredBy: { is: visibility } } : {}),
+        reviewStatus: { not: "CLEAR" },
+      },
       select: {
         id: true,
         reviewStatus: true,

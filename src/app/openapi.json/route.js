@@ -169,7 +169,8 @@ function buildSpec() {
           ],
           responses: {
             200: {
-              description: "Live subscriber position, points, referral link, and total_signups",
+              description:
+                "Live subscriber position, points, referral link, and total_signups for visible signups; Free returns 404 for signups beyond its first 500.",
             },
             404: errResp,
           },
@@ -200,10 +201,13 @@ function buildSpec() {
             },
           },
           responses: {
-            201: { description: "Subscriber created with live waitlist position & total_signups" },
+            201: {
+              description:
+                "Subscriber created. For signups beyond Free's first 500, the response contains only a minimal collected/hidden status.",
+            },
             200: {
               description:
-                "Existing subscriber returned idempotently with live position & total_signups",
+                "Existing subscriber returned idempotently. For hidden Free signups, the response contains only a minimal collected/hidden status.",
             },
           },
         },

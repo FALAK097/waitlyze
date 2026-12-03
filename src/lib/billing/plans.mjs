@@ -2,14 +2,16 @@ import "server-only";
 import { cache } from "react";
 
 export const BILLING_INTERVALS = Object.freeze(["monthly", "annual"]);
+export const FREE_VISIBLE_SIGNUPS = 500;
 
 const PLAN_ENTITLEMENTS = Object.freeze({
   FREE: Object.freeze({
     workspaces: 1,
     waitlists: 1,
-    subscribers: 100,
+    subscribers: null,
+    visibleSubscribers: FREE_VISIBLE_SIGNUPS,
     members: 1,
-    analytics: false,
+    analytics: true,
     customDomains: false,
     emailMarketing: false,
     removeBranding: false,
@@ -18,6 +20,7 @@ const PLAN_ENTITLEMENTS = Object.freeze({
     workspaces: null,
     waitlists: null,
     subscribers: null,
+    visibleSubscribers: null,
     members: null,
     analytics: true,
     customDomains: true,

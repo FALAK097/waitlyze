@@ -4,11 +4,8 @@ import { randomUUID } from "node:crypto";
 
 import Papa from "papaparse";
 
-import {
-  getWorkspaceEntitlements,
-  requireCapacity,
-  WorkspacePlanError,
-} from "@/lib/billing/plans.mjs";
+import { recordSignupVisibility } from "@/lib/billing/audience-visibility.mjs";
+import { WorkspacePlanError } from "@/lib/billing/plans.mjs";
 import { isUniqueConstraintError } from "@/lib/db/sqlite-helpers.mjs";
 import { emailLookupForms, normalizeSignupEmail } from "@/lib/normalize-email.mjs";
 import prisma from "@/lib/prisma";
@@ -207,24 +204,6 @@ export async function importSignups(waitListId, formData) {
         (row) => !emailLookupForms(row.email).some((form) => duplicateForms.has(form)),
       );
       if (stillFresh.length) {
-        const [usage, entitlements] = await Promise.all([
-          workspaceId
-            ? prisma.workspace.findUnique({
-                where: { id: workspaceId },
-                select: { signupUsageCount: true },
-              })
-            : prisma.signUp.count({ where: { waitListId } }),
-          getWorkspaceEntitlements(prisma, workspaceId),
-        ]);
-        const currentUsage = workspaceId ? usage?.signupUsageCount || 0 : usage;
-        requireCapacity({
-          entitlements,
-          feature: "subscribers",
-          used: currentUsage,
-          requested: stillFresh.length,
-          message: `This import would exceed the ${entitlements.plan === "FREE" ? "Free" : "Pro"} workspace signup limit.`,
-        });
-
         let inserted = 0;
         const insertedRows = [];
         for (let index = 0; index < stillFresh.length; index += 100) {
@@ -262,17 +241,21 @@ export async function importSignups(waitListId, formData) {
                   waitListId,
                   uniqueUserId: { in: chunk.map((row) => row.uniqueUserId) },
                 },
-                select: { id: true, emailNormalized: true, referralCode: true },
+                select: { id: true, emailNormalized: true, referralCode: true, uniqueUserId: true },
               })),
             );
           }
         }
-        if (workspaceId && inserted) {
-          await prisma.workspace.update({
-            where: { id: workspaceId },
-            data: { signupUsageCount: { increment: inserted } },
-          });
-        }
+        await recordSignupVisibility(
+          prisma,
+          workspaceId,
+          insertedRows
+            .sort(
+              (a, b) =>
+                Number(a.uniqueUserId.split(":").at(-1)) - Number(b.uniqueUserId.split(":").at(-1)),
+            )
+            .map((row) => row.id),
+        );
 
         // Second pass: link referrals by email or code.
         let txReferralsLinked = 0;

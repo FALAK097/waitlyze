@@ -89,7 +89,7 @@ ${templates
 
 ## Frequently Asked Questions
 ### Is Waitlyze free to use?
-Yes. Free includes one workspace with one waitlist and 100 lifetime signups, with no credit card required. Pro is ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year, with unlimited workspaces, waitlists, signups, and members.
+Yes. Free includes one workspace with one waitlist, analytics, referral reward tiers, and access to its first 500 signups. Later signups stay saved until upgrade. No credit card is required. Pro is ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year, with unlimited workspaces and full signup access, waitlists, and members in each Pro workspace.
 
 ### Do I need a website or coding skills?
 No. You can visually design your page in the builder and share its hosted URL. If you already have a website, copy the embed snippet from your dashboard.
@@ -226,19 +226,19 @@ Explore the [features](${canonical("/features")}) or [pricing](${canonical("/pri
 
 | Plan | Price | Core limits and features |
 | --- | --- | --- |
-| Free | ${WAITLYZE_PRICING.free.formatted} forever | One workspace, one waitlist, one member, and 100 cumulative signups per Free workspace; hosted page, embed, referrals, confirmation email through a connected verified Resend sender, and CSV export |
-| Pro monthly | ${WAITLYZE_PRICING.pro.monthly.formatted}/month | Unlimited workspaces, waitlists, signups, and members; advanced analytics, referral milestones, broadcasts and automations, custom domains, and branding removal |
+| Free | ${WAITLYZE_PRICING.free.formatted} forever | One workspace, one waitlist, one member, analytics, referral reward tiers, and access to the first 500 signups; later signups remain saved until upgrade. Hosted page, embed, and CSV export are included. Verification email requires a connected sender. |
+| Pro monthly | ${WAITLYZE_PRICING.pro.monthly.formatted}/month | Unlimited workspaces, full signup access, unlimited waitlists and members in each Pro workspace, broadcasts and automations, custom domains, and branding removal |
 | Pro annual | ${WAITLYZE_PRICING.pro.annual.formatted}/year (${WAITLYZE_PRICING.pro.annual.monthlyEquivalentFormatted}/month equivalent) | The same Pro features, billed annually |
 
 ## Important limits and dependencies
-- Each Free workspace has a 100-signup cumulative allowance, not a monthly allowance. Deleting a waitlist does not reset that workspace's usage.
+- Each Free workspace can view and export its first 500 signups. Later signups remain saved but hidden until upgrade. Deleting a waitlist does not reset the lifetime visibility allowance.
 - Subscriber email requires the waitlist owner to connect and verify a Resend sender. Pro unlocks broadcasts and automated sequences through that sender.
 - Pro includes one optional custom domain per waitlist.
 - Waitlyze tracks referrals, milestones, points, and reward eligibility, but the waitlist owner fulfills promised rewards.
 - Paid subscriptions renew for the selected interval until canceled. Cancellation takes effect after the paid period. Payments are non-refundable except where applicable law requires otherwise.
 
 ## Which plan fits?
-Choose Free to validate one launch below 100 cumulative signups in its workspace. Choose Pro when you need multiple launches, unlimited growth, teammates, source analytics, subscriber email campaigns, custom domains, or unbranded pages. If automatic reward fulfillment is central to the campaign, use a separate fulfillment service.`;
+Choose Free to validate one launch and access its first 500 signups, with analytics and referral reward tiers included. Choose Pro when you need multiple launches, access to every signup, teammates, subscriber email campaigns, custom domains, or unbranded pages. If automatic reward fulfillment is central to the campaign, use a separate fulfillment service.`;
 
     return buildMarkdownDoc({
       title: "Waitlyze Pricing: Free and Pro Plans",
@@ -657,7 +657,7 @@ For questions about these Terms, please contact us at support@waitlyze.com.`
 
 ## Cancel a Subscription
 
-You can cancel renewal at any time from Billing in your workspace settings. Cancellation prevents the next charge; it does not refund the current billing period. Your workspace keeps Pro access until the paid period ends, then returns to the Free plan. Existing waitlists, subscribers, and members are retained, and pending invitations expire. Each Free workspace includes one waitlist, 100 lifetime signups, and one member, even if you keep Pro on another workspace; new activity above those limits prompts an upgrade. Separately, if you have no other active Pro workspace, your account is limited to one owned workspace.
+You can cancel renewal at any time from Billing in your workspace settings. Cancellation prevents the next charge; it does not refund the current billing period. Your workspace keeps Pro access until the paid period ends, then returns to the Free plan. Existing waitlists, subscribers, and members are retained, and pending invitations expire. Each Free workspace includes one waitlist, one member, and access to its first 500 signups, even if you keep Pro on another workspace; later signups keep being collected but their details are hidden until upgrade. Separately, if you have no other active Pro workspace, your account is limited to one owned workspace.
 
 ## Billing Issues
 

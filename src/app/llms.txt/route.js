@@ -38,7 +38,7 @@ export async function GET() {
 
 > ${SITE_DESCRIPTION}
 
-Waitlyze is open-source pre-launch marketing software for founders and creators. It publishes a branded waitlist landing page, grows the list with a referral campaign, sends launch email to subscribers who opted in, and reports which channels convert. Free for 1 workspace, 1 waitlist, and 100 lifetime signups; Pro is ${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year flat per workspace.
+Waitlyze is open-source pre-launch marketing software for founders and creators. It publishes a branded waitlist landing page, grows the list with a referral campaign, sends launch email to subscribers who opted in, and reports which channels convert. Free includes 1 workspace, 1 waitlist, analytics, and access to the first 500 signups; later signups are saved until upgrade. Pro is ${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year flat per workspace.
 
 ## What Waitlyze Does
 
@@ -48,7 +48,7 @@ Waitlyze is open-source pre-launch marketing software for founders and creators.
 - [Integrations](${SITE_URL}/docs/integrations/overview): Signed webhooks, Zapier recipes, and 1,000+ third-party app automations in Settings → Integrations
 - [Audience attribution](${SITE_URL}/features): Visitors, signups, conversion, referral share, and channel breakdown for a pre-launch audience
 - [Launch templates](${SITE_URL}/templates): 14 ready-to-use waitlist landing page templates for SaaS, AI, mobile, newsletter, event, and pre-order launches
-- [Pricing](${SITE_URL}/pricing): Free plan ($0, 100 signups) and Pro (${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year flat per workspace)
+- [Pricing](${SITE_URL}/pricing): Free plan ($0, first 500 signups visible) and Pro (${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year flat per workspace)
 
 ## Product & Templates
 

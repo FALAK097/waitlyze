@@ -120,9 +120,15 @@ function CurrentPlanCard({
 
       <div className="mt-5 grid grid-cols-3 gap-2 border-t border-product-border-subtle pt-4 sm:gap-4">
         <Usage label="Waitlists" value={waitlistCount} limit={pro ? null : 1} />
-        <Usage label="Signups used" value={signupCount} limit={pro ? null : 100} />
+        <Usage label="Lifetime signups" value={signupCount} limit={null} />
         <Usage label="Members" value={memberCount} limit={pro ? null : 1} />
       </div>
+      {!pro && (
+        <p className="mt-3 text-xs text-product-text-secondary">
+          Free shows and exports the first 500 signups. Later signups remain saved until you
+          upgrade.
+        </p>
+      )}
       {!canManageBilling && (
         <p className="mt-4 text-xs text-product-text-secondary">
           Only this workspace’s owner can change its plan or billing details.

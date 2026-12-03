@@ -250,7 +250,7 @@ export const TOOLS_REGISTRY = Object.freeze([
       {
         question: "Are all 14 waitlist templates free to use?",
         answer:
-          "Yes. Every template is included on the Waitlyze Free plan, which supports one workspace, one waitlist, and up to 100 lifetime signups with no credit card required.",
+          "Yes. Every template is included on the Waitlyze Free plan, which supports one workspace and one waitlist. You can view the first 500 signups; later signups remain saved until upgrade. No credit card is required.",
       },
       {
         question: "Should I pick a short or long waitlist template?",

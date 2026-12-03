@@ -1,7 +1,8 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { Prisma } from "@/generated/prisma/client";
-import { getWorkspaceEntitlements, requireCapacity } from "@/lib/billing/plans.mjs";
+import { audienceVisibility, recordSignupVisibility } from "@/lib/billing/audience-visibility.mjs";
+import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
 import { isUniqueConstraintError, toSqliteIso } from "@/lib/db/sqlite-helpers.mjs";
 import { dispatchOffboardNow, dispatchVerificationNow } from "@/lib/email/dispatch-now.mjs";
 import { hasCustomerEmailSender } from "@/lib/email/sender-resolution.mjs";
@@ -73,24 +74,6 @@ export async function importSubscribersJsonOp({ waitlist, rows }) {
     return { ok: true, imported: 0, duplicates, invalid, referralsLinked: 0 };
   }
 
-  const [usage, entitlements] = await Promise.all([
-    waitlist.workspaceId
-      ? prisma.workspace.findUnique({
-          where: { id: waitlist.workspaceId },
-          select: { signupUsageCount: true },
-        })
-      : prisma.signUp.count({ where: { waitListId: waitlist.id } }),
-    getWorkspaceEntitlements(prisma, waitlist.workspaceId),
-  ]);
-  const currentUsage = waitlist.workspaceId ? usage?.signupUsageCount || 0 : usage;
-  requireCapacity({
-    entitlements,
-    feature: "subscribers",
-    used: currentUsage,
-    requested: fresh.length,
-    message: `This import would exceed the ${entitlements.plan === "FREE" ? "Free" : "Pro"} workspace signup limit.`,
-  });
-
   const stamp = randomUUID();
   let imported = 0;
   const insertedRows = [];
@@ -114,18 +97,22 @@ export async function importSubscribersJsonOp({ waitlist, rows }) {
             waitListId: waitlist.id,
             uniqueUserId: { in: chunk.map((r) => r.uniqueUserId) },
           },
-          select: { id: true, emailNormalized: true, referralCode: true },
+          select: { id: true, emailNormalized: true, referralCode: true, uniqueUserId: true },
         })),
       );
     }
   }
 
-  if (waitlist.workspaceId && imported > 0) {
-    await prisma.workspace.update({
-      where: { id: waitlist.workspaceId },
-      data: { signupUsageCount: { increment: imported } },
-    });
-  }
+  await recordSignupVisibility(
+    prisma,
+    waitlist.workspaceId,
+    insertedRows
+      .sort(
+        (a, b) =>
+          Number(a.uniqueUserId.split(":").at(-1)) - Number(b.uniqueUserId.split(":").at(-1)),
+      )
+      .map((row) => row.id),
+  );
 
   let referralsLinked = 0;
   const withReferrer = fresh.filter((r) => r.referredBy);
@@ -174,10 +161,11 @@ export async function bulkAudienceActionOp({ waitlist, userId, actorLabel, actio
     throw new TypeError(`Provide between 1 and ${MAX_BATCH} subscriber IDs.`);
   }
   const uniqueIds = [...new Set(ids)];
+  const visibility = await audienceVisibility(prisma, waitlist.workspaceId);
 
   if (action === "delete") {
     const targets = await prisma.signUp.findMany({
-      where: { id: { in: uniqueIds }, waitListId: waitlist.id },
+      where: { id: { in: uniqueIds }, waitListId: waitlist.id, ...visibility.where },
       select: { id: true, email: true },
     });
     if (!targets.length) return { action, deleted: 0, referralsSevered: 0 };
@@ -213,7 +201,7 @@ export async function bulkAudienceActionOp({ waitlist, userId, actorLabel, actio
     }));
 
   const targets = await prisma.signUp.findMany({
-    where: { id: { in: uniqueIds }, waitListId: waitlist.id },
+    where: { id: { in: uniqueIds }, waitListId: waitlist.id, ...visibility.where },
     select: { id: true, marketingUnsubscribedAt: true },
   });
   const eligibleIds = (
@@ -323,12 +311,13 @@ export async function retryVerificationOp({ waitlist, signupIds }) {
     workspaceId: waitlist.workspaceId,
     waitListId: waitlist.id,
   });
+  const visibility = await audienceVisibility(prisma, waitlist.workspaceId);
 
   let queued = 0;
   let skipped = 0;
   for (const signupId of new Set(signupIds)) {
     const signup = await prisma.signUp.findFirst({
-      where: { id: signupId, waitListId: waitlist.id },
+      where: { id: signupId, waitListId: waitlist.id, ...visibility.where },
       select: { id: true, email: true, emailNormalized: true, verifiedAt: true },
     });
     if (!signup || signup.verifiedAt) {

@@ -1,5 +1,6 @@
 import { authenticateV1, requireV1Waitlist, v1CorsResponse, v1Json } from "@/lib/api/v1-auth.mjs";
 import { mapOpError } from "@/lib/api/v1-errors.mjs";
+import { audienceVisibility } from "@/lib/billing/audience-visibility.mjs";
 import { loadReferralReviews } from "@/lib/campaigns/referral-review-read.mjs";
 import prisma from "@/lib/prisma.js";
 
@@ -20,7 +21,8 @@ export async function GET(request, { params }) {
   if (check.error) return check.error;
 
   try {
-    const reviews = await loadReferralReviews(prisma, check.waitlist.id);
+    const visibility = await audienceVisibility(prisma, check.waitlist.workspaceId);
+    const reviews = await loadReferralReviews(prisma, check.waitlist.id, visibility.where);
     return v1Json(reviews, { budget });
   } catch (error) {
     return mapOpError(error, budget);
