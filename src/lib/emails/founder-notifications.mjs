@@ -115,12 +115,17 @@ async function notifyOwners(
   return { queued: eventKeys.length, eventKeys };
 }
 
-export async function maybeNotifyFreeAudienceLimit(db, workspaceId, total) {
+export async function maybeNotifyFreeAudienceLimit(
+  db,
+  workspaceId,
+  total,
+  threshold = Math.floor(FREE_VISIBLE_SIGNUPS * 0.9),
+) {
   try {
     const entitlements = await getWorkspaceEntitlements(db, workspaceId);
     if (entitlements.plan !== "FREE") return;
     const url = `${String(env.BETTER_AUTH_URL || "").replace(/\/$/, "")}/settings?section=billing`;
-    const reached = total >= FREE_VISIBLE_SIGNUPS;
+    const reached = threshold >= FREE_VISIBLE_SIGNUPS || total >= FREE_VISIBLE_SIGNUPS;
     const lead = reached
       ? `Your Free workspace has reached its first ${FREE_VISIBLE_SIGNUPS} signups.`
       : `Your Free workspace is approaching ${FREE_VISIBLE_SIGNUPS} signups.`;
@@ -131,7 +136,7 @@ export async function maybeNotifyFreeAudienceLimit(db, workspaceId, total) {
         : `Your first ${FREE_VISIBLE_SIGNUPS} signups are nearly here`,
       html: `<p>${lead} New signups will continue to be collected after ${FREE_VISIBLE_SIGNUPS}, but you can view and export only the first ${FREE_VISIBLE_SIGNUPS} until you upgrade to Pro.</p><p><a href="${url}">View Pro plans</a></p>`,
       text: `${lead} New signups will continue to be collected after ${FREE_VISIBLE_SIGNUPS}, but you can view and export only the first ${FREE_VISIBLE_SIGNUPS} until you upgrade to Pro.\n\nView Pro plans: ${url}`,
-      idempotencyKey: `free-audience-limit:${workspaceId}:${Math.floor(FREE_VISIBLE_SIGNUPS * 0.9)}`,
+      idempotencyKey: `free-audience-limit:${workspaceId}:${threshold}`,
     });
   } catch (error) {
     console.error("Free audience limit notice failed", error?.message || "unknown error");

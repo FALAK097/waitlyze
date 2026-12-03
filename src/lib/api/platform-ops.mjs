@@ -3,7 +3,10 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Resend } from "resend";
 
 import { Prisma } from "@/generated/prisma/client";
-import { audienceVisibility, recordSignupVisibility } from "@/lib/billing/audience-visibility.mjs";
+import {
+  audienceVisibility,
+  reserveSignupVisibilitySlots,
+} from "@/lib/billing/audience-visibility.mjs";
 import { getWorkspaceEntitlements, requireFeature } from "@/lib/billing/plans.mjs";
 import { createDraft, RESERVED_WAITLIST_SLUGS } from "@/lib/campaigns/create-draft.mjs";
 import {
@@ -378,12 +381,15 @@ export async function addSubscriberDirectOp({
   }
 
   const normalizedPhone = phone ? normalizePhoneNumber(phone) : null;
+  const freeAudienceVisible =
+    (await reserveSignupVisibilitySlots(prisma, waitlist.workspaceId, 1)) > 0;
   const subscriber = await prisma.signUp.create({
     data: {
       waitListId: waitlist.id,
       uniqueUserId: `api_${randomUUID()}`,
       email: email.trim(),
       emailNormalized: normalizedEmail,
+      freeAudienceVisible,
       points: 0,
       verifiedAt: autoVerify ? now : null,
       marketingConsentAt: marketingConsent ? now : null,
@@ -400,8 +406,6 @@ export async function addSubscriberDirectOp({
       landingPage: landingPage || null,
     },
   });
-
-  await recordSignupVisibility(prisma, waitlist.workspaceId, [subscriber.id]);
 
   if (marketingConsent) {
     const token = createUnsubscribeToken(subscriber.id, waitlist.id);

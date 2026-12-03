@@ -118,6 +118,16 @@ function buildSpec() {
                 custom_fields: { type: "array", items: { type: "object" } },
                 created_at: { type: ["string", "null"] },
                 idempotentReplay: { type: "boolean" },
+                collected: {
+                  type: "boolean",
+                  description:
+                    "True when the signup was saved beyond Free's first 500 visible signups.",
+                },
+                hidden: {
+                  type: "boolean",
+                  description:
+                    "True when the signup record is hidden until the workspace upgrades to Pro.",
+                },
               },
             },
           },

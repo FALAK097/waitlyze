@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import Papa from "papaparse";
 
-import { recordSignupVisibility } from "@/lib/billing/audience-visibility.mjs";
+import { reserveSignupVisibilitySlots } from "@/lib/billing/audience-visibility.mjs";
 import { WorkspacePlanError } from "@/lib/billing/plans.mjs";
 import { isUniqueConstraintError } from "@/lib/db/sqlite-helpers.mjs";
 import { emailLookupForms, normalizeSignupEmail } from "@/lib/normalize-email.mjs";
@@ -207,11 +207,18 @@ export async function importSignups(waitListId, formData) {
         let inserted = 0;
         const insertedRows = [];
         for (let index = 0; index < stillFresh.length; index += 100) {
-          const chunk = stillFresh.slice(index, index + 100).map((row, offset) => ({
+          const slice = stillFresh.slice(index, index + 100);
+          const visibleSlots = await reserveSignupVisibilitySlots(
+            prisma,
+            workspaceId,
+            slice.length,
+          );
+          const chunk = slice.map((row, offset) => ({
             email: row.email,
             emailNormalized: row.emailNormalized,
             uniqueUserId: `import:${stamp}:${index + offset}`,
             waitListId,
+            freeAudienceVisible: offset < visibleSlots,
             country: row.country,
             points: row.points,
             ...(row.referralCode ? { referralCode: row.referralCode } : {}),
@@ -246,16 +253,6 @@ export async function importSignups(waitListId, formData) {
             );
           }
         }
-        await recordSignupVisibility(
-          prisma,
-          workspaceId,
-          insertedRows
-            .sort(
-              (a, b) =>
-                Number(a.uniqueUserId.split(":").at(-1)) - Number(b.uniqueUserId.split(":").at(-1)),
-            )
-            .map((row) => row.id),
-        );
 
         // Second pass: link referrals by email or code.
         let txReferralsLinked = 0;

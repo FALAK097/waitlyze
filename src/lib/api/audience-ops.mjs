@@ -1,7 +1,10 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { Prisma } from "@/generated/prisma/client";
-import { audienceVisibility, recordSignupVisibility } from "@/lib/billing/audience-visibility.mjs";
+import {
+  audienceVisibility,
+  reserveSignupVisibilitySlots,
+} from "@/lib/billing/audience-visibility.mjs";
 import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
 import { isUniqueConstraintError, toSqliteIso } from "@/lib/db/sqlite-helpers.mjs";
 import { dispatchOffboardNow, dispatchVerificationNow } from "@/lib/email/dispatch-now.mjs";
@@ -78,11 +81,18 @@ export async function importSubscribersJsonOp({ waitlist, rows }) {
   let imported = 0;
   const insertedRows = [];
   for (let idx = 0; idx < fresh.length; idx += 100) {
-    const chunk = fresh.slice(idx, idx + 100).map((row, offset) => ({
+    const slice = fresh.slice(idx, idx + 100);
+    const visibleSlots = await reserveSignupVisibilitySlots(
+      prisma,
+      waitlist.workspaceId,
+      slice.length,
+    );
+    const chunk = slice.map((row, offset) => ({
       email: row.email,
       emailNormalized: row.emailNormalized,
       uniqueUserId: `import:${stamp}:${idx + offset}`,
       waitListId: waitlist.id,
+      freeAudienceVisible: offset < visibleSlots,
       country: row.country,
       points: row.points,
       utmSource: row.utmSource,
@@ -102,17 +112,6 @@ export async function importSubscribersJsonOp({ waitlist, rows }) {
       );
     }
   }
-
-  await recordSignupVisibility(
-    prisma,
-    waitlist.workspaceId,
-    insertedRows
-      .sort(
-        (a, b) =>
-          Number(a.uniqueUserId.split(":").at(-1)) - Number(b.uniqueUserId.split(":").at(-1)),
-      )
-      .map((row) => row.id),
-  );
 
   let referralsLinked = 0;
   const withReferrer = fresh.filter((r) => r.referredBy);

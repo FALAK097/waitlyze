@@ -475,6 +475,7 @@ export function registerAudienceAndEmailMcpTools(server, authContext) {
           "viewAudience",
           { id: true, workspaceId: true, showReferrals: true },
         );
+        const visibility = await audienceVisibility(prisma, waitlist.workspaceId);
         const [totalSignups, verifiedSignups, grouped] = await Promise.all([
           prisma.signUp.count({ where: { waitListId: waitlist.id } }),
           prisma.signUp.count({ where: { waitListId: waitlist.id, verifiedAt: { not: null } } }),
@@ -484,7 +485,11 @@ export function registerAudienceAndEmailMcpTools(server, authContext) {
               referredById: { not: null },
               reviewStatus: { in: ["CLEAR", "APPROVED"] },
               signUp: { waitListId: waitlist.id, verifiedAt: { not: null } },
-              referredBy: { waitListId: waitlist.id, verifiedAt: { not: null } },
+              referredBy: {
+                waitListId: waitlist.id,
+                verifiedAt: { not: null },
+                ...visibility.where,
+              },
             },
             _count: { _all: true },
             orderBy: { _count: { referredById: "desc" } },
@@ -498,7 +503,7 @@ export function registerAudienceAndEmailMcpTools(server, authContext) {
                 where: {
                   id: { in: ids },
                   waitListId: waitlist.id,
-                  ...(await audienceVisibility(prisma, waitlist.workspaceId)).where,
+                  ...visibility.where,
                 },
                 select: {
                   id: true,

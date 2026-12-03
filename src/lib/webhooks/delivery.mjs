@@ -213,13 +213,24 @@ export async function deliverWebhook(
     where: { id: deliveryId },
     include: { subscription: true },
   });
-  if (!delivery || !["PENDING", "FAILED", "PROCESSING"].includes(delivery.status))
+  const isResumableHidden =
+    delivery?.status === "PAUSED" && delivery.lastErrorCode === "FREE_AUDIENCE_HIDDEN";
+  if (
+    !delivery ||
+    (!["PENDING", "FAILED", "PROCESSING"].includes(delivery.status) && !isResumableHidden)
+  )
     return { skipped: true };
   if (!delivery.subscription.enabled) {
     await prisma.webhookDelivery.updateMany({
       where: { id: deliveryId, status: delivery.status },
       data: { status: "PAUSED", lockedAt: null },
     });
+    return { paused: true };
+  }
+  if (
+    isResumableHidden &&
+    (await hasHiddenSignup(prisma, delivery.subscription.waitListId, delivery.payload?.data))
+  ) {
     return { paused: true };
   }
   const claimed = await prisma.webhookDelivery.updateMany({
@@ -229,20 +240,21 @@ export async function deliverWebhook(
         { status: "PENDING" },
         { status: "FAILED" },
         { status: "PROCESSING", lockedAt: { lt: new Date(now.getTime() - 60_000) } },
+        { status: "PAUSED", lastErrorCode: "FREE_AUDIENCE_HIDDEN" },
       ],
     },
-    data: { status: "PROCESSING", lockedAt: now, attempts: { increment: 1 } },
+    data: { status: "PROCESSING", lockedAt: now, lastErrorCode: null, attempts: { increment: 1 } },
   });
   if (claimed.count !== 1) return { skipped: true };
   const attempt = delivery.attempts + 1;
-  if (await hasHiddenSignup(prisma, delivery.subscription.waitListId, delivery.payload?.data)) {
-    await prisma.webhookDelivery.update({
-      where: { id: deliveryId },
-      data: { status: "PAUSED", lockedAt: null, lastErrorCode: "FREE_AUDIENCE_HIDDEN" },
-    });
-    return { paused: true };
-  }
   try {
+    if (await hasHiddenSignup(prisma, delivery.subscription.waitListId, delivery.payload?.data)) {
+      await prisma.webhookDelivery.update({
+        where: { id: deliveryId },
+        data: { status: "PAUSED", lockedAt: null, lastErrorCode: "FREE_AUDIENCE_HIDDEN" },
+      });
+      return { paused: true };
+    }
     let payload = delivery.payload;
     if (delivery.subscription.includeSubscriberData && !payload?.data?.subscriber) {
       const subscriber = await resolveWebhookSubscriber(prisma, payload);
@@ -332,10 +344,59 @@ export async function deliverWebhook(
   }
 }
 
+async function requeueUnblockedFreeAudienceWebhooks(prisma, { limit, now }) {
+  const pausedHidden = await prisma.webhookDelivery.findMany({
+    where: {
+      status: "PAUSED",
+      lastErrorCode: "FREE_AUDIENCE_HIDDEN",
+      subscription: { enabled: true },
+    },
+    select: {
+      id: true,
+      subscription: {
+        select: {
+          waitList: { select: { workspaceId: true } },
+        },
+      },
+    },
+    take: limit,
+  });
+  if (!pausedHidden.length) return;
+
+  const workspaceIds = [
+    ...new Set(pausedHidden.map((row) => row.subscription?.waitList?.workspaceId).filter(Boolean)),
+  ];
+  const unrestrictedByWorkspace = new Map(
+    await Promise.all(
+      workspaceIds.map(async (workspaceId) => [
+        workspaceId,
+        (await audienceVisibility(prisma, workspaceId)).unrestricted,
+      ]),
+    ),
+  );
+  const unblockIds = pausedHidden
+    .filter((row) => {
+      const workspaceId = row.subscription?.waitList?.workspaceId;
+      return !workspaceId || unrestrictedByWorkspace.get(workspaceId) === true;
+    })
+    .map((row) => row.id);
+  if (!unblockIds.length) return;
+
+  await prisma.webhookDelivery.updateMany({
+    where: {
+      id: { in: unblockIds },
+      status: "PAUSED",
+      lastErrorCode: "FREE_AUDIENCE_HIDDEN",
+    },
+    data: { status: "PENDING", lastErrorCode: null, availableAt: now, lockedAt: null },
+  });
+}
+
 export async function dispatchPendingWebhooks(
   prisma,
   { limit = 50, maxBatches = 4, now = new Date() } = {},
 ) {
+  await requeueUnblockedFreeAudienceWebhooks(prisma, { limit, now });
   let considered = 0;
   let delivered = 0;
   let failed = 0;

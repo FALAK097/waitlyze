@@ -22,38 +22,25 @@ export async function canExposeSignup(db, waitListId, signupId) {
   return visibility.unrestricted;
 }
 
-// Reserve lifetime signup slots after persistence. The workspace counter is
-// incremented atomically, so concurrent signups cannot both claim slot 500.
-export async function recordSignupVisibility(db, workspaceId, signupIds) {
-  if (!signupIds.length) return;
-  if (!workspaceId) {
-    await db.signUp.updateMany({
-      where: { id: { in: signupIds } },
-      data: { freeAudienceVisible: true },
-    });
-    return;
-  }
+// Reserve lifetime signup slots before persistence so each SignUp row is
+// created with its final freeAudienceVisible flag in a single insert.
+// The workspace counter is incremented atomically, so concurrent signups
+// cannot both claim slot 500.
+export async function reserveSignupVisibilitySlots(db, workspaceId, count = 1) {
+  if (!count || count <= 0) return 0;
+  if (!workspaceId) return count;
   const workspace = await db.workspace.update({
     where: { id: workspaceId },
-    data: { signupUsageCount: { increment: signupIds.length } },
+    data: { signupUsageCount: { increment: count } },
     select: { signupUsageCount: true },
   });
-  const available = Math.max(
-    0,
-    FREE_VISIBLE_SIGNUPS - (workspace.signupUsageCount - signupIds.length),
-  );
-  const visibleIds = signupIds.slice(0, available);
-  for (let index = 0; index < visibleIds.length; index += 100) {
-    await db.signUp.updateMany({
-      where: { id: { in: visibleIds.slice(index, index + 100) } },
-      data: { freeAudienceVisible: true },
-    });
-  }
+  const after = workspace.signupUsageCount;
+  const before = after - count;
   const reminderAt = Math.floor(FREE_VISIBLE_SIGNUPS * 0.9);
-  if (
-    workspace.signupUsageCount - signupIds.length < FREE_VISIBLE_SIGNUPS &&
-    workspace.signupUsageCount >= reminderAt
-  ) {
-    await maybeNotifyFreeAudienceLimit(db, workspaceId, workspace.signupUsageCount);
+  if (before < FREE_VISIBLE_SIGNUPS && after >= FREE_VISIBLE_SIGNUPS) {
+    await maybeNotifyFreeAudienceLimit(db, workspaceId, after, FREE_VISIBLE_SIGNUPS);
+  } else if (before < reminderAt && after >= reminderAt) {
+    await maybeNotifyFreeAudienceLimit(db, workspaceId, after, reminderAt);
   }
+  return Math.max(0, Math.min(count, FREE_VISIBLE_SIGNUPS - before));
 }
