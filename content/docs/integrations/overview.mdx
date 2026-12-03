@@ -1,16 +1,9 @@
 ---
 title: Integrations
-description: Connect Waitlyze with Resend, Cloudflare email, webhooks, Zapier, team chat, spreadsheets, and more than 1,000 apps.
+description: Connect Waitlyze with Resend, webhooks, Zapier, team chat, spreadsheets, and more than 1,000 apps.
 ---
 
-Manage subscriber email senders in `Settings → Email sender`. Manage signed **Webhooks** and connected third-party apps in **Settings → Integrations**.
-
-## Where tools live
-
-Waitlyze splits transactional and campaign mail from event-based app automations:
-
-- **Sending mail**: connect **Resend** for signup confirmations, broadcasts, and email sequences, or connect **Cloudflare** for transactional confirmation mail in `Settings → Email sender`.
-- **Apps and hooks**: connect **Webhooks** per waitlist and authorize third-party apps once per workspace in **Settings → Integrations**.
+Manage every integration from **Settings → Integrations**. Connect **Resend** with your verified sending domain, manage signed **Webhooks** per waitlist, and link third-party apps with one-click browser sign-in.
 
 ## Connect third-party apps
 
@@ -35,11 +28,11 @@ New automations start paused so you can verify field mappings first. Switch **Pa
 
 ## Supported integrations
 
-Browse setup guides for each built-in sender and featured integration:
+Browse setup guides for each built-in tool and featured app:
 
 | Category | Integrations | Common workflows |
 | --- | --- | --- |
-| **Email delivery** | [Resend](/docs/resend), [Cloudflare Email](/docs/integrations/cloudflare-email), [Postmark](/docs/integrations/postmark), [SendGrid](/docs/integrations/sendgrid), [Brevo](/docs/integrations/brevo), [Mailchimp](/docs/integrations/mailchimp), [Klaviyo](/docs/integrations/klaviyo) | Deliver verified domain email or sync confirmed lists. |
+| **Email delivery** | [Resend](/docs/resend), [Postmark](/docs/integrations/postmark), [SendGrid](/docs/integrations/sendgrid), [Brevo](/docs/integrations/brevo), [Mailchimp](/docs/integrations/mailchimp), [Klaviyo](/docs/integrations/klaviyo) | Deliver verified domain email or sync confirmed lists. |
 | **Team chat** | [Slack](/docs/slack), [Discord](/docs/discord), [Microsoft Teams](/docs/integrations/microsoft-teams), [Google Chat](/docs/integrations/google-chat), [Telegram](/docs/integrations/telegram) | Alert channels on signups, goals, and rewards. |
 | **Spreadsheets and databases** | [Google Sheets](/docs/integrations/google-sheets), [Notion](/docs/integrations/notion), [Airtable](/docs/integrations/airtable), [Coda](/docs/integrations/coda) | Save rows and pages with subscriber details. |
 | **Customer tools** | [HubSpot](/docs/integrations/hubspot), [Attio](/docs/integrations/attio), [Pipedrive](/docs/integrations/pipedrive), [Salesforce](/docs/integrations/salesforce), [Intercom](/docs/integrations/intercom) | Create contacts, leads, and customer records. |
@@ -64,7 +57,7 @@ Waitlyze sends subscriber fields only when you include those tokens in **Action 
 
 <Cards>
 <Card className="waitlyze-integration-card" icon={<img src="/integrations/resend.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Resend" href="/docs/resend" description="Connect a verified sender domain for confirmations and campaigns." />
-<Card className="waitlyze-integration-card" icon={<img src="/integrations/cloudflare.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Cloudflare email" href="/docs/integrations/cloudflare-email" description="Send signup confirmation email from your Cloudflare domain." />
+<Card className="waitlyze-integration-card" icon={<img src="/integrations/googlesheets.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Google Sheets" href="/docs/integrations/google-sheets" description="Append verified subscribers and referral details to a live sheet." />
 <Card className="waitlyze-integration-card" icon={<img src="/integrations/slack.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Slack" href="/docs/slack" description="Send signup updates and milestone alerts to Slack." />
 <Card className="waitlyze-integration-card" icon={<img src="/integrations/discord.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Discord" href="/docs/discord" description="Send signup and milestone pings to a Discord channel." />
 </Cards>

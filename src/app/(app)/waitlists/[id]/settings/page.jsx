@@ -19,8 +19,13 @@ import { requireCampaignPage } from "@/lib/workspaces/authorize";
 export const metadata = { title: "Waitlist settings" };
 
 const VALID_SECTIONS = new Set(["referral", "domain", "delete"]);
-const REDIRECT_TO_GLOBAL_EMAIL_SENDER = new Set(["email-sender", "resend"]);
-const REDIRECT_TO_GLOBAL_INTEGRATIONS = new Set(["integrations", "webhooks", "notifications"]);
+const REDIRECT_TO_GLOBAL_INTEGRATIONS = new Set([
+  "integrations",
+  "webhooks",
+  "notifications",
+  "email-sender",
+  "resend",
+]);
 
 function safeDomain(row) {
   if (!row) return null;
@@ -121,11 +126,6 @@ export default async function WaitlistSettings({ params, searchParams }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const requestedSection = typeof query?.section === "string" ? query.section : "";
   const { campaign: waitlist, role } = await requireCampaignPage(id, "viewCampaign");
-  if (REDIRECT_TO_GLOBAL_EMAIL_SENDER.has(requestedSection)) {
-    redirect(
-      `/settings?section=email-sender&workspaceId=${encodeURIComponent(waitlist.workspaceId)}`,
-    );
-  }
   if (REDIRECT_TO_GLOBAL_INTEGRATIONS.has(requestedSection)) {
     redirect(
       `/settings?section=integrations&workspaceId=${encodeURIComponent(waitlist.workspaceId)}`,

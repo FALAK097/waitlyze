@@ -335,23 +335,6 @@ function buildSpec() {
           responses: { 200: { description: "Domains list" } },
         },
       },
-      "/api/v1/workspaces/{workspaceId}/integrations/cloudflare-email": {
-        parameters: [
-          { name: "workspaceId", in: "path", required: true, schema: { type: "string" } },
-        ],
-        get: {
-          summary: "Get workspace Cloudflare Email Sending connection",
-          responses: { 200: { description: "Config" } },
-        },
-        put: {
-          summary: "Connect workspace Cloudflare Email Sending",
-          responses: { 200: { description: "Saved" } },
-        },
-        delete: {
-          summary: "Disconnect workspace Cloudflare Email Sending",
-          responses: { 200: { description: "Disconnected" } },
-        },
-      },
       "/api/v1/api-keys": {
         get: { summary: "List API keys", responses: { 200: { description: "API keys" } } },
         post: {

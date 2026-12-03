@@ -2,7 +2,6 @@ import { Resend } from "resend";
 
 import { resolveTransactionalEmailSender } from "@/lib/email/sender-resolution.mjs";
 import { sendPlatformEmail } from "@/lib/emails/platform.mjs";
-import { sendCloudflareEmail } from "@/lib/integrations/cloudflare-email-sender.mjs";
 import prisma from "@/lib/prisma";
 import { SITE_SUPPORT_EMAIL } from "@/lib/site-metadata";
 
@@ -17,18 +16,6 @@ export function createTransactionalEmailSender({ db = prisma } = {}) {
 
     if (provider.provider === "PLATFORM_CLOUDFLARE")
       return sendPlatformEmail({ to, subject, html, text, idempotencyKey });
-
-    if (provider.provider === "CLOUDFLARE_EMAIL")
-      return sendCloudflareEmail({
-        accountId: provider.accountId,
-        apiToken: provider.apiToken,
-        fromEmail: provider.fromEmail,
-        replyTo: provider.replyTo,
-        to,
-        subject,
-        html,
-        text,
-      });
 
     const { data, error } = await new Resend(provider.apiKey).emails.send(
       {

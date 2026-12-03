@@ -15,10 +15,10 @@ const FLAGSHIP_INTEGRATIONS = [
     description: "Send confirmation emails, broadcasts, and automated sequences from your domain.",
   },
   {
-    name: "Cloudflare Email",
-    category: "Verification mail",
-    logo: "/integrations/cloudflare.svg",
-    description: "Route transactional signup confirmations through your Cloudflare domain.",
+    name: "Klaviyo",
+    category: "Audience sync",
+    logo: "/integrations/klaviyo.svg",
+    description: "Sync opted-in subscribers and referral milestones to Klaviyo lists and profiles.",
   },
   {
     name: "Webhooks & Zapier",
@@ -86,11 +86,9 @@ const FLAGSHIP_INTEGRATIONS = [
 const CATEGORY_GROUPS = [
   {
     title: "Email delivery",
-    description:
-      "Built-in Resend & Cloudflare Email senders plus third-party email and audience sync.",
+    description: "Built-in Resend sender plus third-party email and audience sync.",
     apps: [
       { name: "Resend", logo: "/integrations/resend.svg" },
-      { name: "Cloudflare Email", logo: "/integrations/cloudflare.svg" },
       { name: "Postmark", logo: "/integrations/postmark.svg" },
       { name: "SendGrid", logo: "/integrations/sendgrid.svg" },
       { name: "Brevo", logo: "/integrations/brevo.svg" },
@@ -192,14 +190,10 @@ export default function IntegrationsShowcase({ compact = false }) {
 
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-product-border-subtle bg-product-bg-surface px-5 py-4">
           <p className="m-0 text-sm text-product-text-secondary">
-            Manage verified email senders in{" "}
-            <strong className="font-medium text-product-text-primary">
-              Settings → Email sender
-            </strong>
-            , plus signed{" "}
-            <strong className="font-medium text-product-text-primary">Webhooks</strong> and{" "}
-            <strong className="font-medium text-product-text-primary">1,000+ apps</strong> in
-            Settings → Integrations.
+            Manage <strong className="font-medium text-product-text-primary">Resend</strong>, signed{" "}
+            <strong className="font-medium text-product-text-primary">Webhooks</strong>, and{" "}
+            <strong className="font-medium text-product-text-primary">1,000+ apps</strong> globally
+            from Settings → Integrations.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button

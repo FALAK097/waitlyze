@@ -728,7 +728,7 @@ export function registerWorkspaceMcpTools(server, authContext) {
     {
       title: "Manage Workspace Email Integration",
       description:
-        "Inspect, connect, test, list Resend domains, or disconnect workspace-level Resend or Cloudflare Email sending.",
+        "Inspect, connect, test, list Resend domains, or disconnect workspace-level Resend email sending.",
       inputSchema: {
         workspaceId: z.string().optional(),
         action: z.enum([
@@ -737,28 +737,15 @@ export function registerWorkspaceMcpTools(server, authContext) {
           "test_resend",
           "list_resend_domains",
           "disconnect_resend",
-          "connect_cloudflare_email",
-          "disconnect_cloudflare_email",
         ]),
         fromEmail: z.string().optional(),
         apiKey: z.string().optional(),
         webhookSecret: z.string().optional(),
-        accountId: z.string().optional().describe("32-char Cloudflare account ID"),
-        apiToken: z.string().optional().describe("Cloudflare API token"),
         testRecipientEmail: z.string().optional(),
       },
       annotations: { readOnlyHint: false, destructiveHint: true },
     },
-    ({
-      workspaceId,
-      action,
-      fromEmail,
-      apiKey,
-      webhookSecret,
-      accountId,
-      apiToken,
-      testRecipientEmail,
-    }) =>
+    ({ workspaceId, action, fromEmail, apiKey, webhookSecret, testRecipientEmail }) =>
       runTool(async () => {
         const ws = await requireWorkspaceAccess(
           authContext,
@@ -768,7 +755,7 @@ export function registerWorkspaceMcpTools(server, authContext) {
         );
         if (action === "get") {
           const rows = await prisma.workspaceIntegration.findMany({
-            where: { workspaceId: ws.workspaceId },
+            where: { workspaceId: ws.workspaceId, provider: "RESEND" },
             select: {
               provider: true,
               status: true,
@@ -806,51 +793,10 @@ export function registerWorkspaceMcpTools(server, authContext) {
         if (action === "list_resend_domains") {
           return { domains: await listResendDomainsForWorkspaceOp(ws.workspaceId) };
         }
-        if (action === "disconnect_resend") {
-          const res = await prisma.workspaceIntegration.deleteMany({
-            where: { workspaceId: ws.workspaceId, provider: "RESEND" },
-          });
-          return { disconnected: res.count > 0, provider: "RESEND" };
-        }
-        if (action === "connect_cloudflare_email") {
-          if (!env.WEBHOOK_SECRET_ENCRYPTION_KEY) {
-            throw new Error("Secret encryption is not configured.");
-          }
-          const acct = String(accountId || "").trim();
-          const tok = String(apiToken || "").trim();
-          const email = String(fromEmail || "").trim();
-          if (!/^[a-f0-9]{32}$/i.test(acct))
-            throw new TypeError("Valid 32-char Cloudflare accountId required.");
-          if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email))
-            throw new TypeError("Valid fromEmail required.");
-          if (tok.length < 20) throw new TypeError("Valid Cloudflare apiToken required.");
-          const secret = encryptIntegrationSecret(tok);
-          const row = await prisma.workspaceIntegration.upsert({
-            where: {
-              workspaceId_provider: { workspaceId: ws.workspaceId, provider: "CLOUDFLARE_EMAIL" },
-            },
-            create: {
-              workspaceId: ws.workspaceId,
-              provider: "CLOUDFLARE_EMAIL",
-              fromEmail: email,
-              providerConfig: { accountId: acct.toLowerCase() },
-              ...secret,
-            },
-            update: {
-              fromEmail: email,
-              providerConfig: { accountId: acct.toLowerCase() },
-              status: "NEEDS_TEST",
-              lastErrorCode: null,
-              ...secret,
-            },
-            select: { id: true, provider: true, status: true, fromEmail: true, updatedAt: true },
-          });
-          return row;
-        }
         const res = await prisma.workspaceIntegration.deleteMany({
-          where: { workspaceId: ws.workspaceId, provider: "CLOUDFLARE_EMAIL" },
+          where: { workspaceId: ws.workspaceId, provider: "RESEND" },
         });
-        return { disconnected: res.count > 0, provider: "CLOUDFLARE_EMAIL" };
+        return { disconnected: res.count > 0, provider: "RESEND" };
       }),
   );
 }

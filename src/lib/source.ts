@@ -12,7 +12,6 @@ const INTEGRATION_ICONS = new Map([
   ["calendly", "/integrations/calendly.svg"],
   ["clickup", "/integrations/clickup.svg"],
   ["cloudflare", "/integrations/cloudflare.svg"],
-  ["cloudflare-email", "/integrations/cloudflare.svg"],
   ["coda", "/integrations/coda.svg"],
   ["discord", "/integrations/discord.svg"],
   ["google-chat", "/integrations/google-chat.svg"],

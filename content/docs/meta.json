@@ -30,7 +30,6 @@
     "mcp",
     "integrations/overview",
     "resend",
-    "integrations/cloudflare-email",
     "webhooks",
     "zapier",
     "slack",

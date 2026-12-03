@@ -3,7 +3,6 @@
 import {
   UserCircleIcon,
   UserGroupIcon,
-  Mail01Icon,
   Plug01Icon,
   Key02Icon,
   HistoryIcon,
@@ -22,7 +21,6 @@ const sections = [
   { id: "workspace", label: "Workspace", icon: Building02Icon },
   { id: "billing", label: "Billing", icon: CreditCardIcon },
   { id: "team", label: "Members", icon: UserGroupIcon },
-  { id: "email-sender", label: "Email sender", icon: Mail01Icon },
   { id: "integrations", label: "Integrations", icon: Plug01Icon },
   { id: "api-keys", label: "API keys", icon: Key02Icon },
   { id: "audit", label: "Audit", icon: HistoryIcon },

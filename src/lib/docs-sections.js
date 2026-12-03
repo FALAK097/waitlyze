@@ -149,21 +149,9 @@ export function getDocsSectionTree(tree, section) {
       name: "Integrations",
       children: [
         sectionPage("Overview", "/docs/integrations/overview"),
+        sectionPage("Resend", "/docs/resend", integrationLogo("resend.svg")),
         sectionPage("Webhooks", "/docs/webhooks", integrationLogo("webhooks.svg")),
         sectionPage("Zapier", "/docs/zapier", integrationLogo("zapier.webp")),
-        {
-          type: "folder",
-          name: "Email sender",
-          defaultOpen: true,
-          children: [
-            sectionPage("Resend", "/docs/resend", integrationLogo("resend.svg")),
-            sectionPage(
-              "Cloudflare Email",
-              "/docs/integrations/cloudflare-email",
-              integrationLogo("cloudflare.svg"),
-            ),
-          ],
-        },
         {
           type: "folder",
           name: "Team chat",

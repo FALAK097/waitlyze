@@ -184,9 +184,7 @@ export function ResendIntegration({
       <SheetContent>
         <SheetHeader>
           <SheetTitle>{connection ? "Manage Resend" : "Connect Resend"}</SheetTitle>
-          <SheetDescription>
-            Send confirmation email and Pro campaigns from your verified domain.
-          </SheetDescription>
+          <SheetDescription>Verified domain sender for waitlist email.</SheetDescription>
         </SheetHeader>
         <div className="overflow-y-auto px-6 pb-6">
           <div className="grid gap-6 pt-2">
@@ -196,9 +194,7 @@ export function ResendIntegration({
                 <AlertDescription>
                   <div className="mt-1 grid gap-2.5 [&_input]:font-mono [&_input]:text-caption">
                     <p className="m-0 leading-relaxed">
-                      Add this URL in your Resend account and subscribe to{" "}
-                      <code>email.bounced</code> and <code>email.complained</code>, then save the
-                      signing secret below.
+                      Subscribe to <code>email.bounced</code> and <code>email.complained</code>.
                     </p>
                     <InputGroup className="h-10">
                       <InputGroupInput aria-label="Webhook URL" readOnly value={webhookUrl} />
@@ -260,11 +256,6 @@ export function ResendIntegration({
                       </InputGroupButton>
                     </InputGroupAddon>
                   </InputGroup>
-                  {connection ? (
-                    <p className="m-0 text-xs leading-relaxed text-product-text-secondary">
-                      Your saved key stays encrypted and cannot be viewed or copied.
-                    </p>
-                  ) : null}
                 </div>
 
                 <div className="grid gap-1.5">
@@ -298,11 +289,6 @@ export function ResendIntegration({
                     maxLength={512}
                     disabled={Boolean(busy)}
                   />
-                  {connection && !connection.webhookConfigured ? (
-                    <p className="m-0 text-xs leading-relaxed text-product-text-secondary">
-                      Save the signing secret before testing or sending waitlist email.
-                    </p>
-                  ) : null}
                 </div>
 
                 <Button type="submit" disabled={Boolean(busy)}>
@@ -319,11 +305,7 @@ export function ResendIntegration({
             {canManage && connection ? (
               <>
                 <Separator />
-                <div className="grid justify-items-start gap-3">
-                  <p className="m-0 text-sm leading-relaxed text-product-text-secondary">
-                    Tests go to {accountEmail}. After saving the webhook signing secret, test this
-                    connection before sending waitlist email.
-                  </p>
+                <div>
                   <Button
                     type="button"
                     variant="outline"
@@ -331,7 +313,11 @@ export function ResendIntegration({
                     onClick={test}
                   >
                     {busy === "test" ? <Spinner className="mr-1.5" /> : null}
-                    {busy === "test" ? "Sending…" : "Send test email"}
+                    {busy === "test"
+                      ? "Sending…"
+                      : accountEmail
+                        ? `Send test email (${accountEmail})`
+                        : "Send test email"}
                   </Button>
                 </div>
 

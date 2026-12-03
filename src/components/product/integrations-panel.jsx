@@ -33,6 +33,7 @@ import {
 
 import { ComposioIntegrationsPanel } from "./composio-integrations-panel";
 import { IntegrationGridCard } from "./integration-grid-card";
+import { ResendIntegration } from "./resend-integration";
 import { WebhookSettings } from "./webhook-settings";
 
 function matchesSearch(query, text) {
@@ -43,7 +44,10 @@ function matchesSearch(query, text) {
 
 export function IntegrationsPanel({
   workspaceId,
+  initialResendConnection = null,
+  resendLoadError = false,
   accountEmail = "",
+  appOrigin = "",
   waitlists = [],
   waitlistsLoadError = false,
   webhookCount = 0,
@@ -63,16 +67,10 @@ export function IntegrationsPanel({
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
-        <div>
-          <h2 id="settings-panel-heading" className="mb-1.5! text-2xl!">
-            Integrations
-          </h2>
-          <p className="m-0 text-product-text-secondary">
-            Connect webhooks and third-party apps to automate signups, milestones, and referral
-            rewards across your waitlists.
-          </p>
-        </div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <h2 id="settings-panel-heading" className="m-0! text-2xl!">
+          Integrations
+        </h2>
         <Button
           variant="ghost"
           nativeButton={false}
@@ -117,6 +115,31 @@ export function IntegrationsPanel({
       </div>
 
       <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        {matchesSearch(search, "Resend email confirmation broadcast automation domain sender") ? (
+          resendLoadError ? (
+            <IntegrationGridCard
+              name="Resend"
+              description="Couldn’t load your Resend sender status right now."
+              logo="/integrations/resend.svg"
+              status="Status unavailable"
+              statusTone="danger"
+              action={
+                <Button variant="outline" size="sm" onClick={() => router.refresh()}>
+                  Retry
+                </Button>
+              }
+            />
+          ) : (
+            <ResendIntegration
+              workspaceId={workspaceId}
+              initialConnection={initialResendConnection}
+              accountEmail={accountEmail}
+              canManage={canManage}
+              appOrigin={appOrigin}
+            />
+          )
+        ) : null}
+
         {matchesSearch(search, "Webhooks HTTP signed event delivery zapier endpoint") ? (
           <Sheet open={webhooksOpen} onOpenChange={setWebhooksOpen}>
             <IntegrationGridCard
@@ -147,8 +170,7 @@ export function IntegrationsPanel({
               <SheetHeader>
                 <SheetTitle>Webhooks</SheetTitle>
                 <SheetDescription>
-                  Receive signed HTTP events for signups, email verifications, referrals, and
-                  milestones.
+                  Signed HTTP events for signups, verifications, referrals, and milestones.
                 </SheetDescription>
               </SheetHeader>
               <div className="grid gap-4 overflow-y-auto px-6 pb-6">

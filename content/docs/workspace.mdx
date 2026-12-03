@@ -3,7 +3,7 @@ title: Workspace and roles
 description: "Manage Waitlyze workspace members, invitations, the audit log, and account data exports for your team."
 ---
 
-Workspace controls live at `/settings?section=profile|team|email-sender|integrations`. Your current workspace scopes the `/waitlists` list, and switching workspaces changes what you see.
+Workspace controls live at `/settings?section=profile|team|integrations`. Your current workspace scopes the `/waitlists` list, and switching workspaces changes what you see.
 
 ## Roles at a glance
 
@@ -58,17 +58,16 @@ If member invites cannot be created, the deployment lacks `WEBHOOK_SECRET_ENCRYP
 
 An owner can hand the workspace to another member from Settings → **Members** → **Make owner**. The previous owner becomes an admin and the change writes an audit entry. The new owner can manage billing, delete the workspace, and transfer ownership again. A workspace with Pro or an open checkout can't be transferred while it is billed to you. You can either move Pro to another eligible workspace before transferring ownership, or cancel the subscription and wait for the paid period to end; ending the subscription is not required when Pro has been moved. A member on the Free plan who already owns a workspace can't receive another one.
 
-## Email sender and integrations
+## Integrations
 
-Settings → **Email sender** holds your verified sending domains, and Settings → **Integrations** holds webhooks and connected apps:
+Settings → **Integrations** holds your workspace sender, outbound webhooks, and third-party app automations:
 
-- **Resend**: Connect your verified domain sender and bounce webhook secret once for transactional confirmations, broadcasts, and sequences in **Settings → Email sender**. See [Resend](/docs/resend).
-- **Cloudflare Email**: Connect your Cloudflare Email Sending credentials in **Settings → Email sender** for transactional confirmation email. See [Cloudflare Email](/docs/integrations/cloudflare-email).
+- **Resend**: Connect your verified domain sender and bounce webhook secret once for transactional confirmations, broadcasts, and sequences. See [Resend](/docs/resend).
 - **Webhooks**: Open the **Webhooks** card in **Settings → Integrations**, choose a waitlist inside the drawer, and manage up to five signed endpoints. See [Webhooks](/docs/webhooks).
 - **App automations**: Connect Slack, Discord, Microsoft Teams, Google Chat, Telegram, Postmark, SendGrid, Brevo, Google Sheets, Notion, Airtable, Coda, Mailchimp, Klaviyo, HubSpot, Attio, Pipedrive, Salesforce, Intercom, Linear, ClickUp, Asana, Jira, Calendly, Google Calendar, Cloudflare, and other apps once per workspace, then target **All waitlists** or a single waitlist.
 - **API keys**: Create scoped keys with expiry and rotation in **Settings → API keys**. See [API keys](/docs/api-keys).
 
-Legacy `#developers` hashes on Settings and legacy integration links on waitlist settings redirect to **Settings → Integrations** automatically. Bookmark `/settings?section=email-sender` and `/settings?section=integrations` going forward.
+Legacy `#developers` hashes on Settings and legacy integration links on waitlist settings redirect to **Settings → Integrations** automatically. Bookmark `/settings?section=integrations` going forward.
 
 ## Audit log
 

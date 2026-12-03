@@ -1,33 +1,31 @@
 ---
 title: Cloudflare
-description: Run Cloudflare workflows automatically on waitlist milestones and verified signups.
+description: Run Cloudflare actions automatically on waitlist goals and verified signups.
 ---
 
-Connect your Cloudflare account in `Settings → Integrations` to run Cloudflare actions when waitlist goals fire.
-
-Looking to send confirmation email from your domain? Use the Cloudflare email card below to open the guide for `Settings → Email sender`.
+Connect Cloudflare in `Settings → Integrations` to trigger Cloudflare tasks when your waitlist hits key goals.
 
 ## Cloudflare setup
 
 1. Open `Settings → Integrations` as a workspace owner.
 2. Click **Connect** on the **Cloudflare** card.
-3. Finish sign-in in your browser to link your Cloudflare account.
+3. Finish sign-in in your tab to link your Cloudflare account.
 4. Go back to `Settings → Integrations` and click **Manage** on **Cloudflare**.
 
 ## Rule setup
 
 1. Pick **All waitlists** or one list under **Applies to**.
-2. Choose an event under **When this happens**.
-3. Pick a Cloudflare action under **Do this** and check its required JSON inputs.
-4. Fill in your target zone, account, or tag inputs with Waitlyze chips.
+2. Pick a trigger under **When this happens**.
+3. Pick a Cloudflare task under **Do this** and check its required JSON inputs.
+4. Fill in your zone, account, or tag values with Waitlyze chips.
 5. Click **Save automation**.
 
 ## Test and turn on
 
-Waitlyze hides delete and purge actions so your setup stays safe. New rules save **Paused**. Click **Test** to verify one run, then flip **Paused** to **Enabled**.
+Waitlyze blocks delete and purge tasks so your setup stays safe. New rules save **Paused**. Click **Test** to run one trial call, check the result, then flip **Paused** to **Enabled**.
 
 <Cards>
-<Card title="Cloudflare email sender" href="/docs/integrations/cloudflare-email" description="Send signup check email from Cloudflare." />
 <Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
+<Card title="Webhooks" href="/docs/webhooks" description="Stream signed JSON events on waitlist changes." />
 <Card title="Custom domains" href="/docs/domains" description="Serve waitlist pages on your own domain." />
 </Cards>

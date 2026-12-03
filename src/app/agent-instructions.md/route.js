@@ -43,7 +43,7 @@ Everything an agent needs to start using Waitlyze is self-serve and live:
 
 Every dashboard workflow is available programmatically:
 
-- **Workspaces & Team**: \`GET/POST /api/v1/workspaces\`, \`GET/PATCH /api/v1/workspaces/{workspaceId}\`, \`/members\`, \`/audit\`, \`/suppressions\`, \`/integrations/resend\`, \`/integrations/cloudflare-email\`
+- **Workspaces & Team**: \`GET/POST /api/v1/workspaces\`, \`GET/PATCH /api/v1/workspaces/{workspaceId}\`, \`/members\`, \`/audit\`, \`/suppressions\`, \`/integrations/resend\`
 - **API Keys**: \`GET/POST /api/v1/api-keys\`, \`DELETE /api/v1/api-keys/{id}\`
 - **Waitlists & Page Builder**: \`GET/POST /api/v1/waitlists\`, \`GET/PATCH/DELETE /api/v1/waitlists/{id}\`, \`GET/PUT/PATCH /api/v1/waitlists/{id}/page\`, \`POST /rehearsal\`, \`POST /publish\`, \`POST /pause\`, \`POST /rollback\`
 - **Analytics & Referrals**: \`GET /api/v1/waitlists/{id}/analytics\`, \`GET /api/v1/waitlists/{id}/referrals/reviews\`, \`PATCH /api/v1/waitlists/{id}/referrals/reviews/{referralId}\`
