@@ -208,7 +208,7 @@ export async function GET(request) {
       JSON.stringify(
         {
           name: "waitlyze-mcp",
-          version: "0.13.0",
+          version: "0.14.0",
           description: "First-class Model Context Protocol (MCP) server for Waitlyze",
           endpoint: `${baseUrl}/mcp`,
           protocol: "Streamable HTTP (2026-01-26)",

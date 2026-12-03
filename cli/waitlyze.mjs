@@ -142,7 +142,7 @@ function printJson(value) {
 async function main() {
   const argv = process.argv.slice(2);
   if (argv.includes("--version") || argv.includes("-v")) {
-    console.log("waitlyze-cli/0.13.0");
+    console.log("waitlyze-cli/0.14.0");
     return;
   }
   if (argv.length === 0 || argv.includes("--help") || argv.includes("-h")) {

@@ -1,3 +1,24 @@
+## v0.14.0 · Dec 03, 2026
+
+### Unified app integrations, 500 free signups, and full API, CLI, and MCP control
+
+Connect over 1,000 apps, Resend, and signed webhooks from a single Integrations hub while keeping signup collection open past your Free plan limit. Teams and developers can also manage every waitlist workflow from the REST API, the official Waitlyze CLI, or AI assistants via MCP.
+
+#### Features
+
+- **Unified Integrations hub (1,000+ apps).** Connect Slack, Discord, Google Sheets, HubSpot, Notion, Linear, Resend, signed webhooks, and over 1,000 apps in Settings → Integrations, complete with dedicated setup guides.
+- **500 Free signups with uninterrupted collection.** Access your first 500 signups on the Free plan alongside analytics and referral reward tiers while continuing to capture additional signups until you upgrade to Pro.
+- **Full-platform REST API, CLI, and MCP tools.** Manage workspaces, waitlists, page designs, subscribers, broadcasts, automations, custom domains, and webhooks programmatically through REST API v1, the official Waitlyze CLI, or 68 MCP tools.
+- **Updated launch walkthrough and live offer countdown.** Watch the new product demo video with live captions on the home page and track remaining promotional time with a live countdown banner.
+- **Public documentation search for AI assistants.** Search Waitlyze documentation, templates, and product guides directly from AI assistants and developer tools without signing in.
+
+#### Fixes
+
+- **Live signup counts on pages and widgets.** Updated hosted waitlist pages and embeddable widgets so total signup counts refresh immediately after each new signup.
+- **Launch Lab tools, QR downloads, and DKIM checks.** Stopped showing sample results before running an audit, added high-resolution PNG and JPG QR code exports in the UTM Builder, and added email provider presets with accurate key checks in the DNS Deliverability Checker.
+- **API keys, email actions, and workspace polish.** Improved workspace-scoped API key management, removed duplicate free-tool drawers from logged-in waitlist tabs, and clarified error messages across email actions and page updates.
+- **Mobile banner layout and smooth page loads.** Stacked promotional banners cleanly on mobile screens and prevented banners from shifting page content on load.
+
 ## v0.13.0 · Nov 23, 2026
 
 ### Launch Lab 14 free tools, faster waitlist creation, and new pricing pages

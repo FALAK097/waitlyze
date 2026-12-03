@@ -12,7 +12,7 @@ export function buildServerCard(baseUrl = SITE_URL) {
     title: "Waitlyze MCP Server",
     description:
       "Waitlist software MCP server: manage waitlists, referrals, subscribers, email, and analytics.",
-    version: "0.13.0",
+    version: "0.14.0",
     websiteUrl: SITE_URL,
     icons: [
       {
