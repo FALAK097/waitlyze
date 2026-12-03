@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import FinalCta from "@/components/landing/final-cta";
+import IntegrationsShowcase from "@/components/landing/integrations-showcase";
 import PublicShell from "@/components/landing/public-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { SITE_URL } from "@/lib/site-metadata";
@@ -11,7 +12,7 @@ import "../landing.css";
 export const metadata = {
   title: "Waitlist Software Features",
   description:
-    "Build a branded waitlist, reward verified referrals, email subscribers, and track launch growth with Waitlyze.",
+    "Build a branded waitlist, reward verified referrals, email subscribers, connect 1,000+ integrations, and track launch growth with Waitlyze.",
   alternates: {
     canonical: "/features",
     types: {
@@ -102,13 +103,14 @@ const featureGroups = [
     eyebrow: "06 · CONNECT",
     title: "Bring your launch tools together.",
     description:
-      "Embed your signup form, connect the services you already use, or send signups through the API.",
+      "Embed your signup form, send signups via API, deliver email with Resend or Cloudflare Email, or connect 1,000+ apps with Composio.",
     image: "showcase-publish-4k.png",
     alt: "Waitlyze publishing options for a hosted waitlist page, embedded form, API, and custom domain",
     links: [
+      ["Integrations overview", "/docs/integrations/overview"],
+      ["Composio automations", "/docs/integrations/composio"],
+      ["API and webhooks", "/docs/webhooks"],
       ["Embed forms", "/docs/embed"],
-      ["API and webhooks", "/docs/api/reference"],
-      ["Integrations", "/docs/zapier"],
     ],
   },
 ];
@@ -245,6 +247,29 @@ export default function FeaturesPage() {
               </article>
             ))}
           </div>
+        </section>
+
+        <section
+          id="integrations"
+          className="pb-20 sm:pb-24"
+          aria-labelledby="features-integrations-title"
+        >
+          <div className="mb-8 flex flex-col gap-3 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="wl-eyebrow">INTEGRATIONS & AUTOMATIONS</p>
+              <h2
+                id="features-integrations-title"
+                className="mt-3 font-product-display text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
+              >
+                Connected to the apps your team relies on.
+              </h2>
+            </div>
+            <p className="max-w-md text-product-text-secondary">
+              Authorize apps through Composio, configure signed webhooks, and manage transactional
+              senders in one global grid.
+            </p>
+          </div>
+          <IntegrationsShowcase />
         </section>
 
         <div className="pb-16 sm:pb-24">

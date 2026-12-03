@@ -4,22 +4,22 @@ description: "Send Waitlyze signup, milestone, and reward notifications to a Sla
 icon: slack
 ---
 
-Waitlyze sends real-time updates to Slack whenever a subscriber confirms their email, a waitlist hits a milestone (**1, 10, 100, 1,000**), or a referrer unlocks a reward tier.
+Waitlyze sends non-blocking updates to Slack when a subscriber confirms an email address, a waitlist reaches 1, 10, 100, or 1,000 signups, or a referrer unlocks a reward tier.
 
-## Connect Slack with Composio
+## Slack setup
 
-1. Open **Settings → Integrations** in your workspace (owner or admin access required).
-2. Click **Connect** on the **Slack** card and complete the guided Composio sign-in flow for your Slack workspace.
-3. Back in the **Slack** drawer, add an automation: choose **All waitlists** or a specific waitlist, pick your trigger (`Subscriber confirms email`, `Signup milestone reached`, or `Referral reward unlocked`), choose a Slack action such as posting a channel message, set your target channel and message inputs, and click **Save automation**.
-4. Toggle **Paused** to **Enabled** when you want live events to post.
+1. Open **Settings → Integrations** with workspace owner or administrator access.
+2. Select **Connect** on the **Slack** card and complete sign-in inside Composio.
+3. Reopen the **Slack** card drawer and add an automation. Choose **All waitlists** or one waitlist, pick a trigger, select a Slack action, map channel and message inputs, and select **Save automation**.
+4. Switch **Paused** to **Enabled** to start live delivery.
 
-## Programmatic incoming-webhook API
+## Incoming webhook endpoint
 
-Waitlyze also keeps the session-protected and public v1 incoming-webhook endpoints for existing automated setups using an official `hooks.slack.com` URL:
+Waitlyze maintains the authenticated incoming-webhook API for automated scripts using an official `hooks.slack.com` URL:
 
-- Session API: `GET`, `PUT`, `PATCH`, `POST`, and `DELETE /api/wait-lists/{id}/notifications/slack`
-- Public v1 API: `GET`, `PUT`, and `DELETE /api/v1/waitlists/{id}/notifications/slack` plus `POST .../test`
+- Session route: `GET`, `PUT`, `PATCH`, `POST`, and `DELETE /api/wait-lists/{id}/notifications/slack`
+- Public route: `GET`, `PUT`, `DELETE /api/v1/waitlists/{id}/notifications/slack` and `POST .../test`
 
-Incoming webhooks encrypt the webhook URL at rest, strip mentions, omit subscriber contact details, and require at least one trigger (`MILESTONE_COUNTS`, `VERIFIED_SIGNUP`, or `REWARD_TIER_UNLOCKED`).
+Waitlyze encrypts stored URLs, strips mentions, omits subscriber contact details, and sends non-blocking notifications for `MILESTONE_COUNTS`, `VERIFIED_SIGNUP`, or `REWARD_TIER_UNLOCKED`.
 
-For signed, retryable HTTPS payloads with delivery history, use [Webhooks](/docs/webhooks). See [Integrations](/docs/integrations/overview) for all supported apps.
+For signed, retryable payloads with delivery history, use [Webhooks](/docs/webhooks). See [Integrations](/docs/integrations/overview) to browse all integrations.

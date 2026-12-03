@@ -4,22 +4,22 @@ description: "Send Waitlyze signup, milestone, and reward updates to a Discord c
 icon: discord
 ---
 
-Waitlyze posts launch updates to Discord when a subscriber confirms their email, a waitlist reaches a milestone (**1, 10, 100, 1,000**), or a referrer unlocks a reward tier.
+Waitlyze posts non-blocking updates to Discord when a subscriber confirms an email address, a waitlist hits 1, 10, 100, or 1,000 signups, or a referrer unlocks a reward tier.
 
-## Connect Discord with Composio
+## Discord setup
 
-1. Open **Settings → Integrations** in your workspace (owner or admin access required).
-2. Click **Connect** on the **Discord** card and complete the guided Composio authorization flow for your Discord server.
-3. Back in the **Discord** drawer, configure an automation: set **Applies to** (**All waitlists** or a single waitlist), pick a trigger event, select a Discord action, map your channel ID and message text, and click **Save automation**.
-4. Toggle **Paused** to **Enabled** to activate delivery.
+1. Open **Settings → Integrations** with workspace owner or administrator access.
+2. Select **Connect** on the **Discord** card and finish sign-in through Composio.
+3. Reopen the **Discord** card drawer and create an automation. Choose **All waitlists** or one waitlist under **Applies to**, pick a trigger, select a Discord action, map your channel ID and message text, and select **Save automation**.
+4. Switch **Paused** to **Enabled** when ready for live events.
 
-## Programmatic incoming-webhook API
+## Incoming webhook endpoint
 
-For automated scripts or existing setups using an official Discord webhook URL (`discord.com`, `discordapp.com`, or `ptb.discord.com`), Waitlyze maintains the authenticated incoming-webhook API:
+For automated scripts using an official Discord webhook on `discord.com`, `discordapp.com`, or `ptb.discord.com`, Waitlyze keeps the authenticated webhook routes active:
 
-- Session API: `GET`, `PUT`, `PATCH`, `POST`, and `DELETE /api/wait-lists/{id}/notifications/discord`
-- Public v1 API: `GET`, `PUT`, and `DELETE /api/v1/waitlists/{id}/notifications/discord` plus `POST .../test`
+- Session route: `GET`, `PUT`, `PATCH`, `POST`, and `DELETE /api/wait-lists/{id}/notifications/discord`
+- Public route: `GET`, `PUT`, `DELETE /api/v1/waitlists/{id}/notifications/discord` and `POST .../test`
 
-Stored webhook URLs stay encrypted at rest, disable mass `@` mentions, omit subscriber contact fields, and deliver best-effort notifications for selected triggers.
+Stored URLs stay encrypted, mass `@` mentions stay off, subscriber contact details stay private, and deliveries run without blocking signups.
 
-For signed, retryable event delivery and delivery logs, use [Webhooks](/docs/webhooks). See [Integrations](/docs/integrations/overview) for the full integration catalog.
+For signed, retryable events and delivery logs, use [Webhooks](/docs/webhooks). See [Integrations](/docs/integrations/overview) for all integrations.

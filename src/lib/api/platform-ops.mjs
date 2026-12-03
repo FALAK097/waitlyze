@@ -47,6 +47,7 @@ import { emailStatusLabel } from "@/lib/emails/status-label.mjs";
 import { emailTemplateType, normalizeEmailTemplate } from "@/lib/emails/templates.mjs";
 import { senderForWaitlist } from "@/lib/emails/test-delivery.mjs";
 import { env } from "@/lib/env.mjs";
+import { queueVerifiedChatNotifications } from "@/lib/integrations/chat-notifiers.mjs";
 import { normalizeSignupEmail } from "@/lib/normalize-email.mjs";
 import prisma from "@/lib/prisma.js";
 import {
@@ -466,6 +467,7 @@ export async function addSubscriberDirectOp({
       eventKey: signupEventKey(subscriber.id),
     });
 
+    let unlocks = [];
     if (referralRecord?.referredById) {
       await awardPoints(prisma, {
         waitListId: waitlist.id,
@@ -484,7 +486,7 @@ export async function addSubscriberDirectOp({
       const counts = await getEligibleReferralCounts(prisma, waitlist.id, [
         referralRecord.referredById,
       ]);
-      await checkRewardTierUnlocks(prisma, {
+      const unlocked = await checkRewardTierUnlocks(prisma, {
         waitListId: waitlist.id,
         referrerId: referralRecord.referredById,
         triggeringSignupId: subscriber.id,
@@ -492,6 +494,21 @@ export async function addSubscriberDirectOp({
         tiers,
         now,
       });
+      unlocks = unlocked.map((tier) => ({
+        referrerId: referralRecord.referredById,
+        count: tier.referrals,
+        reward: tier.reward,
+      }));
+    }
+
+    try {
+      await queueVerifiedChatNotifications(prisma, {
+        waitListId: waitlist.id,
+        signUpId: subscriber.id,
+        unlocks,
+      });
+    } catch {
+      // Courtesy notifications must not roll back an already created API signup.
     }
 
     try {

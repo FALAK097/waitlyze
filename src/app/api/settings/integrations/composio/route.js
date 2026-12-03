@@ -7,6 +7,7 @@ import {
   getComposio,
 } from "@/lib/integrations/composio.mjs";
 import prisma from "@/lib/prisma";
+import { AUDIT_ACTIONS, recordAuditEvent } from "@/lib/workspaces/audit.mjs";
 
 const noStore = { "Cache-Control": "private, no-store" };
 
@@ -64,6 +65,14 @@ export async function DELETE(request) {
       );
     }
     await prisma.workspaceComposioConnection.delete({ where: { id: connection.id } });
+    await recordAuditEvent(prisma, {
+      workspaceId: access.workspace.id,
+      userId: access.user.id,
+      action: AUDIT_ACTIONS.COMPOSIO_DISCONNECTED,
+      resourceType: "integration",
+      resourceId: connection.id,
+      resourceName: connection.toolkitSlug,
+    });
     return NextResponse.json({ ok: true }, { headers: noStore });
   } catch (error) {
     const result = composioApiErrorResponse(error);

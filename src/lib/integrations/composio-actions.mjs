@@ -59,14 +59,18 @@ export async function queueComposioActions(db, { waitListId, trigger, eventKey, 
   return results.some(Boolean);
 }
 
+function domainError(code) {
+  return Object.assign(new Error(code), { code });
+}
+
 function resolveTemplate(value, context) {
   if (typeof value === "string") {
     return value.replace(TOKEN_PATTERN, (_match, rawToken) => {
       const token = rawToken.trim();
-      if (!COMPOSIO_ALLOWED_TOKEN_SET.has(token)) throw new Error("ACTION_TEMPLATE_INVALID");
+      if (!COMPOSIO_ALLOWED_TOKEN_SET.has(token)) throw domainError("ACTION_TEMPLATE_INVALID");
       const [group, key] = token.split(".");
       if (token === "subscriber.email" && !context.subscriber?.email) {
-        throw new Error("ACTION_TEMPLATE_VALUE_MISSING");
+        throw domainError("ACTION_TEMPLATE_VALUE_MISSING");
       }
       const resolved = context[group]?.[key];
       if (resolved === undefined || resolved === null) return "";
@@ -88,6 +92,36 @@ function cleanErrorCode(value) {
       .replace(/[^A-Za-z0-9_.-]/g, "")
       .slice(0, 80) || "COMPOSIO_ACTION_FAILED"
   );
+}
+
+async function executeComposioToolForAction({ action, context }) {
+  if (
+    !action.connection.connectedAccountId ||
+    action.connection.toolkitSlug !== action.connection.toolkitSlug.toLowerCase()
+  ) {
+    throw domainError("CONNECTION_INVALID");
+  }
+  const arguments_ = resolveTemplate(action.arguments, context);
+  const composio = getComposio();
+  const toolkit = action.connection.toolkitSlug;
+  if (!action.toolSlug.startsWith(`${toolkit.toUpperCase()}_`)) {
+    throw domainError("ACTION_TOOLKIT_MISMATCH");
+  }
+  const tool = await composio.tools.getRawComposioToolBySlug(action.toolSlug);
+  if (!tool || tool.slug !== action.toolSlug || !isSafeComposioTool(tool)) {
+    throw domainError("ACTION_NOT_ALLOWED");
+  }
+  const session = await composio.sessions.create(action.workspaceId, {
+    toolkits: [toolkit],
+    connectedAccounts: { [toolkit]: action.connection.connectedAccountId },
+    tools: { [toolkit]: { enable: [action.toolSlug] } },
+    tags: { disable: ["destructiveHint"] },
+    manageConnections: false,
+    sandbox: { enable: false },
+  });
+  const result = await session.execute(action.toolSlug, arguments_);
+  if (result?.resultType !== "completed") throw domainError("ACTION_EXECUTION_NOT_COMPLETED");
+  return result;
 }
 
 export async function deliverComposioAction(db, event, now = new Date()) {
@@ -127,12 +161,6 @@ export async function deliverComposioAction(db, event, now = new Date()) {
   }
 
   try {
-    if (
-      !action.connection.connectedAccountId ||
-      action.connection.toolkitSlug !== action.connection.toolkitSlug.toLowerCase()
-    ) {
-      throw new Error("CONNECTION_INVALID");
-    }
     let subscriber = null;
     if (payload.source?.signUpId) {
       subscriber = await db.signUp.findFirst({
@@ -177,26 +205,7 @@ export async function deliverComposioAction(db, event, now = new Date()) {
         reward: typeof payload.source?.reward === "string" ? payload.source.reward : "",
       },
     };
-    const arguments_ = resolveTemplate(action.arguments, context);
-    const composio = getComposio();
-    const toolkit = action.connection.toolkitSlug;
-    if (!action.toolSlug.startsWith(`${toolkit.toUpperCase()}_`)) {
-      throw new Error("ACTION_TOOLKIT_MISMATCH");
-    }
-    const tool = await composio.tools.getRawComposioToolBySlug(action.toolSlug);
-    if (!tool || tool.slug !== action.toolSlug || !isSafeComposioTool(tool)) {
-      throw new Error("ACTION_NOT_ALLOWED");
-    }
-    const session = await composio.sessions.create(action.workspaceId, {
-      toolkits: [toolkit],
-      connectedAccounts: { [toolkit]: action.connection.connectedAccountId },
-      tools: { [toolkit]: { enable: [action.toolSlug] } },
-      tags: { disable: ["destructiveHint"] },
-      manageConnections: false,
-      sandbox: { enable: false },
-    });
-    const result = await session.execute(action.toolSlug, arguments_);
-    if (result?.resultType !== "completed") throw new Error("ACTION_EXECUTION_NOT_COMPLETED");
+    await executeComposioToolForAction({ action, context });
 
     await db.waitlistComposioAction.update({
       where: { id: action.id },
@@ -210,5 +219,109 @@ export async function deliverComposioAction(db, event, now = new Date()) {
       data: { lastRunAt: now, lastErrorCode: errorCode },
     });
     return { ok: false, errorCode };
+  }
+}
+
+export async function testComposioAction(
+  db,
+  { workspaceId, actionId, actorEmail = "", now = new Date() },
+) {
+  const action = await db.waitlistComposioAction.findFirst({
+    where: { id: actionId, workspaceId },
+    include: {
+      connection: true,
+      waitList: { select: { id: true, name: true, publicSlug: true } },
+    },
+  });
+  if (!action) {
+    return { ok: false, status: 404, error: "Automation not found." };
+  }
+  if (
+    action.connection?.status !== "ACTIVE" ||
+    action.connection.workspaceId !== workspaceId ||
+    !action.connection.connectedAccountId
+  ) {
+    return {
+      ok: false,
+      status: 409,
+      error: "Connect an active account before testing this automation.",
+    };
+  }
+  if (
+    !action.connection.toolkitSlug ||
+    action.connection.toolkitSlug !== action.connection.toolkitSlug.toLowerCase()
+  ) {
+    return { ok: false, status: 400, error: "This automation connection is invalid." };
+  }
+
+  const sampleEmail =
+    typeof actorEmail === "string" && actorEmail.includes("@")
+      ? actorEmail.trim()
+      : "alex@example.com";
+  const context = {
+    subscriber: {
+      email: sampleEmail,
+      name: "Alex Rivera (Test)",
+      phone: "+15550100123",
+      referralCode: "WAITLYZE-TEST",
+      points: 25,
+      rank: 4,
+      verifiedAt: now.toISOString(),
+      utmSource: "waitlyze_test",
+      utmMedium: "settings",
+      utmCampaign: "integration_test",
+      referrer: "https://waitlyze.com",
+    },
+    waitlist: {
+      name: action.waitList?.name || "Sample Waitlist",
+      slug: action.waitList?.publicSlug || "sample-waitlist",
+    },
+    event: {
+      count: 10,
+      reward: "Early Access",
+    },
+  };
+
+  try {
+    await executeComposioToolForAction({ action, context });
+    await db.waitlistComposioAction.update({
+      where: { id: action.id },
+      data: { lastRunAt: now, lastErrorCode: null },
+    });
+    return { ok: true, testedAt: now.toISOString() };
+  } catch (error) {
+    const errorCode = cleanErrorCode(error?.code || error?.name);
+    await db.waitlistComposioAction.updateMany({
+      where: { id: action.id },
+      data: { lastRunAt: now, lastErrorCode: errorCode },
+    });
+    if (error?.code === "COMPOSIO_NOT_CONFIGURED") {
+      return {
+        ok: false,
+        status: 503,
+        errorCode,
+        error: "Composio is not configured yet. Ask a workspace owner to finish setup.",
+      };
+    }
+    if (
+      errorCode === "ACTION_TEMPLATE_INVALID" ||
+      errorCode === "ACTION_TEMPLATE_VALUE_MISSING" ||
+      errorCode === "ACTION_TOOLKIT_MISMATCH" ||
+      errorCode === "ACTION_NOT_ALLOWED" ||
+      errorCode === "CONNECTION_INVALID"
+    ) {
+      return {
+        ok: false,
+        status: 400,
+        errorCode,
+        error: "This automation configuration is invalid or blocked for safety.",
+      };
+    }
+    return {
+      ok: false,
+      status: 502,
+      errorCode,
+      error: "The test run failed. Check your action inputs and connected account permissions.",
+    };
   }
 }

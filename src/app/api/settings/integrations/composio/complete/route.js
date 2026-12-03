@@ -9,6 +9,7 @@ import {
   safeComposioAccountLabel,
 } from "@/lib/integrations/composio.mjs";
 import prisma from "@/lib/prisma";
+import { AUDIT_ACTIONS, recordAuditEvent } from "@/lib/workspaces/audit.mjs";
 
 export async function POST(request) {
   const access = await integrationAccess(request, { manage: true });
@@ -91,6 +92,16 @@ export async function POST(request) {
       },
     });
     await prisma.composioConnectionAttempt.deleteMany({ where: { id: attemptId } });
+    await recordAuditEvent(prisma, {
+      workspaceId: access.workspace.id,
+      userId: access.user.id,
+      action: AUDIT_ACTIONS.COMPOSIO_CONNECTED,
+      resourceType: "integration",
+      resourceId: connection.id,
+      resourceName: connection.accountLabel
+        ? `${toolkitSlug} · ${connection.accountLabel}`
+        : toolkitSlug,
+    });
 
     return NextResponse.json({ data: connection }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

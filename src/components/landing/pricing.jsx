@@ -28,7 +28,8 @@ const freeFeatures = [
   "Hosted page and embeddable form",
   "Page builder and launch templates",
   "Referral links and queue position",
-  "Confirmation email through your connected Resend sender",
+  "Confirmation email via Resend or Cloudflare Email",
+  "Signed webhooks and Composio app integrations",
   "CSV export and full data ownership",
 ];
 

@@ -45,14 +45,6 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     categoryName: "Team chat",
   },
   {
-    slug: "resend",
-    name: "Resend",
-    description: "Send transactional confirmation emails and updates through Resend.",
-    logo: "/integrations/resend.svg",
-    categorySlug: "email",
-    categoryName: "Email & audience",
-  },
-  {
     slug: "googlesheets",
     name: "Google Sheets",
     description: "Append verified subscribers, referral counts, and UTM fields to a live sheet.",

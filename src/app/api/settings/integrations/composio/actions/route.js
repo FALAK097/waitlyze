@@ -10,6 +10,7 @@ import {
 } from "@/lib/integrations/composio.mjs";
 import { CHAT_TRIGGERS } from "@/lib/integrations/integration-triggers.mjs";
 import prisma from "@/lib/prisma";
+import { AUDIT_ACTIONS, recordAuditEvent } from "@/lib/workspaces/audit.mjs";
 
 const noStore = { "Cache-Control": "private, no-store" };
 
@@ -53,8 +54,13 @@ async function validateActionPayload(body, workspaceId, toolkitSlug) {
   const trigger = typeof body?.trigger === "string" ? body.trigger : "";
   const toolSlug = typeof body?.toolSlug === "string" ? body.toolSlug.trim().toUpperCase() : "";
   const args = body?.arguments;
-  const rawWaitlistId = typeof body?.waitListId === "string" ? body.waitListId.trim() : "";
-  const waitListId = rawWaitlistId || null;
+  let waitListId = null;
+  if (body?.waitListId !== undefined && body?.waitListId !== null) {
+    if (typeof body.waitListId !== "string") {
+      return { status: 400, error: "Choose All waitlists or a valid waitlist." };
+    }
+    waitListId = body.waitListId.trim() || null;
+  }
 
   if (!CHAT_TRIGGERS.includes(trigger)) {
     return { status: 400, error: "Choose a valid waitlist trigger." };
@@ -201,6 +207,14 @@ export async function POST(request) {
       },
       select: ACTION_SELECT,
     });
+    await recordAuditEvent(prisma, {
+      workspaceId: access.workspace.id,
+      userId: access.user.id,
+      action: AUDIT_ACTIONS.COMPOSIO_ACTION_CREATED,
+      resourceType: "integration",
+      resourceId: data.id,
+      resourceName: data.toolSlug,
+    });
     return NextResponse.json({ data }, { status: 201, headers: noStore });
   } catch (error) {
     if (error?.code === "P2002" || error?.code === "SQLITE_CONSTRAINT_UNIQUE") {
@@ -277,6 +291,14 @@ export async function PUT(request) {
       },
       select: ACTION_SELECT,
     });
+    await recordAuditEvent(prisma, {
+      workspaceId: access.workspace.id,
+      userId: access.user.id,
+      action: AUDIT_ACTIONS.COMPOSIO_ACTION_UPDATED,
+      resourceType: "integration",
+      resourceId: data.id,
+      resourceName: data.toolSlug,
+    });
     return NextResponse.json({ data }, { headers: noStore });
   } catch (error) {
     if (error?.code === "P2002" || error?.code === "SQLITE_CONSTRAINT_UNIQUE") {
@@ -306,11 +328,26 @@ export async function PATCH(request) {
     return NextResponse.json({ error: "Invalid automation settings." }, { status: 400 });
   }
 
-  const updated = await prisma.waitlistComposioAction.updateMany({
+  const existing = await prisma.waitlistComposioAction.findFirst({
     where: { id: body.actionId, workspaceId: access.workspace.id },
+    select: { id: true, toolSlug: true },
+  });
+  if (!existing) return NextResponse.json({ error: "Automation not found." }, { status: 404 });
+
+  const updated = await prisma.waitlistComposioAction.updateMany({
+    where: { id: existing.id, workspaceId: access.workspace.id },
     data: { enabled: body.enabled },
   });
   if (!updated.count) return NextResponse.json({ error: "Automation not found." }, { status: 404 });
+  await recordAuditEvent(prisma, {
+    workspaceId: access.workspace.id,
+    userId: access.user.id,
+    action: AUDIT_ACTIONS.COMPOSIO_ACTION_UPDATED,
+    resourceType: "integration",
+    resourceId: existing.id,
+    resourceName: existing.toolSlug,
+    detail: body.enabled ? "Enabled automation" : "Paused automation",
+  });
   return NextResponse.json({ ok: true }, { headers: noStore });
 }
 
@@ -328,9 +365,23 @@ export async function DELETE(request) {
     return NextResponse.json({ error: "Choose an automation to remove." }, { status: 400 });
   }
 
-  const deleted = await prisma.waitlistComposioAction.deleteMany({
+  const existing = await prisma.waitlistComposioAction.findFirst({
     where: { id: body.actionId, workspaceId: access.workspace.id },
+    select: { id: true, toolSlug: true },
+  });
+  if (!existing) return NextResponse.json({ error: "Automation not found." }, { status: 404 });
+
+  const deleted = await prisma.waitlistComposioAction.deleteMany({
+    where: { id: existing.id, workspaceId: access.workspace.id },
   });
   if (!deleted.count) return NextResponse.json({ error: "Automation not found." }, { status: 404 });
+  await recordAuditEvent(prisma, {
+    workspaceId: access.workspace.id,
+    userId: access.user.id,
+    action: AUDIT_ACTIONS.COMPOSIO_ACTION_DELETED,
+    resourceType: "integration",
+    resourceId: existing.id,
+    resourceName: existing.toolSlug,
+  });
   return NextResponse.json({ ok: true }, { headers: noStore });
 }

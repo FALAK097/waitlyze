@@ -16,6 +16,7 @@ import {
   getWorkspaceEntitlements,
   isDetachedCustomerId,
 } from "@/lib/billing/plans.mjs";
+import { env } from "@/lib/env.mjs";
 import prisma from "@/lib/prisma";
 import { currentWorkspace } from "@/lib/workspaces/current";
 
@@ -271,32 +272,85 @@ async function SelectedSettings({
     );
   }
 
-  const [waitlistsResult, webhookCountResult] = await Promise.allSettled([
-    prisma.waitList.findMany({
-      where: { workspaceId: workspace.id },
-      select: { id: true, name: true },
-      orderBy: { createdAt: "desc" },
-    }),
-    prisma.webhookSubscription.count({
-      where: { waitList: { workspaceId: workspace.id } },
-    }),
-  ]);
-  if (waitlistsResult.status !== "fulfilled" || webhookCountResult.status !== "fulfilled") {
-    return (
-      <SettingsLoadError
-        title="Integrations couldn’t load"
-        message="Try again to see your integrations."
-      />
-    );
-  }
+  const [resendResult, cloudflareEmailResult, waitlistsResult, webhookCountResult] =
+    await Promise.allSettled([
+      prisma.workspaceIntegration.findUnique({
+        where: { workspaceId_provider: { workspaceId: workspace.id, provider: "RESEND" } },
+        select: {
+          id: true,
+          workspaceId: true,
+          status: true,
+          fromEmail: true,
+          lastTestedAt: true,
+          lastErrorCode: true,
+          webhookSecretCiphertext: true,
+        },
+      }),
+      prisma.workspaceIntegration.findUnique({
+        where: {
+          workspaceId_provider: { workspaceId: workspace.id, provider: "CLOUDFLARE_EMAIL" },
+        },
+        select: {
+          id: true,
+          workspaceId: true,
+          status: true,
+          fromEmail: true,
+          providerConfig: true,
+          lastTestedAt: true,
+          lastErrorCode: true,
+        },
+      }),
+      prisma.waitList.findMany({
+        where: { workspaceId: workspace.id },
+        select: { id: true, name: true },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.webhookSubscription.count({
+        where: { waitList: { workspaceId: workspace.id } },
+      }),
+    ]);
+  const resendConnection = resendResult.status === "fulfilled" ? resendResult.value : null;
+  const cloudflareEmailConnection =
+    cloudflareEmailResult.status === "fulfilled" ? cloudflareEmailResult.value : null;
 
   return (
     <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
       <IntegrationsPanel
         key={workspace.id}
         workspaceId={workspace.id}
-        waitlists={waitlistsResult.value}
-        webhookCount={webhookCountResult.value}
+        initialResendConnection={
+          resendConnection && {
+            id: resendConnection.id,
+            workspaceId: resendConnection.workspaceId,
+            status: resendConnection.status,
+            fromEmail: resendConnection.fromEmail,
+            lastTestedAt: resendConnection.lastTestedAt,
+            lastErrorCode: resendConnection.lastErrorCode,
+            webhookConfigured: Boolean(resendConnection.webhookSecretCiphertext),
+          }
+        }
+        resendLoadError={resendResult.status !== "fulfilled"}
+        initialCloudflareEmailConnection={
+          cloudflareEmailConnection && {
+            id: cloudflareEmailConnection.id,
+            workspaceId: cloudflareEmailConnection.workspaceId,
+            status: cloudflareEmailConnection.status,
+            fromEmail: cloudflareEmailConnection.fromEmail,
+            accountId:
+              typeof cloudflareEmailConnection.providerConfig?.accountId === "string"
+                ? cloudflareEmailConnection.providerConfig.accountId
+                : null,
+            lastTestedAt: cloudflareEmailConnection.lastTestedAt,
+            lastErrorCode: cloudflareEmailConnection.lastErrorCode,
+          }
+        }
+        cloudflareEmailLoadError={cloudflareEmailResult.status !== "fulfilled"}
+        accountEmail={user.email}
+        appOrigin={env.BETTER_AUTH_URL}
+        waitlists={waitlistsResult.status === "fulfilled" ? waitlistsResult.value : []}
+        waitlistsLoadError={waitlistsResult.status !== "fulfilled"}
+        webhookCount={webhookCountResult.status === "fulfilled" ? webhookCountResult.value : 0}
+        webhookCountError={webhookCountResult.status !== "fulfilled"}
         canManage={canManage}
         composioReturnContext={composioReturnContext}
       />

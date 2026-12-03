@@ -42,6 +42,10 @@ Open **Logs** at `/waitlists/[id]/emails/logs` to see broadcast and automation r
 A saved template alone does not send mail. Subscriber email needs a connected, tested [Resend sender](/docs/resend) **and** a running outbox dispatcher (`OUTBOX_DISPATCH_SECRET` plus an authenticated scheduler calling `/api/internal/email-outbox`). Without the sender, confirmation and marketing email cannot be sent; without the scheduler, mail queues but never leaves.
 </Callout>
 
+## Cloudflare Email for verification
+
+Workspaces can connect a Cloudflare Email Sending account globally in **Settings → Integrations → Cloudflare Email** to send transactional signup confirmation messages from an onboarded Cloudflare domain. Save your 32-character Cloudflare account ID, an API token with email-sending permission, and your verified sender address, then send a test email to activate delivery. Broadcasts and automated campaigns continue using your connected Resend sender.
+
 ## Consent and suppression - read once
 
 <Callout type="warn" title="Verification does not mean marketing consent">

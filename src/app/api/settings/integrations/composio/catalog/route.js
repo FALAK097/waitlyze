@@ -38,6 +38,39 @@ function buildFeaturedItem(preset, connections = []) {
   };
 }
 
+function buildCustomConnectedItem(toolkitSlug, connections = []) {
+  const formattedName = toolkitSlug
+    .split(/[_-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+  return {
+    slug: toolkitSlug,
+    name: formattedName || toolkitSlug,
+    description: "Connected through Composio.",
+    logo: null,
+    categories: [],
+    toolsCount: 0,
+    noAuth: false,
+    featured: false,
+    authSchemes: ["OAUTH2"],
+    composioManagedAuthSchemes: ["OAUTH2"],
+    connections,
+  };
+}
+
+function sortCatalogItems(items) {
+  return [...items].sort((left, right) => {
+    const leftConnected = left.connections.length > 0 ? 0 : 1;
+    const rightConnected = right.connections.length > 0 ? 0 : 1;
+    if (leftConnected !== rightConnected) return leftConnected - rightConnected;
+    const leftRank = FEATURED_COMPOSIO_BY_SLUG.get(left.slug)?.rank ?? 9999;
+    const rightRank = FEATURED_COMPOSIO_BY_SLUG.get(right.slug)?.rank ?? 9999;
+    if (leftRank !== rightRank) return leftRank - rightRank;
+    return left.name.localeCompare(right.name);
+  });
+}
+
 export async function GET(request) {
   const access = await integrationAccess(request);
   if (access.response) return access.response;
@@ -68,25 +101,27 @@ export async function GET(request) {
       cursor,
     });
 
-    const mapped = items.map((toolkit) => {
-      const featured = FEATURED_COMPOSIO_BY_SLUG.get(toolkit.slug);
-      return {
-        slug: toolkit.slug,
-        name: toolkit.name,
-        description: toolkit.meta?.description || featured?.description || "",
-        logo: featured?.logo || toolkit.meta?.logo || null,
-        categories: (toolkit.meta?.categories || []).map((item) => ({
-          slug: item.id,
-          name: item.name,
-        })),
-        toolsCount: toolkit.meta?.tools_count || 0,
-        noAuth: Boolean(toolkit.no_auth),
-        featured: Boolean(featured),
-        authSchemes: toolkit.auth_schemes || [],
-        composioManagedAuthSchemes: toolkit.composio_managed_auth_schemes || [],
-        connections: connectedByToolkit.get(toolkit.slug) || [],
-      };
-    });
+    const mapped = items
+      .filter((toolkit) => toolkit.slug !== "resend" || connectedByToolkit.has("resend"))
+      .map((toolkit) => {
+        const featured = FEATURED_COMPOSIO_BY_SLUG.get(toolkit.slug);
+        return {
+          slug: toolkit.slug,
+          name: toolkit.name,
+          description: toolkit.meta?.description || featured?.description || "",
+          logo: featured?.logo || toolkit.meta?.logo || null,
+          categories: (toolkit.meta?.categories || []).map((item) => ({
+            slug: item.id,
+            name: item.name,
+          })),
+          toolsCount: toolkit.meta?.tools_count || 0,
+          noAuth: Boolean(toolkit.no_auth),
+          featured: Boolean(featured),
+          authSchemes: toolkit.auth_schemes || [],
+          composioManagedAuthSchemes: toolkit.composio_managed_auth_schemes || [],
+          connections: connectedByToolkit.get(toolkit.slug) || [],
+        };
+      });
 
     let data = mapped;
     if (!search && !category && !cursor) {
@@ -94,15 +129,10 @@ export async function GET(request) {
       const missingFeatured = FEATURED_COMPOSIO_TOOLKITS.filter(
         (preset) => !presentSlugs.has(preset.slug),
       ).map((preset) => buildFeaturedItem(preset, connectedByToolkit.get(preset.slug) || []));
-      data = [...missingFeatured, ...mapped].sort((left, right) => {
-        const leftConnected = left.connections.length > 0 ? 0 : 1;
-        const rightConnected = right.connections.length > 0 ? 0 : 1;
-        if (leftConnected !== rightConnected) return leftConnected - rightConnected;
-        const leftRank = FEATURED_COMPOSIO_BY_SLUG.get(left.slug)?.rank ?? 9999;
-        const rightRank = FEATURED_COMPOSIO_BY_SLUG.get(right.slug)?.rank ?? 9999;
-        if (leftRank !== rightRank) return leftRank - rightRank;
-        return left.name.localeCompare(right.name);
-      });
+      const missingConnected = Array.from(connectedByToolkit.entries())
+        .filter(([slug]) => !presentSlugs.has(slug) && !FEATURED_COMPOSIO_BY_SLUG.has(slug))
+        .map(([slug, list]) => buildCustomConnectedItem(slug, list));
+      data = sortCatalogItems([...missingConnected, ...missingFeatured, ...mapped]);
     }
 
     return NextResponse.json(
@@ -112,7 +142,7 @@ export async function GET(request) {
   } catch (error) {
     if (error?.code === "COMPOSIO_NOT_CONFIGURED") {
       const needle = search.toLowerCase();
-      const data = FEATURED_COMPOSIO_TOOLKITS.filter((preset) => {
+      const featuredItems = FEATURED_COMPOSIO_TOOLKITS.filter((preset) => {
         if (category && preset.categorySlug !== category) return false;
         if (
           needle &&
@@ -125,9 +155,20 @@ export async function GET(request) {
         return true;
       }).map((preset) => buildFeaturedItem(preset, connectedByToolkit.get(preset.slug) || []));
 
+      const customConnected = Array.from(connectedByToolkit.entries())
+        .filter(([slug]) => !FEATURED_COMPOSIO_BY_SLUG.has(slug))
+        .map(([slug, list]) => buildCustomConnectedItem(slug, list))
+        .filter((item) => {
+          if (category) return false;
+          if (needle && !`${item.slug} ${item.name}`.toLowerCase().includes(needle)) {
+            return false;
+          }
+          return true;
+        });
+
       return NextResponse.json(
         {
-          data,
+          data: sortCatalogItems([...customConnected, ...featuredItems]),
           nextCursor: null,
           categories: FEATURED_COMPOSIO_CATEGORIES,
           configured: false,

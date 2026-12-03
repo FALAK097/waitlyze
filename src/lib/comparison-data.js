@@ -132,7 +132,7 @@ export const waitlyzeHighlights = [
   {
     icon: "code",
     title: "Fits into your stack",
-    copy: "Scoped API keys for server-side signups, signed webhooks, and Slack or Discord notifications.",
+    copy: "Scoped API keys for server-side signups, signed webhooks, Resend and Cloudflare Email senders, and 1,000+ Composio automations.",
   },
   {
     icon: "source",

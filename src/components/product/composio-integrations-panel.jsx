@@ -1,12 +1,30 @@
 "use client";
 
-import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
   SheetContent,
@@ -14,7 +32,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import {
+  COMPOSIO_ALLOWED_TOKEN_SET,
   COMPOSIO_TEMPLATE_TOKENS,
   FEATURED_COMPOSIO_BY_SLUG,
   scaffoldToolArguments,
@@ -28,6 +51,9 @@ const TRIGGERS = [
   ["REWARD_TIER_UNLOCKED", "Referral reward unlocked"],
 ];
 
+const ALL_WAITLISTS_VALUE = "__all__";
+const TOKEN_SCAN_RE = /\{\{\s*([^}]+?)\s*\}\}/g;
+
 function requestError(data, fallback) {
   return typeof data?.error === "string" ? data.error : fallback;
 }
@@ -40,12 +66,51 @@ function prettyTool(toolSlug) {
   return toolSlug.split("_").slice(1).join(" ").toLowerCase();
 }
 
+function validateArgumentsJson(argumentsText) {
+  try {
+    const parsed = JSON.parse(argumentsText);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { valid: false, error: "Inputs must be a JSON object.", parsed: null };
+    }
+    const unknownTokens = new Set();
+    const scanValue = (value) => {
+      if (typeof value === "string") {
+        for (const match of value.matchAll(TOKEN_SCAN_RE)) {
+          const token = match[1].trim();
+          if (!COMPOSIO_ALLOWED_TOKEN_SET.has(token)) {
+            unknownTokens.add(token);
+          }
+        }
+      } else if (Array.isArray(value)) {
+        for (const item of value) scanValue(item);
+      } else if (value && typeof value === "object") {
+        for (const item of Object.values(value)) scanValue(item);
+      }
+    };
+    scanValue(parsed);
+    if (unknownTokens.size > 0) {
+      const formatted = Array.from(unknownTokens)
+        .map((token) => `{{${token}}}`)
+        .join(", ");
+      return {
+        valid: false,
+        error: `Unsupported Waitlyze variable${unknownTokens.size === 1 ? "" : "s"}: ${formatted}.`,
+        parsed: null,
+      };
+    }
+    return { valid: true, error: "", parsed };
+  } catch {
+    return { valid: false, error: "Enter valid JSON inputs.", parsed: null };
+  }
+}
+
 export function ComposioIntegrationsPanel({
   workspaceId,
   waitlists = [],
   canManage,
   search = "",
   returnContext = null,
+  accountEmail = "",
 }) {
   const router = useRouter();
   const [toolkits, setToolkits] = useState([]);
@@ -56,22 +121,25 @@ export function ComposioIntegrationsPanel({
   const [loading, setLoading] = useState(true);
   const [busyToolkit, setBusyToolkit] = useState("");
   const [error, setError] = useState("");
+  const [actionsRefreshError, setActionsRefreshError] = useState("");
   const [openToolkit, setOpenToolkit] = useState(() => returnContext?.toolkitSlug || "");
-  const [disconnectId, setDisconnectId] = useState("");
   const [disconnecting, setDisconnecting] = useState("");
+  const [testingActionId, setTestingActionId] = useState("");
   const [pendingRetryReturn, setPendingRetryReturn] = useState(null);
   const [verificationError, setVerificationError] = useState("");
   const [retryingVerification, setRetryingVerification] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState(null);
 
   const [selectedConnectionId, setSelectedConnectionId] = useState("");
   const [editingActionId, setEditingActionId] = useState("");
   const [appliesToWaitlistId, setAppliesToWaitlistId] = useState("");
   const [trigger, setTrigger] = useState(TRIGGERS[0][0]);
-  const [tools, setTools] = useState([]);
+  const [toolSearch, setToolSearch] = useState("");
+  const [debouncedToolSearch, setDebouncedToolSearch] = useState("");
+  const [toolsState, setToolsState] = useState({ key: "", items: [], error: "" });
   const [toolSlug, setToolSlug] = useState("");
   const [argumentsText, setArgumentsText] = useState("{}");
   const [argumentsDirty, setArgumentsDirty] = useState(false);
-  const [loadingTools, setLoadingTools] = useState(false);
   const [savingAction, setSavingAction] = useState(false);
   const [actionError, setActionError] = useState("");
 
@@ -79,12 +147,23 @@ export function ComposioIntegrationsPanel({
   const editingActionIdRef = useRef("");
   const toolSlugRef = useRef("");
   const argumentsDirtyRef = useRef(false);
+  const actionsRequestIdRef = useRef(0);
+  const actionsAbortRef = useRef(null);
+  const drawerSessionRef = useRef(0);
+  const activeSaveIdRef = useRef(0);
+  const completionCallbacksRef = useRef(null);
 
   useEffect(() => {
     editingActionIdRef.current = editingActionId;
     toolSlugRef.current = toolSlug;
     argumentsDirtyRef.current = argumentsDirty;
   }, [argumentsDirty, editingActionId, toolSlug]);
+
+  useEffect(() => {
+    const trimmed = toolSearch.trim();
+    const timer = setTimeout(() => setDebouncedToolSearch(trimmed), trimmed ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [toolSearch]);
 
   const waitlistNameById = useMemo(
     () => new Map(waitlists.map((item) => [item.id, item.name || "Untitled waitlist"])),
@@ -99,6 +178,8 @@ export function ComposioIntegrationsPanel({
     }
     return map;
   }, [actions]);
+
+  const argumentsValidation = useMemo(() => validateArgumentsJson(argumentsText), [argumentsText]);
 
   const loadCatalog = useCallback(
     async ({ cursor = "", append = false, signal } = {}) => {
@@ -129,18 +210,34 @@ export function ComposioIntegrationsPanel({
   );
 
   const loadActions = useCallback(
-    async ({ signal } = {}) => {
+    async ({ silent = true } = {}) => {
+      actionsAbortRef.current?.abort();
+      const controller = new AbortController();
+      actionsAbortRef.current = controller;
+      const requestId = ++actionsRequestIdRef.current;
+
       try {
         const response = await fetch(
           `/api/settings/integrations/composio/actions?workspaceId=${encodeURIComponent(workspaceId)}`,
-          { cache: "no-store", signal },
+          { cache: "no-store", signal: controller.signal },
         );
         const body = await response.json();
-        if (!response.ok) return;
+        if (controller.signal.aborted || requestId !== actionsRequestIdRef.current) return false;
+        if (!response.ok) {
+          throw new Error(requestError(body, "Could not refresh configured automations."));
+        }
         setWorkspaceConnections(Array.isArray(body.data?.connections) ? body.data.connections : []);
         setActions(Array.isArray(body.data?.actions) ? body.data.actions : []);
-      } catch {
-        // Initial action count stays best-effort if interrupted.
+        setActionsRefreshError("");
+        return true;
+      } catch (loadError) {
+        if (controller.signal.aborted || requestId !== actionsRequestIdRef.current) return false;
+        if (!silent) {
+          setActionsRefreshError(
+            loadError.message || "Saved changes, but the automations list could not be refreshed.",
+          );
+        }
+        return false;
       }
     },
     [workspaceId],
@@ -156,9 +253,10 @@ export function ComposioIntegrationsPanel({
   }, [loadCatalog, search]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    loadActions({ signal: controller.signal });
-    return () => controller.abort();
+    loadActions({ silent: true });
+    return () => {
+      actionsAbortRef.current?.abort();
+    };
   }, [loadActions]);
 
   const activeToolkit = useMemo(() => {
@@ -189,6 +287,19 @@ export function ComposioIntegrationsPanel({
     }
     return selectedConnections[0]?.id || "";
   }, [selectedConnectionId, selectedConnectionIds, selectedConnections]);
+
+  const hasActiveConnectionInDrawer = Boolean(
+    openToolkit && selectedConnections.some((item) => item.status === "ACTIVE"),
+  );
+  const activeToolsKey = hasActiveConnectionInDrawer
+    ? `${workspaceId}:${openToolkit}:${debouncedToolSearch}`
+    : "";
+  const loadingTools = Boolean(activeToolsKey) && toolsState.key !== activeToolsKey;
+  const tools = useMemo(
+    () => (toolsState.key === activeToolsKey ? toolsState.items : []),
+    [activeToolsKey, toolsState],
+  );
+  const toolsLoadError = toolsState.key === activeToolsKey ? toolsState.error : "";
 
   const selectedTool = useMemo(
     () => tools.find((item) => item.slug === toolSlug) || null,
@@ -228,14 +339,32 @@ export function ComposioIntegrationsPanel({
   );
 
   useEffect(() => {
-    if (!returnContext?.attemptId || !returnContext?.toolkitSlug) return;
-    const key = `${returnContext.attemptId}:${returnContext.status}:${returnContext.accountId || ""}`;
+    completionCallbacksRef.current = {
+      loadCatalog,
+      loadActions,
+      submitCompletion,
+      cleanSettingsUrl,
+      router,
+    };
+  }, [cleanSettingsUrl, loadActions, loadCatalog, router, submitCompletion]);
+
+  const returnAttemptId = returnContext?.attemptId || "";
+  const returnToolkitSlug = returnContext?.toolkitSlug || "";
+  const returnAccountId = returnContext?.accountId || "";
+  const returnStatus = returnContext?.status || "";
+
+  useEffect(() => {
+    if (!returnAttemptId || !returnToolkitSlug) return;
+    const key = `${workspaceId}:${returnAttemptId}:${returnStatus}:${returnAccountId}`;
     if (handledReturn.current === key) return;
     handledReturn.current = key;
     let active = true;
 
     async function finishConnection() {
-      if (returnContext.status !== "success" || !returnContext.accountId) {
+      const callbacks = completionCallbacksRef.current;
+      if (!callbacks) return;
+
+      if (returnStatus !== "success" || !returnAccountId) {
         toast.error("Connection was not completed. You can try connecting again.");
         await fetch(
           `/api/settings/integrations/composio/complete?workspaceId=${encodeURIComponent(workspaceId)}`,
@@ -243,29 +372,29 @@ export function ComposioIntegrationsPanel({
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              attemptId: returnContext.attemptId,
-              toolkitSlug: returnContext.toolkitSlug,
+              attemptId: returnAttemptId,
+              toolkitSlug: returnToolkitSlug,
               status: "failed",
             }),
           },
         ).catch(() => null);
         if (!active) return;
-        router.replace(cleanSettingsUrl(), { scroll: false });
+        callbacks.router.replace(callbacks.cleanSettingsUrl(), { scroll: false });
         return;
       }
 
       try {
-        const { response, data } = await submitCompletion({
-          attemptId: returnContext.attemptId,
-          toolkitSlug: returnContext.toolkitSlug,
-          accountId: returnContext.accountId,
+        const { response, data } = await callbacks.submitCompletion({
+          attemptId: returnAttemptId,
+          toolkitSlug: returnToolkitSlug,
+          accountId: returnAccountId,
         });
         if (!active) return;
         if (response.status === 409) {
           setPendingRetryReturn({
-            attemptId: returnContext.attemptId,
-            toolkitSlug: returnContext.toolkitSlug,
-            accountId: returnContext.accountId,
+            attemptId: returnAttemptId,
+            toolkitSlug: returnToolkitSlug,
+            accountId: returnAccountId,
           });
           setVerificationError(
             requestError(data, "The provider is still confirming your account. Retry in a moment."),
@@ -277,15 +406,14 @@ export function ComposioIntegrationsPanel({
         }
         setPendingRetryReturn(null);
         setVerificationError("");
-        setLoadingTools(true);
         toast.success("Integration connected.");
-        await Promise.all([loadCatalog(), loadActions()]);
+        await Promise.all([callbacks.loadCatalog(), callbacks.loadActions({ silent: false })]);
         if (!active) return;
-        router.replace(cleanSettingsUrl(), { scroll: false });
+        callbacks.router.replace(callbacks.cleanSettingsUrl(), { scroll: false });
       } catch (completionError) {
         if (!active) return;
         toast.error(completionError.message || "Could not verify the connection.");
-        router.replace(cleanSettingsUrl(), { scroll: false });
+        callbacks.router.replace(callbacks.cleanSettingsUrl(), { scroll: false });
       }
     }
 
@@ -293,24 +421,13 @@ export function ComposioIntegrationsPanel({
     return () => {
       active = false;
     };
-  }, [
-    cleanSettingsUrl,
-    loadActions,
-    loadCatalog,
-    returnContext,
-    router,
-    submitCompletion,
-    workspaceId,
-  ]);
-
-  const hasActiveConnectionInDrawer = Boolean(
-    openToolkit && selectedConnections.some((item) => item.status === "ACTIVE"),
-  );
+  }, [returnAccountId, returnAttemptId, returnStatus, returnToolkitSlug, workspaceId]);
 
   useEffect(() => {
-    if (!openToolkit || !hasActiveConnectionInDrawer) return;
+    if (!activeToolsKey || !openToolkit) return;
     const controller = new AbortController();
     const query = new URLSearchParams({ toolkit: openToolkit, workspaceId });
+    if (debouncedToolSearch) query.set("q", debouncedToolSearch);
 
     fetch(`/api/settings/integrations/composio/tools?${query}`, {
       cache: "no-store",
@@ -323,11 +440,9 @@ export function ComposioIntegrationsPanel({
       })
       .then((loadedTools) => {
         if (controller.signal.aborted) return;
-        setTools(loadedTools);
-        setLoadingTools(false);
+        setToolsState({ key: activeToolsKey, items: loadedTools, error: "" });
         const currentSlug = toolSlugRef.current;
-        const isEditing = Boolean(editingActionIdRef.current);
-        if (isEditing && currentSlug) {
+        if (editingActionIdRef.current && currentSlug) {
           return;
         }
         if (!loadedTools.some((item) => item.slug === currentSlug)) {
@@ -342,43 +457,54 @@ export function ComposioIntegrationsPanel({
       })
       .catch((loadError) => {
         if (controller.signal.aborted) return;
-        setLoadingTools(false);
-        setActionError(loadError.message || "Could not load app actions.");
+        setToolsState({
+          key: activeToolsKey,
+          items: [],
+          error: loadError.message || "Could not load app actions.",
+        });
       });
 
     return () => controller.abort();
-  }, [hasActiveConnectionInDrawer, openToolkit, workspaceId]);
+  }, [activeToolsKey, debouncedToolSearch, openToolkit, workspaceId]);
 
-  function resetAutomationForm(nextConnectionId = "") {
+  function resetAutomationForm(nextConnectionId = "", { restoreFirstTool = false } = {}) {
     setSelectedConnectionId(nextConnectionId);
     setEditingActionId("");
     setAppliesToWaitlistId("");
     setTrigger(TRIGGERS[0][0]);
-    setToolSlug("");
-    setArgumentsText("{}");
     setArgumentsDirty(false);
     setActionError("");
+    if (restoreFirstTool && tools.length > 0) {
+      const firstTool = tools[0];
+      setToolSlug(firstTool.slug);
+      setArgumentsText(JSON.stringify(scaffoldToolArguments(firstTool.inputParameters), null, 2));
+    } else {
+      setToolSlug("");
+      setArgumentsText("{}");
+    }
   }
 
   function openToolkitDrawer(toolkitSlug) {
+    drawerSessionRef.current += 1;
+    activeSaveIdRef.current += 1;
     const matchedToolkit = toolkits.find((item) => item.slug === toolkitSlug);
-    const hasActive = Boolean(
-      matchedToolkit?.connections?.some((item) => item.status === "ACTIVE"),
-    );
     setOpenToolkit(toolkitSlug);
-    setDisconnectId("");
     setError("");
-    setTools([]);
-    setLoadingTools(hasActive);
+    setToolSearch("");
+    setDebouncedToolSearch("");
+    setSavingAction(false);
     resetAutomationForm(matchedToolkit?.connections?.[0]?.id || "");
   }
 
   function handleDrawerOpenChange(nextOpen) {
     if (nextOpen) return;
+    drawerSessionRef.current += 1;
+    activeSaveIdRef.current += 1;
     setOpenToolkit("");
-    setDisconnectId("");
-    setTools([]);
-    setLoadingTools(false);
+    setConfirmDialog(null);
+    setToolSearch("");
+    setDebouncedToolSearch("");
+    setSavingAction(false);
     resetAutomationForm("");
   }
 
@@ -402,9 +528,8 @@ export function ComposioIntegrationsPanel({
       }
       setPendingRetryReturn(null);
       setVerificationError("");
-      setLoadingTools(true);
       toast.success("Integration connected.");
-      await Promise.all([loadCatalog(), loadActions()]);
+      await Promise.all([loadCatalog(), loadActions({ silent: false })]);
       router.replace(cleanSettingsUrl(), { scroll: false });
     } catch (retryError) {
       setVerificationError(retryError.message || "Could not verify the connection.");
@@ -460,11 +585,11 @@ export function ComposioIntegrationsPanel({
         },
       );
       const data = await response.json();
-      if (!response.ok)
+      if (!response.ok) {
         throw new Error(requestError(data, "Could not disconnect the integration."));
+      }
       toast.success("Integration disconnected.");
-      setDisconnectId("");
-      await Promise.all([loadCatalog(), loadActions()]);
+      await Promise.all([loadCatalog(), loadActions({ silent: false })]);
     } catch (disconnectError) {
       setError(disconnectError.message || "Could not disconnect the integration.");
     } finally {
@@ -473,6 +598,7 @@ export function ComposioIntegrationsPanel({
   }
 
   function startEditAction(action) {
+    drawerSessionRef.current += 1;
     setEditingActionId(action.id);
     setSelectedConnectionId(action.connectionId);
     setAppliesToWaitlistId(action.waitListId || "");
@@ -504,20 +630,18 @@ export function ComposioIntegrationsPanel({
   async function saveAction(event) {
     event.preventDefault();
     if (!effectiveConnectionId || !toolSlug) return;
-    let actionArguments;
-    try {
-      actionArguments = JSON.parse(argumentsText);
-      if (!actionArguments || typeof actionArguments !== "object" || Array.isArray(actionArguments))
-        throw new Error("Inputs must be a JSON object.");
-    } catch (parseError) {
-      setActionError(parseError.message || "Enter valid JSON inputs.");
+    if (!argumentsValidation.valid || !argumentsValidation.parsed) {
+      setActionError(argumentsValidation.error || "Enter valid JSON inputs.");
       return;
     }
 
+    const actionArguments = argumentsValidation.parsed;
+    const submitSession = drawerSessionRef.current;
+    const saveId = ++activeSaveIdRef.current;
+    const isEditing = Boolean(editingActionId);
     setSavingAction(true);
     setActionError("");
     try {
-      const isEditing = Boolean(editingActionId);
       const response = await fetch(
         `/api/settings/integrations/composio/actions?workspaceId=${encodeURIComponent(workspaceId)}`,
         {
@@ -546,31 +670,24 @@ export function ComposioIntegrationsPanel({
       const body = await response.json();
       if (!response.ok) throw new Error(requestError(body, "Could not save this automation."));
       toast.success(isEditing ? "Automation updated." : "Automation saved (paused by default).");
-      resetAutomationForm(effectiveConnectionId);
-      const fallbackFirst = tools[0];
-      if (fallbackFirst) {
-        setToolSlug(fallbackFirst.slug);
-        setArgumentsText(
-          JSON.stringify(scaffoldToolArguments(fallbackFirst.inputParameters), null, 2),
-        );
+      if (drawerSessionRef.current === submitSession) {
+        resetAutomationForm(effectiveConnectionId, { restoreFirstTool: true });
       }
-      await loadActions();
+      await loadActions({ silent: false });
     } catch (saveError) {
-      setActionError(saveError.message || "Could not save this automation.");
+      if (drawerSessionRef.current === submitSession) {
+        setActionError(saveError.message || "Could not save this automation.");
+      } else {
+        toast.error(saveError.message || "Could not save this automation.");
+      }
     } finally {
-      setSavingAction(false);
+      if (activeSaveIdRef.current === saveId) {
+        setSavingAction(false);
+      }
     }
   }
 
   async function toggleActionEnabled(action, enabled) {
-    if (
-      enabled &&
-      !window.confirm(
-        "Enable this automatic action? It will run for every matching waitlist event until you pause or remove it.",
-      )
-    ) {
-      return;
-    }
     setSavingAction(true);
     setActionError("");
     try {
@@ -584,11 +701,38 @@ export function ComposioIntegrationsPanel({
       );
       const body = await response.json();
       if (!response.ok) throw new Error(requestError(body, "Could not update this automation."));
-      await loadActions();
+      toast.success(enabled ? "Automation enabled." : "Automation paused.");
+      await loadActions({ silent: false });
     } catch (updateError) {
       setActionError(updateError.message || "Could not update this automation.");
     } finally {
       setSavingAction(false);
+    }
+  }
+
+  async function runTestAction(action) {
+    setTestingActionId(action.id);
+    setActionError("");
+    try {
+      const response = await fetch(
+        `/api/settings/integrations/composio/actions/test?workspaceId=${encodeURIComponent(workspaceId)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ actionId: action.id }),
+        },
+      );
+      const body = await response.json();
+      if (!response.ok) {
+        await loadActions({ silent: true });
+        throw new Error(requestError(body, "Could not run the test execution."));
+      }
+      toast.success("Test execution succeeded.");
+      await loadActions({ silent: false });
+    } catch (testError) {
+      setActionError(testError.message || "Could not run the test execution.");
+    } finally {
+      setTestingActionId("");
     }
   }
 
@@ -608,15 +752,25 @@ export function ComposioIntegrationsPanel({
       if (!response.ok) throw new Error(requestError(body, "Could not remove this automation."));
       toast.success("Automation removed.");
       if (editingActionId === action.id) {
-        resetAutomationForm(effectiveConnectionId);
+        resetAutomationForm(effectiveConnectionId, { restoreFirstTool: true });
       }
-      await loadActions();
+      await loadActions({ silent: false });
     } catch (removeError) {
       setActionError(removeError.message || "Could not remove this automation.");
     } finally {
       setSavingAction(false);
     }
   }
+
+  const displayActionError = actionError || toolsLoadError;
+  const effectiveAccountLabel =
+    selectedConnections.find((item) => item.id === effectiveConnectionId)?.accountLabel ||
+    activeToolkit?.name ||
+    "Connected account";
+  const selectedToolLabel = missingEditingTool
+    ? `${prettyTool(toolSlug)} (unavailable)`
+    : tools.find((item) => item.slug === toolSlug)?.name ||
+      (loadingTools ? "Loading available actions…" : "Choose an action");
 
   return (
     <>
@@ -672,24 +826,21 @@ export function ComposioIntegrationsPanel({
       })}
 
       {loading && !toolkits.length ? (
-        <div
-          className="col-span-full flex items-center gap-2 py-4 text-sm text-product-text-secondary"
-          role="status"
-        >
-          <HugeiconsIcon
-            icon={Loading03Icon}
-            className="animate-spin motion-reduce:animate-none"
-            size={16}
-            aria-hidden="true"
-          />
-          Loading integrations…
-        </div>
+        <>
+          <p className="sr-only" role="status">
+            Loading integrations…
+          </p>
+          {[0, 1, 2, 3, 4, 5].map((index) => (
+            <Skeleton key={index} className="h-38 w-full" aria-hidden="true" />
+          ))}
+        </>
       ) : null}
 
       {error ? (
-        <p role="alert" className="col-span-full m-0 text-sm text-product-danger-text">
-          {error}
-        </p>
+        <Alert variant="destructive" className="col-span-full">
+          <AlertTitle>Integrations error</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       ) : null}
 
       {!loading && nextCursor ? (
@@ -722,94 +873,78 @@ export function ComposioIntegrationsPanel({
             ) : null}
 
             {pendingRetryReturn && pendingRetryReturn.toolkitSlug === openToolkit ? (
-              <div
-                role="alert"
-                className="grid gap-3 rounded-lg border border-product-border-subtle bg-product-bg-inset p-4"
-              >
-                <p className="m-0 text-sm text-product-danger-text">
-                  {verificationError ||
-                    "The provider has not confirmed your connection yet. Retry verification in a moment."}
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={retryingVerification}
-                    onClick={retryVerification}
-                  >
-                    {retryingVerification ? "Checking…" : "Retry verification"}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={retryingVerification}
-                    onClick={dismissRetryVerification}
-                  >
-                    Dismiss
-                  </Button>
-                </div>
-              </div>
+              <Alert variant="destructive">
+                <AlertTitle>Verification pending</AlertTitle>
+                <AlertDescription>
+                  <div className="grid gap-3">
+                    <p className="m-0">
+                      {verificationError ||
+                        "The provider has not confirmed your connection yet. Retry verification in a moment."}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={retryingVerification}
+                        onClick={retryVerification}
+                      >
+                        {retryingVerification ? "Checking…" : "Retry verification"}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={retryingVerification}
+                        onClick={dismissRetryVerification}
+                      >
+                        Dismiss
+                      </Button>
+                    </div>
+                  </div>
+                </AlertDescription>
+              </Alert>
             ) : null}
 
             {selectedConnections.length > 0 ? (
-              <div className="grid gap-3 border-t border-product-border-subtle pt-4">
-                <p className="m-0 text-xs font-medium text-product-text-secondary">
-                  Connected accounts
-                </p>
-                {selectedConnections.map((connection) => (
-                  <div
-                    key={connection.id}
-                    className="grid gap-2 rounded-lg border border-product-border-subtle bg-product-bg-inset p-3"
-                  >
-                    <div>
-                      <p className="m-0 text-sm font-medium text-product-text-primary">
-                        {connection.accountLabel || activeToolkit?.name || "Connected account"}
-                      </p>
-                      <p className="mt-1 mb-0 text-xs text-product-text-secondary">
-                        {connection.status === "ACTIVE" ? "Connected" : connection.status}
-                      </p>
-                    </div>
-                    {canManage ? (
-                      disconnectId === connection.id ? (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="m-0 basis-full text-sm text-product-text-secondary">
-                            Disconnecting removes access and any automations using this account.
-                          </p>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            disabled={Boolean(disconnecting)}
-                            onClick={() => disconnect(connection)}
-                          >
-                            {disconnecting === connection.id
-                              ? "Disconnecting…"
-                              : "Confirm disconnect"}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={Boolean(disconnecting)}
-                            onClick={() => setDisconnectId("")}
-                          >
-                            Cancel
-                          </Button>
+              <>
+                <Separator />
+                <div className="grid gap-3">
+                  <p className="m-0 text-xs font-medium text-product-text-secondary">
+                    Connected accounts
+                  </p>
+                  {selectedConnections.map((connection) => (
+                    <div
+                      key={connection.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-product-border-subtle bg-product-bg-inset p-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="m-0 truncate text-sm font-medium text-product-text-primary">
+                          {connection.accountLabel || activeToolkit?.name || "Connected account"}
+                        </p>
+                        <div className="mt-1">
+                          <Badge variant={connection.status === "ACTIVE" ? "secondary" : "outline"}>
+                            {connection.status === "ACTIVE" ? (
+                              <i className="size-1.5 shrink-0 rounded-full bg-product-success-text" />
+                            ) : null}
+                            {connection.status === "ACTIVE" ? "Connected" : connection.status}
+                          </Badge>
                         </div>
-                      ) : (
+                      </div>
+                      {canManage ? (
                         <Button
+                          type="button"
                           variant="ghost"
                           size="sm"
-                          className="justify-self-start"
                           disabled={Boolean(disconnecting)}
-                          onClick={() => setDisconnectId(connection.id)}
+                          onClick={() => setConfirmDialog({ kind: "disconnect", connection })}
                         >
-                          Disconnect
+                          {disconnecting === connection.id ? "Disconnecting…" : "Disconnect"}
                         </Button>
-                      )
-                    ) : null}
-                  </div>
-                ))}
-              </div>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              </>
             ) : null}
 
             {activeToolkit && canManage && configured ? (
@@ -822,247 +957,421 @@ export function ComposioIntegrationsPanel({
               </Button>
             ) : null}
 
+            {actionsRefreshError ? (
+              <Alert variant="destructive">
+                <AlertTitle>Could not refresh automations</AlertTitle>
+                <AlertDescription>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span>{actionsRefreshError}</span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => loadActions({ silent: false })}
+                    >
+                      Retry refresh
+                    </Button>
+                  </div>
+                </AlertDescription>
+              </Alert>
+            ) : null}
+
             {activeToolkitActions.length > 0 ? (
-              <div className="grid gap-2.5 border-t border-product-border-subtle pt-4">
-                <p className="m-0 text-xs font-medium text-product-text-secondary">
-                  Configured automations
-                </p>
-                <ul className="m-0 grid list-none gap-2 p-0">
-                  {activeToolkitActions.map((action) => {
-                    const scopeLabel = action.waitListId
-                      ? waitlistNameById.get(action.waitListId) || "Selected waitlist"
-                      : "All waitlists";
-                    return (
-                      <li
-                        key={action.id}
-                        className="grid gap-2 rounded-lg border border-product-border-subtle bg-product-bg-inset p-3"
-                      >
-                        <div className="min-w-0">
-                          <p className="m-0 text-sm font-medium text-product-text-primary capitalize">
-                            {prettyTool(action.toolSlug)}
-                          </p>
-                          <p className="m-0 text-xs text-product-text-secondary">
-                            {scopeLabel} · {formatTrigger(action.trigger)}
-                            {action.lastRunAt
-                              ? ` · Last run ${new Date(action.lastRunAt).toLocaleString()}`
-                              : ""}
-                            {action.lastErrorCode ? ` · ${action.lastErrorCode}` : ""}
-                          </p>
-                        </div>
-                        {canManage ? (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              aria-pressed={action.enabled}
-                              disabled={savingAction}
-                              onClick={() => toggleActionEnabled(action, !action.enabled)}
-                            >
+              <>
+                <Separator />
+                <div className="grid gap-2.5">
+                  <p className="m-0 text-xs font-medium text-product-text-secondary">
+                    Configured automations
+                  </p>
+                  <ul className="m-0 grid list-none gap-2 p-0">
+                    {activeToolkitActions.map((action) => {
+                      const scopeLabel = action.waitListId
+                        ? waitlistNameById.get(action.waitListId) || "Selected waitlist"
+                        : "All waitlists";
+                      return (
+                        <li
+                          key={action.id}
+                          className="grid gap-2.5 rounded-lg border border-product-border-subtle bg-product-bg-inset p-3"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="m-0 text-sm font-medium text-product-text-primary capitalize">
+                                {prettyTool(action.toolSlug)}
+                              </p>
+                              <p className="mt-0.5 mb-0 text-xs text-product-text-secondary">
+                                {scopeLabel} · {formatTrigger(action.trigger)}
+                                {action.lastRunAt
+                                  ? ` · Last run ${new Date(action.lastRunAt).toLocaleString()}`
+                                  : ""}
+                                {action.lastErrorCode ? ` · ${action.lastErrorCode}` : ""}
+                              </p>
+                            </div>
+                            <Badge variant={action.enabled ? "secondary" : "outline"}>
                               {action.enabled ? "Enabled" : "Paused"}
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              disabled={savingAction}
-                              onClick={() => startEditAction(action)}
-                            >
-                              Edit
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              disabled={savingAction}
-                              onClick={() => removeAction(action)}
-                            >
-                              Remove
-                            </Button>
+                            </Badge>
                           </div>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
+                          {canManage ? (
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <Switch
+                                  size="sm"
+                                  checked={action.enabled}
+                                  disabled={savingAction || Boolean(testingActionId)}
+                                  aria-label={`Enable automation ${prettyTool(action.toolSlug)}`}
+                                  onCheckedChange={(checked) => {
+                                    if (checked) {
+                                      setConfirmDialog({ kind: "enable", action });
+                                    } else {
+                                      toggleActionEnabled(action, false);
+                                    }
+                                  }}
+                                />
+                                <span className="text-xs text-product-text-secondary">
+                                  {action.enabled ? "Active on live events" : "Paused"}
+                                </span>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="xs"
+                                  disabled={savingAction || Boolean(testingActionId)}
+                                  onClick={() => setConfirmDialog({ kind: "test", action })}
+                                >
+                                  {testingActionId === action.id ? "Testing…" : "Test"}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="xs"
+                                  disabled={savingAction || Boolean(testingActionId)}
+                                  onClick={() => startEditAction(action)}
+                                >
+                                  Edit
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="xs"
+                                  disabled={savingAction || Boolean(testingActionId)}
+                                  onClick={() => setConfirmDialog({ kind: "remove", action })}
+                                >
+                                  Remove
+                                </Button>
+                              </div>
+                            </div>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              </>
             ) : null}
 
             {canManage && selectedConnections.some((item) => item.status === "ACTIVE") ? (
-              <form
-                className="grid gap-4 border-t border-product-border-subtle pt-4"
-                onSubmit={saveAction}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="m-0 text-xs font-medium text-product-text-secondary">
-                    {existingAction ? "Edit automation" : "Add automation"}
-                  </p>
-                  {existingAction ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={savingAction}
-                      onClick={() => resetAutomationForm(effectiveConnectionId)}
-                    >
-                      Cancel edit
-                    </Button>
-                  ) : null}
-                </div>
-
-                {actionError ? (
-                  <p role="alert" className="m-0 text-sm text-product-danger-text">
-                    {actionError}
-                  </p>
-                ) : null}
-
-                {selectedConnections.length > 1 ? (
-                  <label className="grid gap-1.5 text-sm font-medium" htmlFor="composio-account">
-                    Account
-                    <select
-                      id="composio-account"
-                      name="composio-account"
-                      className="h-9 rounded-lg border border-product-border-subtle bg-product-bg-surface px-2.5 font-normal"
-                      value={effectiveConnectionId}
-                      onChange={(event) => setSelectedConnectionId(event.target.value)}
-                      disabled={savingAction || Boolean(editingActionId)}
-                    >
-                      {selectedConnections.map((connection) => (
-                        <option key={connection.id} value={connection.id}>
-                          {connection.accountLabel || activeToolkit?.name || "Connected account"}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : null}
-
-                <label className="grid gap-1.5 text-sm font-medium" htmlFor="composio-waitlist">
-                  Applies to
-                  <select
-                    id="composio-waitlist"
-                    name="composio-waitlist"
-                    className="h-9 rounded-lg border border-product-border-subtle bg-product-bg-surface px-2.5 font-normal"
-                    value={appliesToWaitlistId}
-                    onChange={(event) => setAppliesToWaitlistId(event.target.value)}
-                    disabled={savingAction}
-                  >
-                    <option value="">All waitlists</option>
-                    {waitlists.map((waitlist) => (
-                      <option key={waitlist.id} value={waitlist.id}>
-                        {waitlist.name || "Untitled waitlist"}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="grid gap-1.5 text-sm font-medium" htmlFor="composio-trigger">
-                  When this happens
-                  <select
-                    id="composio-trigger"
-                    name="composio-trigger"
-                    className="h-9 rounded-lg border border-product-border-subtle bg-product-bg-surface px-2.5 font-normal"
-                    value={trigger}
-                    onChange={(event) => setTrigger(event.target.value)}
-                    disabled={savingAction}
-                  >
-                    {TRIGGERS.map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="grid gap-1.5 text-sm font-medium" htmlFor="composio-tool">
-                  Do this
-                  <select
-                    id="composio-tool"
-                    name="composio-tool"
-                    className="h-9 rounded-lg border border-product-border-subtle bg-product-bg-surface px-2.5 font-normal capitalize"
-                    value={toolSlug}
-                    onChange={(event) => selectTool(event.target.value)}
-                    disabled={
-                      savingAction || loadingTools || (tools.length === 0 && !missingEditingTool)
-                    }
-                    required
-                  >
-                    {missingEditingTool ? (
-                      <option value={toolSlug}>{`${prettyTool(toolSlug)} (unavailable)`}</option>
-                    ) : null}
-                    {tools.map((tool) => (
-                      <option key={tool.slug} value={tool.slug}>
-                        {tool.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                {loadingTools ? (
-                  <p
-                    className="flex items-center gap-2 text-sm text-product-text-secondary"
-                    role="status"
-                  >
-                    <HugeiconsIcon
-                      icon={Loading03Icon}
-                      className="animate-spin motion-reduce:animate-none"
-                      size={16}
-                      aria-hidden="true"
-                    />
-                    Loading available actions…
-                  </p>
-                ) : null}
-
-                {selectedTool?.description ? (
-                  <p className="m-0 text-xs leading-relaxed text-product-text-secondary">
-                    {selectedTool.description}
-                  </p>
-                ) : null}
-
-                <label className="grid gap-1.5 text-sm font-medium" htmlFor="composio-arguments">
-                  Action inputs (JSON)
-                  <textarea
-                    id="composio-arguments"
-                    name="composio-arguments"
-                    className="min-h-36 w-full resize-y rounded-lg border border-product-border-subtle bg-product-bg-surface p-3 font-mono text-xs leading-relaxed text-product-text-primary outline-none focus-visible:ring-2 focus-visible:ring-product-focus"
-                    value={argumentsText}
-                    onChange={(event) => {
-                      setArgumentsText(event.target.value);
-                      setArgumentsDirty(true);
-                    }}
-                    spellCheck="false"
-                    disabled={savingAction}
-                    aria-describedby="composio-argument-help"
-                  />
-                </label>
-
-                <div id="composio-argument-help" className="grid gap-2">
-                  <p className="m-0 text-xs text-product-text-secondary">
-                    Required action fields:{" "}
-                    {(selectedTool?.inputParameters?.required || []).join(", ") || "none"}
-                  </p>
-                  <p className="m-0 text-xs text-product-text-secondary">
-                    Click a Waitlyze variable to copy:
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {COMPOSIO_TEMPLATE_TOKENS.map(([token, label]) => (
-                      <button
-                        key={token}
+              <>
+                <Separator />
+                <form className="grid gap-4" onSubmit={saveAction}>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="m-0 text-xs font-medium text-product-text-secondary">
+                      {existingAction ? "Edit automation" : "Add automation"}
+                    </p>
+                    {existingAction ? (
+                      <Button
                         type="button"
-                        title={label}
-                        onClick={() => copyToken(token)}
-                        className="rounded-md border border-product-border-subtle bg-product-bg-inset px-2 py-1 font-mono text-xs text-product-text-primary hover:bg-product-bg-surface"
+                        variant="ghost"
+                        size="sm"
+                        disabled={savingAction}
+                        onClick={() =>
+                          resetAutomationForm(effectiveConnectionId, { restoreFirstTool: true })
+                        }
                       >
-                        {`{{${token}}}`}
-                      </button>
-                    ))}
+                        Cancel edit
+                      </Button>
+                    ) : null}
                   </div>
-                </div>
 
-                <Button type="submit" disabled={savingAction || loadingTools || !toolSlug}>
-                  {savingAction ? "Saving…" : existingAction ? "Save changes" : "Save automation"}
-                </Button>
-              </form>
+                  {displayActionError ? (
+                    <Alert variant="destructive">
+                      <AlertDescription>{displayActionError}</AlertDescription>
+                    </Alert>
+                  ) : null}
+
+                  {selectedConnections.length > 1 ? (
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="composio-account">Account</Label>
+                      <Select
+                        value={effectiveConnectionId}
+                        onValueChange={(value) => {
+                          if (value) setSelectedConnectionId(value);
+                        }}
+                        disabled={savingAction || Boolean(editingActionId)}
+                      >
+                        <SelectTrigger id="composio-account" className="w-full">
+                          <SelectValue placeholder="Choose an account">
+                            {effectiveAccountLabel}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent align="start">
+                          {selectedConnections.map((connection) => (
+                            <SelectItem key={connection.id} value={connection.id}>
+                              {connection.accountLabel ||
+                                activeToolkit?.name ||
+                                "Connected account"}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ) : null}
+
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="composio-waitlist">Applies to</Label>
+                    <Select
+                      value={appliesToWaitlistId || ALL_WAITLISTS_VALUE}
+                      onValueChange={(value) =>
+                        setAppliesToWaitlistId(!value || value === ALL_WAITLISTS_VALUE ? "" : value)
+                      }
+                      disabled={savingAction}
+                    >
+                      <SelectTrigger id="composio-waitlist" className="w-full">
+                        <SelectValue placeholder="All waitlists">
+                          {appliesToWaitlistId
+                            ? waitlistNameById.get(appliesToWaitlistId) || "Selected waitlist"
+                            : "All waitlists"}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent align="start">
+                        <SelectItem value={ALL_WAITLISTS_VALUE}>All waitlists</SelectItem>
+                        {waitlists.map((waitlist) => (
+                          <SelectItem key={waitlist.id} value={waitlist.id}>
+                            {waitlist.name || "Untitled waitlist"}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="composio-trigger">When this happens</Label>
+                    <Select
+                      value={trigger}
+                      onValueChange={(value) => {
+                        if (value) setTrigger(value);
+                      }}
+                      disabled={savingAction}
+                    >
+                      <SelectTrigger id="composio-trigger" className="w-full">
+                        <SelectValue>{formatTrigger(trigger)}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent align="start">
+                        {TRIGGERS.map(([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="composio-tool-search">Filter actions</Label>
+                    <InputGroup>
+                      <InputGroupAddon align="inline-start">
+                        <HugeiconsIcon icon={Search01Icon} size={15} aria-hidden="true" />
+                      </InputGroupAddon>
+                      <InputGroupInput
+                        id="composio-tool-search"
+                        name="composio-tool-search"
+                        type="search"
+                        value={toolSearch}
+                        onChange={(event) => setToolSearch(event.target.value)}
+                        placeholder="Search app actions…"
+                        disabled={savingAction}
+                      />
+                      {toolSearch ? (
+                        <InputGroupAddon align="inline-end">
+                          <InputGroupButton
+                            size="icon-xs"
+                            aria-label="Clear action search"
+                            onClick={() => setToolSearch("")}
+                          >
+                            <HugeiconsIcon icon={Cancel01Icon} size={14} aria-hidden="true" />
+                          </InputGroupButton>
+                        </InputGroupAddon>
+                      ) : null}
+                    </InputGroup>
+                  </div>
+
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="composio-tool">Do this</Label>
+                    <Select
+                      value={toolSlug || null}
+                      onValueChange={(value) => {
+                        if (value) selectTool(value);
+                      }}
+                      disabled={
+                        savingAction || loadingTools || (tools.length === 0 && !missingEditingTool)
+                      }
+                    >
+                      <SelectTrigger id="composio-tool" className="w-full">
+                        <SelectValue placeholder="Choose an action">
+                          <span className="capitalize">{selectedToolLabel}</span>
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent align="start">
+                        {missingEditingTool ? (
+                          <SelectItem
+                            value={toolSlug}
+                          >{`${prettyTool(toolSlug)} (unavailable)`}</SelectItem>
+                        ) : null}
+                        {tools.map((tool) => (
+                          <SelectItem key={tool.slug} value={tool.slug}>
+                            <span className="capitalize">{tool.name}</span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {loadingTools ? (
+                    <p
+                      className="m-0 flex items-center gap-2 text-sm text-product-text-secondary"
+                      role="status"
+                    >
+                      <Spinner />
+                      Loading available actions…
+                    </p>
+                  ) : null}
+
+                  {selectedTool?.description ? (
+                    <p className="m-0 text-xs leading-relaxed text-product-text-secondary">
+                      {selectedTool.description}
+                    </p>
+                  ) : null}
+
+                  <div className="grid gap-1.5 [&_textarea]:font-mono [&_textarea]:text-xs [&_textarea]:leading-relaxed">
+                    <Label htmlFor="composio-arguments">Action inputs (JSON)</Label>
+                    <Textarea
+                      id="composio-arguments"
+                      name="composio-arguments"
+                      className="min-h-36 resize-y"
+                      value={argumentsText}
+                      onChange={(event) => {
+                        setArgumentsText(event.target.value);
+                        setArgumentsDirty(true);
+                      }}
+                      spellCheck={false}
+                      aria-invalid={!argumentsValidation.valid || undefined}
+                      disabled={savingAction}
+                      aria-describedby="composio-argument-help"
+                    />
+                    {!argumentsValidation.valid ? (
+                      <p className="m-0 text-xs text-product-danger-text">
+                        {argumentsValidation.error}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div id="composio-argument-help" className="grid gap-2">
+                    <p className="m-0 text-xs text-product-text-secondary">
+                      Required action fields:{" "}
+                      {(selectedTool?.inputParameters?.required || []).join(", ") || "none"}
+                    </p>
+                    <p className="m-0 text-xs text-product-text-secondary">
+                      Click a Waitlyze variable to copy:
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {COMPOSIO_TEMPLATE_TOKENS.map(([token, label]) => (
+                        <Button
+                          key={token}
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          title={label}
+                          onClick={() => copyToken(token)}
+                        >
+                          <code className="font-mono font-normal">{`{{${token}}}`}</code>
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    disabled={
+                      savingAction || loadingTools || !toolSlug || !argumentsValidation.valid
+                    }
+                  >
+                    {savingAction ? "Saving…" : existingAction ? "Save changes" : "Save automation"}
+                  </Button>
+                </form>
+              </>
             ) : null}
           </div>
         </SheetContent>
       </Sheet>
+
+      <ConfirmDialog
+        open={Boolean(confirmDialog)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setConfirmDialog(null);
+        }}
+        title={
+          confirmDialog?.kind === "disconnect"
+            ? "Disconnect this account?"
+            : confirmDialog?.kind === "enable"
+              ? "Enable this automation?"
+              : confirmDialog?.kind === "test"
+                ? "Run a test execution?"
+                : "Remove this automation?"
+        }
+        description={
+          confirmDialog?.kind === "disconnect"
+            ? "Disconnecting removes access and any automations using this account."
+            : confirmDialog?.kind === "enable"
+              ? "This action will run automatically for every matching waitlist event until you pause or remove it."
+              : confirmDialog?.kind === "test"
+                ? `Runs ${confirmDialog?.action ? prettyTool(confirmDialog.action.toolSlug) : "this action"} once now using sample subscriber data (${accountEmail || "alex@example.com"}).`
+                : "Waitlyze stops triggering this action immediately. Your connected account stays active."
+        }
+        confirmLabel={
+          confirmDialog?.kind === "disconnect"
+            ? "Disconnect account"
+            : confirmDialog?.kind === "enable"
+              ? "Enable automation"
+              : confirmDialog?.kind === "test"
+                ? "Run test"
+                : "Remove automation"
+        }
+        pendingLabel={
+          confirmDialog?.kind === "disconnect"
+            ? "Disconnecting…"
+            : confirmDialog?.kind === "enable"
+              ? "Enabling…"
+              : confirmDialog?.kind === "test"
+                ? "Testing…"
+                : "Removing…"
+        }
+        variant={
+          confirmDialog?.kind === "disconnect" || confirmDialog?.kind === "remove"
+            ? "destructive"
+            : "default"
+        }
+        onConfirm={async () => {
+          if (!confirmDialog) return;
+          if (confirmDialog.kind === "disconnect") {
+            await disconnect(confirmDialog.connection);
+          } else if (confirmDialog.kind === "enable") {
+            await toggleActionEnabled(confirmDialog.action, true);
+          } else if (confirmDialog.kind === "test") {
+            await runTestAction(confirmDialog.action);
+          } else if (confirmDialog.kind === "remove") {
+            await removeAction(confirmDialog.action);
+          }
+        }}
+      />
     </>
   );
 }

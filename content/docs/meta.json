@@ -29,6 +29,7 @@
     "---Integrations---",
     "mcp",
     "integrations/overview",
+    "integrations/composio",
     "resend",
     "slack",
     "discord",

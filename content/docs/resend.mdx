@@ -1,50 +1,44 @@
 ---
 title: Resend
-description: "Connect Resend in Settings → Integrations for waitlist automations, and configure verified domain sending for confirmations, broadcasts, and automations."
+description: "Connect your verified Resend domain in Settings → Integrations to send waitlist confirmations, broadcasts, and automated email."
 icon: resend
 ---
 
-Resend connects both automated waitlist email actions in **Settings → Integrations** and custom-domain sending for Waitlyze confirmations, broadcasts, and email sequences.
+Resend connects your verified sending domain to Waitlyze. Manage this integration in **Settings → Integrations → Resend** to deliver waitlist confirmations, broadcasts, and automated sequences from your own address.
 
-## Connect Resend in Settings → Integrations
-
-Open **Settings → Integrations**, click **Connect** on the **Resend** card, and finish authentication through Composio. Once connected, you can create automations for **All waitlists** or a specific waitlist to trigger Resend actions on confirmed signups, milestone counts, or referral reward unlocks.
-
-## Custom-domain sender API and webhooks
-
-For full domain-verified signup confirmations, Pro Email Studio broadcasts, and automated drip sequences, configure your verified Resend sender via the workspace or per-waitlist sender API endpoints or MCP tools:
+## Connect your sender
 
 <Steps>
 <Step>
-### Verify your domain and create a sending-only key
-In Resend, add and verify your sending domain, then create a **sending-only** API key. See [Resend domain setup](https://resend.com/docs/dashboard/domains/introduction).
+### Verify your domain and create a key
+In Resend, verify your sending domain, then create a **sending-only** API key. See [Resend domain setup](https://resend.com/docs/dashboard/domains/introduction).
 </Step>
 <Step>
-### Save your workspace or waitlist sender
-Workspace owners and admins can configure a workspace sender through `PUT /api/settings/integrations/resend` (or `PUT /api/v1/workspaces/{workspaceId}/integrations/resend`) or per waitlist through `/api/v1/waitlists/{id}/email-sender`, passing `apiKey`, `fromEmail`, and `webhookSecret`. Saved keys stay encrypted and never return to the browser.
+### Connect in Waitlyze
+Open **Settings → Integrations** and select **Resend → Connect** as a workspace owner or administrator. Enter your sending-only API key and verified sender email, then select **Save connection**. Waitlyze encrypts saved keys and never returns them to the browser.
 </Step>
 <Step>
-### Add the Resend event webhook and run a test
-Point your Resend webhook for `email.bounced` and `email.complained` to `https://waitlyze.com/api/webhooks/resend/{workspaceId}`, save the `whsec_…` signing secret, and trigger a test send via `/api/settings/integrations/resend/test` or `/api/v1/workspaces/{workspaceId}/integrations/resend/test`.
+### Save your bounce webhook secret and run a test
+Copy the webhook URL from the Resend drawer, add it in Resend for `email.bounced` and `email.complained`, save the signing secret in Waitlyze, and send a test email. Workspace tests also work through `/api/v1/workspaces/{workspaceId}/integrations/resend/test`. To test a waitlist-specific sender, `POST` `{"to": "you@example.com"}` to `/api/v1/waitlists/{id}/email-sender/test` — Waitlyze returns `400` without a recipient.
 </Step>
 </Steps>
 
-Subscriber email sends only through a verified workspace or waitlist sender. Waitlyze never falls back to its own deployment sender key for customer mail.
+Subscriber mail sends only after the test passes. Waitlyze never uses its platform email account for customer messages. Keep your Resend webhook active so permanent bounces and complaints update your workspace suppression list automatically.
 
 ## Workspace and waitlist senders
 
-A connected workspace sender serves as the default for every waitlist in that workspace. Once a waitlist-specific sender passes its test, it takes priority for that waitlist’s confirmation email, template tests, broadcasts, and automations. Disconnecting a waitlist sender falls back to the workspace sender.
+Your workspace sender serves as the default for all waitlists in that workspace. You can also save a dedicated Resend sender per waitlist through `/api/v1/waitlists/{id}/email-sender`. Once that waitlist sender passes its test email, it handles verification messages, broadcasts, and automations for that waitlist. Removing a waitlist sender returns that waitlist to your workspace default.
 
-## Check verified domains and troubleshooting
+## Troubleshooting and domains
 
-- `GET /api/settings/integrations/resend/domains` returns the domains on your connected Resend account (`id`, `name`, `status`, `createdAt`) without exposing your stored key.
-- Confirm your API key has send access on the exact verified domain matching `fromEmail`.
-- Confirm the webhook signing secret is saved before running the test request.
-- Check [Email tools](/docs/email) if messages stay queued or fail delivery.
+- Query `GET /api/settings/integrations/resend/domains` to inspect verified domains on your saved Resend key.
+- Confirm your API key permits sending on the domain matching your sender address.
+- Confirm the webhook signing secret saves before sending a test email.
+- Check [Email tools](/docs/email) if queued emails report delivery failures.
 
 ## Bounces, complaints, and suppression
 
-Signed `email.bounced` and `email.complained` events delivered to the workspace Resend webhook update workspace suppression automatically so bounced or complained addresses stay excluded from future broadcasts and automations.
+Signed `email.bounced` and `email.complained` events delivered to `/api/webhooks/resend/{workspaceId}` add affected recipients to your workspace suppression list automatically, excluding them from future broadcasts and automations.
 
 ## Next
 

@@ -8,7 +8,8 @@ Waitlyze is a viral waitlist platform for founders and creators - launch page, r
 
 - No-code waitlist designer with templates and brand kit
 - Referral system with ranks, points, rewards, and leaderboard
-- Email builder with templates, broadcasts, and automations (Resend + BYOK)
+- Email builder with templates, broadcasts, and automations (Resend & Cloudflare Email BYOK)
+- Global integrations hub with signed webhooks and 1,000+ Composio apps (Slack, Discord, Google Sheets, HubSpot, Notion, Linear, and more)
 - Real-time analytics: signups, sources, geo, devices, referrals
 - Public API, API keys, and embeddable widgets for any site
 - Official [`waitlyze` CLI](https://www.npmjs.com/package/waitlyze) and [MCP server](https://waitlyze.com/docs/mcp) for agents and scripts

@@ -3,15 +3,24 @@ import { Composio } from "@composio/core";
 import { env } from "@/lib/env.mjs";
 
 let composio;
+let cachedApiKey = "";
+
+function getComposioApiKey() {
+  return process.env.COMPOSIO_API_KEY || env.COMPOSIO_API_KEY || "";
+}
 
 export function getComposio() {
-  if (!env.COMPOSIO_API_KEY) {
+  const apiKey = getComposioApiKey();
+  if (!apiKey) {
     const error = new Error("Composio is not configured for this deployment.");
     error.code = "COMPOSIO_NOT_CONFIGURED";
     throw error;
   }
 
-  composio ||= new Composio({ apiKey: env.COMPOSIO_API_KEY });
+  if (!composio || cachedApiKey !== apiKey) {
+    composio = new Composio({ apiKey });
+    cachedApiKey = apiKey;
+  }
   return composio;
 }
 
@@ -21,6 +30,7 @@ export async function listComposioToolkits({
   category = "",
   cursor = "",
 } = {}) {
+  const apiKey = getComposioApiKey();
   const client = getComposio();
   const url = new URL("https://backend.composio.dev/api/v3.1/toolkits");
   url.searchParams.set("limit", "100");
@@ -33,8 +43,9 @@ export async function listComposioToolkits({
 
   const [response, categories] = await Promise.all([
     fetch(url, {
-      headers: { "x-api-key": env.COMPOSIO_API_KEY, Accept: "application/json" },
+      headers: { "x-api-key": apiKey, Accept: "application/json" },
       cache: "no-store",
+      signal: AbortSignal.timeout(12_000),
     }),
     client.toolkits.listCategories(),
   ]);
@@ -100,8 +111,11 @@ export async function findWorkspaceComposioAccount(
     const items = Array.isArray(response?.items) ? response.items : [];
     const matched = items.find((item) => item?.id === connectedAccountId);
     if (matched) return { account: matched, exhausted: false };
-    if (!response?.nextCursor || response.nextCursor === cursor) {
+    if (!response?.nextCursor) {
       return { account: null, exhausted: true };
+    }
+    if (response.nextCursor === cursor) {
+      return { account: null, exhausted: false };
     }
     cursor = response.nextCursor;
   }

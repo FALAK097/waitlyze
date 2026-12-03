@@ -1,0 +1,105 @@
+---
+title: Composio automations
+description: Connect Slack, Google Sheets, HubSpot, Notion, and more than 1,000 apps through Composio from Settings → Integrations.
+---
+
+Connect third-party apps to Waitlyze from **Settings → Integrations** with Composio. Owners sign in to an app once, pick a trigger, and run flows for all waitlists or just one.
+
+## Connect an app
+
+<Steps>
+<Step>
+### Pick an app
+Open **Settings → Integrations** and search the grid by name. Click **Connect** on any app card.
+</Step>
+<Step>
+### Sign in with Composio
+Waitlyze opens Composio in your browser. Sign in to the app and allow access for this workspace. When done, Waitlyze checks the link and saves it.
+</Step>
+<Step>
+### Add more accounts
+Click **Manage** on any linked app card to view saved accounts, add a second one, or remove access at any time.
+</Step>
+</Steps>
+
+## Apps in the grid
+
+The grid lists 26 launch apps and lets you search hundreds more in Composio:
+
+| Category | Apps | Common tasks |
+| --- | --- | --- |
+| **Team chat** | Slack, Discord, Microsoft Teams, Google Chat, Telegram | Send alerts on signups, goals, and rewards. |
+| **Data sheets** | Google Sheets, Notion, Airtable, Coda | Add rows and pages for new users. |
+| **Mailing tools** | Postmark, SendGrid, Brevo, Mailchimp, Klaviyo | Sync confirmed lists and send mail. |
+| **Sales tools** | HubSpot, Attio, Pipedrive, Salesforce, Intercom | Create contacts and update leads. |
+| **Work tracking** | Linear, ClickUp, Asana, Jira, Cloudflare | Open tasks and track bugs. |
+| **Scheduling** | Calendly, Google Calendar | Book launch calls and holds. |
+
+Any linked app outside the main list stays pinned at the top of your grid.
+
+## Triggers and scope
+
+Each task links one account to a waitlist scope and one event:
+
+- **Subscriber confirms email**: runs on `VERIFIED_SIGNUP` when a user confirms mail, or joins when sign-in checks stay off.
+- **Signup milestone reached**: runs on `MILESTONE_COUNTS` when a live list hits 1, 10, 100, or 1,000 signups.
+- **Referral reward unlocked**: runs on `REWARD_TIER_UNLOCKED` when a user hits a reward goal.
+
+Pick **All waitlists** under **Applies to** for shared rules, or pick one list. Draft and paused lists never run tasks.
+
+## Map Waitlyze fields
+
+Enter a JSON object inside **Action inputs**. Use Waitlyze tags where live data belongs:
+
+- **User tags**: `{{subscriber.email}}`, `{{subscriber.name}}`, `{{subscriber.phone}}`, `{{subscriber.referralCode}}`, `{{subscriber.points}}`, `{{subscriber.rank}}`, `{{subscriber.verifiedAt}}`, `{{subscriber.utmSource}}`, `{{subscriber.utmMedium}}`, `{{subscriber.utmCampaign}}`, `{{subscriber.referrer}}`
+- **List and goal tags**: `{{waitlist.name}}`, `{{waitlist.slug}}`, `{{event.count}}`, `{{event.reward}}`
+
+Click any tag chip in the drawer to copy it. Waitlyze checks your JSON and tag names before saving.
+
+### Sample payloads
+
+Send a Slack ping when a user confirms:
+
+```json
+{
+  "channel": "C0123456789",
+  "text": "{{subscriber.email}} verified for {{waitlist.name}} at position #{{subscriber.rank}}"
+}
+```
+
+Add a row in Google Sheets or create a contact in HubSpot:
+
+```json
+{
+  "email": "{{subscriber.email}}",
+  "name": "{{subscriber.name}}",
+  "referral_code": "{{subscriber.referralCode}}",
+  "utm_source": "{{subscriber.utmSource}}"
+}
+```
+
+Create a Notion page on a growth milestone:
+
+```json
+{
+  "title": "{{waitlist.name}} reached {{event.count}} signups",
+  "slug": "{{waitlist.slug}}"
+}
+```
+
+## Test, turn on, and stay safe
+
+New tasks save in a **Paused** state so you can test them first.
+
+1. Click **Test** on a saved task to run it once with test user data.
+2. Turn the switch from **Paused** to **Enabled** when you want live traffic to run it.
+3. Waitlyze hides delete, remove, revoke, archive, and purge actions from the list and blocks them on the server.
+4. Uncertain runs don't retry on their own, so messages and leads won't send twice.
+5. Waitlyze logs every link, unlink, add, edit, switch, and delete step in **Settings → Audit log**.
+
+## Host setup
+
+Self-hosted setups need two keys:
+
+- Set `COMPOSIO_API_KEY` on your Next.js app and Cloudflare Worker. When missing, the grid still shows the app list, and owners see a setup tip when clicking connect.
+- Run a timer to call `/api/internal/email-outbox` with `OUTBOX_DISPATCH_SECRET` so queued `COMPOSIO_ACTION_REQUESTED` jobs run right away.

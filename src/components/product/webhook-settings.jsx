@@ -14,6 +14,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -34,6 +36,16 @@ import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 const events = ["signup.created", "signup.verified", "referral.completed", "milestone.reached"];
 const MAX_ENDPOINTS = 5;
@@ -56,7 +68,7 @@ async function safeReadJson(response, defaultError = "Request failed") {
   return data;
 }
 
-export function WebhookSettings({ waitListId, canManage = true, initialData = null }) {
+export function WebhookSettings({ waitListId, canManage = true, initialData = null, onChange }) {
   const [rows, setRows] = useState(initialData?.data || []);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
@@ -139,6 +151,7 @@ export function WebhookSettings({ waitListId, canManage = true, initialData = nu
               : "Webhook endpoint created.";
       toast.success(success);
       await refresh();
+      onChange?.();
       return true;
     } catch (error) {
       toast.error(error.message || "Request failed. Try again.");
@@ -208,25 +221,30 @@ export function WebhookSettings({ waitListId, canManage = true, initialData = nu
             Loading webhook endpoints…
           </p>
           <div className="mt-4 grid gap-3" aria-hidden="true">
-            <i className="block h-11 rounded-lg bg-product-bg-inset" />
-            <i className="block h-11 rounded-lg bg-product-bg-inset" />
-            <i className="block h-11 rounded-lg bg-product-bg-inset" />
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-11 w-full" />
           </div>
         </>
       )}
       {loadError && (
-        <div role="alert">
-          <p>Webhook endpoints couldn’t be loaded.</p>
-          <p>{loadError}</p>
-          <Button
-            variant="outline"
-            type="button"
-            disabled={busy}
-            onClick={() => refresh({ initial: initialLoad !== "ready" })}
-          >
-            Try again
-          </Button>
-        </div>
+        <Alert variant="destructive" className="mb-4">
+          <AlertTitle>Webhook endpoints couldn’t be loaded.</AlertTitle>
+          <AlertDescription>
+            <div className="grid justify-items-start gap-3">
+              <p className="m-0">{loadError}</p>
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                disabled={busy}
+                onClick={() => refresh({ initial: initialLoad !== "ready" })}
+              >
+                Try again
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
       )}
       {initialLoad === "ready" && !configured && (
         <p className="mb-4! text-sm leading-relaxed text-product-text-secondary" role="note">
@@ -254,127 +272,108 @@ export function WebhookSettings({ waitListId, canManage = true, initialData = nu
             )}
           </div>
           {rows.length > 0 && (
-            <div className="no-scrollbar relative overflow-x-auto rounded-none border-0 bg-transparent">
-              <table
-                className={[
-                  "w-full border-collapse text-sm",
-                  "[&_th]:px-4 [&_th]:py-3.5 [&_th]:text-left [&_th]:align-middle",
-                  "[&_th]:border-b [&_th]:border-product-border-subtle",
-                  "[&_thead_th]:font-medium [&_thead_th]:text-product-text-secondary",
-                  "[&_tbody_th]:w-auto [&_tbody_th]:font-medium",
-                  "[&_td]:px-4 [&_td]:py-3.5 [&_td]:align-middle",
-                  "[&_td]:border-b [&_td]:border-product-border-subtle",
-                  "max-[640px]:[&_th:nth-child(3)]:hidden max-[640px]:[&_td:nth-child(3)]:hidden",
-                ].join(" ")}
-              >
-                <caption className="sr-only">Webhook endpoints</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Endpoint</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Last delivery</th>
-                    <th scope="col">
-                      <span className="sr-only">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.id}>
-                      <th
-                        scope="row"
-                        className="[&_code]:text-caption [&_code]:wrap-anywhere [&_code]:text-product-text-secondary [&_strong]:block [&_strong]:font-medium [&_strong]:wrap-anywhere"
-                      >
+            <Table scrollLabel="Webhook endpoints">
+              <TableCaption className="sr-only">Webhook endpoints</TableCaption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Endpoint</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="max-[640px]:hidden">Last delivery</TableHead>
+                  <TableHead>
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((row) => (
+                  <TableRow key={row.id}>
+                    <TableCell className="whitespace-normal">
+                      <div className="[&_code]:text-caption [&_code]:wrap-anywhere [&_code]:text-product-text-secondary [&_strong]:block [&_strong]:font-medium [&_strong]:wrap-anywhere">
                         <strong>{row.name}</strong>
                         <code>{row.url}</code>
-                      </th>
-                      <td>
-                        <span
-                          className="group inline-flex items-center gap-2 text-sm whitespace-nowrap"
-                          data-state={row.enabled ? "active" : "paused"}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={row.enabled ? "secondary" : "outline"}>
+                        {row.enabled ? (
+                          <i className="size-1.5 shrink-0 rounded-full bg-product-success-text" />
+                        ) : null}
+                        {row.enabled ? "Active" : "Paused"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="max-[640px]:hidden">
+                      {row.lastDeliveredAt
+                        ? deliveryDateTime.format(new Date(row.lastDeliveredAt))
+                        : "-"}
+                    </TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={<Button variant="ghost" size="icon-sm" />}
+                          aria-label={`Actions for ${row.name}`}
                         >
-                          <i className="size-1.75 shrink-0 rounded-full bg-product-text-secondary group-data-[state=active]:bg-product-success-text group-data-[state=active]:ring-3 group-data-[state=active]:ring-product-success-text/16" />
-                          {row.enabled ? "Active" : "Paused"}
-                        </span>
-                      </td>
-                      <td>
-                        {row.lastDeliveredAt
-                          ? deliveryDateTime.format(new Date(row.lastDeliveredAt))
-                          : "-"}
-                      </td>
-                      <td>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            render={<Button variant="ghost" size="icon-sm" />}
-                            aria-label={`Actions for ${row.name}`}
-                          >
-                            <HugeiconsIcon icon={MoreHorizontalIcon} aria-hidden="true" />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" sideOffset={8} className="min-w-56">
-                            {canManage && (
-                              <DropdownMenuItem
-                                className="cursor-pointer"
-                                disabled={controlsDisabled}
-                                onClick={() => call(`/${row.id}/test`)}
-                              >
-                                <HugeiconsIcon icon={SentIcon} aria-hidden="true" />
-                                <span className="flex-1 whitespace-nowrap">Send test</span>
-                              </DropdownMenuItem>
-                            )}
-                            {canManage && (
-                              <DropdownMenuItem
-                                className="cursor-pointer"
-                                disabled={controlsDisabled}
-                                onClick={() =>
-                                  call(`/${row.id}`, "PATCH", { enabled: !row.enabled })
-                                }
-                              >
-                                <HugeiconsIcon
-                                  icon={row.enabled ? PauseIcon : PlayIcon}
-                                  aria-hidden="true"
-                                />
-                                <span className="flex-1 whitespace-nowrap">
-                                  {row.enabled ? "Pause" : "Resume"}
-                                </span>
-                              </DropdownMenuItem>
-                            )}
-                            {canManage && (
-                              <DropdownMenuItem
-                                className="cursor-pointer"
-                                disabled={controlsDisabled}
-                                onClick={() => copySecret(row.id)}
-                              >
-                                <HugeiconsIcon icon={Copy01Icon} aria-hidden="true" />
-                                <span className="flex-1 whitespace-nowrap">
-                                  Copy signing secret
-                                </span>
-                              </DropdownMenuItem>
-                            )}
-                            {canManage && (
-                              <DropdownMenuItem
-                                className="cursor-pointer"
-                                disabled={controlsDisabled}
-                                onClick={() => setRotateTarget(row)}
-                              >
-                                <HugeiconsIcon icon={RotateLeft01Icon} aria-hidden="true" />
-                                <span className="flex-1 whitespace-nowrap">Rotate secret</span>
-                              </DropdownMenuItem>
-                            )}
+                          <HugeiconsIcon icon={MoreHorizontalIcon} aria-hidden="true" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" sideOffset={8} className="min-w-56">
+                          {canManage && (
                             <DropdownMenuItem
                               className="cursor-pointer"
-                              onClick={() => setSheetId(row.id)}
+                              disabled={controlsDisabled}
+                              onClick={() => call(`/${row.id}/test`)}
                             >
-                              <HugeiconsIcon icon={Clock03Icon} aria-hidden="true" />
-                              <span className="flex-1 whitespace-nowrap">View deliveries</span>
+                              <HugeiconsIcon icon={SentIcon} aria-hidden="true" />
+                              <span className="flex-1 whitespace-nowrap">Send test</span>
                             </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                          )}
+                          {canManage && (
+                            <DropdownMenuItem
+                              className="cursor-pointer"
+                              disabled={controlsDisabled}
+                              onClick={() => call(`/${row.id}`, "PATCH", { enabled: !row.enabled })}
+                            >
+                              <HugeiconsIcon
+                                icon={row.enabled ? PauseIcon : PlayIcon}
+                                aria-hidden="true"
+                              />
+                              <span className="flex-1 whitespace-nowrap">
+                                {row.enabled ? "Pause" : "Resume"}
+                              </span>
+                            </DropdownMenuItem>
+                          )}
+                          {canManage && (
+                            <DropdownMenuItem
+                              className="cursor-pointer"
+                              disabled={controlsDisabled}
+                              onClick={() => copySecret(row.id)}
+                            >
+                              <HugeiconsIcon icon={Copy01Icon} aria-hidden="true" />
+                              <span className="flex-1 whitespace-nowrap">Copy signing secret</span>
+                            </DropdownMenuItem>
+                          )}
+                          {canManage && (
+                            <DropdownMenuItem
+                              className="cursor-pointer"
+                              disabled={controlsDisabled}
+                              onClick={() => setRotateTarget(row)}
+                            >
+                              <HugeiconsIcon icon={RotateLeft01Icon} aria-hidden="true" />
+                              <span className="flex-1 whitespace-nowrap">Rotate secret</span>
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem
+                            className="cursor-pointer"
+                            onClick={() => setSheetId(row.id)}
+                          >
+                            <HugeiconsIcon icon={Clock03Icon} aria-hidden="true" />
+                            <span className="flex-1 whitespace-nowrap">View deliveries</span>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
           <Sheet
             open={sheetRow !== null}
@@ -409,13 +408,12 @@ export function WebhookSettings({ waitListId, canManage = true, initialData = nu
                       >
                         <HugeiconsIcon icon={Copy01Icon} aria-hidden="true" />
                       </Button>
-                      <span
-                        className="group inline-flex items-center gap-2 text-sm whitespace-nowrap"
-                        data-state={sheetRow.enabled ? "active" : "paused"}
-                      >
-                        <i className="size-1.75 shrink-0 rounded-full bg-product-text-secondary group-data-[state=active]:bg-product-success-text group-data-[state=active]:ring-3 group-data-[state=active]:ring-product-success-text/16" />
+                      <Badge variant={sheetRow.enabled ? "secondary" : "outline"}>
+                        {sheetRow.enabled ? (
+                          <i className="size-1.5 shrink-0 rounded-full bg-product-success-text" />
+                        ) : null}
                         {sheetRow.enabled ? "Active" : "Paused"}
-                      </span>
+                      </Badge>
                     </div>
                     <div className="flex items-start justify-between gap-4 rounded-lg border border-product-border-subtle p-3">
                       <div className="grid gap-1">

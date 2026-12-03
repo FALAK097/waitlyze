@@ -1090,3 +1090,45 @@ body {
     font-size: 1.5rem;
   }
 }
+
+@keyframes footer-badge-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.footer-badge-marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+}
+
+.footer-badge-marquee__track {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  animation: footer-badge-marquee 28s linear infinite;
+}
+
+.footer-badge-marquee:hover .footer-badge-marquee__track,
+.footer-badge-marquee:focus-within .footer-badge-marquee__track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-badge-marquee {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .footer-badge-marquee__track {
+    animation: none;
+    width: auto;
+    flex-wrap: wrap;
+  }
+  .footer-badge-marquee__clone {
+    display: none;
+  }
+}

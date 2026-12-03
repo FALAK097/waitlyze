@@ -1,12 +1,10 @@
 // Directory badges shown in the public footer.
 //
 // Each badge keeps the markup its directory published, so the href and img src
-// stay exactly as issued. All badges render at a shared 200px width so the
-// five-badge row fits the footer's 1088px content width on one line on
-// desktop; the height follows each badge's own aspect ratio so nothing is
-// stretched. `max-w-full` lets the badges shrink proportionally on narrow
-// screens instead of overflowing the footer.
-const RENDER_WIDTH = 200;
+// stay exactly as issued. Badges scroll horizontally in a seamless marquee
+// across the footer (pausing on hover/focus, and falling back to a wrapped row
+// when `prefers-reduced-motion: reduce` is active).
+const RENDER_WIDTH = 180;
 
 const BADGES = [
   {
@@ -49,31 +47,65 @@ const BADGES = [
     height: 54,
     rel: "noopener",
   },
+  {
+    href: "https://allmcps.com/mcp/waitlyze-mcp?verify=3ecc974d-f33b-4534-b102-205423f7bc9d",
+    src: "https://allmcps.com/api/badge/waitlyze-mcp?style=directory",
+    alt: "AllMCPs",
+    width: 160,
+    height: 40,
+    rel: "noopener",
+  },
 ];
 
-export default function ListingBadges() {
+function BadgeGroup({ clone = false }) {
   return (
-    <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3">
+    <div
+      aria-hidden={clone || undefined}
+      className={
+        clone
+          ? "footer-badge-marquee__clone flex shrink-0 items-center gap-6 pr-6"
+          : "flex shrink-0 items-center gap-6 pr-6"
+      }
+    >
       {BADGES.map((badge) => (
         <a
           key={badge.src}
           href={badge.href}
           target="_blank"
           rel={badge.rel}
-          className="inline-flex shrink-0"
+          tabIndex={clone ? -1 : undefined}
+          className="inline-flex shrink-0 items-center"
         >
           <img
             src={badge.src}
-            alt={badge.alt}
+            alt={clone ? "" : badge.alt}
             width={badge.width}
             height={badge.height}
             loading="lazy"
             decoding="async"
-            style={{ width: RENDER_WIDTH }}
-            className="h-auto max-w-full"
+            style={{
+              width: badge.height === 40 ? "auto" : RENDER_WIDTH,
+              height: badge.height === 40 ? 40 : "auto",
+            }}
+            className="max-w-full"
           />
         </a>
       ))}
+    </div>
+  );
+}
+
+export default function ListingBadges() {
+  return (
+    <div
+      role="region"
+      aria-label="Featured launch directories"
+      className="footer-badge-marquee mt-8"
+    >
+      <div className="footer-badge-marquee__track">
+        <BadgeGroup />
+        <BadgeGroup clone />
+      </div>
     </div>
   );
 }
