@@ -6,7 +6,7 @@ let composio;
 let cachedApiKey = "";
 
 function getComposioApiKey() {
-  return process.env.COMPOSIO_API_KEY || env.COMPOSIO_API_KEY || "";
+  return (process.env.COMPOSIO_API_KEY || env.COMPOSIO_API_KEY || "").trim();
 }
 
 export function getComposio() {
