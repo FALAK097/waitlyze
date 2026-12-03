@@ -46,7 +46,7 @@ export function registerWorkspaceMcpTools(server, authContext) {
     () =>
       runTool(async () => ({
         platform: "Waitlyze",
-        mcpVersion: "0.13.0",
+        mcpVersion: "0.14.0",
         auth: {
           authenticated: Boolean(authContext?.authenticated),
           authType: authContext?.authType || null,

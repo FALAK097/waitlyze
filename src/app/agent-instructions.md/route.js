@@ -6,7 +6,7 @@ const BODY = `# Waitlyze Agent Instructions
 
 Base URL: ${BASE_URL}
 OpenAPI Spec: ${BASE_URL}/openapi.json
-MCP Server: ${BASE_URL}/mcp (Streamable HTTP, MCP v0.13.0)
+MCP Server: ${BASE_URL}/mcp (Streamable HTTP, MCP v0.14.0)
 OAuth Discovery: ${BASE_URL}/.well-known/oauth-protected-resource
 
 ## Authentication

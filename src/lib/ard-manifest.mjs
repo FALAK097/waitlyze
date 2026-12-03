@@ -2,7 +2,7 @@
 // Shared by /.well-known/ard.json and /.well-known/ai-catalog.json.
 import { SITE_URL } from "@/lib/site-metadata";
 
-const UPDATED_AT = "2026-11-28T00:00:00.000Z";
+const UPDATED_AT = "2026-12-03T00:00:00.000Z";
 
 export function buildArdManifest() {
   return {
@@ -22,7 +22,7 @@ export function buildArdManifest() {
           "send-broadcast",
         ],
         tags: ["waitlist", "waitlist-software", "referrals", "pre-launch", "analytics", "mcp"],
-        version: "0.13.0",
+        version: "0.14.0",
         updatedAt: UPDATED_AT,
         representativeQueries: [
           "connect an MCP server to manage my waitlist",
@@ -44,7 +44,7 @@ export function buildArdManifest() {
         description:
           "Agent skill for connecting AI coding agents to Waitlyze: manage waitlists, referrals, subscribers, and launch analytics through its remote MCP server.",
         tags: ["waitlist", "mcp", "agent-skill", "launch", "email"],
-        version: "0.13.0",
+        version: "0.14.0",
         updatedAt: UPDATED_AT,
         representativeQueries: [
           "connect Claude Code or Cursor to my Waitlyze workspace",
