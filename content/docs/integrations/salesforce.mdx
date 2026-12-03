@@ -20,25 +20,10 @@ Connect Salesforce to turn verified launch signups and top referrers into tracke
 4. Fill in required lead fields with Waitlyze chips in **Action inputs**.
 5. Click **Save automation**.
 
-## Example inputs
+## Map action inputs
 
-Map Waitlyze subscriber fields into a Salesforce lead:
-
-```json
-{
-  "Email": "{{subscriber.email}}",
-  "LastName": "{{subscriber.name}}",
-  "Company": "{{waitlist.name}}",
-  "LeadSource": "{{subscriber.utmSource}}"
-}
-```
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 
 New rules stay **Paused**. Click **Test** to run one trial call, verify your Salesforce record, then switch **Paused** to **Enabled**.
-
-<Cards>
-<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
-<Card title="HubSpot" href="/docs/integrations/hubspot" description="Sync verified users with HubSpot." />
-<Card title="Intercom" href="/docs/integrations/intercom" description="Create and tag Intercom users." />
-</Cards>

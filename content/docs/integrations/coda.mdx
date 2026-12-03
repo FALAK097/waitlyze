@@ -20,25 +20,10 @@ Connect Coda to track confirmed waitlist signups, referral wins, and launch task
 4. Enter your doc ID, table ID, and Waitlyze variable tags.
 5. Click **Save automation**.
 
-## Example inputs
+## Map action inputs
 
-Map live user details into your Coda row payload:
-
-```json
-{
-  "email": "{{subscriber.email}}",
-  "name": "{{subscriber.name}}",
-  "referral_code": "{{subscriber.referralCode}}",
-  "waitlist": "{{waitlist.name}}"
-}
-```
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 
 New tasks start **Paused**. Click **Test** to add one sample row, inspect your doc, then flip **Paused** to **Enabled**.
-
-<Cards>
-<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
-<Card title="Airtable" href="/docs/integrations/airtable" description="Sync signups into Airtable bases." />
-<Card title="Notion" href="/docs/integrations/notion" description="Create pages and records in Notion." />
-</Cards>

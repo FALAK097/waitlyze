@@ -20,27 +20,10 @@ Connect Mailchimp to keep your launch list and subscriber tags updated as people
 4. Enter your audience ID and map Waitlyze fields in **Action inputs**.
 5. Click **Save automation**.
 
-## Example inputs
+## Map action inputs
 
-Send verified address and referral fields into Mailchimp:
-
-```json
-{
-  "email_address": "{{subscriber.email}}",
-  "name": "{{subscriber.name}}",
-  "utm_source": "{{subscriber.utmSource}}",
-  "reward": "{{event.reward}}"
-}
-```
-
-Waitlyze blocks unsubscribe and delete tasks so your list stays safe.
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 
 New tasks start **Paused**. Click **Test** to check a trial member update, then flip **Paused** to **Enabled**.
-
-<Cards>
-<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
-<Card title="Klaviyo" href="/docs/integrations/klaviyo" description="Sync profiles and lists to Klaviyo." />
-<Card title="Resend" href="/docs/resend" description="Send confirmation mail and broadcasts directly." />
-</Cards>

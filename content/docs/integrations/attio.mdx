@@ -20,25 +20,10 @@ Connect Attio to save checked beta users, referral tags, and reward goals in you
 4. Enter your object or list ID and Waitlyze tags in **Action inputs**.
 5. Click **Save automation**.
 
-## Example inputs
+## Map action inputs
 
-Map Waitlyze fields into an Attio entry:
-
-```json
-{
-  "email": "{{subscriber.email}}",
-  "name": "{{subscriber.name}}",
-  "waitlist": "{{waitlist.name}}",
-  "referral_code": "{{subscriber.referralCode}}"
-}
-```
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 
 New rules start **Paused**. Click **Test** to add or update a sample entry in Attio, check it, then flip **Paused** to **Enabled**.
-
-<Cards>
-<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
-<Card title="HubSpot" href="/docs/integrations/hubspot" description="Sync confirmed leads with HubSpot." />
-<Card title="Pipedrive" href="/docs/integrations/pipedrive" description="Create leads and deals in Pipedrive." />
-</Cards>

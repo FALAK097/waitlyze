@@ -20,25 +20,10 @@ Connect Klaviyo to add confirmed subscribers to launch lists and trigger follow-
 4. Enter your list ID and Waitlyze template tags inside **Action inputs**.
 5. Click **Save automation**.
 
-## Example inputs
+## Map action inputs
 
-Pass email, phone, and source tags to a Klaviyo profile:
-
-```json
-{
-  "email": "{{subscriber.email}}",
-  "phone_number": "{{subscriber.phone}}",
-  "referral_code": "{{subscriber.referralCode}}",
-  "waitlist": "{{waitlist.name}}"
-}
-```
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 
 New tasks save **Paused**. Click **Test** to send one trial run, check your Klaviyo list, then flip **Paused** to **Enabled**.
-
-<Cards>
-<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
-<Card title="Mailchimp" href="/docs/integrations/mailchimp" description="Sync verified users with Mailchimp." />
-<Card title="Brevo" href="/docs/integrations/brevo" description="Update contacts and campaigns in Brevo." />
-</Cards>

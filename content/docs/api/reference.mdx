@@ -3,7 +3,7 @@ title: API Reference
 description: Find the supported public endpoints for waitlist signups, status lookups, and custom reward points.
 ---
 
-Use the Waitlyze API from your server or AI agent to create signups, inspect status, and operate every waitlist workflow without opening the dashboard.
+Use the Waitlyze API to create signups, read subscriber status, and manage workspace or waitlist workflows from your own tools.
 
 ## Supported public signup endpoints
 
@@ -26,14 +26,14 @@ Every dashboard workflow has a matching scoped endpoint under Platform API v1:
 
 ## Authentication and scope
 
-Create a key in **Settings → API keys** or via `POST /api/v1/api-keys` and pass it in an `X-Api-Key` or `Authorization` header with `Bearer wl2_…`. OAuth 2.0 bearer tokens work across `/api/v1` and `/mcp`. See [API keys](/docs/api-keys) for scope options, workspace keys, rotation, and rate limits.
+Create a key in **Settings → API keys** or via `POST /api/v1/api-keys` and pass it in an `X-Api-Key` or `Authorization` header with `Bearer wl2_…`. OAuth 2.0 bearer tokens work across `/api/v1` and `/mcp`. See [API keys](/docs/api-keys) for scopes, workspace keys, rotation, and rate limits.
 
 ## Choose a connection pattern
 
-- Use the [hosted page or embed](/docs/embed) when you want Waitlyze to own the browser form without a backend integration.
-- Use [Create signup](/docs/api/create-signup) when your server needs to control the signup flow or return position and referral data to a custom frontend.
-- Use Platform API v1 or the [MCP server](/docs/mcp) to automate waitlists, analytics, broadcasts, subscribers, and domains from CI or AI agents.
-- Use [webhooks](/docs/webhooks) when your stack reacts asynchronously to live signups, verification, referrals, or reward unlocks.
+- Use a [hosted page or embed](/docs/embed) when Waitlyze should own the signup form.
+- Use the [signup endpoints](/docs/api/create-signup) when your server controls signup and needs the returned position or referral data.
+- Use the [CLI](/docs/api/cli) for shell scripts and CI, or [MCP](/docs/api/mcp) for a connected client that needs to inspect and manage a Waitlyze workspace.
+- Use [webhooks](/docs/webhooks) when your system needs to react to signup, verification, referral, or milestone events.
 
 ## Rate limits
 
@@ -61,6 +61,7 @@ Fetch the live OpenAPI 3.1 schema at `/openapi.json` or agent setup instructions
 <Cards>
 <Card title="Create signup" href="/docs/api/create-signup" description="Create a signup from your server." />
 <Card title="API keys" href="/docs/api-keys" description="Create and rotate a key scoped to one waitlist." />
-<Card title="CLI" href="/docs/cli" description="Run signups, lookups, and API v1 calls from the shell with the waitlyze npm package." />
+<Card title="CLI" href="/docs/api/cli" description="Run signup, lookup, and API v1 commands from a shell." />
+<Card title="MCP" href="/docs/api/mcp" description="Connect a compatible client to Waitlyze over Streamable HTTP." />
 <Card title="Custom frontend guide" href="/docs/custom-frontend" description="Connect signups, referrals, and email end to end." />
 </Cards>

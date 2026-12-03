@@ -20,29 +20,10 @@ Connect HubSpot to add verified waitlist users to your contact list and launch d
 4. Nest fields under `properties` inside **Action inputs**. Add any custom HubSpot contact property in HubSpot before mapping it.
 5. Click **Save automation**.
 
-## Example inputs
+## Map action inputs
 
-Pass contact fields under `properties` for `contacts`:
-
-```json
-{
-  "objectType": "contacts",
-  "properties": {
-    "email": "{{subscriber.email}}",
-    "firstname": "{{subscriber.name}}",
-    "phone": "{{subscriber.phone}}"
-  }
-}
-```
-
-Waitlyze checks your JSON before saving and blocks delete tasks for safety.
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 
 New rules start **Paused**. Click **Test** to check a sample contact in HubSpot, then turn **Paused** to **Enabled**.
-
-<Cards>
-<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
-<Card title="Attio" href="/docs/integrations/attio" description="Send high-intent users into Attio." />
-<Card title="Salesforce" href="/docs/integrations/salesforce" description="Sync leads with Salesforce." />
-</Cards>

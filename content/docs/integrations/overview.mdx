@@ -1,78 +1,53 @@
 ---
 title: Integrations
-description: Connect Waitlyze with Resend, webhooks, Zapier, team chat, spreadsheets, and more than 1,000 apps.
+description: Connect Waitlyze to email, chat, automation, and customer tools.
 ---
 
-Manage every integration from **Settings → Integrations**. Connect **Resend** with your verified sending domain, manage signed **Webhooks** per waitlist, and link third-party apps with one-click browser sign-in.
+Manage integrations in **Settings → Integrations**. Waitlyze has built-in email, chat notification, and webhook connections. It also supports connected third-party apps for event-driven automations.
 
-## Connect third-party apps
+## Choose an integration
 
-<Steps>
-<Step>
-### Choose an app
-Open **Settings → Integrations**, search the grid by app name, and select **Connect**. Workspace owners and administrators manage workspace integrations.
-</Step>
-<Step>
-### Approve access in your browser
-Sign in to the app and grant access for your workspace. Return to **Settings → Integrations** and Waitlyze saves the connection. Click **Manage** at any time to add another account or disconnect.
-</Step>
-<Step>
-### Configure and test an automation
-Pick **All waitlists** or one waitlist under **Applies to**, choose a trigger, select an action, and map inputs. Waitlyze fills starter JSON fields from the action schema for you. Save the rule and select **Test** to run a single sample execution.
-</Step>
-<Step>
-### Enable when ready
-New automations start paused so you can verify field mappings first. Switch **Paused** to **Enabled** when ready for live traffic. Waitlyze logs connection and automation edits in **Settings → Audit log**.
-</Step>
-</Steps>
+- **Email sending:** connect [Resend](/docs/resend) with a verified sending domain for confirmations, broadcasts, and automated email.
+- **Team notifications:** configure [Slack](/docs/slack) or [Discord](/docs/discord) for native waitlist notifications.
+- **Event delivery:** use [signed webhooks](/docs/webhooks) for your service, or [Zapier](/docs/zapier) to route events into a Zap.
+- **Connected apps:** browse the app picker in **Settings → Integrations**. Available apps include chat, spreadsheets, CRM, project management, email marketing, and scheduling tools. See the app-specific guides below for setup notes.
+- **Custom API workflows:** use the [REST API](/docs/api/reference), [CLI](/docs/api/cli), or [MCP server](/docs/api/mcp).
 
-## Supported integrations
+## Connect an app automation
 
-Browse setup guides for each built-in tool and featured app:
+1. Open **Settings → Integrations**, choose an app, select **Connect**, and approve access in the provider's sign-in page. Workspace owners and administrators manage these connections.
+2. Select **Manage**, choose **All waitlists** or a specific waitlist under **Applies to**, then choose an event trigger and an action.
+3. Map the action inputs using the fields shown for that action. The picker loads the provider's current schema; use it as the source of truth instead of copying a fixed payload from an older guide.
+4. Save the rule. It starts **Paused**. Run **Test**, inspect the result in the activity log, and enable it when the mapping is correct.
 
-| Category | Integrations | Common workflows |
-| --- | --- | --- |
-| **Email delivery** | [Resend](/docs/resend), [Postmark](/docs/integrations/postmark), [SendGrid](/docs/integrations/sendgrid), [Brevo](/docs/integrations/brevo), [Mailchimp](/docs/integrations/mailchimp), [Klaviyo](/docs/integrations/klaviyo) | Deliver verified domain email or sync confirmed lists. |
-| **Team chat** | [Slack](/docs/slack), [Discord](/docs/discord), [Microsoft Teams](/docs/integrations/microsoft-teams), [Google Chat](/docs/integrations/google-chat), [Telegram](/docs/integrations/telegram) | Alert channels on signups, goals, and rewards. |
-| **Spreadsheets and databases** | [Google Sheets](/docs/integrations/google-sheets), [Notion](/docs/integrations/notion), [Airtable](/docs/integrations/airtable), [Coda](/docs/integrations/coda) | Save rows and pages with subscriber details. |
-| **Customer tools** | [HubSpot](/docs/integrations/hubspot), [Attio](/docs/integrations/attio), [Pipedrive](/docs/integrations/pipedrive), [Salesforce](/docs/integrations/salesforce), [Intercom](/docs/integrations/intercom) | Create contacts, leads, and customer records. |
-| **Projects and scheduling** | [Linear](/docs/integrations/linear), [ClickUp](/docs/integrations/clickup), [Asana](/docs/integrations/asana), [Jira](/docs/integrations/jira), [Cloudflare](/docs/integrations/cloudflare), [Calendly](/docs/integrations/calendly), [Google Calendar](/docs/integrations/google-calendar) | File onboarding tasks, track reviews, and schedule holds. |
+Disconnecting an app or changing its granted access can affect every automation that uses that connection.
 
-Any connected app outside the featured set stays pinned at the top of your **Settings → Integrations** grid.
+## Supported app guides
 
-## Triggers, fields, and safety controls
+| Area | Guides |
+| --- | --- |
+| **Email and contacts** | [Postmark](/docs/integrations/postmark), [SendGrid](/docs/integrations/sendgrid), [Brevo](/docs/integrations/brevo), [Mailchimp](/docs/integrations/mailchimp), [Klaviyo](/docs/integrations/klaviyo), [HubSpot](/docs/integrations/hubspot), [Attio](/docs/integrations/attio), [Pipedrive](/docs/integrations/pipedrive), [Salesforce](/docs/integrations/salesforce), [Intercom](/docs/integrations/intercom) |
+| **Chat** | [Microsoft Teams](/docs/integrations/microsoft-teams), [Google Chat](/docs/integrations/google-chat), [Telegram](/docs/integrations/telegram) |
+| **Spreadsheets and docs** | [Google Sheets](/docs/integrations/google-sheets), [Notion](/docs/integrations/notion), [Airtable](/docs/integrations/airtable), [Coda](/docs/integrations/coda) |
+| **Projects and scheduling** | [Linear](/docs/integrations/linear), [ClickUp](/docs/integrations/clickup), [Asana](/docs/integrations/asana), [Jira](/docs/integrations/jira), [Calendly](/docs/integrations/calendly), [Google Calendar](/docs/integrations/google-calendar) |
+| **Other** | [Cloudflare](/docs/integrations/cloudflare) |
 
-Automations run asynchronously from the event outbox for published waitlists on three events:
+The app picker can include apps beyond this featured documentation list. What you can connect depends on the provider catalog and your account.
 
-- **Subscriber confirms email**: runs on `VERIFIED_SIGNUP` when a user confirms mail, or joins with confirmation turned off.
-- **Signup milestone reached**: runs on `MILESTONE_COUNTS` at 1, 10, 100, and 1,000 signups.
-- **Referral reward unlocked**: runs on `REWARD_TIER_UNLOCKED` when a referrer qualifies for a tier.
+## Events and available fields
 
-Draft and paused waitlists don't run automations. Inside **Action inputs**, click any variable chip to copy a Waitlyze token:
+Automations run asynchronously for published waitlists on these events:
 
-- **Subscriber**: `{{subscriber.email}}`, `{{subscriber.name}}`, `{{subscriber.phone}}`, `{{subscriber.referralCode}}`, `{{subscriber.points}}`, `{{subscriber.rank}}`, `{{subscriber.verifiedAt}}`, `{{subscriber.utmSource}}`, `{{subscriber.utmMedium}}`, `{{subscriber.utmCampaign}}`, `{{subscriber.referrer}}`
-- **Waitlist and event**: `{{waitlist.name}}`, `{{waitlist.slug}}`, `{{event.count}}`, `{{event.reward}}`
+- **Subscriber confirms email** (`VERIFIED_SIGNUP`): when a signup is verified, including waitlists configured without email confirmation.
+- **Signup milestone reached** (`MILESTONE_COUNTS`): at 1, 10, 100, and 1,000 signups.
+- **Referral reward unlocked** (`REWARD_TIER_UNLOCKED`): when a referrer qualifies for a configured reward tier.
 
-Use `{{subscriber.*}}` tokens on **Subscriber confirms email** and **Referral reward unlocked** only. Milestone events don't include a subscriber record and use `{{waitlist.*}}` and `{{event.count}}` tokens instead.
+Draft and paused waitlists do not run automations. Click a variable chip in **Action inputs** to copy its token. Subscriber tokens, such as `{{subscriber.email}}`, `{{subscriber.name}}`, `{{subscriber.phone}}`, `{{subscriber.referralCode}}`, `{{subscriber.points}}`, `{{subscriber.rank}}`, and UTM fields, are available for verified signup and reward events. Milestone events do not contain a subscriber record; use `{{waitlist.name}}`, `{{waitlist.slug}}`, and `{{event.count}}` instead. The token picker shows the fields available for each event.
 
-Waitlyze sends subscriber fields only when you include those tokens in **Action inputs**. Waitlyze hides delete, remove, revoke, archive, purge, and unsubscribe actions from the picker and blocks them on the server. Uncertain external deliveries don't retry automatically so actions won't duplicate.
-
-<Cards>
-<Card className="waitlyze-integration-card" icon={<img src="/integrations/resend.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Resend" href="/docs/resend" description="Connect a verified sender domain for confirmations and campaigns." />
-<Card className="waitlyze-integration-card" icon={<img src="/integrations/googlesheets.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Google Sheets" href="/docs/integrations/google-sheets" description="Append verified subscribers and referral details to a live sheet." />
-<Card className="waitlyze-integration-card" icon={<img src="/integrations/slack.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Slack" href="/docs/slack" description="Send signup updates and milestone alerts to Slack." />
-<Card className="waitlyze-integration-card" icon={<img src="/integrations/discord.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Discord" href="/docs/discord" description="Send signup and milestone pings to a Discord channel." />
-</Cards>
+Waitlyze only sends subscriber fields included in your action mapping. Actions marked destructive, including deletion, unsubscribe, or revocation, are excluded or blocked. External actions may have provider-side effects; test with a safe record before enabling a rule for live traffic. Marketing-list subscriptions require the appropriate consent and provider configuration.
 
 ## Signed webhooks and Zapier
 
-Open the **Webhooks** card in **Settings → Integrations** when external services require signed, retryable payloads for `signup.created`, `signup.verified`, `referral.completed`, or `milestone.reached`. Select a waitlist in the drawer to manage up to five endpoints, toggle subscriber enrichment, copy or rotate secrets, test delivery, or replay failures.
+For direct event delivery, configure up to five endpoints per waitlist in **Settings → Integrations → Webhooks**. Choose whether to include subscriber enrichment, verify signatures with the endpoint secret, and use the delivery log to inspect or replay eligible failures. See [webhook events and signature verification](/docs/webhooks).
 
-<Cards>
-<Card className="waitlyze-integration-card" icon={<img src="/integrations/webhooks.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Webhooks" href="/docs/webhooks" description="Create endpoints, verify signatures, and replay failed deliveries." />
-<Card className="waitlyze-integration-card" icon={<img src="/integrations/zapier.webp" width={20} height={20} className="size-5 object-contain" alt="" />} title="Zapier" href="/docs/zapier" description="Send signed Waitlyze events to Webhooks by Zapier." />
-</Cards>
-
-## Developer access
-
-Use the [API reference](/docs/api/reference) with a scoped key from **Settings → API keys** to create signups, inspect queue ranks, or award referral points from your server. Connect AI coding clients directly over Waitlyze's [Model Context Protocol server](/docs/mcp).
+Zapier connects through **Webhooks by Zapier** using the signed Waitlyze webhook payload. See the [Zapier setup guide](/docs/zapier).

@@ -3,7 +3,7 @@
   "name": "io.github.FALAK097/waitlyze",
   "description": "Build and manage waitlists, referrals, subscribers, and launch analytics.",
   "version": "0.13.0",
-  "website_url": "https://waitlyze.com/docs/mcp",
+  "website_url": "https://waitlyze.com/docs/api/mcp",
   "repository": {
     "url": "https://github.com/FALAK097/waitlyze",
     "source": "github"

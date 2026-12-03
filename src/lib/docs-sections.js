@@ -137,6 +137,8 @@ export function getDocsSectionTree(tree, section) {
             apiEndpointPage("Award custom points", "POST", "/docs/api/award-points"),
           ],
         },
+        sectionPage("CLI", "/docs/api/cli"),
+        sectionPage("MCP", "/docs/api/mcp"),
         sectionPage("Custom frontend guide", "/docs/custom-frontend"),
       ],
     };

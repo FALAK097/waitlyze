@@ -20,23 +20,10 @@ Connect Asana to open a task when a beta user checks mail or hits a referral goa
 4. Enter your project ID, task name, and Waitlyze tags.
 5. Click **Save automation**.
 
-## Example inputs
+## Map action inputs
 
-Pass user contact details and queue rank into Asana:
-
-```json
-{
-  "name": "Invite {{subscriber.email}} ({{event.reward}})",
-  "notes": "Waitlist: {{waitlist.name}} · Source: {{subscriber.utmSource}}"
-}
-```
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 
 New tasks stay **Paused** at first. Click **Test** to make one sample task, inspect your list, then turn **Paused** to **Enabled**.
-
-<Cards>
-<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
-<Card title="ClickUp" href="/docs/integrations/clickup" description="Add beta review tasks in ClickUp." />
-<Card title="Jira" href="/docs/integrations/jira" description="Create launch issues in Jira." />
-</Cards>

@@ -20,22 +20,10 @@ Connect Microsoft Teams to post alerts in your team chat when people join your w
 4. Fill in your team and channel IDs plus your message text.
 5. Click **Save automation**.
 
-## Example inputs
+## Map action inputs
 
-Use Waitlyze tags in your message body:
-
-```json
-{
-  "text": "{{subscriber.email}} verified on {{waitlist.name}} (#{{subscriber.rank}})"
-}
-```
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 
 New alerts start **Paused**. Click **Test** to post one sample message to Teams, check the channel, then flip **Paused** to **Enabled**.
-
-<Cards>
-<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
-<Card title="Slack" href="/docs/slack" description="Post waitlist alerts in Slack channels." />
-<Card title="Google Chat" href="/docs/integrations/google-chat" description="Send launch updates to Google Chat spaces." />
-</Cards>

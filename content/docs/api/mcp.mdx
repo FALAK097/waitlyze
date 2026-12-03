@@ -1,0 +1,42 @@
+---
+title: Model Context Protocol (MCP)
+description: Connect an MCP client to Waitlyze workspace and waitlist tools over Streamable HTTP.
+---
+
+Waitlyze provides a remote Model Context Protocol server for workspace and waitlist operations. The tools available to a client depend on the connected account, permissions, and API key scopes.
+
+## Connect
+
+The server endpoint is `https://waitlyze.com/mcp` and uses Streamable HTTP. Configure that endpoint in your MCP client's current remote-server settings. Client configuration fields differ by app and version; follow the client's current instructions for remote MCP servers.
+
+For Claude Code, add the endpoint from a terminal:
+
+```bash
+claude mcp add --transport http waitlyze https://waitlyze.com/mcp
+```
+
+Prefer OAuth when available, then complete sign-in and access approval in your browser. If your client requires an API key, create a scoped key in [Settings → API keys](/docs/api-keys) and configure it in the client's supported secret or authorization-header field. The header format is `Authorization: Bearer wl2_…`. Keep the key out of prompts, source control, and shared logs.
+
+Refresh or restart the client after saving the connection. Confirm that Waitlyze appears as a connected server before using its tools.
+
+## Capabilities
+
+The server publishes its current tools, resources, prompts, and input schemas during connection. Available operations cover:
+
+- **Workspace access:** list workspaces, inspect members and settings, and manage scoped API keys.
+- **Waitlists:** create and update drafts, configure forms and rewards, publish or pause campaigns, and manage domains and email settings.
+- **Audience:** look up, import, update, export, and remove subscribers; review referrals and award configured points.
+- **Reporting:** inspect signups, queue positions, referral performance, and analytics.
+- **Engagement:** manage automations, templates, webhooks, chat notifications, and broadcasts.
+
+The live capability list and schemas are authoritative. Inspect a tool's input schema before calling it; available tools can change as Waitlyze evolves.
+
+## Use safely
+
+Confirm the workspace and waitlist before making changes. Keep a new campaign in draft until publishing is explicitly requested. Confirm before publishing, deleting, sending or scheduling broadcasts, bulk-changing subscribers, or changing DNS. Treat subscriber data as private and return only fields needed for the request. Report the result returned by the server, including failures.
+
+## Related guides
+
+- [REST API reference](/docs/api/reference)
+- [API keys and scopes](/docs/api-keys)
+- [CLI](/docs/api/cli)

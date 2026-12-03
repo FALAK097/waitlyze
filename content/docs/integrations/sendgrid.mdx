@@ -20,25 +20,10 @@ Connect SendGrid to add verified users to your SendGrid lists or send triggered 
 4. Map your list ID or email fields in **Action inputs**.
 5. Click **Save automation**.
 
-## Example inputs
+## Map action inputs
 
-Map Waitlyze field tags into SendGrid inputs:
-
-```json
-{
-  "email": "{{subscriber.email}}",
-  "first_name": "{{subscriber.name}}",
-  "waitlist": "{{waitlist.name}}",
-  "utm_source": "{{subscriber.utmSource}}"
-}
-```
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 
 New tasks save **Paused**. Click **Test** to send one trial run, inspect SendGrid, then flip **Paused** to **Enabled**.
-
-<Cards>
-<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
-<Card title="Postmark" href="/docs/integrations/postmark" description="Send event emails through Postmark." />
-<Card title="Brevo" href="/docs/integrations/brevo" description="Sync verified users with Brevo." />
-</Cards>

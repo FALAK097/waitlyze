@@ -20,26 +20,10 @@ Connect Google Sheets to add a row each time a user confirms mail or hits a refe
 4. Fill in your spreadsheet ID, tab name, and Waitlyze field tags.
 5. Click **Save automation**.
 
-## Example inputs
+## Map action inputs
 
-Click field chips in the drawer to copy tags into a row payload:
-
-```json
-{
-  "email": "{{subscriber.email}}",
-  "name": "{{subscriber.name}}",
-  "referral_code": "{{subscriber.referralCode}}",
-  "points": "{{subscriber.points}}",
-  "utm_source": "{{subscriber.utmSource}}"
-}
-```
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 
 New rules save in a **Paused** state. Click **Test** to add one sample row, inspect your sheet, then switch **Paused** to **Enabled**.
-
-<Cards>
-<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
-<Card title="Airtable" href="/docs/integrations/airtable" description="Store signups and ranks in Airtable." />
-<Card title="Coda" href="/docs/integrations/coda" description="Send new users and launch milestones to Coda." />
-</Cards>

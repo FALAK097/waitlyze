@@ -20,26 +20,10 @@ Connect Notion to add pages or database rows when users verify or hit a launch m
 4. Set `parent_id` and map Waitlyze fields in **Action inputs**.
 5. Click **Save automation**.
 
-## Example inputs
+## Map action inputs
 
-Pass `parent_id` for a page or table that your Notion account can edit:
-
-```json
-{
-  "parent_id": "your-notion-page-or-database-id",
-  "title": "{{waitlist.name}} · {{subscriber.email}}",
-  "slug": "{{waitlist.slug}}"
-}
-```
-
-Waitlyze blocks delete and archive tasks so your Notion pages stay safe.
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 
 New tasks stay **Paused** at first. Click **Test** to send one trial run, check your page, then flip **Paused** to **Enabled**.
-
-<Cards>
-<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
-<Card title="Google Sheets" href="/docs/integrations/google-sheets" description="Save verified signups in a sheet." />
-<Card title="Airtable" href="/docs/integrations/airtable" description="Sync users and points to Airtable." />
-</Cards>

@@ -20,25 +20,10 @@ Connect Intercom to save confirmed signups and reward wins in your inbox.
 4. Map email, name, and list fields in **Action inputs**.
 5. Click **Save automation**.
 
-## Example inputs
+## Map action inputs
 
-Add Waitlyze fields to each Intercom user:
-
-```json
-{
-  "email": "{{subscriber.email}}",
-  "name": "{{subscriber.name}}",
-  "phone": "{{subscriber.phone}}",
-  "waitlist": "{{waitlist.name}}"
-}
-```
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 
 New rules start **Paused**. Click **Test** to send one sample user to Intercom, check it, then turn **Paused** to **Enabled**.
-
-<Cards>
-<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
-<Card title="HubSpot" href="/docs/integrations/hubspot" description="Sync waitlist users into HubSpot." />
-<Card title="Linear" href="/docs/integrations/linear" description="File setup issues in Linear." />
-</Cards>

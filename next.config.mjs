@@ -110,6 +110,16 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: "/docs/mcp",
+        destination: "/docs/api/mcp",
+        permanent: true,
+      },
+      {
+        source: "/docs/cli",
+        destination: "/docs/api/cli",
+        permanent: true,
+      },
+      {
         source: "/wait-lists/:path*",
         destination: "/waitlists/:path*",
         permanent: true,

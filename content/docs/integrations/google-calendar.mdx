@@ -20,23 +20,10 @@ Connect Google Calendar to record launch milestones or set team check-in times w
 4. Enter your calendar ID, event title, times, and Waitlyze chips.
 5. Click **Save automation**.
 
-## Example inputs
+## Map action inputs
 
-Include waitlist goals and slug tags in your event note:
-
-```json
-{
-  "summary": "{{waitlist.name}} hit {{event.count}} signups",
-  "description": "Waitlist {{waitlist.slug}} reached {{event.count}} signups."
-}
-```
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 
 New tasks save **Paused**. Click **Test** to add one trial event, check your calendar, then switch **Paused** to **Enabled**.
-
-<Cards>
-<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
-<Card title="Calendly" href="/docs/integrations/calendly" description="Coordinate calls through Calendly." />
-<Card title="Slack" href="/docs/slack" description="Send milestone alerts to Slack." />
-</Cards>

@@ -212,7 +212,7 @@ export async function GET(request) {
           description: "First-class Model Context Protocol (MCP) server for Waitlyze",
           endpoint: `${baseUrl}/mcp`,
           protocol: "Streamable HTTP (2026-01-26)",
-          documentation: `${baseUrl}/docs/mcp`,
+          documentation: `${baseUrl}/docs/api/mcp`,
           authentication: {
             oauth2: {
               type: "OAuth 2.0 (RFC 9728)",

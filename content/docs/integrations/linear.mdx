@@ -20,23 +20,10 @@ Connect Linear to file onboarding issues or team reviews when users verify or hi
 4. Enter your Linear team ID, title, and body with Waitlyze chips.
 5. Click **Save automation**.
 
-## Example inputs
+## Map action inputs
 
-Include user email and waitlist stats in each issue:
-
-```json
-{
-  "title": "Onboard {{subscriber.email}} ({{waitlist.name}})",
-  "description": "Reward: {{event.reward}}. Points: {{subscriber.points}}."
-}
-```
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 
 New tasks save **Paused**. Click **Test** to file one trial issue, check your team board, then flip **Paused** to **Enabled**.
-
-<Cards>
-<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
-<Card title="Jira" href="/docs/integrations/jira" description="Create launch tasks inside Jira." />
-<Card title="ClickUp" href="/docs/integrations/clickup" description="Add onboarding tasks in ClickUp." />
-</Cards>

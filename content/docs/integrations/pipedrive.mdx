@@ -20,25 +20,10 @@ Connect Pipedrive to send new leads right to your sales team.
 4. Map Waitlyze tags into the JSON under **Action inputs**.
 5. Click **Save automation**.
 
-## Example inputs
+## Map action inputs
 
-Send signup fields into Pipedrive:
-
-```json
-{
-  "name": "{{subscriber.name}}",
-  "email": "{{subscriber.email}}",
-  "phone": "{{subscriber.phone}}",
-  "utm_source": "{{subscriber.utmSource}}"
-}
-```
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 
 New rules save **Paused**. Click **Test** to send one trial lead. Check Pipedrive, then flip **Paused** to **Enabled**.
-
-<Cards>
-<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
-<Card title="HubSpot" href="/docs/integrations/hubspot" description="Sync waitlist users into HubSpot." />
-<Card title="Attio" href="/docs/integrations/attio" description="Add people and notes in Attio." />
-</Cards>

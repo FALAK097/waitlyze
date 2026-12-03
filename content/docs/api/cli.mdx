@@ -1,9 +1,9 @@
 ---
 title: CLI
-description: "Create signups, look up subscriber status, award referral points, and call the REST API v1 from the command line with the official Waitlyze CLI on npm."
+description: "Create signups, look up subscriber status, award referral points, and call REST API v1 from the official Waitlyze command-line tool."
 ---
 
-The Waitlyze CLI is the official [`waitlyze` package on npm](https://www.npmjs.com/package/waitlyze). It wraps the public signup endpoints and the REST API v1 in a single zero-dependency command for shell scripts, CI, and AI agents. It requires Node 18 or later.
+The Waitlyze CLI is the official [`waitlyze` package on npm](https://www.npmjs.com/package/waitlyze). It wraps the public signup endpoints and REST API v1 for shell scripts and CI. It requires Node.js 18 or later.
 
 ## Install
 
@@ -19,7 +19,7 @@ npx waitlyze@latest --help
 
 ## Authenticate
 
-The CLI uses the same scoped keys as the API. Create one in Settings → [API keys](/docs/api-keys), then export it once:
+The CLI uses the same scoped keys as the API. Create one in [Settings → API keys](/docs/api-keys), then export it:
 
 ```sh
 export WAITLYZE_API_KEY=wl2_...
@@ -73,12 +73,8 @@ waitlyze --base-url http://localhost:3000 status dev@example.com --waitlist <wai
 
 `WAITLYZE_BASE_URL` sets the same target through the environment.
 
-<Callout title="Prefer MCP for interactive agents?">
-For AI assistants that hold a conversation—Claude Code, Cursor, Codex—use the [MCP server](/docs/mcp) instead. The CLI is the better fit for shell scripts, CI jobs, and one-off commands.
-</Callout>
-
 ## See also
 
-- [API reference](/docs/api/reference)—endpoints, scopes, rate-limit headers, and versioning policy
-- [Create signup](/docs/api/create-signup)—the endpoint `signup` wraps
-- [API keys](/docs/api-keys)—scopes, rotation, and expiry
+- [API reference](/docs/api/reference): endpoints, rate limits, and versioning
+- [Create signup](/docs/api/create-signup): the endpoint used by `signup`
+- [API keys](/docs/api-keys): scopes, rotation, and expiry

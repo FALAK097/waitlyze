@@ -22,24 +22,10 @@ Built-in confirmation checks and broadcasts still use [Resend](/docs/resend) in 
 4. Set your sender address, recipient `{{subscriber.email}}`, subject, and body.
 5. Click **Save automation**.
 
-## Example inputs
+## Map action inputs
 
-Use Waitlyze chips to personalize a Postmark send:
-
-```json
-{
-  "to": "{{subscriber.email}}",
-  "subject": "Welcome to {{waitlist.name}}",
-  "text": "You're at rank #{{subscriber.rank}} with code {{subscriber.referralCode}}."
-}
-```
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 
 New rules start **Paused**. Click **Test** to send one sample email, check the inbox, then flip **Paused** to **Enabled**.
-
-<Cards>
-<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
-<Card title="SendGrid" href="/docs/integrations/sendgrid" description="Send emails and add contacts in SendGrid." />
-<Card title="Resend" href="/docs/resend" description="Use Waitlyze's built-in email builder." />
-</Cards>
