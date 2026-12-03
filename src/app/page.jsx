@@ -96,7 +96,7 @@ const faqs = [
   ],
   [
     "Which apps can I connect to Waitlyze?",
-    "Manage Resend, Cloudflare Email, signed Webhooks (including Zapier), and 1,000+ third-party apps via Composio from Settings → Integrations. Featured apps include Slack, Discord, Microsoft Teams, Google Sheets, Notion, Airtable, HubSpot, Mailchimp, and Linear.",
+    "Configure Resend and Cloudflare Email in Settings → Email sender, and manage signed Webhooks (including Zapier) plus 1,000+ third-party apps from Settings → Integrations. Featured apps include Slack, Discord, Microsoft Teams, Google Sheets, Notion, Airtable, HubSpot, Mailchimp, and Linear.",
   ],
   [
     "How do I protect my waitlist from bots?",
@@ -159,7 +159,7 @@ const moreFeatures = [
   },
   {
     icon: Notification01Icon,
-    title: "1,000+ app integrations via Composio",
+    title: "1,000+ app integrations",
     copy: "Connect Slack, Discord, Google Sheets, HubSpot, Notion, Airtable, and Linear globally with one-click OAuth and event triggers.",
   },
 ];

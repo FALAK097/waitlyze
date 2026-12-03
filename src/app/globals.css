@@ -1126,6 +1126,9 @@ body {
   .footer-badge-marquee__track {
     animation: none;
     width: auto;
+  }
+  .footer-badge-marquee__track > :not(.footer-badge-marquee__clone) {
+    flex-shrink: 1;
     flex-wrap: wrap;
   }
   .footer-badge-marquee__clone {

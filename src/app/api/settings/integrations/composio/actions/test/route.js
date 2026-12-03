@@ -39,7 +39,13 @@ export async function POST(request) {
   }
 
   return NextResponse.json(
-    { data: { ok: true, testedAt: result.testedAt } },
+    {
+      data: {
+        ok: true,
+        testedAt: result.testedAt,
+        metadataWarning: Boolean(result.metadataWarning),
+      },
+    },
     { status: 200, headers: noStore },
   );
 }

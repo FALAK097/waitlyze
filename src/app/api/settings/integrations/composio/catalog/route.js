@@ -47,7 +47,7 @@ function buildCustomConnectedItem(toolkitSlug, connections = []) {
   return {
     slug: toolkitSlug,
     name: formattedName || toolkitSlug,
-    description: "Connected through Composio.",
+    description: "Connected app automation.",
     logo: null,
     categories: [],
     toolsCount: 0,

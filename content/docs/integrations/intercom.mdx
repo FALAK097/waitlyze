@@ -1,0 +1,44 @@
+---
+title: Intercom
+description: Add or tag Intercom contacts when users check mail or unlock beta tiers.
+---
+
+Connect Intercom to save confirmed signups and reward wins in your inbox.
+
+## Intercom setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Intercom** card.
+3. Sign in to Intercom in your tab and pick your team.
+4. Go back to `Settings → Integrations` and click **Manage** on **Intercom**.
+
+## Contact rule setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Pick a trigger: checked signup, goal count, or reward unlock.
+3. Pick an Intercom contact or note task under **Do this**.
+4. Map email, name, and list fields in **Action inputs**.
+5. Click **Save automation**.
+
+## Example inputs
+
+Add Waitlyze fields to each Intercom user:
+
+```json
+{
+  "email": "{{subscriber.email}}",
+  "name": "{{subscriber.name}}",
+  "phone": "{{subscriber.phone}}",
+  "waitlist": "{{waitlist.name}}"
+}
+```
+
+## Test and turn on
+
+New rules start **Paused**. Click **Test** to send one sample user to Intercom, check it, then turn **Paused** to **Enabled**.
+
+<Cards>
+<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
+<Card title="HubSpot" href="/docs/integrations/hubspot" description="Sync waitlist users into HubSpot." />
+<Card title="Linear" href="/docs/integrations/linear" description="File setup issues in Linear." />
+</Cards>

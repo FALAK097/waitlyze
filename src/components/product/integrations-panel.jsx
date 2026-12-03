@@ -31,10 +31,8 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
-import { CloudflareEmailIntegration } from "./cloudflare-email-integration";
 import { ComposioIntegrationsPanel } from "./composio-integrations-panel";
 import { IntegrationGridCard } from "./integration-grid-card";
-import { ResendIntegration } from "./resend-integration";
 import { WebhookSettings } from "./webhook-settings";
 
 function matchesSearch(query, text) {
@@ -45,12 +43,7 @@ function matchesSearch(query, text) {
 
 export function IntegrationsPanel({
   workspaceId,
-  initialResendConnection = null,
-  resendLoadError = false,
-  initialCloudflareEmailConnection = null,
-  cloudflareEmailLoadError = false,
   accountEmail = "",
-  appOrigin = "",
   waitlists = [],
   waitlistsLoadError = false,
   webhookCount = 0,
@@ -76,8 +69,8 @@ export function IntegrationsPanel({
             Integrations
           </h2>
           <p className="m-0 text-product-text-secondary">
-            Connect your apps and manage email senders, webhooks, and automations across your
-            waitlists.
+            Connect webhooks and third-party apps to automate signups, milestones, and referral
+            rewards across your waitlists.
           </p>
         </div>
         <Button
@@ -124,58 +117,6 @@ export function IntegrationsPanel({
       </div>
 
       <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-        {matchesSearch(search, "Resend email confirmation broadcast automation domain sender") ? (
-          resendLoadError ? (
-            <IntegrationGridCard
-              name="Resend"
-              description="Couldn’t load your Resend sender status right now."
-              logo="/integrations/resend.svg"
-              status="Status unavailable"
-              statusTone="danger"
-              action={
-                <Button variant="outline" size="sm" onClick={() => router.refresh()}>
-                  Retry
-                </Button>
-              }
-            />
-          ) : (
-            <ResendIntegration
-              workspaceId={workspaceId}
-              initialConnection={initialResendConnection}
-              accountEmail={accountEmail}
-              canManage={canManage}
-              appOrigin={appOrigin}
-            />
-          )
-        ) : null}
-
-        {matchesSearch(
-          search,
-          "Cloudflare Email Sending BYOK domain transactional confirmation sender",
-        ) ? (
-          cloudflareEmailLoadError ? (
-            <IntegrationGridCard
-              name="Cloudflare Email"
-              description="Couldn’t load your Cloudflare Email sender status right now."
-              logo="/integrations/cloudflare.svg"
-              status="Status unavailable"
-              statusTone="danger"
-              action={
-                <Button variant="outline" size="sm" onClick={() => router.refresh()}>
-                  Retry
-                </Button>
-              }
-            />
-          ) : (
-            <CloudflareEmailIntegration
-              workspaceId={workspaceId}
-              initialConnection={initialCloudflareEmailConnection}
-              accountEmail={accountEmail}
-              canManage={canManage}
-            />
-          )
-        ) : null}
-
         {matchesSearch(search, "Webhooks HTTP signed event delivery zapier endpoint") ? (
           <Sheet open={webhooksOpen} onOpenChange={setWebhooksOpen}>
             <IntegrationGridCard
@@ -271,6 +212,7 @@ export function IntegrationsPanel({
         <ComposioIntegrationsPanel
           workspaceId={workspaceId}
           waitlists={waitlists}
+          waitlistsLoadError={waitlistsLoadError}
           canManage={canManage}
           search={search}
           returnContext={composioReturnContext}

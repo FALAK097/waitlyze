@@ -1,0 +1,42 @@
+---
+title: Google Calendar
+description: Log waitlist goals and onboarding holds directly on Google Calendar.
+---
+
+Connect Google Calendar to record launch milestones or set team check-in times when waitlists grow.
+
+## Account setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Google Calendar** card.
+3. Sign in with Google in your browser and allow calendar access.
+4. Go back to `Settings → Integrations` and click **Manage** on **Google Calendar**.
+
+## Event rule setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Pick a trigger under **When this happens**.
+3. Pick a create event task under **Do this**.
+4. Enter your calendar ID, event title, times, and Waitlyze chips.
+5. Click **Save automation**.
+
+## Example inputs
+
+Include waitlist goals and user tags in your event note:
+
+```json
+{
+  "summary": "{{waitlist.name}} hit {{event.count}} signups",
+  "description": "Triggered by {{subscriber.email}} (rank #{{subscriber.rank}})"
+}
+```
+
+## Test and turn on
+
+New tasks save **Paused**. Click **Test** to add one trial event, check your calendar, then switch **Paused** to **Enabled**.
+
+<Cards>
+<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
+<Card title="Calendly" href="/docs/integrations/calendly" description="Coordinate calls through Calendly." />
+<Card title="Slack" href="/docs/slack" description="Send milestone alerts to Slack." />
+</Cards>

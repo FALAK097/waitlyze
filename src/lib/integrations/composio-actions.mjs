@@ -5,11 +5,41 @@ import { CHAT_TRIGGERS } from "./integration-triggers.mjs";
 const MAX_SOURCE_EVENT_KEY_LENGTH = 180;
 const TOKEN_PATTERN = /\{\{\s*([^}]+?)\s*\}\}/g;
 
+const NAME_FIELD_KEYS = ["name", "fullname", "full_name", "firstname", "first_name"];
+const NAME_FIELD_LABELS = ["name", "full name", "fullname", "first name", "firstname"];
+
 function extractSubscriberName(customFields) {
-  if (!customFields || typeof customFields !== "object" || Array.isArray(customFields)) return "";
-  for (const key of ["name", "fullName", "full_name", "firstName", "first_name"]) {
-    if (typeof customFields[key] === "string" && customFields[key].trim()) {
-      return customFields[key].trim().slice(0, 160);
+  if (!customFields || typeof customFields !== "object") return "";
+  if (Array.isArray(customFields)) {
+    const entries = customFields.filter(
+      (item) => item && typeof item === "object" && typeof item.value === "string",
+    );
+    for (const targetKey of NAME_FIELD_KEYS) {
+      const match = entries.find(
+        (item) =>
+          typeof item.id === "string" &&
+          item.id.trim().toLowerCase() === targetKey &&
+          item.value.trim(),
+      );
+      if (match) return match.value.trim().slice(0, 160);
+    }
+    for (const targetLabel of NAME_FIELD_LABELS) {
+      const match = entries.find(
+        (item) =>
+          typeof item.label === "string" &&
+          item.label.trim().toLowerCase() === targetLabel &&
+          item.value.trim(),
+      );
+      if (match) return match.value.trim().slice(0, 160);
+    }
+    return "";
+  }
+  const lowered = Object.fromEntries(
+    Object.entries(customFields).map(([key, value]) => [key.toLowerCase(), value]),
+  );
+  for (const key of NAME_FIELD_KEYS) {
+    if (typeof lowered[key] === "string" && lowered[key].trim()) {
+      return lowered[key].trim().slice(0, 160);
     }
   }
   return "";
@@ -206,20 +236,26 @@ export async function deliverComposioAction(db, event, now = new Date()) {
       },
     };
     await executeComposioToolForAction({ action, context });
+  } catch (error) {
+    const errorCode = cleanErrorCode(error?.code || error?.name);
+    await db.waitlistComposioAction
+      .updateMany({
+        where: { id: action.id },
+        data: { lastRunAt: now, lastErrorCode: errorCode },
+      })
+      .catch(() => null);
+    return { ok: false, errorCode };
+  }
 
+  try {
     await db.waitlistComposioAction.update({
       where: { id: action.id },
       data: { lastRunAt: now, lastErrorCode: null },
     });
-    return { ok: true };
-  } catch (error) {
-    const errorCode = cleanErrorCode(error?.code || error?.name);
-    await db.waitlistComposioAction.updateMany({
-      where: { id: action.id },
-      data: { lastRunAt: now, lastErrorCode: errorCode },
-    });
-    return { ok: false, errorCode };
+  } catch (metadataError) {
+    console.error("Integration action metadata update failed after delivery.", metadataError);
   }
+  return { ok: true };
 }
 
 export async function testComposioAction(
@@ -284,23 +320,20 @@ export async function testComposioAction(
 
   try {
     await executeComposioToolForAction({ action, context });
-    await db.waitlistComposioAction.update({
-      where: { id: action.id },
-      data: { lastRunAt: now, lastErrorCode: null },
-    });
-    return { ok: true, testedAt: now.toISOString() };
   } catch (error) {
     const errorCode = cleanErrorCode(error?.code || error?.name);
-    await db.waitlistComposioAction.updateMany({
-      where: { id: action.id },
-      data: { lastRunAt: now, lastErrorCode: errorCode },
-    });
+    await db.waitlistComposioAction
+      .updateMany({
+        where: { id: action.id },
+        data: { lastRunAt: now, lastErrorCode: errorCode },
+      })
+      .catch(() => null);
     if (error?.code === "COMPOSIO_NOT_CONFIGURED") {
       return {
         ok: false,
         status: 503,
         errorCode,
-        error: "Composio is not configured yet. Ask a workspace owner to finish setup.",
+        error: "App integrations are not configured yet. Ask a workspace owner to finish setup.",
       };
     }
     if (
@@ -324,4 +357,15 @@ export async function testComposioAction(
       error: "The test run failed. Check your action inputs and connected account permissions.",
     };
   }
+
+  try {
+    await db.waitlistComposioAction.update({
+      where: { id: action.id },
+      data: { lastRunAt: now, lastErrorCode: null },
+    });
+  } catch (metadataError) {
+    console.error("Integration action metadata update failed after test run.", metadataError);
+    return { ok: true, testedAt: now.toISOString(), metadataWarning: true };
+  }
+  return { ok: true, testedAt: now.toISOString() };
 }

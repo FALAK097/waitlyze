@@ -1,0 +1,44 @@
+---
+title: Calendly
+description: Start Calendly setup flows when top users check mail or unlock rewards.
+---
+
+Connect Calendly to start launch calls when top signups unlock early access.
+
+## Calendly setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Calendly** card.
+3. Sign in to Calendly in your tab and allow access.
+4. Go back to `Settings → Integrations` and click **Manage** on **Calendly**.
+
+## Rule setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Pick a trigger such as **Referral reward unlocked** or **Subscriber confirms email**.
+3. Pick a Calendly task under **Do this** and check the starter JSON keys.
+4. Map fields like `{{subscriber.email}}`, `{{subscriber.name}}`, and `{{event.reward}}`.
+5. Click **Save automation**.
+
+## Example inputs
+
+Pass user details into your Calendly rule:
+
+```json
+{
+  "email": "{{subscriber.email}}",
+  "name": "{{subscriber.name}}",
+  "waitlist": "{{waitlist.name}}",
+  "reward": "{{event.reward}}"
+}
+```
+
+## Test and turn on
+
+New rules stay **Paused**. Click **Test** to check a sample run, inspect the output, then switch **Paused** to **Enabled**.
+
+<Cards>
+<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
+<Card title="Google Calendar" href="/docs/integrations/google-calendar" description="Add launch holds to Google Calendar." />
+<Card title="Intercom" href="/docs/integrations/intercom" description="Track VIP signups in Intercom." />
+</Cards>

@@ -1,0 +1,41 @@
+---
+title: Google Chat
+description: Post verified waitlist signups, goals, and referral rewards to Google Chat spaces.
+---
+
+Connect Google Chat to share launch wins and confirmed signups in your workspace rooms.
+
+## Account setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Google Chat** card.
+3. Sign in with Google in your tab and approve chat access.
+4. Go back to `Settings → Integrations` and click **Manage** on **Google Chat**.
+
+## Space alert setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Choose **Subscriber confirms email**, **Signup milestone reached**, or **Referral reward unlocked**.
+3. Pick a post action under **Do this**.
+4. Enter your target space ID and message text with Waitlyze chips.
+5. Click **Save automation**.
+
+## Example inputs
+
+Send clear updates with Waitlyze template tags:
+
+```json
+{
+  "text": "{{waitlist.name}} reached {{event.count}} signups ({{subscriber.email}})"
+}
+```
+
+## Test and turn on
+
+New rules save **Paused**. Click **Test** to send a sample ping, check your Google Chat room, then turn **Paused** to **Enabled**.
+
+<Cards>
+<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
+<Card title="Slack" href="/docs/slack" description="Notify Slack channels on waitlist activity." />
+<Card title="Telegram" href="/docs/integrations/telegram" description="Deliver real-time alerts to Telegram chats." />
+</Cards>

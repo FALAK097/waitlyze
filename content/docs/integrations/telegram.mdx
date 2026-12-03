@@ -1,0 +1,41 @@
+---
+title: Telegram
+description: Send real-time waitlist signup, goal, and reward updates to a Telegram chat.
+---
+
+Connect Telegram to get quick phone and desktop alerts when people verify or unlock referral tiers.
+
+## Telegram setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Telegram** card.
+3. Finish the sign-in flow in your browser and allow chat posting.
+4. Go back to `Settings → Integrations` and click **Manage** on **Telegram**.
+
+## Alert rule setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Choose an event under **When this happens**.
+3. Select a send message task under **Do this**.
+4. Enter your target chat ID and message text.
+5. Click **Save automation**.
+
+## Example inputs
+
+Include queue rank or referral milestones in your chat text:
+
+```json
+{
+  "text": "New signup on {{waitlist.name}}: {{subscriber.email}} (rank #{{subscriber.rank}})"
+}
+```
+
+## Test and turn on
+
+New tasks stay **Paused** by default. Click **Test** to send one trial note to Telegram, check your chat, then switch **Paused** to **Enabled**.
+
+<Cards>
+<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
+<Card title="Discord" href="/docs/discord" description="Post launch milestones inside Discord." />
+<Card title="Slack" href="/docs/slack" description="Send updates to Slack channels." />
+</Cards>

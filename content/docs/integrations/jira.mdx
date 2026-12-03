@@ -1,0 +1,42 @@
+---
+title: Jira
+description: Open Jira issues when waitlist signups hit launch goals or unlock early access.
+---
+
+Connect Jira to track launch work or user setup steps next to your team sprint.
+
+## Jira setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Jira** card.
+3. Sign in to Atlassian in your tab and pick your Jira site.
+4. Go back to `Settings → Integrations` and click **Manage** on **Jira**.
+
+## Issue rule setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Pick a trigger under **When this happens**.
+3. Pick an issue task under **Do this**.
+4. Set your project key, issue type, summary, and text in **Action inputs**.
+5. Click **Save automation**.
+
+## Example inputs
+
+Map Waitlyze fields into a Jira summary and note:
+
+```json
+{
+  "summary": "{{waitlist.name}}: milestone {{event.count}} reached",
+  "description": "Triggered by {{subscriber.email}} ({{subscriber.referralCode}})"
+}
+```
+
+## Test and turn on
+
+New rules save **Paused**. Click **Test** to file one trial issue, check it in Jira, then switch **Paused** to **Enabled**.
+
+<Cards>
+<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
+<Card title="Linear" href="/docs/integrations/linear" description="Open setup issues in Linear." />
+<Card title="Asana" href="/docs/integrations/asana" description="Add checklist tasks in Asana." />
+</Cards>

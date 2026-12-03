@@ -1,63 +1,70 @@
 ---
 title: Integrations
-description: Connect Waitlyze with Resend, webhooks, Zapier, team chat, spreadsheets, and developer workflows from Settings → Integrations.
+description: Connect Waitlyze with Resend, Cloudflare email, webhooks, Zapier, team chat, spreadsheets, and more than 1,000 apps.
 ---
 
-Manage every integration globally from **Settings → Integrations**. Connect **Resend** or **Cloudflare** with your verified sending domain, manage signed **Webhooks** per waitlist, and use **Composio** to authenticate third-party apps without pasting manual app tokens into Waitlyze.
+Manage subscriber email senders in `Settings → Email sender`. Manage signed **Webhooks** and connected third-party apps in **Settings → Integrations**.
 
-## Connect third-party apps with Composio
+## Where tools live
+
+Waitlyze splits transactional and campaign mail from event-based app automations:
+
+- **Sending mail**: connect **Resend** for signup confirmations, broadcasts, and email sequences, or connect **Cloudflare** for transactional confirmation mail in `Settings → Email sender`.
+- **Apps and hooks**: connect **Webhooks** per waitlist and authorize third-party apps once per workspace in **Settings → Integrations**.
+
+## Connect third-party apps
 
 <Steps>
 <Step>
 ### Choose an app
-Open **Settings → Integrations**, search the grid by app name, and select **Connect** on the card you need. Workspace owners and administrators manage workspace integrations.
+Open **Settings → Integrations**, search the grid by app name, and select **Connect**. Workspace owners and administrators manage workspace integrations.
 </Step>
 <Step>
-### Complete sign-in in Composio
-Waitlyze opens Composio's hosted authorization flow for that provider. Sign in, approve access, and return to **Settings → Integrations** with that app's drawer ready.
+### Approve access in your browser
+Sign in to the app and grant access for your workspace. Return to **Settings → Integrations** and Waitlyze saves the connection. Click **Manage** at any time to add another account or disconnect.
 </Step>
 <Step>
 ### Configure and test an automation
-Pick **All waitlists** or one waitlist under **Applies to**, select a trigger, filter and choose an action, map inputs, and click **Save automation**. Run **Test** to send a sample execution and inspect the result.
+Pick **All waitlists** or one waitlist under **Applies to**, choose a trigger, select an action, and map inputs. Waitlyze fills starter JSON fields from the action schema for you. Save the rule and select **Test** to run a single sample execution.
 </Step>
 <Step>
 ### Enable when ready
-New automations start paused so you can verify field mappings first. Switch **Paused** to **Enabled** when ready for live traffic. Waitlyze records integration changes in **Settings → Audit log**.
+New automations start paused so you can verify field mappings first. Switch **Paused** to **Enabled** when ready for live traffic. Waitlyze logs connection and automation edits in **Settings → Audit log**.
 </Step>
 </Steps>
 
-See [Composio automations](/docs/integrations/composio) for trigger behavior, variable tokens, JSON examples, and deployment setup.
-
 ## Supported integrations
 
-**Settings → Integrations** features Resend, Cloudflare Email, Webhooks, and 26 Composio apps plus live search across Composio's catalog:
+Browse setup guides for each built-in sender and featured integration:
 
-| Category | Apps | Common workflows |
+| Category | Integrations | Common workflows |
 | --- | --- | --- |
-| **Email delivery** | **Resend**, **Cloudflare Email**, **Postmark**, **SendGrid**, **Brevo**, **Mailchimp**, **Klaviyo** | Deliver verified domain email with Resend or Cloudflare Email, or trigger audience syncs via Composio. |
-| **Team chat** | **Slack**, **Discord**, **Microsoft Teams**, **Google Chat**, **Telegram** | Notify channels on confirmed signups, milestone counts, and unlocked rewards. |
-| **Spreadsheets and databases** | **Google Sheets**, **Notion**, **Airtable**, **Coda** | Append verified subscribers, referral codes, queue ranks, and UTM fields. |
-| **Customer databases** | **HubSpot**, **Attio**, **Pipedrive**, **Salesforce**, **Intercom** | Create or update contacts, leads, and launch records on verification. |
-| **Project tracking and scheduling** | **Linear**, **ClickUp**, **Asana**, **Jira**, **Cloudflare**, **Calendly**, **Google Calendar** | Open onboarding tasks, file beta issues, or schedule launch events. |
+| **Email delivery** | [Resend](/docs/resend), [Cloudflare Email](/docs/integrations/cloudflare-email), [Postmark](/docs/integrations/postmark), [SendGrid](/docs/integrations/sendgrid), [Brevo](/docs/integrations/brevo), [Mailchimp](/docs/integrations/mailchimp), [Klaviyo](/docs/integrations/klaviyo) | Deliver verified domain email or sync confirmed lists. |
+| **Team chat** | [Slack](/docs/slack), [Discord](/docs/discord), [Microsoft Teams](/docs/integrations/microsoft-teams), [Google Chat](/docs/integrations/google-chat), [Telegram](/docs/integrations/telegram) | Alert channels on signups, goals, and rewards. |
+| **Spreadsheets and databases** | [Google Sheets](/docs/integrations/google-sheets), [Notion](/docs/integrations/notion), [Airtable](/docs/integrations/airtable), [Coda](/docs/integrations/coda) | Save rows and pages with subscriber details. |
+| **Customer tools** | [HubSpot](/docs/integrations/hubspot), [Attio](/docs/integrations/attio), [Pipedrive](/docs/integrations/pipedrive), [Salesforce](/docs/integrations/salesforce), [Intercom](/docs/integrations/intercom) | Create contacts, leads, and customer records. |
+| **Projects and scheduling** | [Linear](/docs/integrations/linear), [ClickUp](/docs/integrations/clickup), [Asana](/docs/integrations/asana), [Jira](/docs/integrations/jira), [Cloudflare](/docs/integrations/cloudflare), [Calendly](/docs/integrations/calendly), [Google Calendar](/docs/integrations/google-calendar) | File onboarding tasks, track reviews, and schedule holds. |
+
+Any connected app outside the featured set stays pinned at the top of your **Settings → Integrations** grid.
 
 ## Triggers, fields, and safety controls
 
 Automations run asynchronously from the event outbox for published waitlists on three events:
 
-- **Subscriber confirms email** on `VERIFIED_SIGNUP`
-- **Signup milestone reached** on `MILESTONE_COUNTS` at 1, 10, 100, and 1,000 signups
-- **Referral reward unlocked** on `REWARD_TIER_UNLOCKED` when a referrer qualifies
+- **Subscriber confirms email**: runs on `VERIFIED_SIGNUP` when a user confirms mail, or joins with confirmation turned off.
+- **Signup milestone reached**: runs on `MILESTONE_COUNTS` at 1, 10, 100, and 1,000 verified signups.
+- **Referral reward unlocked**: runs on `REWARD_TIER_UNLOCKED` when a referrer qualifies for a tier.
 
-Inside **Action inputs**, map data with these Waitlyze template tokens:
+Draft and paused waitlists don't run automations. Inside **Action inputs**, click any variable chip to copy a Waitlyze token:
 
 - **Subscriber**: `{{subscriber.email}}`, `{{subscriber.name}}`, `{{subscriber.phone}}`, `{{subscriber.referralCode}}`, `{{subscriber.points}}`, `{{subscriber.rank}}`, `{{subscriber.verifiedAt}}`, `{{subscriber.utmSource}}`, `{{subscriber.utmMedium}}`, `{{subscriber.utmCampaign}}`, `{{subscriber.referrer}}`
 - **Waitlist and event**: `{{waitlist.name}}`, `{{waitlist.slug}}`, `{{event.count}}`, `{{event.reward}}`
 
-Waitlyze shares subscriber fields only when you place those tokens in your action inputs. Destructive actions like delete, remove, revoke, archive, or unsubscribe stay filtered out of the picker and blocked during execution. Uncertain external deliveries never retry automatically so side effects don't duplicate.
+Waitlyze sends subscriber fields only when you include those tokens in **Action inputs**. Waitlyze hides delete, remove, revoke, archive, purge, and unsubscribe actions from the picker and blocks them on the server. Uncertain external deliveries don't retry automatically so actions won't duplicate.
 
 <Cards>
 <Card className="waitlyze-integration-card" icon={<img src="/integrations/resend.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Resend" href="/docs/resend" description="Connect a verified sender domain for confirmations and campaigns." />
-<Card className="waitlyze-integration-card" icon={<img src="/integrations/cloudflare.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Cloudflare" href="/docs/email#cloudflare-email-for-verification" description="Send confirmation email from your Cloudflare domain." />
+<Card className="waitlyze-integration-card" icon={<img src="/integrations/cloudflare.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Cloudflare email" href="/docs/integrations/cloudflare-email" description="Send signup confirmation email from your Cloudflare domain." />
 <Card className="waitlyze-integration-card" icon={<img src="/integrations/slack.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Slack" href="/docs/slack" description="Send signup updates and milestone alerts to Slack." />
 <Card className="waitlyze-integration-card" icon={<img src="/integrations/discord.svg" width={20} height={20} className="size-5 object-contain" alt="" />} title="Discord" href="/docs/discord" description="Send signup and milestone pings to a Discord channel." />
 </Cards>

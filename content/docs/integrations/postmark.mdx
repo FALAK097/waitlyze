@@ -1,0 +1,45 @@
+---
+title: Postmark
+description: Trigger Postmark emails when users verify or unlock referral rewards on Waitlyze.
+---
+
+Connect Postmark in `Settings → Integrations` to send event-triggered emails through your Postmark server when waitlist goals fire.
+
+Built-in confirmation checks still live in `Settings → Email sender`. Use this rule for custom Postmark notifications after verification or tier unlocks.
+
+## Postmark setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Postmark** card.
+3. Finish sign-in in your browser and save your Postmark access.
+4. Go back to `Settings → Integrations` and click **Manage** on **Postmark**.
+
+## Rule setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Pick a trigger under **When this happens**.
+3. Choose a send task under **Do this** and fill in the suggested JSON keys.
+4. Set your sender address, recipient `{{subscriber.email}}`, subject, and body.
+5. Click **Save automation**.
+
+## Example inputs
+
+Use Waitlyze chips to personalize a Postmark send:
+
+```json
+{
+  "to": "{{subscriber.email}}",
+  "subject": "Welcome to {{waitlist.name}}",
+  "text": "You're at rank #{{subscriber.rank}} with code {{subscriber.referralCode}}."
+}
+```
+
+## Test and turn on
+
+New rules start **Paused**. Click **Test** to send one sample email, check the inbox, then flip **Paused** to **Enabled**.
+
+<Cards>
+<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
+<Card title="SendGrid" href="/docs/integrations/sendgrid" description="Send emails and add contacts in SendGrid." />
+<Card title="Resend" href="/docs/resend" description="Use Waitlyze's built-in email builder." />
+</Cards>

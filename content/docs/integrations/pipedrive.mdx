@@ -1,0 +1,44 @@
+---
+title: Pipedrive
+description: Add people and deals in Pipedrive when users join or hit goals.
+---
+
+Connect Pipedrive to send new leads right to your sales team.
+
+## Pipedrive setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Pipedrive** card.
+3. Sign in to Pipedrive in your tab and allow access.
+4. Go back to `Settings → Integrations` and click **Manage** on **Pipedrive**.
+
+## Lead sync setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Pick a trigger under **When this happens**.
+3. Pick a Pipedrive person or deal task under **Do this**.
+4. Map Waitlyze tags into the JSON under **Action inputs**.
+5. Click **Save automation**.
+
+## Example inputs
+
+Send signup fields into Pipedrive:
+
+```json
+{
+  "name": "{{subscriber.name}}",
+  "email": "{{subscriber.email}}",
+  "phone": "{{subscriber.phone}}",
+  "utm_source": "{{subscriber.utmSource}}"
+}
+```
+
+## Test and turn on
+
+New rules save **Paused**. Click **Test** to send one trial lead. Check Pipedrive, then flip **Paused** to **Enabled**.
+
+<Cards>
+<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
+<Card title="HubSpot" href="/docs/integrations/hubspot" description="Sync waitlist users into HubSpot." />
+<Card title="Attio" href="/docs/integrations/attio" description="Add people and notes in Attio." />
+</Cards>

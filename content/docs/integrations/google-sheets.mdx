@@ -1,0 +1,45 @@
+---
+title: Google Sheets
+description: Add verified waitlist signups, referral codes, and UTM tags to a Google Sheet.
+---
+
+Connect Google Sheets to add a row each time a user confirms mail or hits a referral goal.
+
+## Account setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Google Sheets** card.
+3. Sign in with Google in your tab and allow sheet access.
+4. Go back to `Settings → Integrations` and click **Manage** on **Google Sheets**.
+
+## Sheet sync setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Choose an event under **When this happens**.
+3. Pick a row task under **Do this**. Waitlyze sets up starter JSON fields for you.
+4. Fill in your spreadsheet ID, tab name, and Waitlyze field tags.
+5. Click **Save automation**.
+
+## Example inputs
+
+Click field chips in the drawer to copy tags into a row payload:
+
+```json
+{
+  "email": "{{subscriber.email}}",
+  "name": "{{subscriber.name}}",
+  "referral_code": "{{subscriber.referralCode}}",
+  "points": "{{subscriber.points}}",
+  "utm_source": "{{subscriber.utmSource}}"
+}
+```
+
+## Test and turn on
+
+New rules save in a **Paused** state. Click **Test** to add one sample row, inspect your sheet, then switch **Paused** to **Enabled**.
+
+<Cards>
+<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
+<Card title="Airtable" href="/docs/integrations/airtable" description="Store signups and ranks in Airtable." />
+<Card title="Coda" href="/docs/integrations/coda" description="Send new users and launch milestones to Coda." />
+</Cards>

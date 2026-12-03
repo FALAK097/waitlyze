@@ -91,17 +91,21 @@ export async function POST(request) {
         status: true,
       },
     });
-    await prisma.composioConnectionAttempt.deleteMany({ where: { id: attemptId } });
-    await recordAuditEvent(prisma, {
-      workspaceId: access.workspace.id,
-      userId: access.user.id,
-      action: AUDIT_ACTIONS.COMPOSIO_CONNECTED,
-      resourceType: "integration",
-      resourceId: connection.id,
-      resourceName: connection.accountLabel
-        ? `${toolkitSlug} · ${connection.accountLabel}`
-        : toolkitSlug,
+    const { count } = await prisma.composioConnectionAttempt.deleteMany({
+      where: { id: attemptId },
     });
+    if (count > 0) {
+      await recordAuditEvent(prisma, {
+        workspaceId: access.workspace.id,
+        userId: access.user.id,
+        action: AUDIT_ACTIONS.COMPOSIO_CONNECTED,
+        resourceType: "integration",
+        resourceId: connection.id,
+        resourceName: connection.accountLabel
+          ? `${toolkitSlug} · ${connection.accountLabel}`
+          : toolkitSlug,
+      });
+    }
 
     return NextResponse.json({ data: connection }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

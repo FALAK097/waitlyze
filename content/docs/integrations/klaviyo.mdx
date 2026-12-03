@@ -1,0 +1,44 @@
+---
+title: Klaviyo
+description: Sync verified waitlist users and referral goals to Klaviyo profiles and lists.
+---
+
+Connect Klaviyo to add confirmed subscribers to launch lists and trigger follow-up flows.
+
+## Klaviyo setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Klaviyo** card.
+3. Sign in to Klaviyo in your tab and allow access.
+4. Go back to `Settings → Integrations` and click **Manage** on **Klaviyo**.
+
+## Profile sync setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Choose **Subscriber confirms email** or **Referral reward unlocked**.
+3. Pick a Klaviyo profile or list task under **Do this**.
+4. Enter your list ID and Waitlyze template tags inside **Action inputs**.
+5. Click **Save automation**.
+
+## Example inputs
+
+Pass email, phone, and source tags to a Klaviyo profile:
+
+```json
+{
+  "email": "{{subscriber.email}}",
+  "phone_number": "{{subscriber.phone}}",
+  "referral_code": "{{subscriber.referralCode}}",
+  "waitlist": "{{waitlist.name}}"
+}
+```
+
+## Test and turn on
+
+New tasks save **Paused**. Click **Test** to send one trial run, check your Klaviyo list, then flip **Paused** to **Enabled**.
+
+<Cards>
+<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
+<Card title="Mailchimp" href="/docs/integrations/mailchimp" description="Sync verified users with Mailchimp." />
+<Card title="Brevo" href="/docs/integrations/brevo" description="Update contacts and campaigns in Brevo." />
+</Cards>

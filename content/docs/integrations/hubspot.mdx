@@ -1,0 +1,47 @@
+---
+title: HubSpot
+description: Add or update HubSpot contacts when people verify on your waitlist.
+---
+
+Connect HubSpot to add verified waitlist users to your contact list and launch deals.
+
+## HubSpot setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **HubSpot** card.
+3. Sign in to HubSpot in your tab and pick your portal.
+4. Go back to `Settings → Integrations` and click **Manage** on **HubSpot**.
+
+## Contact sync setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Choose **Subscriber confirms email** or another trigger under **When this happens**.
+3. Pick a HubSpot create or update task under **Do this**.
+4. Map email, name, phone, and source tags inside **Action inputs**.
+5. Click **Save automation**.
+
+## Example inputs
+
+Map Waitlyze field tags into your HubSpot payload:
+
+```json
+{
+  "email": "{{subscriber.email}}",
+  "firstname": "{{subscriber.name}}",
+  "phone": "{{subscriber.phone}}",
+  "waitlist": "{{waitlist.name}}",
+  "utm_source": "{{subscriber.utmSource}}"
+}
+```
+
+Waitlyze checks your JSON before saving and blocks delete tasks for safety.
+
+## Test and turn on
+
+New rules start **Paused**. Click **Test** to check a sample contact in HubSpot, then turn **Paused** to **Enabled**.
+
+<Cards>
+<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
+<Card title="Attio" href="/docs/integrations/attio" description="Send high-intent users into Attio." />
+<Card title="Salesforce" href="/docs/integrations/salesforce" description="Sync leads with Salesforce." />
+</Cards>

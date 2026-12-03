@@ -40,12 +40,12 @@ Work through the section that matches your symptom. Each fix links to the guide 
 - Endpoints created before `referral.completed` / `milestone.reached` launched receive signup events only - add a new endpoint for all four.
 - If tests never arrive, confirm webhook encryption/dispatch is configured on the deployment.
 </Accordion>
-<Accordion title="Composio automations">
-- Connection button reports missing configuration: set `COMPOSIO_API_KEY` in the app environment before starting OAuth.
-- Verification returns HTTP `409` after returning from Composio: wait a moment and click **Retry verification** in the drawer so the provider finishes activating your account.
+<Accordion title="App automations">
+- Connection button reports missing configuration: ask your workspace administrator or check deployment environment setup before starting sign-in.
+- Verification returns HTTP `409` after returning from sign-in: wait a moment and select **Retry verification** so the connected app finishes activating your account.
 - `ACTION_TEMPLATE_VALUE_MISSING`: remove `{{subscriber.email}}` from automations triggered without subscriber context or keep it on `VERIFIED_SIGNUP` automations.
 - `ACTION_NOT_ALLOWED`: destructive operations stay blocked automatically; pick a create, update, or notify action instead.
-- `DELIVERY_UNCERTAIN`: uncertain deliveries do not auto-retry so side effects avoid duplicating; run **Test** in the drawer after checking credentials. See [Composio automations](/docs/integrations/composio).
+- `DELIVERY_UNCERTAIN`: uncertain deliveries don't auto-retry so side effects avoid duplicating; check your target app's history for the original event before running anything manually. See [Integrations](/docs/integrations/overview).
 </Accordion>
 <Accordion title="Members, roles, and workspace">
 - Members cannot publish, send email, manage keys, or delete. Owners/admins can. See [Workspace](/docs/workspace).

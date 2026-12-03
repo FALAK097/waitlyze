@@ -103,12 +103,12 @@ const featureGroups = [
     eyebrow: "06 · CONNECT",
     title: "Bring your launch tools together.",
     description:
-      "Embed your signup form, send signups via API, deliver email with Resend or Cloudflare Email, or connect 1,000+ apps with Composio.",
+      "Embed your signup form, send signups via API, deliver email with Resend or Cloudflare Email, or connect 1,000+ apps.",
     image: "showcase-publish-4k.png",
     alt: "Waitlyze publishing options for a hosted waitlist page, embedded form, API, and custom domain",
     links: [
       ["Integrations overview", "/docs/integrations/overview"],
-      ["Composio automations", "/docs/integrations/composio"],
+      ["Email sender setup", "/docs/resend"],
       ["API and webhooks", "/docs/webhooks"],
       ["Embed forms", "/docs/embed"],
     ],
@@ -265,8 +265,8 @@ export default function FeaturesPage() {
               </h2>
             </div>
             <p className="max-w-md text-product-text-secondary">
-              Authorize apps through Composio, configure signed webhooks, and manage transactional
-              senders in one global grid.
+              Connect third-party apps with one-click OAuth, configure signed webhooks, and manage
+              verified email senders from Workspace Settings.
             </p>
           </div>
           <IntegrationsShowcase />

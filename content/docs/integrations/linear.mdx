@@ -1,0 +1,42 @@
+---
+title: Linear
+description: Create Linear issues when waitlist signups hit goals or unlock beta access.
+---
+
+Connect Linear to file onboarding issues or team reviews when users verify or hit a reward tier.
+
+## Linear setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Linear** card.
+3. Sign in to Linear in your browser and approve workspace access.
+4. Go back to `Settings → Integrations` and click **Manage** on **Linear**.
+
+## Issue rule setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Choose an event such as **Referral reward unlocked**.
+3. Pick an issue creation task under **Do this**.
+4. Enter your Linear team ID, title, and body with Waitlyze chips.
+5. Click **Save automation**.
+
+## Example inputs
+
+Include user email and waitlist stats in each issue:
+
+```json
+{
+  "title": "Onboard {{subscriber.email}} ({{waitlist.name}})",
+  "description": "Reward: {{event.reward}}. Points: {{subscriber.points}}."
+}
+```
+
+## Test and turn on
+
+New tasks save **Paused**. Click **Test** to file one trial issue, check your team board, then flip **Paused** to **Enabled**.
+
+<Cards>
+<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
+<Card title="Jira" href="/docs/integrations/jira" description="Create launch tasks inside Jira." />
+<Card title="ClickUp" href="/docs/integrations/clickup" description="Add onboarding tasks in ClickUp." />
+</Cards>

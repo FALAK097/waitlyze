@@ -29,7 +29,7 @@ const freeFeatures = [
   "Page builder and launch templates",
   "Referral links and queue position",
   "Confirmation email via Resend or Cloudflare Email",
-  "Signed webhooks and Composio app integrations",
+  "Signed webhooks and 1,000+ app integrations",
   "CSV export and full data ownership",
 ];
 

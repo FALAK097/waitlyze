@@ -12,7 +12,7 @@ function getComposioApiKey() {
 export function getComposio() {
   const apiKey = getComposioApiKey();
   if (!apiKey) {
-    const error = new Error("Composio is not configured for this deployment.");
+    const error = new Error("App integrations are not configured for this deployment.");
     error.code = "COMPOSIO_NOT_CONFIGURED";
     throw error;
   }
@@ -47,16 +47,16 @@ export async function listComposioToolkits({
       cache: "no-store",
       signal: AbortSignal.timeout(12_000),
     }),
-    client.toolkits.listCategories(),
+    client.toolkits.listCategories({ signal: AbortSignal.timeout(12_000) }),
   ]);
   if (!response.ok) {
-    const error = new Error("Composio toolkit catalog request failed.");
+    const error = new Error("Integration catalog request failed.");
     error.code = "COMPOSIO_CATALOG_FAILED";
     throw error;
   }
   const payload = await response.json();
   if (!payload || !Array.isArray(payload.items)) {
-    const error = new Error("Composio toolkit catalog response was invalid.");
+    const error = new Error("Integration catalog response was invalid.");
     error.code = "COMPOSIO_CATALOG_FAILED";
     throw error;
   }
@@ -148,7 +148,7 @@ export function composioApiErrorResponse(error) {
   if (error?.code === "COMPOSIO_NOT_CONFIGURED")
     return {
       status: 503,
-      error: "Composio is not configured yet. Ask a workspace owner to finish setup.",
+      error: "App integrations are not configured yet. Ask a workspace owner to finish setup.",
     };
-  return { status: 502, error: "Composio could not complete that request. Try again shortly." };
+  return { status: 502, error: "Could not reach the integration service. Try again shortly." };
 }

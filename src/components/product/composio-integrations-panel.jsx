@@ -107,6 +107,7 @@ function validateArgumentsJson(argumentsText) {
 export function ComposioIntegrationsPanel({
   workspaceId,
   waitlists = [],
+  waitlistsLoadError = false,
   canManage,
   search = "",
   returnContext = null,
@@ -138,15 +139,17 @@ export function ComposioIntegrationsPanel({
   const [debouncedToolSearch, setDebouncedToolSearch] = useState("");
   const [toolsState, setToolsState] = useState({ key: "", items: [], error: "" });
   const [toolSlug, setToolSlug] = useState("");
+  const [selectedToolMeta, setSelectedToolMeta] = useState(null);
   const [argumentsText, setArgumentsText] = useState("{}");
   const [argumentsDirty, setArgumentsDirty] = useState(false);
   const [savingAction, setSavingAction] = useState(false);
   const [actionError, setActionError] = useState("");
 
-  const handledReturn = useRef("");
+  const completionPromiseRef = useRef({ key: "", promise: null });
   const editingActionIdRef = useRef("");
   const toolSlugRef = useRef("");
   const argumentsDirtyRef = useRef(false);
+  const catalogRequestIdRef = useRef(0);
   const actionsRequestIdRef = useRef(0);
   const actionsAbortRef = useRef(null);
   const drawerSessionRef = useRef(0);
@@ -183,6 +186,7 @@ export function ComposioIntegrationsPanel({
 
   const loadCatalog = useCallback(
     async ({ cursor = "", append = false, signal } = {}) => {
+      const requestId = ++catalogRequestIdRef.current;
       setLoading(true);
       if (!append) setError("");
       try {
@@ -194,23 +198,24 @@ export function ComposioIntegrationsPanel({
           signal,
         });
         const data = await response.json();
+        if (signal?.aborted || requestId !== catalogRequestIdRef.current) return;
         if (!response.ok) throw new Error(requestError(data, "Could not load integrations."));
         const results = Array.isArray(data.data) ? data.data : [];
         setToolkits((previous) => (append ? [...previous, ...results] : results));
         setConfigured(data.configured !== false);
         setNextCursor(typeof data.nextCursor === "string" ? data.nextCursor : "");
       } catch (loadError) {
-        if (signal?.aborted) return;
+        if (signal?.aborted || requestId !== catalogRequestIdRef.current) return;
         setError(loadError.message || "Could not load integrations.");
       } finally {
-        if (!signal?.aborted) setLoading(false);
+        if (!signal?.aborted && requestId === catalogRequestIdRef.current) setLoading(false);
       }
     },
     [search, workspaceId],
   );
 
   const loadActions = useCallback(
-    async ({ silent = true } = {}) => {
+    async ({ silent = false } = {}) => {
       actionsAbortRef.current?.abort();
       const controller = new AbortController();
       actionsAbortRef.current = controller;
@@ -224,7 +229,7 @@ export function ComposioIntegrationsPanel({
         const body = await response.json();
         if (controller.signal.aborted || requestId !== actionsRequestIdRef.current) return false;
         if (!response.ok) {
-          throw new Error(requestError(body, "Could not refresh configured automations."));
+          throw new Error(requestError(body, "Could not load configured automations."));
         }
         setWorkspaceConnections(Array.isArray(body.data?.connections) ? body.data.connections : []);
         setActions(Array.isArray(body.data?.actions) ? body.data.actions : []);
@@ -233,9 +238,7 @@ export function ComposioIntegrationsPanel({
       } catch (loadError) {
         if (controller.signal.aborted || requestId !== actionsRequestIdRef.current) return false;
         if (!silent) {
-          setActionsRefreshError(
-            loadError.message || "Saved changes, but the automations list could not be refreshed.",
-          );
+          setActionsRefreshError(loadError.message || "Could not load configured automations.");
         }
         return false;
       }
@@ -253,7 +256,7 @@ export function ComposioIntegrationsPanel({
   }, [loadCatalog, search]);
 
   useEffect(() => {
-    loadActions({ silent: true });
+    loadActions({ silent: false });
     return () => {
       actionsAbortRef.current?.abort();
     };
@@ -302,15 +305,18 @@ export function ComposioIntegrationsPanel({
   const toolsLoadError = toolsState.key === activeToolsKey ? toolsState.error : "";
 
   const selectedTool = useMemo(
-    () => tools.find((item) => item.slug === toolSlug) || null,
-    [toolSlug, tools],
+    () =>
+      tools.find((item) => item.slug === toolSlug) ||
+      (selectedToolMeta?.slug === toolSlug ? selectedToolMeta : null),
+    [selectedToolMeta, toolSlug, tools],
   );
   const existingAction = useMemo(
     () => actions.find((item) => item.id === editingActionId) || null,
     [actions, editingActionId],
   );
+  const missingSelectedInList = Boolean(toolSlug && !tools.some((item) => item.slug === toolSlug));
   const missingEditingTool = Boolean(
-    editingActionId && toolSlug && !tools.some((item) => item.slug === toolSlug),
+    editingActionId && missingSelectedInList && !debouncedToolSearch && !loadingTools,
   );
 
   const cleanSettingsUrl = useCallback(
@@ -356,70 +362,95 @@ export function ComposioIntegrationsPanel({
   useEffect(() => {
     if (!returnAttemptId || !returnToolkitSlug) return;
     const key = `${workspaceId}:${returnAttemptId}:${returnStatus}:${returnAccountId}`;
-    if (handledReturn.current === key) return;
-    handledReturn.current = key;
-    let active = true;
+    let cancelled = false;
 
-    async function finishConnection() {
+    if (completionPromiseRef.current.key !== key) {
       const callbacks = completionCallbacksRef.current;
       if (!callbacks) return;
 
-      if (returnStatus !== "success" || !returnAccountId) {
-        toast.error("Connection was not completed. You can try connecting again.");
-        await fetch(
-          `/api/settings/integrations/composio/complete?workspaceId=${encodeURIComponent(workspaceId)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              attemptId: returnAttemptId,
-              toolkitSlug: returnToolkitSlug,
-              status: "failed",
-            }),
-          },
-        ).catch(() => null);
-        if (!active) return;
-        callbacks.router.replace(callbacks.cleanSettingsUrl(), { scroll: false });
-        return;
-      }
-
-      try {
-        const { response, data } = await callbacks.submitCompletion({
-          attemptId: returnAttemptId,
-          toolkitSlug: returnToolkitSlug,
-          accountId: returnAccountId,
-        });
-        if (!active) return;
-        if (response.status === 409) {
-          setPendingRetryReturn({
+      const promise = (async () => {
+        if (returnStatus !== "success" || !returnAccountId) {
+          await fetch(
+            `/api/settings/integrations/composio/complete?workspaceId=${encodeURIComponent(workspaceId)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                attemptId: returnAttemptId,
+                toolkitSlug: returnToolkitSlug,
+                status: "failed",
+              }),
+            },
+          ).catch(() => null);
+          return { outcome: "cancelled" };
+        }
+        try {
+          const { response, data } = await callbacks.submitCompletion({
             attemptId: returnAttemptId,
             toolkitSlug: returnToolkitSlug,
             accountId: returnAccountId,
           });
-          setVerificationError(
-            requestError(data, "The provider is still confirming your account. Retry in a moment."),
-          );
-          return;
+          return { outcome: "completed", status: response.status, ok: response.ok, data };
+        } catch (completionError) {
+          return {
+            outcome: "error",
+            message: completionError?.message || "Could not verify the connection.",
+          };
         }
-        if (!response.ok) {
-          throw new Error(requestError(data, "Could not verify the connection."));
-        }
-        setPendingRetryReturn(null);
-        setVerificationError("");
-        toast.success("Integration connected.");
-        await Promise.all([callbacks.loadCatalog(), callbacks.loadActions({ silent: false })]);
-        if (!active) return;
-        callbacks.router.replace(callbacks.cleanSettingsUrl(), { scroll: false });
-      } catch (completionError) {
-        if (!active) return;
-        toast.error(completionError.message || "Could not verify the connection.");
-        callbacks.router.replace(callbacks.cleanSettingsUrl(), { scroll: false });
-      }
+      })();
+
+      completionPromiseRef.current = { key, promise };
     }
 
-    finishConnection();
+    completionPromiseRef.current.promise.then(async (result) => {
+      if (cancelled) return;
+      const latest = completionCallbacksRef.current;
+      if (!latest) return;
+
+      if (result.outcome === "cancelled") {
+        toast.error("Connection was not completed. You can try connecting again.");
+        latest.router.replace(latest.cleanSettingsUrl(), { scroll: false });
+        return;
+      }
+
+      if (result.outcome === "completed" && result.status === 409) {
+        setPendingRetryReturn({
+          attemptId: returnAttemptId,
+          toolkitSlug: returnToolkitSlug,
+          accountId: returnAccountId,
+        });
+        setVerificationError(
+          requestError(
+            result.data,
+            "The provider is still confirming your account. Retry in a moment.",
+          ),
+        );
+        return;
+      }
+
+      if (result.outcome === "error" || !result.ok) {
+        const message =
+          result.outcome === "error"
+            ? result.message
+            : requestError(result.data, "Could not verify the connection.");
+        toast.error(message);
+        latest.router.replace(latest.cleanSettingsUrl(), { scroll: false });
+        return;
+      }
+
+      setPendingRetryReturn(null);
+      setVerificationError("");
+      toast.success("Integration connected.");
+      await Promise.all([latest.loadCatalog(), latest.loadActions({ silent: false })]);
+      if (cancelled) return;
+      const postRefreshCallbacks = completionCallbacksRef.current;
+      postRefreshCallbacks?.router.replace(postRefreshCallbacks.cleanSettingsUrl(), {
+        scroll: false,
+      });
+    });
+
     return () => {
-      active = false;
+      cancelled = true;
     };
   }, [returnAccountId, returnAttemptId, returnStatus, returnToolkitSlug, workspaceId]);
 
@@ -442,17 +473,16 @@ export function ComposioIntegrationsPanel({
         if (controller.signal.aborted) return;
         setToolsState({ key: activeToolsKey, items: loadedTools, error: "" });
         const currentSlug = toolSlugRef.current;
-        if (editingActionIdRef.current && currentSlug) {
+        if (currentSlug) {
+          const matched = loadedTools.find((item) => item.slug === currentSlug);
+          if (matched) setSelectedToolMeta(matched);
           return;
         }
-        if (!loadedTools.some((item) => item.slug === currentSlug)) {
-          const initial = loadedTools[0];
-          setToolSlug(initial?.slug || "");
-          if (initial && !argumentsDirtyRef.current) {
-            setArgumentsText(
-              JSON.stringify(scaffoldToolArguments(initial.inputParameters), null, 2),
-            );
-          }
+        const initial = loadedTools[0] || null;
+        setToolSlug(initial?.slug || "");
+        setSelectedToolMeta(initial);
+        if (initial && !argumentsDirtyRef.current) {
+          setArgumentsText(JSON.stringify(scaffoldToolArguments(initial.inputParameters), null, 2));
         }
       })
       .catch((loadError) => {
@@ -477,9 +507,11 @@ export function ComposioIntegrationsPanel({
     if (restoreFirstTool && tools.length > 0) {
       const firstTool = tools[0];
       setToolSlug(firstTool.slug);
+      setSelectedToolMeta(firstTool);
       setArgumentsText(JSON.stringify(scaffoldToolArguments(firstTool.inputParameters), null, 2));
     } else {
       setToolSlug("");
+      setSelectedToolMeta(null);
       setArgumentsText("{}");
     }
   }
@@ -524,6 +556,15 @@ export function ComposioIntegrationsPanel({
         return;
       }
       if (!response.ok) {
+        if (response.status >= 400 && response.status < 500) {
+          setPendingRetryReturn(null);
+          setVerificationError("");
+          toast.error(
+            requestError(data, "This connection link has expired. Connect the app again."),
+          );
+          router.replace(cleanSettingsUrl(), { scroll: false });
+          return;
+        }
         throw new Error(requestError(data, "Could not verify the connection."));
       }
       setPendingRetryReturn(null);
@@ -548,7 +589,7 @@ export function ComposioIntegrationsPanel({
     if (!canManage) return;
     if (!configured) {
       toast.error(
-        "Configure COMPOSIO_API_KEY on this deployment to connect apps through Composio.",
+        "App integrations are not configured on this deployment yet. Ask a workspace owner to finish setup.",
       );
       return;
     }
@@ -604,6 +645,7 @@ export function ComposioIntegrationsPanel({
     setAppliesToWaitlistId(action.waitListId || "");
     setTrigger(action.trigger);
     setToolSlug(action.toolSlug);
+    setSelectedToolMeta(tools.find((item) => item.slug === action.toolSlug) || null);
     setArgumentsText(JSON.stringify(action.arguments || {}, null, 2));
     setArgumentsDirty(true);
     setActionError("");
@@ -611,7 +653,8 @@ export function ComposioIntegrationsPanel({
 
   function selectTool(nextSlug) {
     setToolSlug(nextSlug);
-    const matched = tools.find((item) => item.slug === nextSlug);
+    const matched = tools.find((item) => item.slug === nextSlug) || null;
+    setSelectedToolMeta(matched);
     if (matched && !argumentsDirty) {
       setArgumentsText(JSON.stringify(scaffoldToolArguments(matched.inputParameters), null, 2));
     }
@@ -727,7 +770,11 @@ export function ComposioIntegrationsPanel({
         await loadActions({ silent: true });
         throw new Error(requestError(body, "Could not run the test execution."));
       }
-      toast.success("Test execution succeeded.");
+      toast.success(
+        body?.data?.metadataWarning
+          ? "Test action ran on your connected app, though saving run status failed."
+          : "Test execution succeeded.",
+      );
       await loadActions({ silent: false });
     } catch (testError) {
       setActionError(testError.message || "Could not run the test execution.");
@@ -774,10 +821,67 @@ export function ComposioIntegrationsPanel({
 
   return (
     <>
+      {pendingRetryReturn && openToolkit !== pendingRetryReturn.toolkitSlug ? (
+        <Alert variant="destructive" className="col-span-full">
+          <AlertTitle>Verification pending</AlertTitle>
+          <AlertDescription>
+            <div className="grid gap-3">
+              <p className="m-0">
+                {verificationError ||
+                  "The provider has not confirmed your connection yet. Retry verification in a moment."}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={retryingVerification}
+                  onClick={() => {
+                    openToolkitDrawer(pendingRetryReturn.toolkitSlug);
+                    void retryVerification();
+                  }}
+                >
+                  {retryingVerification ? "Checking…" : "Retry verification"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={retryingVerification}
+                  onClick={dismissRetryVerification}
+                >
+                  Dismiss
+                </Button>
+              </div>
+            </div>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {actionsRefreshError && !openToolkit ? (
+        <Alert variant="destructive" className="col-span-full">
+          <AlertTitle>Could not load automations</AlertTitle>
+          <AlertDescription>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>{actionsRefreshError}</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => loadActions({ silent: false })}
+              >
+                Retry refresh
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
       {toolkits.map((toolkit) => {
         const connections = toolkit.connections || [];
         const connectedCount = connections.length;
         const connected = connectedCount > 0;
+        const isPendingVerification =
+          !connected && pendingRetryReturn?.toolkitSlug === toolkit.slug;
         const automationCount = connections.reduce(
           (sum, connection) => sum + (actionsByConnectionId.get(connection.id)?.length || 0),
           0,
@@ -789,22 +893,27 @@ export function ComposioIntegrationsPanel({
             description={
               connected
                 ? `${connectedCount} account${connectedCount === 1 ? "" : "s"} connected · ${toolkit.description || "Automate waitlist events across your waitlists."}`
-                : toolkit.description ||
-                  "Connect this app with Composio to automate waitlist events."
+                : toolkit.description || "Connect this app to automate waitlist events."
             }
             logo={toolkit.logo}
             status={
-              automationCount > 0
-                ? `${automationCount} automation${automationCount === 1 ? "" : "s"}`
-                : connected
-                  ? "Connected"
-                  : null
+              isPendingVerification
+                ? "Verification pending"
+                : automationCount > 0
+                  ? `${automationCount} automation${automationCount === 1 ? "" : "s"}`
+                  : connected
+                    ? "Connected"
+                    : null
             }
-            statusTone={connected ? "connected" : "neutral"}
+            statusTone={isPendingVerification ? "danger" : connected ? "connected" : "neutral"}
             action={
               connected ? (
                 <Button variant="outline" size="sm" onClick={() => openToolkitDrawer(toolkit.slug)}>
                   Manage
+                </Button>
+              ) : isPendingVerification ? (
+                <Button variant="outline" size="sm" onClick={() => openToolkitDrawer(toolkit.slug)}>
+                  Retry verification
                 </Button>
               ) : toolkit.noAuth ? (
                 <Button variant="ghost" size="sm" disabled>
@@ -1100,7 +1209,7 @@ export function ComposioIntegrationsPanel({
 
                   {selectedConnections.length > 1 ? (
                     <div className="grid gap-1.5">
-                      <Label htmlFor="composio-account">Account</Label>
+                      <Label htmlFor="integration-account">Account</Label>
                       <Select
                         value={effectiveConnectionId}
                         onValueChange={(value) => {
@@ -1108,7 +1217,7 @@ export function ComposioIntegrationsPanel({
                         }}
                         disabled={savingAction || Boolean(editingActionId)}
                       >
-                        <SelectTrigger id="composio-account" className="w-full">
+                        <SelectTrigger id="integration-account" className="w-full">
                           <SelectValue placeholder="Choose an account">
                             {effectiveAccountLabel}
                           </SelectValue>
@@ -1127,7 +1236,7 @@ export function ComposioIntegrationsPanel({
                   ) : null}
 
                   <div className="grid gap-1.5">
-                    <Label htmlFor="composio-waitlist">Applies to</Label>
+                    <Label htmlFor="integration-waitlist">Applies to</Label>
                     <Select
                       value={appliesToWaitlistId || ALL_WAITLISTS_VALUE}
                       onValueChange={(value) =>
@@ -1135,7 +1244,7 @@ export function ComposioIntegrationsPanel({
                       }
                       disabled={savingAction}
                     >
-                      <SelectTrigger id="composio-waitlist" className="w-full">
+                      <SelectTrigger id="integration-waitlist" className="w-full">
                         <SelectValue placeholder="All waitlists">
                           {appliesToWaitlistId
                             ? waitlistNameById.get(appliesToWaitlistId) || "Selected waitlist"
@@ -1151,10 +1260,30 @@ export function ComposioIntegrationsPanel({
                         ))}
                       </SelectContent>
                     </Select>
+                    {waitlistsLoadError ? (
+                      <Alert variant="destructive">
+                        <AlertDescription>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span>
+                              Couldn’t load your workspace waitlists. Reload to target a specific
+                              waitlist.
+                            </span>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => router.refresh()}
+                            >
+                              Retry
+                            </Button>
+                          </div>
+                        </AlertDescription>
+                      </Alert>
+                    ) : null}
                   </div>
 
                   <div className="grid gap-1.5">
-                    <Label htmlFor="composio-trigger">When this happens</Label>
+                    <Label htmlFor="integration-trigger">When this happens</Label>
                     <Select
                       value={trigger}
                       onValueChange={(value) => {
@@ -1162,7 +1291,7 @@ export function ComposioIntegrationsPanel({
                       }}
                       disabled={savingAction}
                     >
-                      <SelectTrigger id="composio-trigger" className="w-full">
+                      <SelectTrigger id="integration-trigger" className="w-full">
                         <SelectValue>{formatTrigger(trigger)}</SelectValue>
                       </SelectTrigger>
                       <SelectContent align="start">
@@ -1176,14 +1305,14 @@ export function ComposioIntegrationsPanel({
                   </div>
 
                   <div className="grid gap-1.5">
-                    <Label htmlFor="composio-tool-search">Filter actions</Label>
+                    <Label htmlFor="integration-tool-search">Filter actions</Label>
                     <InputGroup>
                       <InputGroupAddon align="inline-start">
                         <HugeiconsIcon icon={Search01Icon} size={15} aria-hidden="true" />
                       </InputGroupAddon>
                       <InputGroupInput
-                        id="composio-tool-search"
-                        name="composio-tool-search"
+                        id="integration-tool-search"
+                        name="integration-tool-search"
                         type="search"
                         value={toolSearch}
                         onChange={(event) => setToolSearch(event.target.value)}
@@ -1205,26 +1334,27 @@ export function ComposioIntegrationsPanel({
                   </div>
 
                   <div className="grid gap-1.5">
-                    <Label htmlFor="composio-tool">Do this</Label>
+                    <Label htmlFor="integration-tool">Do this</Label>
                     <Select
                       value={toolSlug || null}
                       onValueChange={(value) => {
                         if (value) selectTool(value);
                       }}
-                      disabled={
-                        savingAction || loadingTools || (tools.length === 0 && !missingEditingTool)
-                      }
+                      disabled={savingAction || loadingTools || (tools.length === 0 && !toolSlug)}
                     >
-                      <SelectTrigger id="composio-tool" className="w-full">
+                      <SelectTrigger id="integration-tool" className="w-full">
                         <SelectValue placeholder="Choose an action">
                           <span className="capitalize">{selectedToolLabel}</span>
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent align="start">
-                        {missingEditingTool ? (
-                          <SelectItem
-                            value={toolSlug}
-                          >{`${prettyTool(toolSlug)} (unavailable)`}</SelectItem>
+                        {missingSelectedInList ? (
+                          <SelectItem value={toolSlug}>
+                            <span className="capitalize">
+                              {selectedTool?.name || prettyTool(toolSlug)}
+                              {missingEditingTool ? " (unavailable)" : ""}
+                            </span>
+                          </SelectItem>
                         ) : null}
                         {tools.map((tool) => (
                           <SelectItem key={tool.slug} value={tool.slug}>
@@ -1252,10 +1382,10 @@ export function ComposioIntegrationsPanel({
                   ) : null}
 
                   <div className="grid gap-1.5 [&_textarea]:font-mono [&_textarea]:text-xs [&_textarea]:leading-relaxed">
-                    <Label htmlFor="composio-arguments">Action inputs (JSON)</Label>
+                    <Label htmlFor="integration-arguments">Action inputs (JSON)</Label>
                     <Textarea
-                      id="composio-arguments"
-                      name="composio-arguments"
+                      id="integration-arguments"
+                      name="integration-arguments"
                       className="min-h-36 resize-y"
                       value={argumentsText}
                       onChange={(event) => {
@@ -1265,7 +1395,7 @@ export function ComposioIntegrationsPanel({
                       spellCheck={false}
                       aria-invalid={!argumentsValidation.valid || undefined}
                       disabled={savingAction}
-                      aria-describedby="composio-argument-help"
+                      aria-describedby="integration-argument-help"
                     />
                     {!argumentsValidation.valid ? (
                       <p className="m-0 text-xs text-product-danger-text">
@@ -1274,7 +1404,7 @@ export function ComposioIntegrationsPanel({
                     ) : null}
                   </div>
 
-                  <div id="composio-argument-help" className="grid gap-2">
+                  <div id="integration-argument-help" className="grid gap-2">
                     <p className="m-0 text-xs text-product-text-secondary">
                       Required action fields:{" "}
                       {(selectedTool?.inputParameters?.required || []).join(", ") || "none"}

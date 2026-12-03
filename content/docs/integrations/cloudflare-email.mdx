@@ -1,0 +1,34 @@
+---
+title: Cloudflare email sender
+description: Connect a Cloudflare domain to send waitlist signup confirmation mail.
+---
+
+Use Cloudflare to send signup check mail from a domain you own. Manage this setup in `Settings → Email sender`.
+
+This option sends signup check mail only. Newsletters and drip mail still need [Resend](/docs/resend).
+
+## Cloudflare setup
+
+1. Turn on mail sending on your domain inside Cloudflare.
+2. Copy your 32-character Cloudflare account ID.
+3. Make an API token that allows mail sending.
+4. Open `Settings → Email sender` in Waitlyze as an owner or team lead.
+5. Click **Connect** on the `Cloudflare Email` card.
+6. Enter your account ID, API token, and from address.
+7. Click **Save connection**, then run a test email.
+
+Waitlyze turns the link on once your test works. It hides saved keys and keeps them safe.
+
+## Sender order
+
+Waitlyze picks the first active sender in this list for signup checks:
+
+1. A tested waitlist sender.
+2. Your workspace Cloudflare or Resend sender.
+3. Waitlyze's shared fallback sender if you clear yours.
+
+<Cards>
+<Card title="Resend" href="/docs/resend" description="Send signup checks, blasts, and drip flows." />
+<Card title="Email tools" href="/docs/email" description="Saved drafts, opt-in rules, and send logs." />
+<Card title="Integrations overview" href="/docs/integrations/overview" description="Webhooks and connected apps." />
+</Cards>

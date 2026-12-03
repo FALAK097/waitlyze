@@ -31,7 +31,7 @@ const FLAGSHIP_INTEGRATIONS = [
     name: "Slack",
     category: "Team chat",
     logo: "/integrations/slack.svg",
-    description: "Alert team channels via Composio when signups confirm or hit milestones.",
+    description: "Alert team channels when signups confirm or hit milestones.",
   },
   {
     name: "Discord",
@@ -67,7 +67,7 @@ const FLAGSHIP_INTEGRATIONS = [
     name: "Mailchimp",
     category: "Audience sync",
     logo: "/integrations/mailchimp.svg",
-    description: "Keep launch audiences and campaign tags updated through Composio.",
+    description: "Keep launch audiences and campaign tags synced automatically.",
   },
   {
     name: "Linear",
@@ -86,7 +86,8 @@ const FLAGSHIP_INTEGRATIONS = [
 const CATEGORY_GROUPS = [
   {
     title: "Email delivery",
-    description: "Native Resend & Cloudflare Email senders plus Composio email and audience sync.",
+    description:
+      "Built-in Resend & Cloudflare Email senders plus third-party email and audience sync.",
     apps: [
       { name: "Resend", logo: "/integrations/resend.svg" },
       { name: "Cloudflare Email", logo: "/integrations/cloudflare.svg" },
@@ -191,11 +192,14 @@ export default function IntegrationsShowcase({ compact = false }) {
 
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-product-border-subtle bg-product-bg-surface px-5 py-4">
           <p className="m-0 text-sm text-product-text-secondary">
-            Manage <strong className="font-medium text-product-text-primary">Resend</strong>,{" "}
-            <strong className="font-medium text-product-text-primary">Cloudflare Email</strong>,
-            signed <strong className="font-medium text-product-text-primary">Webhooks</strong>, and{" "}
-            <strong className="font-medium text-product-text-primary">1,000+ Composio apps</strong>{" "}
-            globally from Settings → Integrations.
+            Manage verified email senders in{" "}
+            <strong className="font-medium text-product-text-primary">
+              Settings → Email sender
+            </strong>
+            , plus signed{" "}
+            <strong className="font-medium text-product-text-primary">Webhooks</strong> and{" "}
+            <strong className="font-medium text-product-text-primary">1,000+ apps</strong> in
+            Settings → Integrations.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -263,7 +267,7 @@ export default function IntegrationsShowcase({ compact = false }) {
 
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-product-border-subtle bg-product-bg-inset px-5 py-4">
         <p className="m-0 text-sm text-product-text-secondary">
-          Search 1,000+ apps with Composio OAuth, map Waitlyze fields in JSON, and test automations
+          Search 1,000+ apps with one-click OAuth, map Waitlyze fields in JSON, and test automations
           before enabling live triggers.
         </p>
         <div className="flex flex-wrap items-center gap-2">
@@ -271,18 +275,17 @@ export default function IntegrationsShowcase({ compact = false }) {
             variant="outline"
             size="sm"
             nativeButton={false}
-            render={<Link href="/docs/integrations/composio" />}
+            render={<Link href="/docs/integrations/overview" />}
           >
-            Composio guide
+            Integrations guide
           </Button>
           <Button
             variant="ghost"
             size="sm"
             nativeButton={false}
-            render={<Link href="/docs/integrations/overview" />}
+            render={<Link href="/docs/webhooks" />}
           >
-            All integration docs{" "}
-            <HugeiconsIcon icon={ArrowUpRight01Icon} size={14} aria-hidden="true" />
+            Webhooks docs <HugeiconsIcon icon={ArrowUpRight01Icon} size={14} aria-hidden="true" />
           </Button>
         </div>
       </div>

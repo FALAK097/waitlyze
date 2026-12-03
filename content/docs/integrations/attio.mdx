@@ -1,0 +1,44 @@
+---
+title: Attio
+description: Send confirmed waitlist signups into Attio people lists and notes.
+---
+
+Connect Attio to save checked beta users, referral tags, and reward goals in your team workspace.
+
+## Attio setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Attio** card.
+3. Sign in to Attio in your tab and allow access.
+4. Go back to `Settings → Integrations` and click **Manage** on **Attio**.
+
+## Record rule setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Pick a trigger under **When this happens**.
+3. Pick an Attio person or list task under **Do this**.
+4. Enter your object or list ID and Waitlyze tags in **Action inputs**.
+5. Click **Save automation**.
+
+## Example inputs
+
+Map Waitlyze fields into an Attio entry:
+
+```json
+{
+  "email": "{{subscriber.email}}",
+  "name": "{{subscriber.name}}",
+  "waitlist": "{{waitlist.name}}",
+  "referral_code": "{{subscriber.referralCode}}"
+}
+```
+
+## Test and turn on
+
+New rules start **Paused**. Click **Test** to add or update a sample entry in Attio, check it, then flip **Paused** to **Enabled**.
+
+<Cards>
+<Card title="Integrations overview" href="/docs/integrations/overview" description="All events, field chips, and safety rules." />
+<Card title="HubSpot" href="/docs/integrations/hubspot" description="Sync confirmed leads with HubSpot." />
+<Card title="Pipedrive" href="/docs/integrations/pipedrive" description="Create leads and deals in Pipedrive." />
+</Cards>

@@ -730,8 +730,8 @@ export function SnapshotPageBuilder({
     if (fix.surface === "email-sender") {
       router.push(
         waitList.workspaceId
-          ? `/settings?section=integrations&workspaceId=${encodeURIComponent(waitList.workspaceId)}`
-          : "/settings?section=integrations",
+          ? `/settings?section=email-sender&workspaceId=${encodeURIComponent(waitList.workspaceId)}`
+          : "/settings?section=email-sender",
       );
       return;
     }
