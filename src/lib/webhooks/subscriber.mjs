@@ -1,3 +1,4 @@
+import { audienceVisibility } from "../billing/audience-visibility.mjs";
 import { getCampaignPosition } from "../campaigns/referral-position.mjs";
 
 const ELIGIBLE_REFERRAL_STATUSES = ["CLEAR", "APPROVED"];
@@ -27,8 +28,13 @@ export async function resolveWebhookSubscriber(db, payload) {
   const data = payload?.data;
   const signupId = data?.signupId || data?.triggeringSignupId;
   if (typeof signupId !== "string" || !signupId) return null;
+  const waitlist = await db.waitList.findUnique({
+    where: { id: payload.waitlistId },
+    select: { workspaceId: true },
+  });
+  const visibility = await audienceVisibility(db, waitlist?.workspaceId);
   const signup = await db.signUp.findFirst({
-    where: { id: signupId, waitListId: payload.waitlistId },
+    where: { id: signupId, waitListId: payload.waitlistId, ...visibility.where },
     select: {
       id: true,
       email: true,

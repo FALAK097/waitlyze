@@ -1,3 +1,4 @@
+import { audienceVisibility } from "../billing/audience-visibility.mjs";
 import { queueVerifiedChatNotifications } from "../integrations/chat-notifiers.mjs";
 import { awardPoints, isFarmSuspect, referralEventKey } from "../referrals/points.mjs";
 import { checkRewardTierUnlocks, getPublishedRewards } from "../referrals/rewards.mjs";
@@ -18,11 +19,17 @@ export async function resolveReferralReview(
   }
 
   const chatUnlocks = [];
+  const waitlist = await db.waitList.findUnique({
+    where: { id: waitListId },
+    select: { workspaceId: true },
+  });
+  const visibility = await audienceVisibility(db, waitlist?.workspaceId);
   const update = await db.referral.updateMany({
     where: {
       id: referralId,
       reviewStatus: "NEEDS_REVIEW",
-      signUp: { is: { waitListId } },
+      signUp: { is: { waitListId, ...visibility.where } },
+      ...(visibility.unrestricted ? {} : { referredBy: { is: visibility.where } }),
     },
     data: {
       reviewStatus: status,

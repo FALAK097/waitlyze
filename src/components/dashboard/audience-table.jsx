@@ -918,6 +918,27 @@ export function AudienceTable({
         </div>
       </header>
 
+      {flags.hiddenSignups > 0 && (
+        <div
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-product-bg-inset px-4 py-3"
+          role="status"
+        >
+          <p className="m-0 text-sm text-product-text-primary">
+            <strong>
+              {flags.hiddenSignups.toLocaleString()} more{" "}
+              {flags.hiddenSignups === 1 ? "signup is" : "signups are"} saved.
+            </strong>{" "}
+            Free shows and exports only your first 500 signups. Upgrade to Pro to view the rest.
+          </p>
+          <UpgradeButton
+            label={canManageBilling ? "View Pro plans" : "See Pro plans"}
+            feature="All signups"
+            canManageBilling={canManageBilling}
+            workspaceId={waitlist.workspaceId}
+          />
+        </div>
+      )}
+
       {view === "referrals" ? (
         <ReferralReview
           waitListId={waitlist.id}

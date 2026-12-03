@@ -3,11 +3,9 @@ title: Cloudflare
 description: Run Cloudflare actions automatically on waitlist goals and verified signups.
 ---
 
-Connect Cloudflare in `Settings → Integrations` to trigger Cloudflare tasks when your waitlist hits key goals.
-
 ## Cloudflare setup
 
-1. Open `Settings → Integrations` as a workspace owner.
+1. Open `Settings → Integrations` as a workspace owner or administrator.
 2. Click **Connect** on the **Cloudflare** card.
 3. Finish sign-in in your tab to link your Cloudflare account.
 4. Go back to `Settings → Integrations` and click **Manage** on **Cloudflare**.
@@ -19,6 +17,8 @@ Connect Cloudflare in `Settings → Integrations` to trigger Cloudflare tasks wh
 3. Pick a Cloudflare task under **Do this** and check its required JSON inputs.
 4. Fill in your zone, account, or tag values with Waitlyze chips.
 5. Click **Save automation**.
+
+Cloudflare actions can change live DNS or routing. Check the account, zone, record name, type, and content carefully before saving. A test can make a real provider request, so use a disposable test record and verify its effects.
 
 ## Test and turn on
 

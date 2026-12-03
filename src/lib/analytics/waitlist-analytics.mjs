@@ -1,3 +1,4 @@
+import { audienceVisibility } from "../billing/audience-visibility.mjs";
 import { toSqliteIso } from "../db/sqlite-helpers.mjs";
 
 const MAX_DAYS = 90;
@@ -211,6 +212,11 @@ export async function getWaitlistAnalytics(
   const startIso = toSqliteIso(startUtc);
   const endIso = toSqliteIso(endUtc);
   const inRange = { gte: startUtc, lt: endUtc };
+  const waitlist = await db.waitList.findUnique({
+    where: { id: waitListId },
+    select: { workspaceId: true },
+  });
+  const visibility = await audienceVisibility(db, waitlist?.workspaceId);
 
   const calendarDates = [];
   for (let i = 0; i < rangeDays; i += 1) {
@@ -403,6 +409,7 @@ export async function getWaitlistAnalytics(
       INNER JOIN "sign_ups" AS referrer ON referrer."id" = referral."referredById"
       WHERE referred."waitListId" = ${waitListId}
         AND referrer."waitListId" = ${waitListId}
+        AND (${visibility.unrestricted} OR referrer."freeAudienceVisible" = 1)
         AND referral."referredById" IS NOT NULL
         AND referral."reviewStatus" IN ('CLEAR', 'APPROVED')
         AND julianday(referred."createdAt") >= julianday(${startIso})

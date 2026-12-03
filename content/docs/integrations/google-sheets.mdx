@@ -1,13 +1,11 @@
 ---
 title: Google Sheets
-description: Add verified waitlist signups, referral codes, and UTM tags to a Google Sheet.
+description: Add waitlist event data to Google Sheets.
 ---
-
-Connect Google Sheets to add a row each time a user confirms mail or hits a referral goal.
 
 ## Account setup
 
-1. Open `Settings → Integrations` as a workspace owner.
+1. Open `Settings → Integrations` as a workspace owner or administrator.
 2. Click **Connect** on the **Google Sheets** card.
 3. Sign in with Google in your tab and allow sheet access.
 4. Go back to `Settings → Integrations` and click **Manage** on **Google Sheets**.
@@ -16,13 +14,9 @@ Connect Google Sheets to add a row each time a user confirms mail or hits a refe
 
 1. Pick **All waitlists** or one list under **Applies to**.
 2. Choose an event under **When this happens**.
-3. Pick a row task under **Do this**. Waitlyze sets up starter JSON fields for you.
-4. Fill in your spreadsheet ID, tab name, and Waitlyze field tags.
+3. Pick a row action under **Do this** and map the required fields shown in **Action inputs**.
+4. Set the spreadsheet and sheet identifiers, then map the fields you want to store.
 5. Click **Save automation**.
-
-## Map action inputs
-
-Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 

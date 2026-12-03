@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { after } from "next/server";
 
-import { getWorkspaceEntitlements, requireCapacity } from "../billing/plans.mjs";
+import { reserveSignupVisibilitySlots } from "../billing/audience-visibility.mjs";
 import { isUniqueConstraintError } from "../db/sqlite-helpers.mjs";
 import {
   CustomerSenderNotConnectedError,
@@ -372,30 +372,16 @@ export async function createCampaignSignup(
       } else {
         // The persistent workspace counter survives waitlist deletion, so
         // removing old signups does not reset the Free-plan allowance.
-        const [usage, entitlements] = await Promise.all([
-          workspaceId
-            ? db.workspace.findUnique({
-                where: { id: workspaceId },
-                select: { signupUsageCount: true },
-              })
-            : db.signUp.count({ where: { waitListId: input.waitListId } }),
-          getWorkspaceEntitlements(db, workspaceId, now),
-        ]);
-        const workspaceSignups = workspaceId ? usage?.signupUsageCount || 0 : usage;
-        requireCapacity({
-          entitlements,
-          feature: "subscribers",
-          used: workspaceSignups,
-          message:
-            "This waitlist has reached the signup limit for its plan. Please contact the waitlist owner.",
-        });
-
+        // Reserve the visibility slot before insert so the row is persisted
+        // with its final freeAudienceVisible flag atomically.
+        const freeAudienceVisible = (await reserveSignupVisibilitySlots(db, workspaceId, 1)) > 0;
         const createdSignup = await db.signUp.create({
           data: {
             uniqueUserId: input.uniqueUserId,
             email: input.email.trim(),
             emailNormalized,
             waitListId: input.waitListId,
+            freeAudienceVisible,
             deviceFingerprint:
               typeof input.deviceFingerprint === "string" && input.deviceFingerprint
                 ? input.deviceFingerprint.slice(0, 128)
@@ -422,12 +408,6 @@ export async function createCampaignSignup(
             ...(input.marketingConsent === true ? { marketingConsentAt: now } : {}),
           },
         });
-        if (workspaceId) {
-          await db.workspace.update({
-            where: { id: workspaceId },
-            data: { signupUsageCount: { increment: 1 } },
-          });
-        }
         await enqueueWebhookEvent(db, {
           waitListId: input.waitListId,
           eventType: "signup.created",

@@ -155,9 +155,11 @@ function WorkspaceSwitcher({
               <span className="flex-1 truncate">{workspace.name}</span>
               {workspace.id === selected && (
                 <>
-                  <span className="mr-1 text-micro font-medium text-product-text-secondary uppercase">
-                    {plan}
-                  </span>
+                  {plan === "PRO" && (
+                    <span className="mr-1 text-micro font-medium text-product-text-secondary uppercase">
+                      {plan}
+                    </span>
+                  )}
                   <HugeiconsIcon icon={Tick01Icon} aria-hidden="true" />
                   <span className="sr-only">Current workspace</span>
                 </>
@@ -278,30 +280,19 @@ function AccountMenu({ user, avatar }) {
 }
 
 function PlanBadge({ plan = "FREE" }) {
-  const isPro = plan === "PRO";
-  if (isPro) {
-    return (
-      <Link
-        href="/settings?section=billing"
-        className="inline-flex shrink-0 items-center gap-1 rounded-full border border-product-border-subtle bg-product-bg-inset px-2.5 py-0.5 text-xs font-semibold text-product-text-primary no-underline transition-colors hover:border-product-text-secondary/40 hover:bg-neutral-100"
-        title="Pro plan · View billing"
-      >
-        <HugeiconsIcon
-          icon={GemIcon}
-          className="size-3 text-product-text-primary"
-          aria-hidden="true"
-        />
-        <span>PRO</span>
-      </Link>
-    );
-  }
+  if (plan !== "PRO") return null;
   return (
     <Link
       href="/settings?section=billing"
-      className="inline-flex shrink-0 items-center rounded-full border border-product-border-subtle bg-product-bg-inset px-2 py-0.5 text-xs font-medium text-product-text-secondary no-underline transition-colors hover:border-product-text-secondary/40 hover:bg-neutral-100"
-      title="Free plan · View billing"
+      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-product-border-subtle bg-product-bg-inset px-2.5 py-0.5 text-xs font-semibold text-product-text-primary no-underline transition-colors hover:border-product-text-secondary/40 hover:bg-neutral-100"
+      title="Pro plan · View billing"
     >
-      <span>Free</span>
+      <HugeiconsIcon
+        icon={GemIcon}
+        className="size-3 text-product-text-primary"
+        aria-hidden="true"
+      />
+      <span>PRO</span>
     </Link>
   );
 }

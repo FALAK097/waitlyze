@@ -1,3 +1,4 @@
+import { audienceVisibility, canExposeSignup } from "../billing/audience-visibility.mjs";
 import { COMPOSIO_ALLOWED_TOKEN_SET } from "./composio-presets.mjs";
 import { getComposio, isSafeComposioTool } from "./composio.mjs";
 import { CHAT_TRIGGERS } from "./integration-triggers.mjs";
@@ -47,6 +48,7 @@ function extractSubscriberName(customFields) {
 
 export async function queueComposioActions(db, { waitListId, trigger, eventKey, payload = {} }) {
   if (!CHAT_TRIGGERS.includes(trigger) || typeof eventKey !== "string" || !waitListId) return false;
+  if (payload.signUpId && !(await canExposeSignup(db, waitListId, payload.signUpId))) return false;
   const waitList = await db.waitList.findUnique({
     where: { id: waitListId },
     select: { workspaceId: true, status: true },
@@ -189,12 +191,18 @@ export async function deliverComposioAction(db, event, now = new Date()) {
   if (!CHAT_TRIGGERS.includes(action.trigger) || action.trigger !== payload.trigger) {
     return { ok: false, errorCode: "ACTION_TRIGGER_MISMATCH" };
   }
+  if (
+    payload.source?.signUpId &&
+    !(await canExposeSignup(db, event.waitListId, payload.source.signUpId))
+  )
+    return { ok: false, errorCode: "FREE_AUDIENCE_HIDDEN" };
 
   try {
     let subscriber = null;
     if (payload.source?.signUpId) {
+      const visibility = await audienceVisibility(db, waitList.workspaceId);
       subscriber = await db.signUp.findFirst({
-        where: { id: payload.source.signUpId, waitListId: event.waitListId },
+        where: { id: payload.source.signUpId, waitListId: event.waitListId, ...visibility.where },
         select: {
           email: true,
           phone: true,

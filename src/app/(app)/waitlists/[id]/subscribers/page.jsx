@@ -1,4 +1,5 @@
 import { AudienceTable } from "@/components/dashboard/audience-table";
+import { audienceVisibility } from "@/lib/billing/audience-visibility.mjs";
 import { loadReferralReviews } from "@/lib/campaigns/referral-review-read.mjs";
 import prisma from "@/lib/prisma";
 import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "@/lib/templates/catalog.mjs";
@@ -9,6 +10,7 @@ export const metadata = { title: "Signups" };
 export default async function SubscribersPage({ params }) {
   const { id } = await params;
   const { campaign: waitlist, role } = await requireCampaignPage(id, "viewAudience");
+  const visibility = await audienceVisibility(prisma, waitlist.workspaceId);
   const [draft, publication, reviewData] = await Promise.all([
     prisma.waitList.findFirst({
       where: { id, workspaceId: waitlist.workspaceId },
@@ -22,7 +24,7 @@ export default async function SubscribersPage({ params }) {
           select: { snapshot: true },
         })
       : null,
-    loadReferralReviews(prisma, id),
+    loadReferralReviews(prisma, id, visibility.where),
   ]);
   const draftSnapshot = templateSnapshotSchema.safeParse(draft?.templateSnapshot);
   const publishedSnapshot = templateSnapshotSchema.safeParse(

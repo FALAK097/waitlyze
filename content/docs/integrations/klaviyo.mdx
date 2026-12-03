@@ -3,11 +3,9 @@ title: Klaviyo
 description: Sync verified waitlist users and referral goals to Klaviyo profiles and lists.
 ---
 
-Connect Klaviyo to add confirmed subscribers to launch lists and trigger follow-up flows.
-
 ## Klaviyo setup
 
-1. Open `Settings → Integrations` as a workspace owner.
+1. Open `Settings → Integrations` as a workspace owner or administrator.
 2. Click **Connect** on the **Klaviyo** card.
 3. Sign in to Klaviyo in your tab and allow access.
 4. Go back to `Settings → Integrations` and click **Manage** on **Klaviyo**.
@@ -20,9 +18,8 @@ Connect Klaviyo to add confirmed subscribers to launch lists and trigger follow-
 4. Enter your list ID and Waitlyze template tags inside **Action inputs**.
 5. Click **Save automation**.
 
-## Map action inputs
+Don't use a verified-signup trigger to subscribe every signup to a marketing list unless you separately enforce the required marketing consent. Waitlyze automation tokens don't include a marketing-consent field, so the action can't determine consent from the signup event.
 
-Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 

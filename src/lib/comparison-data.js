@@ -72,7 +72,7 @@ export const waitlyze = {
   slug: "waitlyze",
   logo: "/web-app-manifest-192x192.png",
   price: `${WAITLYZE_PRICING.pro.monthly.formatted}/mo or ${WAITLYZE_PRICING.pro.annual.formatted}/yr`,
-  freePlan: "1 workspace, 1 waitlist, 100 signups",
+  freePlan: "1 workspace, 1 waitlist, first 500 signups visible",
   model: "Flat price per workspace",
   entryMonthly: WAITLYZE_PRICING.pro.monthly.amount,
   entryAnnual: WAITLYZE_PRICING.pro.annual.amount,
@@ -80,7 +80,7 @@ export const waitlyze = {
     pageBuilder: { level: "included", label: "Every plan" },
     referrals: { level: "included", label: "Every plan" },
     email: { level: "paid", label: "Pro" },
-    analytics: { level: "paid", label: "Pro" },
+    analytics: { level: "included", label: "Every plan" },
     customDomain: { level: "paid", label: "Pro" },
     api: { level: "included", label: "Every plan" },
   },
@@ -90,7 +90,7 @@ export const waitlyze = {
       price: "$0",
       cadence: "forever",
       items: [
-        "1 workspace with 1 waitlist and 100 signups",
+        "1 workspace with 1 waitlist; first 500 signups visible",
         "1 member per workspace",
         "Hosted page, templates, and embed",
       ],
@@ -100,8 +100,8 @@ export const waitlyze = {
       price: WAITLYZE_PRICING.pro.monthly.formatted,
       cadence: `per month, or ${WAITLYZE_PRICING.pro.annual.formatted} per year`,
       items: [
-        "Unlimited workspaces, waitlists, signups, and teammates",
-        "Email broadcasts, analytics, and custom domains",
+        "Unlimited workspaces, full signup access, waitlists, and teammates",
+        "Email broadcasts and custom domains",
         "Remove Waitlyze branding",
       ],
     },
@@ -166,7 +166,7 @@ export const competitors = [
       api: { level: "paid", label: "Basic · $15/mo" },
     },
     summary:
-      "GetWaitlist is built around a signup widget that you place on a site you already have. Waitlyze gives you the hosted page as well as the list, with a free plan to start and analytics included in Pro.",
+      "GetWaitlist is built around a signup widget that you place on a site you already have. Waitlyze gives you the hosted page as well as the list, with a free plan and analytics on every plan.",
     pricingStory:
       "Flat tiers with unlimited signups on the entry plan. There is no free plan for new accounts, and advanced analytics sit on a much higher tier.",
     bestFor: "Teams that already have a site and mainly need a capable signup widget.",
@@ -472,7 +472,7 @@ export const pairwiseMatchups = [
   {
     pair: "GetWaitlist vs LaunchList",
     question: "How does GetWaitlist compare with LaunchList?",
-    summary: `GetWaitlist ($15/mo, no free plan for new accounts) focuses on an embeddable signup widget with unlimited signups on its entry paid plan, while LaunchList ($9/mo, free up to 100 contacts) offers a hosted page builder, trust scoring, and contact-tiered pricing. Waitlyze gives you both a hosted page builder and a free plan (100 signups) with flat workspace pricing (${WAITLYZE_PRICING.pro.monthly.formatted}/mo or ${WAITLYZE_PRICING.pro.annual.formatted}/yr).`,
+    summary: `GetWaitlist ($15/mo, no free plan for new accounts) focuses on an embeddable signup widget with unlimited signups on its entry paid plan, while LaunchList ($9/mo, free up to 100 contacts) offers a hosted page builder, trust scoring, and contact-tiered pricing. Waitlyze gives you both a hosted page builder and a free plan with the first 500 signups visible, plus flat workspace pricing (${WAITLYZE_PRICING.pro.monthly.formatted}/mo or ${WAITLYZE_PRICING.pro.annual.formatted}/yr).`,
     links: [
       { label: "GetWaitlist alternative & pricing", href: "/alternatives/getwaitlist" },
       { label: "LaunchList alternative & pricing", href: "/alternatives/launchlist" },
@@ -481,7 +481,7 @@ export const pairwiseMatchups = [
   {
     pair: "Viral Loops vs KickoffLabs",
     question: "What is the difference between Viral Loops and KickoffLabs?",
-    summary: `Viral Loops ($49/mo, 14-day trial capped at 10 participants) is a multi-program referral suite priced by total participants, whereas KickoffLabs ($49/mo, free up to 50 new monthly leads) specializes in giveaways, sweepstakes, and A/B-tested contest pages priced by monthly lead volume. Waitlyze focuses specifically on product waitlists with verified referrals for ${WAITLYZE_PRICING.free.formatted} up to 100 signups and ${WAITLYZE_PRICING.pro.monthly.formatted}/mo flat on Pro.`,
+    summary: `Viral Loops ($49/mo, 14-day trial capped at 10 participants) is a multi-program referral suite priced by total participants, whereas KickoffLabs ($49/mo, free up to 50 new monthly leads) specializes in giveaways, sweepstakes, and A/B-tested contest pages priced by monthly lead volume. Waitlyze focuses specifically on product waitlists with verified referrals for ${WAITLYZE_PRICING.free.formatted} with the first 500 signups visible, and ${WAITLYZE_PRICING.pro.monthly.formatted}/mo flat on Pro.`,
     links: [
       { label: "Viral Loops alternative & pricing", href: "/alternatives/viral-loops" },
       { label: "KickoffLabs alternative & pricing", href: "/alternatives/kickofflabs" },
@@ -519,11 +519,11 @@ export function getCompetitorFaqs(competitor) {
   return [
     [
       `Is Waitlyze cheaper than ${competitor.name}?`,
-      `Waitlyze Pro is ${WAITLYZE_PRICING.pro.monthly.formatted} a month or ${WAITLYZE_PRICING.pro.annual.formatted} a year for the whole workspace, so twelve months costs ${WAITLYZE_PRICING.pro.annual.formatted} on annual billing. ${competitor.name}’s lowest paid plan is ${competitor.price} (${competitor.model.toLowerCase()}), or about $${cost.competitor} a year at its monthly list price. Waitlyze also has a free plan for your first 100 signups.`,
+      `Waitlyze Pro is ${WAITLYZE_PRICING.pro.monthly.formatted} a month or ${WAITLYZE_PRICING.pro.annual.formatted} a year for the whole workspace, so twelve months costs ${WAITLYZE_PRICING.pro.annual.formatted} on annual billing. ${competitor.name}’s lowest paid plan is ${competitor.price} (${competitor.model.toLowerCase()}), or about $${cost.competitor} a year at its monthly list price. Waitlyze Free shows your first 500 signups and keeps collecting after that.`,
     ],
     [
       `Does ${competitor.name} have a free plan?`,
-      `${competitor.freePlanAnswer} Waitlyze is free for one waitlist and 100 signups, with no credit card required.`,
+      `${competitor.freePlanAnswer} Waitlyze is free for one waitlist and access to its first 500 signups, with no credit card required.`,
     ],
     [
       `Which is better for referrals, Waitlyze or ${competitor.name}?`,

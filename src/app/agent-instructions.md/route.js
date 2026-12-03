@@ -27,7 +27,7 @@ Search Waitlyze's public content (marketing, docs, blog, comparisons, templates)
 
 Everything an agent needs to start using Waitlyze is self-serve and live:
 
-- **Free tier**: one workspace, one waitlist, and 100 lifetime signups, no credit card. Create an account at ${BASE_URL} ("Start for free").
+- **Free tier**: one workspace, one waitlist, and access to its first 500 signups; later signups remain saved until upgrade. No credit card. Create an account at ${BASE_URL} ("Start for free").
 - **Self-serve API keys**: after sign-in, generate a scoped \`wl2_\` key at ${BASE_URL}/api-keys. Scopes are listed above and in the OpenAPI spec.
 - **Zero-auth access**: published waitlist pages and the hosted signup form accept signups without any key; the \`GET /api/waitlist\` lookup and REST API v1 read a scoped key from the header.
 - **Sandbox / test environment**: create a second free workspace as a scratch environment, or self-host Waitlyze with Docker (\`compose.yaml\` in the open-source repo) and point clients at your instance. The CLI supports \`--base-url\` / \`WAITLYZE_BASE_URL\`.
@@ -35,7 +35,7 @@ Everything an agent needs to start using Waitlyze is self-serve and live:
 
 ## High-Throughput Public Signup & Lookup Endpoints
 
-- \`POST /api/waitlist\`: Idempotently create or replay a signup (\`email\`, \`ref\`/\`referralCode\`, \`phone\`, \`customFields\`, \`marketingConsent\`, UTMs). Returns \`201 Created\` (new) or \`200 OK\` (existing) with live \`position\`, \`points\`, \`referral_link\`, \`total_signups\`, and \`waitlist_url\`.
+- \`POST /api/waitlist\`: Idempotently create or replay a signup (\`email\`, \`ref\`/\`referralCode\`, \`phone\`, \`customFields\`, \`marketingConsent\`, UTMs). Returns \`201 Created\` (new) or \`200 OK\` (existing). Free workspaces receive a minimal success response for signups beyond the first 500; Pro receives live \`position\`, \`points\`, \`referral_link\`, and \`total_signups\`.
 - \`GET /api/waitlist?email=...\`: Look up live \`position\`, \`points\`, \`referrals_count\`, \`total_signups\`, \`referral_link\`, \`verified\`, \`custom_fields\`, and \`marketing_consent\`.
 - \`POST /api/waitlist/points\`: Award custom event points to a verified subscriber (\`email\`, \`event\`, optional \`idempotencyKey\`).
 

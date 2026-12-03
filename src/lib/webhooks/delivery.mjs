@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import https from "node:https";
 
+import { audienceVisibility } from "@/lib/billing/audience-visibility.mjs";
 import { isUniqueConstraintError, parseJsonStringArray } from "@/lib/db/sqlite-helpers.mjs";
 
 import {
@@ -52,6 +53,25 @@ export function isSupportedWebhookEvent(value) {
   return WEBHOOK_EVENT_TYPES.includes(value);
 }
 
+async function hasHiddenSignup(db, waitListId, data = {}) {
+  const ids = [data.signupId, data.referredSignupId, data.triggeringSignupId].filter(
+    (id) => typeof id === "string" && id,
+  );
+  if (!ids.length) return false;
+  const waitlist = await db.waitList.findUnique({
+    where: { id: waitListId },
+    select: { workspaceId: true },
+  });
+  const visibility = await audienceVisibility(db, waitlist?.workspaceId);
+  if (visibility.unrestricted) return false;
+  return Boolean(
+    await db.signUp.findFirst({
+      where: { waitListId, id: { in: ids }, freeAudienceVisible: false },
+      select: { id: true },
+    }),
+  );
+}
+
 function deliveryRows(subscriptions, event) {
   const id = typeof event.eventId === "string" && event.eventId ? event.eventId : randomUUID();
   const payload = {
@@ -91,6 +111,13 @@ async function insertDeliveriesIgnoreDuplicates(db, rows) {
 
 export async function enqueueWebhookEvent(tx, event) {
   const normalized = { test: false, now: new Date(), ...event };
+  if (
+    await hasHiddenSignup(tx, normalized.waitListId, {
+      signupId: normalized.signupId,
+      ...normalized.extra,
+    })
+  )
+    return 0;
   const allSubs = await tx.webhookSubscription.findMany({
     where: {
       waitListId: normalized.waitListId,
@@ -112,9 +139,17 @@ export async function enqueueWebhookEvent(tx, event) {
 export async function enqueueWebhookEventBatch(tx, events) {
   if (!Array.isArray(events) || events.length === 0) return 0;
   const normalized = events.map((event) => ({ test: false, now: new Date(), ...event }));
-  const { waitListId, eventType } = normalized[0];
+  const deliverable = [];
+  for (const event of normalized) {
+    if (
+      !(await hasHiddenSignup(tx, event.waitListId, { signupId: event.signupId, ...event.extra }))
+    )
+      deliverable.push(event);
+  }
+  if (!deliverable.length) return 0;
+  const { waitListId, eventType } = deliverable[0];
   if (
-    normalized.some((event) => event.waitListId !== waitListId || event.eventType !== eventType)
+    deliverable.some((event) => event.waitListId !== waitListId || event.eventType !== eventType)
   ) {
     throw new TypeError("Batched webhook events must share a waitlist and event type.");
   }
@@ -126,7 +161,7 @@ export async function enqueueWebhookEventBatch(tx, events) {
     parseJsonStringArray(sub.eventTypes).includes(eventType),
   );
   if (!subscriptions.length) return 0;
-  const data = normalized.flatMap((event) => deliveryRows(subscriptions, event));
+  const data = deliverable.flatMap((event) => deliveryRows(subscriptions, event));
   return insertDeliveriesIgnoreDuplicates(tx, data);
 }
 
@@ -178,13 +213,24 @@ export async function deliverWebhook(
     where: { id: deliveryId },
     include: { subscription: true },
   });
-  if (!delivery || !["PENDING", "FAILED", "PROCESSING"].includes(delivery.status))
+  const isResumableHidden =
+    delivery?.status === "PAUSED" && delivery.lastErrorCode === "FREE_AUDIENCE_HIDDEN";
+  if (
+    !delivery ||
+    (!["PENDING", "FAILED", "PROCESSING"].includes(delivery.status) && !isResumableHidden)
+  )
     return { skipped: true };
   if (!delivery.subscription.enabled) {
     await prisma.webhookDelivery.updateMany({
       where: { id: deliveryId, status: delivery.status },
       data: { status: "PAUSED", lockedAt: null },
     });
+    return { paused: true };
+  }
+  if (
+    isResumableHidden &&
+    (await hasHiddenSignup(prisma, delivery.subscription.waitListId, delivery.payload?.data))
+  ) {
     return { paused: true };
   }
   const claimed = await prisma.webhookDelivery.updateMany({
@@ -194,13 +240,21 @@ export async function deliverWebhook(
         { status: "PENDING" },
         { status: "FAILED" },
         { status: "PROCESSING", lockedAt: { lt: new Date(now.getTime() - 60_000) } },
+        { status: "PAUSED", lastErrorCode: "FREE_AUDIENCE_HIDDEN" },
       ],
     },
-    data: { status: "PROCESSING", lockedAt: now, attempts: { increment: 1 } },
+    data: { status: "PROCESSING", lockedAt: now, lastErrorCode: null, attempts: { increment: 1 } },
   });
   if (claimed.count !== 1) return { skipped: true };
   const attempt = delivery.attempts + 1;
   try {
+    if (await hasHiddenSignup(prisma, delivery.subscription.waitListId, delivery.payload?.data)) {
+      await prisma.webhookDelivery.update({
+        where: { id: deliveryId },
+        data: { status: "PAUSED", lockedAt: null, lastErrorCode: "FREE_AUDIENCE_HIDDEN" },
+      });
+      return { paused: true };
+    }
     let payload = delivery.payload;
     if (delivery.subscription.includeSubscriberData && !payload?.data?.subscriber) {
       const subscriber = await resolveWebhookSubscriber(prisma, payload);
@@ -290,10 +344,59 @@ export async function deliverWebhook(
   }
 }
 
+async function requeueUnblockedFreeAudienceWebhooks(prisma, { limit, now }) {
+  const pausedHidden = await prisma.webhookDelivery.findMany({
+    where: {
+      status: "PAUSED",
+      lastErrorCode: "FREE_AUDIENCE_HIDDEN",
+      subscription: { enabled: true },
+    },
+    select: {
+      id: true,
+      subscription: {
+        select: {
+          waitList: { select: { workspaceId: true } },
+        },
+      },
+    },
+    take: limit,
+  });
+  if (!pausedHidden.length) return;
+
+  const workspaceIds = [
+    ...new Set(pausedHidden.map((row) => row.subscription?.waitList?.workspaceId).filter(Boolean)),
+  ];
+  const unrestrictedByWorkspace = new Map(
+    await Promise.all(
+      workspaceIds.map(async (workspaceId) => [
+        workspaceId,
+        (await audienceVisibility(prisma, workspaceId)).unrestricted,
+      ]),
+    ),
+  );
+  const unblockIds = pausedHidden
+    .filter((row) => {
+      const workspaceId = row.subscription?.waitList?.workspaceId;
+      return !workspaceId || unrestrictedByWorkspace.get(workspaceId) === true;
+    })
+    .map((row) => row.id);
+  if (!unblockIds.length) return;
+
+  await prisma.webhookDelivery.updateMany({
+    where: {
+      id: { in: unblockIds },
+      status: "PAUSED",
+      lastErrorCode: "FREE_AUDIENCE_HIDDEN",
+    },
+    data: { status: "PENDING", lastErrorCode: null, availableAt: now, lockedAt: null },
+  });
+}
+
 export async function dispatchPendingWebhooks(
   prisma,
   { limit = 50, maxBatches = 4, now = new Date() } = {},
 ) {
+  await requeueUnblockedFreeAudienceWebhooks(prisma, { limit, now });
   let considered = 0;
   let delivered = 0;
   let failed = 0;

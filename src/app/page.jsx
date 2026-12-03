@@ -52,7 +52,7 @@ const github = "https://github.com/FALAK097/waitlyze";
 const faqs = [
   [
     "Is Waitlyze free?",
-    `Yes. Each Free workspace includes one waitlist and 100 lifetime signups. Deleting a waitlist removes its data but does not reset that workspace's signup usage. Pro is ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year, with unlimited workspaces, and unlimited waitlists, signups, and members on each workspace with a Pro subscription.`,
+    `Yes. Each Free workspace includes one waitlist and access to its first 500 signups. New signups keep being collected after that, but their details require Pro. Deleting a waitlist does not reset the lifetime visibility allowance. Pro is ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year, with unlimited workspaces and full signup access, waitlists, and members on each Pro workspace.`,
   ],
   [
     "Will prices change by country?",

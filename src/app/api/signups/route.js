@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth";
+import { audienceVisibility } from "@/lib/billing/audience-visibility.mjs";
 import prisma from "@/lib/prisma";
 import { campaignScope } from "@/lib/workspaces/service.mjs";
 
@@ -36,14 +37,15 @@ export async function GET(request) {
 
     const campaign = await prisma.waitList.findFirst({
       where: { id: waitListId, ...scope },
-      select: { id: true },
+      select: { id: true, workspaceId: true },
     });
     if (!campaign)
       return NextResponse.json({ success: false, error: "Not found" }, { status: 404 });
+    const visibility = await audienceVisibility(prisma, campaign.workspaceId);
 
     if (cursor) {
       const cursorSignup = await prisma.signUp.findFirst({
-        where: { id: cursor, waitListId, waitList: scope },
+        where: { id: cursor, waitListId, waitList: scope, ...visibility.where },
         select: { id: true },
       });
       if (!cursorSignup)
@@ -54,6 +56,7 @@ export async function GET(request) {
       where: {
         waitListId: waitListId,
         waitList: scope,
+        ...visibility.where,
       },
       select: {
         id: true,

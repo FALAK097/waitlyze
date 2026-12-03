@@ -7,6 +7,7 @@ import {
   v1Json,
 } from "@/lib/api/v1-auth.mjs";
 import { mapOpError } from "@/lib/api/v1-errors.mjs";
+import { audienceVisibility } from "@/lib/billing/audience-visibility.mjs";
 import prisma from "@/lib/prisma.js";
 import { summarizeSignupRewards } from "@/lib/referrals/rewards.mjs";
 
@@ -26,16 +27,17 @@ export async function GET(request, { params }) {
     showReferrals: true,
   });
   if (check.error) return check.error;
+  const visibility = await audienceVisibility(prisma, check.waitlist.workspaceId);
 
   const [subscriber, totalSignups, recentPointEvents] = await Promise.all([
     prisma.signUp.findFirst({
-      where: { id: subscriberId, waitListId: check.waitlist.id },
+      where: { id: subscriberId, waitListId: check.waitlist.id, ...visibility.where },
       include: {
         referredBy: {
           select: {
             referredById: true,
             reviewStatus: true,
-            referredBy: { select: { referralCode: true } },
+            referredBy: { select: { referralCode: true, freeAudienceVisible: true } },
           },
         },
       },
@@ -79,7 +81,9 @@ export async function GET(request, { params }) {
       utmSource: subscriber.utmSource,
       utmMedium: subscriber.utmMedium,
       utmCampaign: subscriber.utmCampaign,
-      referredBy: subscriber.referredBy,
+      referredBy: visibility.unrestricted
+        ? subscriber.referredBy
+        : subscriber.referredBy.filter((row) => row.referredBy?.freeAudienceVisible),
       rewardSummary: summary,
       recentPointEvents,
       createdAt: subscriber.createdAt,

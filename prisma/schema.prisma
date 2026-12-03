@@ -198,6 +198,7 @@ model SignUp {
   utmTerm                 String?
   utmContent              String?
   points                  Int                     @default(0)
+  freeAudienceVisible     Boolean                 @default(false)
   // SHA-256 device digest (see lib/fraud/gates.mjs) for velocity checks.
   // Null for rows written before capture; those rows skip fingerprint gates.
   deviceFingerprint       String?
@@ -225,6 +226,7 @@ model SignUp {
   @@unique([waitListId, emailNormalized])
   @@index([waitListId, uniqueUserId])
   @@index([waitListId, createdAt, id])
+  @@index([waitListId, freeAudienceVisible, createdAt, id])
   @@index([waitListId, verifiedAt])
   @@index([waitListId, points, id])
   @@index([ipAddress, createdAt])

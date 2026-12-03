@@ -1,5 +1,6 @@
 import { isUniqueConstraintError, parseJsonStringArray } from "@/lib/db/sqlite-helpers.mjs";
 
+import { canExposeSignup } from "../billing/audience-visibility.mjs";
 import { queueComposioActions } from "./composio-actions.mjs";
 import { CHAT_TRIGGERS } from "./integration-triggers.mjs";
 import { decryptIntegrationSecret } from "./secrets.mjs";
@@ -160,6 +161,7 @@ export async function notifyChatChannels(db, waitListId, text, trigger = "MILEST
 // verified signups, referral points, or rewards.
 export async function queueChatNotification(db, { waitListId, trigger, eventKey, payload }) {
   if (!CHAT_TRIGGERS.includes(trigger)) throw new TypeError("Unknown chat trigger.");
+  if (payload?.signUpId && !(await canExposeSignup(db, waitListId, payload.signUpId))) return false;
   let composioQueued = false;
   try {
     composioQueued = await queueComposioActions(db, { waitListId, trigger, eventKey, payload });
@@ -225,6 +227,8 @@ export async function queueVerifiedChatNotifications(db, { waitListId, signUpId,
 export async function deliverChatNotification(db, event) {
   const { trigger, signUpId, count, reward } = event.payload || {};
   if (!CHAT_TRIGGERS.includes(trigger)) throw new TypeError("Unknown chat trigger.");
+  if (signUpId && !(await canExposeSignup(db, event.waitListId, signUpId)))
+    return { sent: 0, eligible: 0 };
   const waitList = await db.waitList.findUnique({
     where: { id: event.waitListId },
     select: { name: true, status: true },

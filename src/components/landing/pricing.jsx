@@ -24,21 +24,20 @@ const PricingCheckoutButton = dynamic(() => import("./pricing-checkout-button"),
 
 const freeFeatures = [
   "1 workspace with 1 waitlist",
-  "100 cumulative signups",
+  "View and export your first 500 signups",
   "Hosted page and embeddable form",
   "Page builder and launch templates",
   "Referral links and queue position",
+  "Analytics and referral reward tiers",
   "Signed webhooks and 1,000+ app integrations",
   "CSV export and full data ownership",
 ];
 
 const proFeatures = [
   "Unlimited workspaces",
-  "Unlimited waitlists and signups",
+  "Unlimited waitlists and access to every signup",
   "Unlimited workspace members",
   "Everything in Free",
-  "Advanced analytics with trends and sources",
-  "Referral milestones and reward tiers",
   "Email broadcasts and automations via your connected sender",
   "Remove Waitlyze branding and connect a custom domain",
 ];
@@ -179,7 +178,7 @@ export default function Pricing({
               <h2 id="pricing-title">{title}</h2>
               <p>
                 Free covers your first launch, from page to signups. Pro is there when you need
-                unlimited lists, deeper analytics, and your own domain.
+                unlimited lists, access to every signup, and your own domain.
               </p>
             </div>
             {intervalToggle}

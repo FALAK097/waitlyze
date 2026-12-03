@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { canExposeSignup } from "@/lib/billing/audience-visibility.mjs";
 import { findSignupByEmail } from "@/lib/campaigns/signup-lookup.mjs";
 import prisma from "@/lib/prisma";
 import { awardPoints, customEventKey, isFarmSuspect } from "@/lib/referrals/points.mjs";
@@ -107,7 +108,11 @@ export async function POST(request) {
             select: { id: true, waitListId: true, verifiedAt: true, ipAddress: true, points: true },
           })
         : await findSignupByEmail(prisma, waitlistId, email);
-    if (!signup || signup.waitListId !== waitlistId)
+    if (
+      !signup ||
+      signup.waitListId !== waitlistId ||
+      !(await canExposeSignup(prisma, waitlistId, signup.id))
+    )
       return NextResponse.json(
         { success: false, error: "No signup found for this waitlist" },
         { status: 404, headers: budgetHeaders },

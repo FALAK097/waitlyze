@@ -8,6 +8,7 @@ import {
   signupMilestoneText,
   waitlistPublishedText,
 } from "@/emails/text.mjs";
+import { FREE_VISIBLE_SIGNUPS, getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
 import { env } from "@/lib/env.mjs";
 import { queueChatNotification } from "@/lib/integrations/chat-notifiers.mjs";
 import { POSTHOG_EVENTS } from "@/lib/posthog/events.mjs";
@@ -112,6 +113,34 @@ async function notifyOwners(
   );
   const eventKeys = queuedKeys.filter(Boolean);
   return { queued: eventKeys.length, eventKeys };
+}
+
+export async function maybeNotifyFreeAudienceLimit(
+  db,
+  workspaceId,
+  total,
+  threshold = Math.floor(FREE_VISIBLE_SIGNUPS * 0.9),
+) {
+  try {
+    const entitlements = await getWorkspaceEntitlements(db, workspaceId);
+    if (entitlements.plan !== "FREE") return;
+    const url = `${String(env.BETTER_AUTH_URL || "").replace(/\/$/, "")}/settings?section=billing`;
+    const reached = threshold >= FREE_VISIBLE_SIGNUPS || total >= FREE_VISIBLE_SIGNUPS;
+    const lead = reached
+      ? `Your Free workspace has reached its first ${FREE_VISIBLE_SIGNUPS} signups.`
+      : `Your Free workspace is approaching ${FREE_VISIBLE_SIGNUPS} signups.`;
+    await notifyOwners(db, workspaceId, {
+      kind: "free-audience-limit",
+      subject: reached
+        ? `Your first ${FREE_VISIBLE_SIGNUPS} signups are ready`
+        : `Your first ${FREE_VISIBLE_SIGNUPS} signups are nearly here`,
+      html: `<p>${lead} New signups will continue to be collected after ${FREE_VISIBLE_SIGNUPS}, but you can view and export only the first ${FREE_VISIBLE_SIGNUPS} until you upgrade to Pro.</p><p><a href="${url}">View Pro plans</a></p>`,
+      text: `${lead} New signups will continue to be collected after ${FREE_VISIBLE_SIGNUPS}, but you can view and export only the first ${FREE_VISIBLE_SIGNUPS} until you upgrade to Pro.\n\nView Pro plans: ${url}`,
+      idempotencyKey: `free-audience-limit:${workspaceId}:${threshold}`,
+    });
+  } catch (error) {
+    console.error("Free audience limit notice failed", error?.message || "unknown error");
+  }
 }
 
 // Fires only on exact milestone counts. Races (two signups landing together)

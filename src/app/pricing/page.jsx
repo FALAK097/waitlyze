@@ -11,7 +11,7 @@ export const revalidate = 3600;
 
 export const metadata = {
   title: { absolute: "Waitlyze Pricing: Free & Pro Plans | Waitlyze" },
-  description: `Start free with one waitlist and 100 signups per workspace. Waitlyze Pro is ${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year for unlimited waitlists, signups, members, analytics, email, and custom domains.`,
+  description: `Start free with one waitlist and access to your first 500 signups. Waitlyze keeps collecting after 500. Pro is ${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year for unlimited waitlists, signup visibility, members, email, and custom domains.`,
   alternates: {
     canonical: "/pricing",
     types: { "text/markdown": [{ url: "/pricing.md", title: "Waitlyze pricing in Markdown" }] },
@@ -34,11 +34,11 @@ export const metadata = {
 const pricingFaqs = [
   [
     "How much does Waitlyze cost?",
-    `Free costs $0 and includes one workspace, one waitlist, and 100 cumulative signups per Free workspace. Pro costs ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year in USD before any applicable tax. Country-adjusted pricing may be available at checkout.`,
+    `Free costs $0 and includes one workspace, one waitlist, and access to the first 500 signups in that workspace. New signups are still collected after 500, but their details require Pro. Pro costs ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year in USD before any applicable tax. Country-adjusted pricing may be available at checkout.`,
   ],
   [
-    "Does the Free signup limit reset?",
-    "No. The 100-signup allowance is cumulative for each Free workspace, not a monthly allowance. Deleting a waitlist does not reset that workspace's usage.",
+    "What happens after 500 signups on Free?",
+    "Your waitlist keeps collecting signups. Free lets you view and export the first 500 signups in the workspace. Later signup details are saved and become available when you upgrade to Pro. Deleting a waitlist does not reset the lifetime visibility allowance.",
   ],
   [
     "Do I need a separate email provider?",
@@ -57,11 +57,11 @@ const pricingFaqs = [
 const planFit = [
   {
     title: "Choose Free for a first launch",
-    copy: "Best when you are validating one idea, can stay under 100 cumulative signups in its Free workspace, and do not need a custom domain, team access, broadcasts, or advanced analytics.",
+    copy: "Best when you are validating one idea, need access to its first 500 signups, and do not need a custom domain, team access, or broadcasts. Analytics and referral reward tiers are included.",
   },
   {
     title: "Choose Pro for active growth",
-    copy: "Best when you need multiple launches, unlimited signups and teammates, source analytics, email campaigns, referral milestones, custom domains, or unbranded pages.",
+    copy: "Best when you need multiple launches, access to every signup, unlimited teammates, email campaigns, custom domains, or unbranded pages.",
   },
   {
     title: "Look elsewhere for reward fulfillment",
@@ -84,9 +84,9 @@ export default function PricingPage() {
               Simple pricing for the whole pre-launch journey.
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-relaxed text-product-text-secondary sm:text-lg">
-              Start free with 100 signups. Upgrade when you need unlimited signups, multiple
-              launches, deeper analytics, subscriber email, or your own domain—with no
-              per-subscriber bill.
+              Start free and see your first 500 signups. Your waitlist keeps collecting after that.
+              Upgrade for access to every signup, multiple launches, subscriber email, or your own
+              domain—with no per-subscriber bill.
             </p>
           </div>
         </section>
@@ -123,10 +123,13 @@ export default function PricingPage() {
             <div>
               <h3 className="text-lg">Included with Pro</h3>
               <ul className="mt-4 grid list-disc gap-2 pl-5 text-sm text-product-text-secondary">
-                <li>Unlimited workspaces, waitlists, signups, and workspace members</li>
-                <li>Advanced analytics, referral milestones, broadcasts, and automations</li>
+                <li>Unlimited workspaces, waitlists, signup visibility, and workspace members</li>
+                <li>Broadcasts and automations</li>
                 <li>One optional custom domain per waitlist and removal of Waitlyze branding</li>
-                <li>CSV export, API access, webhooks, and hosted or embedded signup forms</li>
+                <li>
+                  CSV export, API access, webhooks, analytics, and hosted or embedded signup forms
+                  are also on Free
+                </li>
               </ul>
             </div>
             <div>

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { audienceVisibility } from "@/lib/billing/audience-visibility.mjs";
 import prisma from "@/lib/prisma";
 import { getPublishedRewards } from "@/lib/referrals/rewards.mjs";
 import { consumePublicBudget, PublicRateLimitError } from "@/lib/security/public-rate-limit.mjs";
@@ -28,7 +29,7 @@ export async function GET(request) {
     const [waitList, publishedRewards] = await Promise.all([
       prisma.waitList.findUnique({
         where: { id: waitListId },
-        select: { id: true, status: true, showReferrals: true },
+        select: { id: true, workspaceId: true, status: true, showReferrals: true },
       }),
       getPublishedRewards(prisma, waitListId),
     ]);
@@ -36,6 +37,7 @@ export async function GET(request) {
       return NextResponse.json({ message: "A valid waitlist is required." }, { status: 400 });
     if (!publishedRewards?.available || publishedRewards.rewards?.hideCounts)
       return NextResponse.json({ message: "Leaderboard is unavailable." }, { status: 404 });
+    const visibility = await audienceVisibility(prisma, waitList.workspaceId);
     const signup = await prisma.signUp.findFirst({
       where: {
         waitListId,
@@ -66,7 +68,7 @@ export async function GET(request) {
           AND referral."referredById" <> referral."signUpId"
         GROUP BY referral."referredById"
       ), ranked AS (
-        SELECT signup."id", signup."email", COALESCE(score.score, 0) AS score,
+        SELECT signup."id", signup."email", signup."freeAudienceVisible", COALESCE(score.score, 0) AS score,
           ROW_NUMBER() OVER (
             ORDER BY COALESCE(score.score, 0) DESC, REPLACE(signup."createdAt", ' ', 'T') ASC, signup."id" ASC
           ) AS position,
@@ -75,7 +77,7 @@ export async function GET(request) {
         LEFT JOIN referral_scores AS score ON score."referrerId" = signup."id"
         WHERE signup."waitListId" = ${waitListId}
       )
-      SELECT ranked."id", ranked."email", ranked.score, ranked.position, ranked.total,
+      SELECT ranked."id", ranked."email", ranked."freeAudienceVisible", ranked.score, ranked.position, ranked.total,
              target."id" AS "targetId", target.position AS "targetPosition",
              target.score AS "targetScore"
       FROM ranked
@@ -94,7 +96,12 @@ export async function GET(request) {
     // Emails are masked server-side; the viewer's own row is labeled "you".
     const entries = rows.map((row) => ({
       position: Number(row.position),
-      maskedEmail: row.id === signup.id ? "you" : maskEmail(row.email ?? ""),
+      maskedEmail:
+        row.id === signup.id
+          ? "you"
+          : !visibility.unrestricted && !row.freeAudienceVisible
+            ? "Private signup"
+            : maskEmail(row.email ?? ""),
       referrals: Number(row.score),
       you: row.id === signup.id,
     }));

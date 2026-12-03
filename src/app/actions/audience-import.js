@@ -4,11 +4,8 @@ import { randomUUID } from "node:crypto";
 
 import Papa from "papaparse";
 
-import {
-  getWorkspaceEntitlements,
-  requireCapacity,
-  WorkspacePlanError,
-} from "@/lib/billing/plans.mjs";
+import { reserveSignupVisibilitySlots } from "@/lib/billing/audience-visibility.mjs";
+import { WorkspacePlanError } from "@/lib/billing/plans.mjs";
 import { isUniqueConstraintError } from "@/lib/db/sqlite-helpers.mjs";
 import { emailLookupForms, normalizeSignupEmail } from "@/lib/normalize-email.mjs";
 import prisma from "@/lib/prisma";
@@ -207,32 +204,21 @@ export async function importSignups(waitListId, formData) {
         (row) => !emailLookupForms(row.email).some((form) => duplicateForms.has(form)),
       );
       if (stillFresh.length) {
-        const [usage, entitlements] = await Promise.all([
-          workspaceId
-            ? prisma.workspace.findUnique({
-                where: { id: workspaceId },
-                select: { signupUsageCount: true },
-              })
-            : prisma.signUp.count({ where: { waitListId } }),
-          getWorkspaceEntitlements(prisma, workspaceId),
-        ]);
-        const currentUsage = workspaceId ? usage?.signupUsageCount || 0 : usage;
-        requireCapacity({
-          entitlements,
-          feature: "subscribers",
-          used: currentUsage,
-          requested: stillFresh.length,
-          message: `This import would exceed the ${entitlements.plan === "FREE" ? "Free" : "Pro"} workspace signup limit.`,
-        });
-
         let inserted = 0;
         const insertedRows = [];
         for (let index = 0; index < stillFresh.length; index += 100) {
-          const chunk = stillFresh.slice(index, index + 100).map((row, offset) => ({
+          const slice = stillFresh.slice(index, index + 100);
+          const visibleSlots = await reserveSignupVisibilitySlots(
+            prisma,
+            workspaceId,
+            slice.length,
+          );
+          const chunk = slice.map((row, offset) => ({
             email: row.email,
             emailNormalized: row.emailNormalized,
             uniqueUserId: `import:${stamp}:${index + offset}`,
             waitListId,
+            freeAudienceVisible: offset < visibleSlots,
             country: row.country,
             points: row.points,
             ...(row.referralCode ? { referralCode: row.referralCode } : {}),
@@ -262,16 +248,10 @@ export async function importSignups(waitListId, formData) {
                   waitListId,
                   uniqueUserId: { in: chunk.map((row) => row.uniqueUserId) },
                 },
-                select: { id: true, emailNormalized: true, referralCode: true },
+                select: { id: true, emailNormalized: true, referralCode: true, uniqueUserId: true },
               })),
             );
           }
-        }
-        if (workspaceId && inserted) {
-          await prisma.workspace.update({
-            where: { id: workspaceId },
-            data: { signupUsageCount: { increment: inserted } },
-          });
         }
 
         // Second pass: link referrals by email or code.

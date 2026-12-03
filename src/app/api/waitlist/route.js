@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { NextResponse } from "next/server";
 
+import { canExposeSignup } from "@/lib/billing/audience-visibility.mjs";
 import { WorkspacePlanError } from "@/lib/billing/plans.mjs";
 import { pickCustomFields } from "@/lib/campaigns/form-rules.mjs";
 import { findSignupByEmail } from "@/lib/campaigns/signup-lookup.mjs";
@@ -145,7 +146,7 @@ export async function GET(request) {
     });
     const budget = await consumeApiKeyBudget(prisma, apiKey);
     const signUp = await findSignupByEmail(prisma, waitlistId, email);
-    if (!signUp)
+    if (!signUp || !(await canExposeSignup(prisma, waitlistId, signUp.id)))
       return NextResponse.json(
         { success: false, error: "No signup found for this email" },
         { status: 404, headers: apiKeyRateLimitHeaders(budget) },
@@ -439,13 +440,14 @@ export async function POST(request) {
     }
 
     const isReplay = signUp.signupOutcome === "returning";
+    const visible = await canExposeSignup(prisma, waitlistId, signUp.id);
     return NextResponse.json(
       {
         success: true,
         message: "Successfully joined the waitlist!",
-        data: await signupData(waitlistId, signUp, {
-          idempotentReplay: isReplay,
-        }),
+        data: visible
+          ? await signupData(waitlistId, signUp, { idempotentReplay: isReplay })
+          : { collected: true, hidden: true, ...(isReplay ? { idempotentReplay: true } : {}) },
       },
       {
         status: isReplay ? 200 : 201,
@@ -510,10 +512,13 @@ export async function POST(request) {
         {
           success: false,
           error: "Email already registered for this waitlist",
-          data: {
-            ...(existing && lookupId ? await signupData(lookupId, existing).catch(() => ({})) : {}),
-            signupDate: existing?.createdAt,
-          },
+          data:
+            existing && lookupId && (await canExposeSignup(prisma, lookupId, existing.id))
+              ? {
+                  ...(await signupData(lookupId, existing).catch(() => ({}))),
+                  signupDate: existing.createdAt,
+                }
+              : {},
         },
         { status: 409 },
       );

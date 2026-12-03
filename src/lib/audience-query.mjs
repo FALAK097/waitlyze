@@ -65,6 +65,7 @@ export function audienceWhere(waitListId, scope, filters) {
   return {
     waitListId,
     waitList: scope,
+    ...(filters.visibleOnly ? { freeAudienceVisible: true } : {}),
     ...(filters.status === "verified" ? { verifiedAt: { not: null } } : {}),
     ...(filters.status === "pending" ? { verifiedAt: null } : {}),
     ...(filters.query ? { email: contains(filters.query) } : {}),
