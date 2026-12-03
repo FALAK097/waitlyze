@@ -8,7 +8,7 @@ Manage integrations in **Settings → Integrations**. Waitlyze has built-in emai
 ## Choose an integration
 
 - **Sending email:** connect [Resend](/docs/resend) with a verified sending domain for confirmations, broadcasts, and automated email.
-- **Team notifications:** configure [Slack](/docs/slack) or [Discord](/docs/discord) for native incoming-webhook notifications. Both apps also appear in the connected-app picker for provider actions; those automations use the connection and action schema shown in the builder.
+- **Team notifications:** configure [Slack](/docs/slack) or [Discord](/docs/discord) for native incoming-webhook notifications. Both apps also appear in the connected-app picker for provider actions. Those automations use the connection and action schema shown in the builder.
 - **Event delivery:** use [signed webhooks](/docs/webhooks) for your service, or [Zapier](/docs/zapier) to route events into a Zap.
 - **Connected apps:** browse the app picker in **Settings → Integrations**. Available apps include chat, spreadsheets, CRM, project management, email marketing, and scheduling tools. See the app-specific guides below for setup notes.
 - **Custom API workflows:** use the [REST API](/docs/api/reference), [CLI](/docs/api/cli), or [MCP server](/docs/api/mcp).
@@ -38,13 +38,13 @@ The app picker can include apps beyond this featured documentation list. What yo
 
 Automations run asynchronously for published waitlists on these events:
 
-- **Subscriber confirms email** (`VERIFIED_SIGNUP`): when Waitlyze verifies a signup, including waitlists configured without email confirmation.
+- **Subscriber confirms email**, `VERIFIED_SIGNUP`: when Waitlyze verifies a signup, including waitlists configured without email confirmation.
 - **Signup milestone reached** (`MILESTONE_COUNTS`): at 1, 10, 100, and 1,000 signups.
 - **Referral reward unlocked** (`REWARD_TIER_UNLOCKED`): when a referrer qualifies for a configured reward tier.
 
-Draft and paused waitlists do not run automations. Click a variable chip in **Action inputs** to copy its token. Subscriber tokens, such as `{{subscriber.email}}`, `{{subscriber.name}}`, `{{subscriber.phone}}`, `{{subscriber.referralCode}}`, `{{subscriber.points}}`, `{{subscriber.rank}}`, and UTM fields, are available for verified signup and reward events. Milestone events do not contain a subscriber record; use `{{waitlist.name}}`, `{{waitlist.slug}}`, and `{{event.count}}` instead. `{{event.reward}}` is available for reward events. The token picker shows the fields available for each event.
+Draft and paused waitlists don't run automations. Click a variable chip in **Action inputs** to copy its token. Subscriber tokens, such as `{{subscriber.email}}`, `{{subscriber.name}}`, `{{subscriber.phone}}`, `{{subscriber.referralCode}}`, `{{subscriber.points}}`, `{{subscriber.rank}}`, and UTM fields, are available for verified signup and reward events. Milestone events don't contain a subscriber record. Use `{{waitlist.name}}`, `{{waitlist.slug}}`, and `{{event.count}}` instead. `{{event.reward}}` is available for reward events. The token picker shows the fields available for each event.
 
-Waitlyze only sends subscriber fields included in your action mapping. Signup verification does not mean the subscriber consented to marketing. The automation token list does not include a marketing-consent field; use a separate consent-aware process before adding people to a marketing list. Waitlyze blocks actions marked destructive, including deletion, unsubscribe, or revocation. External actions may have provider-side effects; test with safe data before enabling a rule for live traffic.
+Waitlyze only sends subscriber fields included in your action mapping. Signup verification doesn't mean the subscriber consented to marketing. The automation token list doesn't include a marketing-consent field. Use a separate consent-aware process before adding people to a marketing list. Waitlyze blocks actions marked destructive, including deletion, unsubscribe, or revocation. External actions may have provider-side effects. Test with safe data before enabling a rule for live traffic.
 
 ## Signed webhooks and Zapier
 

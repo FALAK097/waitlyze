@@ -15,12 +15,12 @@ description: Add or update HubSpot contacts when people verify on your waitlist.
 1. Pick **All waitlists** or one list under **Applies to**.
 2. Choose **Subscriber confirms email** or **Referral reward unlocked** under **When this happens**.
 3. Pick `HUBSPOT_CREATE_CRM_OBJECT_WITH_PROPERTIES` under **Do this**.
-4. Set `objectType` to `contacts` and map contact fields under `properties` using HubSpot internal property names, such as `email` and `firstname`. This action also requires `associations`; use an empty array when you don't need to link the contact to another CRM record.
+4. Set `objectType` to `contacts` and map contact fields under `properties` using HubSpot internal property names, such as `email` and `firstname`. This action also requires `associations`. Use an empty array when you don't need to link the contact to another HubSpot record.
 5. Click **Save automation**.
 
 ## Map action inputs
 
-HubSpot property names are case-sensitive internal names. Create custom properties in HubSpot before mapping them. The selected action schema lists required association fields when linking the contact to an existing CRM record. Use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
+HubSpot property names are case-sensitive internal names. Create custom properties in HubSpot before mapping them. The selected action schema lists required association fields when linking the contact to an existing HubSpot record. Use subscriber tokens only with subscriber events. Milestone events expose waitlist and event fields only.
 
 ## Test and turn on
 
