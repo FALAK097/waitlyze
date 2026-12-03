@@ -49,9 +49,9 @@ const BADGES = [
   },
   {
     href: "https://allmcps.com/mcp/waitlyze-mcp?verify=3ecc974d-f33b-4534-b102-205423f7bc9d",
-    src: "https://allmcps.com/api/badge/waitlyze-mcp?style=directory",
+    src: "https://allmcps.com/api/badge/waitlyze-mcp?style=directory&theme=light",
     alt: "AllMCPs",
-    width: 160,
+    width: 220,
     height: 40,
     rel: "noopener",
   },

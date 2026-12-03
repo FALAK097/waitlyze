@@ -40,6 +40,12 @@ export const revalidate = 21600;
 export const metadata = {
   title: { absolute: SITE_TITLE },
   description: SITE_DESCRIPTION,
+  verification: {
+    other: {
+      "allmcps-verification":
+        "allmcps-site-verification=waitlyze-mcp:3ecc974d-f33b-4534-b102-205423f7bc9d",
+    },
+  },
   alternates: {
     canonical: "/",
     types: { "text/markdown": [{ url: "/index.md", title: "Markdown for AI agents" }] },
