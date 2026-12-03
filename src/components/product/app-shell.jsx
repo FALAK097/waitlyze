@@ -13,7 +13,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
@@ -22,7 +22,6 @@ import { createWorkspace, selectWorkspace } from "@/app/actions/settings";
 import PromoBanner from "@/components/landing/promo-banner";
 import { useOnboarding } from "@/components/onboarding/onboarding-provider";
 import { ChangelogIndicator } from "@/components/product/changelog-indicator";
-import { PlansDialog } from "@/components/shared/plans-dialog";
 import { UpgradeButton } from "@/components/shared/upgrade-button";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -102,11 +101,9 @@ function WorkspaceSwitcher({
   plan,
   canCreateWorkspace = true,
   workspaceId = null,
-  canManageBilling = true,
 }) {
   const [pending, setPending] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
-  const [upgradeOpen, setUpgradeOpen] = useState(false);
   useEffect(() => {
     setCreateOpen(false);
   }, [selected]);
@@ -173,24 +170,22 @@ function WorkspaceSwitcher({
               <span className="flex-1">Create workspace</span>
             </DropdownMenuItem>
           ) : (
-            <DropdownMenuItem onClick={() => setUpgradeOpen(true)} className="cursor-pointer">
+            <DropdownMenuItem
+              render={
+                <Link
+                  href={`/settings?section=billing&workspaceId=${encodeURIComponent(workspaceId || selected)}`}
+                />
+              }
+              className="cursor-pointer"
+            >
               <HugeiconsIcon icon={Add01Icon} aria-hidden="true" />
               <span className="flex-1">Add workspace</span>
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      {canCreateWorkspace ? (
+      {canCreateWorkspace && (
         <CreateWorkspaceDialog open={createOpen} onOpenChange={setCreateOpen} />
-      ) : (
-        <PlansDialog
-          open={upgradeOpen}
-          onOpenChange={setUpgradeOpen}
-          feature="More workspaces"
-          currentPlan={plan}
-          canManageBilling={canManageBilling}
-          workspaceId={workspaceId}
-        />
       )}
     </div>
   );
@@ -307,7 +302,7 @@ export function AppShellControls({
   canCreateWorkspace = true,
   workspaceId = null,
 }) {
-  const [promoUpgradeOpen, setPromoUpgradeOpen] = useState(false);
+  const router = useRouter();
   const [bannerContainer, setBannerContainer] = useState(null);
 
   useEffect(() => {
@@ -322,25 +317,14 @@ export function AppShellControls({
             createPortal(
               <PromoBanner
                 variant="app"
-                onRedeem={() => {
-                  const pricingSection =
-                    typeof document !== "undefined" ? document.getElementById("pricing") : null;
-                  if (pricingSection) {
-                    pricingSection.scrollIntoView({ behavior: "smooth", block: "start" });
-                    return;
-                  }
-                  setPromoUpgradeOpen(true);
-                }}
+                onRedeem={() =>
+                  router.push(
+                    `/settings?section=billing&workspaceId=${encodeURIComponent(workspaceId || selectedWorkspace)}`,
+                  )
+                }
               />,
               bannerContainer,
             )}
-          <PlansDialog
-            open={promoUpgradeOpen}
-            onOpenChange={setPromoUpgradeOpen}
-            currentPlan="FREE"
-            canManageBilling={canManageBilling}
-            workspaceId={workspaceId || selectedWorkspace}
-          />
         </>
       )}
       <div className="order-1 flex max-w-115 min-w-0 items-center gap-2 max-md:max-w-none max-md:flex-1">
@@ -350,7 +334,6 @@ export function AppShellControls({
           plan={plan}
           canCreateWorkspace={canCreateWorkspace}
           workspaceId={workspaceId || selectedWorkspace}
-          canManageBilling={canManageBilling}
         />
         <PlanBadge plan={plan} />
         {plan === "FREE" && canManageBilling && (

@@ -13,7 +13,6 @@ import {
   WaitlistSearch,
   WaitlistSearchProvider,
 } from "@/components/product/waitlists-toolbar";
-import { UpgradeButton } from "@/components/shared/upgrade-button";
 import {
   Table,
   TableBody,
@@ -22,7 +21,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
 import prisma from "@/lib/prisma";
 import {
   BLUEPRINT_COOKIE_NAME,
@@ -360,7 +358,6 @@ export default async function WaitlistsPage({ searchParams }) {
     sort,
     requestedPage,
   });
-  const entitlements = await getWorkspaceEntitlements(prisma, workspace.id);
   return (
     <WaitlistSearchProvider query={query}>
       <section aria-label="Waitlists">
@@ -368,18 +365,6 @@ export default async function WaitlistsPage({ searchParams }) {
           <StatusTabs query={query} status={status} sort={sort} />
           <div className="flex w-full min-w-0 items-center gap-3 lg:w-auto lg:justify-end">
             <WaitlistSearch status={status} sort={sort} />
-            {entitlements.plan === "FREE" && canManageBilling && (
-              <div className="shrink-0">
-                <UpgradeButton
-                  workspaceId={workspace.id}
-                  canManageBilling={canManageBilling}
-                  currentPlan="FREE"
-                  label="Upgrade to Pro"
-                  variant="product-outline"
-                  size="md"
-                />
-              </div>
-            )}
             <div className="shrink-0">
               <CreateWaitlistDialog
                 workspaceId={workspace.id}
