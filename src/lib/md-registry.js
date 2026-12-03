@@ -70,9 +70,9 @@ export async function renderMarkdownRoute(rawPath) {
 - **Build and publish**: Start with a template, edit content and brand, preview desktop and mobile, save drafts without changing the live page, then publish, pause, or roll back.
 - **Hosted Pages & Embeds**: Share a hosted page or embed its published form on your site. Pro includes one optional custom domain per waitlist, and the hosted URL remains available.
 - **Referral Sharing and Credit**: When enabled, confirmed subscribers receive personal share links. With double opt-in enabled, referred signups earn credit after email verification; with it disabled, they may earn credit without verification. Review points and queue positions; reward fulfillment is not automatic.
-- **Consent-Aware Email**: Connect a verified Resend sender for subscriber confirmation email. Pro adds welcome, reminder, and milestone automations plus one-time broadcasts. Marketing email requires verified addresses with explicit opt-in.
+- **Consent-Aware Email**: Connect a verified Resend sender for subscriber confirmation email, welcome/reminder/milestone automations, and one-time broadcasts (Pro). Marketing email requires verified addresses with explicit opt-in.
 - **Audience Analytics**: See visitors, signups, conversion, verification, acquisition sources, geography, devices, and referral activity. Product screenshots on the homepage show example data, not customer results.
-- **Developer Tools**: Server-side Signup API (\`POST /api/waitlist\`), scoped API keys, signed webhooks, and subscriber CSV export. Zapier-style connections use webhook recipes rather than a native integration.
+- **Developer Tools & Integrations**: Server-side Signup API (\`POST /api/waitlist\`), scoped API keys, signed webhooks, Zapier webhook recipes, and 1,000+ third-party app automations (Slack, Discord, Google Sheets, HubSpot, Notion, Airtable, Linear, and more).
 - **Workspace Controls**: Invite teammates with role permissions and review publication changes.
 
 The homepage includes the Blank page template as an interactive example waitlist. Its form is a local preview only: it does not collect, store, or send email.
@@ -169,7 +169,7 @@ Search and filter subscribers, export the list as CSV, send confirmation email t
 Track visitors, verified signups, conversion, referral activity, and acquisition sources to see what is bringing people in.
 
 ## Connect your tools
-Use embedded forms, the server-side Signup API, signed webhooks, and documented integrations to connect Waitlyze to your launch stack.
+Use embedded forms, the server-side Signup API, your verified Resend sender, signed webhooks, Zapier recipes, and 1,000+ third-party app automations managed globally in **Settings → Integrations**.
 
 Read the [pricing details](${canonical("/pricing")}) or [product documentation](${canonical("/docs")}).`;
 

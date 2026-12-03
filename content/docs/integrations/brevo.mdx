@@ -1,0 +1,29 @@
+---
+title: Brevo
+description: Sync confirmed waitlist contacts and launch updates with Brevo.
+---
+
+Connect Brevo to save verified waitlist users into Brevo lists or trigger event messages.
+
+## Brevo setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Brevo** card.
+3. Finish sign-in in your browser and grant Brevo access.
+4. Go back to `Settings → Integrations` and click **Manage** on **Brevo**.
+
+## Contact rule setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Choose **Subscriber confirms email** or another trigger under **When this happens**.
+3. Pick a Brevo contact or send task under **Do this**.
+4. Fill in your list ID and Waitlyze field tags inside **Action inputs**.
+5. Click **Save automation**.
+
+## Map action inputs
+
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
+
+## Test and turn on
+
+New rules stay **Paused**. Click **Test** to run one trial call, inspect your Brevo contacts, then switch **Paused** to **Enabled**.

@@ -1,0 +1,29 @@
+---
+title: ClickUp
+description: Create ClickUp onboarding tasks when waitlist users verify or unlock rewards.
+---
+
+Connect ClickUp to track beta reviews and customer follow-ups right in your team lists.
+
+## ClickUp setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **ClickUp** card.
+3. Sign in to ClickUp in your browser and allow workspace access.
+4. Go back to `Settings → Integrations` and click **Manage** on **ClickUp**.
+
+## Task rule setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Pick when it runs under **When this happens**.
+3. Pick a create task option under **Do this**.
+4. Add your ClickUp list ID, task title, and Waitlyze field tags.
+5. Click **Save automation**.
+
+## Map action inputs
+
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
+
+## Test and turn on
+
+New tasks save **Paused**. Click **Test** to add one trial task, inspect your ClickUp list, then flip **Paused** to **Enabled**.

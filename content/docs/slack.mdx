@@ -1,25 +1,25 @@
 ---
 title: Slack notifications
-description: "Send Waitlyze signup and reward notifications to a Slack channel so your team sees new waitlist activity as it happens."
+description: "Send Waitlyze signup, milestone, and reward notifications to a Slack channel from Settings → Integrations."
 icon: slack
 ---
 
-Waitlyze sends short, best-effort Slack messages for a published waitlist. Signup count milestones (**1, 10, 100, 1,000**) are enabled by default; you can also choose every verified signup and reward-tier unlocks.
+Waitlyze sends non-blocking updates to Slack when a subscriber confirms an email address, a waitlist reaches 1, 10, 100, or 1,000 signups, or a referrer unlocks a reward tier.
 
-## Connect Slack
+## Slack setup
 
-1. In Slack, add an incoming webhook for the channel that should receive milestones and copy its URL. Slack webhooks must use the official `hooks.slack.com` host.
-2. In **Waitlist settings → Notifications**, paste the URL in the Slack card and save. Select one or more triggers, then select **Save triggers** when changing an existing channel.
-3. Select **Send test**. The channel connects only if Slack accepts the test message. You can replace its URL or disconnect from the same card.
+1. Open **Settings → Integrations** with workspace owner or administrator access.
+2. Select **Connect** on the **Slack** card and complete sign-in in your browser.
+3. Reopen the **Slack** card drawer and add an automation. Choose **All waitlists** or one waitlist, pick a trigger, select a Slack action, map channel and message inputs, and select **Save automation**.
+4. Switch **Paused** to **Enabled** to start live delivery.
 
-The session-protected API also supports `PUT /api/wait-lists/{id}/notifications/slack` with `{ "webhookUrl": "https://hooks.slack.com/services/…", "triggers": ["MILESTONE_COUNTS", "VERIFIED_SIGNUP"] }`. `PATCH` with `{ "triggers": ["REWARD_TIER_UNLOCKED"] }` updates preferences without replacing the URL. At least one unique trigger is required. Omit `triggers` on `PUT` to keep existing preferences (new connections default to milestones).
+## Incoming webhook endpoint
 
-Use `GET` on the same path to check status, triggers, last test time, and error code, `POST` to test, or `DELETE` to disconnect.
+Waitlyze maintains the authenticated incoming-webhook API for automated scripts using an official `hooks.slack.com` URL:
 
-## Access and delivery
+- Session route: `GET`, `PUT`, `PATCH`, `POST`, and `DELETE /api/wait-lists/{id}/notifications/slack`
+- Public route: `GET`, `PUT`, `DELETE /api/v1/waitlists/{id}/notifications/slack` and `POST .../test`
 
-The channel endpoint requires a signed-in Waitlyze session with waitlist-management access. It does not accept a signup API key. Owners and admins can manage the channel in the dashboard; other members can view its status.
+Waitlyze encrypts stored URLs, strips mentions, omits subscriber contact details, and sends non-blocking notifications for `MILESTONE_COUNTS`, `VERIFIED_SIGNUP`, or `REWARD_TIER_UNLOCKED`.
 
-The webhook URL is encrypted and never returned by the endpoint. Each waitlist can connect one Slack channel. Messages contain no subscriber email or phone. Failed deliveries mark the channel as needing attention without blocking signups, owner email, or customer webhooks. Chat messages are best effort, not a retried event feed.
-
-For signed events, retries, and delivery history, use [Webhooks](/docs/webhooks). See [Integrations](/docs/integrations/overview) for other connections.
+For signed, retryable payloads with delivery history, use [Webhooks](/docs/webhooks). See [Integrations](/docs/integrations/overview) to browse all integrations.

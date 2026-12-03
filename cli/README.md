@@ -64,7 +64,7 @@ waitlyze --base-url http://localhost:3000 status dev@example.com --waitlist <id>
 - [API reference](https://waitlyze.com/docs/api/reference)
 - [OpenAPI specification](https://waitlyze.com/openapi.json)
 - [Agent instructions](https://waitlyze.com/agent-instructions.md)
-- [MCP server](https://waitlyze.com/docs/mcp)
+- [MCP server](https://waitlyze.com/docs/api/mcp)
 
 ## License
 

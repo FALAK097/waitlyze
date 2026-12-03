@@ -55,7 +55,6 @@ export async function GET(request, { params }) {
   }
 
   const resendRow = integrations.find((i) => i.provider === "RESEND");
-  const cfRow = integrations.find((i) => i.provider === "CLOUDFLARE_EMAIL");
 
   return v1Json(
     {
@@ -80,16 +79,6 @@ export async function GET(request, { params }) {
               webhookConfigured: Boolean(resendRow.webhookSecretCiphertext),
               lastTestedAt: resendRow.lastTestedAt,
               lastErrorCode: resendRow.lastErrorCode,
-            }
-          : { connected: false },
-        cloudflareEmail: cfRow
-          ? {
-              connected: true,
-              fromEmail: cfRow.fromEmail,
-              status: cfRow.status,
-              accountId: cfRow.providerConfig?.accountId ?? null,
-              lastTestedAt: cfRow.lastTestedAt,
-              lastErrorCode: cfRow.lastErrorCode,
             }
           : { connected: false },
       },

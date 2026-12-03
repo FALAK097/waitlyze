@@ -33,6 +33,7 @@ export const env = createEnv({
     POSTHOG_HOST: z.string().optional(),
     OPENAI_APPS_CHALLENGE_TOKEN: z.string().optional(),
     OPENAI_REVIEW_EMAIL_PASSWORD_AUTH: z.enum(["true", "false"]).optional(),
+    COMPOSIO_API_KEY: z.string().optional(),
   },
   client: {
     NEXT_PUBLIC_R2_PUBLIC_URL: z.string().url().default("https://assets.waitlyze.com"),
@@ -72,6 +73,7 @@ export const env = createEnv({
     POSTHOG_HOST: process.env.POSTHOG_HOST,
     OPENAI_APPS_CHALLENGE_TOKEN: process.env.OPENAI_APPS_CHALLENGE_TOKEN,
     OPENAI_REVIEW_EMAIL_PASSWORD_AUTH: process.env.OPENAI_REVIEW_EMAIL_PASSWORD_AUTH,
+    COMPOSIO_API_KEY: process.env.COMPOSIO_API_KEY,
     NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN,
     NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
   },

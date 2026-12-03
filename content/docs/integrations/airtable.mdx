@@ -1,0 +1,29 @@
+---
+title: Airtable
+description: Save verified waitlist signups, points, and referral rewards to Airtable bases.
+---
+
+Connect Airtable to build a live base of confirmed signups, referral points, and campaign sources.
+
+## Airtable setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Airtable** card.
+3. Sign in to Airtable in your tab and pick the base to grant.
+4. Go back to `Settings → Integrations` and click **Manage** on **Airtable**.
+
+## Record sync setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Choose **Subscriber confirms email** or **Referral reward unlocked** under **When this happens**.
+3. Pick an Airtable create or update record task under **Do this**.
+4. Enter your base ID, table name, and Waitlyze tags inside **Action inputs**.
+5. Click **Save automation**.
+
+## Map action inputs
+
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
+
+## Test and turn on
+
+New tasks save **Paused**. Click **Test** to write one sample record, check your table, then flip **Paused** to **Enabled**.

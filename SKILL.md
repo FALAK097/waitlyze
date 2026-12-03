@@ -32,4 +32,4 @@ The server supports OAuth sign-in and Waitlyze API keys. Follow the MCP client's
 - Confirm before sending broadcasts, changing a published waitlist, or performing bulk subscriber changes.
 - Use analytics and referral tools for reporting; do not invent results or claim that a reward was delivered unless the server confirms it.
 
-See [MCP connection and tool documentation](https://waitlyze.com/docs/mcp) for the current capabilities and setup details.
+See [MCP connection and tool documentation](https://waitlyze.com/docs/api/mcp) for the current capabilities and setup details.

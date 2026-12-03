@@ -8,10 +8,11 @@ Waitlyze is a viral waitlist platform for founders and creators - launch page, r
 
 - No-code waitlist designer with templates and brand kit
 - Referral system with ranks, points, rewards, and leaderboard
-- Email builder with templates, broadcasts, and automations (Resend + BYOK)
+- Email builder with templates, broadcasts, and automations (Resend BYOK)
+- Global integrations hub with signed webhooks and 1,000+ connected apps (Slack, Discord, Google Sheets, HubSpot, Notion, Linear, and more)
 - Real-time analytics: signups, sources, geo, devices, referrals
 - Public API, API keys, and embeddable widgets for any site
-- Official [`waitlyze` CLI](https://www.npmjs.com/package/waitlyze) and [MCP server](https://waitlyze.com/docs/mcp) for agents and scripts
+- Official [`waitlyze` CLI](https://www.npmjs.com/package/waitlyze) and [MCP server](https://waitlyze.com/docs/api/mcp) for agents and scripts
 - Custom share slugs and social sharing with OG cards
 
 ## Tech Stack
@@ -90,7 +91,7 @@ waitlyze points dev@example.com --event webinar-attendee --waitlist <waitlistId>
 waitlyze request GET /api/v1/waitlists                    # call any v1 endpoint
 ```
 
-Point `--base-url` (or `WAITLYZE_BASE_URL`) at a self-hosted instance to test against your own deployment. See the [CLI docs](https://waitlyze.com/docs/cli) for the full command reference.
+Point `--base-url` (or `WAITLYZE_BASE_URL`) at a self-hosted instance to test against your own deployment. See the [CLI docs](https://waitlyze.com/docs/api/cli) for the full command reference.
 
 ## Releasing
 

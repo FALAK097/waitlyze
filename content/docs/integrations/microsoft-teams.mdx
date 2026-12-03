@@ -1,0 +1,29 @@
+---
+title: Microsoft Teams
+description: Send waitlist signup, milestone, and reward alerts to Microsoft Teams channels.
+---
+
+Connect Microsoft Teams to post alerts in your team chat when people join your waitlist or unlock rewards.
+
+## Account setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Microsoft Teams** card.
+3. Sign in with your Microsoft account in your tab and allow access.
+4. Go back to `Settings → Integrations` and click **Manage** on **Microsoft Teams**.
+
+## Channel alert setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Pick **Subscriber confirms email** or **Referral reward unlocked** under **When this happens**. For count goals, use `{{waitlist.name}}` and `{{event.count}}` instead.
+3. Choose a message task under **Do this**. Waitlyze scaffolds the JSON input keys for you.
+4. Fill in your team and channel IDs plus your message text.
+5. Click **Save automation**.
+
+## Map action inputs
+
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
+
+## Test and turn on
+
+New alerts start **Paused**. Click **Test** to post one sample message to Teams, check the channel, then flip **Paused** to **Enabled**.

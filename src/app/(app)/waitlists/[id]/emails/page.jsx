@@ -2,10 +2,7 @@ import { ContentLayout } from "@/components/dashboard/content-layout";
 import { EmailTemplatesManager } from "@/components/email/email-templates-manager";
 import { EmailToolsNav } from "@/components/email/email-tools-nav";
 import { EmailLockedState } from "@/components/product/email-locked-state";
-import {
-  InProductToolDrawer,
-  OriginatingBlueprintBanner,
-} from "@/components/tools/in-product-launch-lab";
+import { OriginatingBlueprintBanner } from "@/components/tools/in-product-launch-lab";
 import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
 import { getOrCreateTemplatesForCampaign } from "@/lib/emails/templates.mjs";
 import prisma from "@/lib/prisma";
@@ -42,10 +39,7 @@ export default async function EmailsPage(props) {
 
   return (
     <ContentLayout title="Emails">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <EmailToolsNav waitListId={waitList.id} current="templates" />
-        <InProductToolDrawer surface="emails" waitlistKeyId={waitList.id} />
-      </div>
+      <EmailToolsNav waitListId={waitList.id} current="templates" />
       {claimedBlueprint ? (
         <OriginatingBlueprintBanner
           blueprint={claimedBlueprint}

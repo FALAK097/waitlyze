@@ -1,0 +1,29 @@
+---
+title: Mailchimp
+description: Add confirmed waitlist subscribers and tags to your Mailchimp audiences.
+---
+
+Connect Mailchimp to keep your launch list and subscriber tags updated as people verify on Waitlyze.
+
+## Mailchimp setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Mailchimp** card.
+3. Sign in to Mailchimp in your tab and allow access.
+4. Go back to `Settings → Integrations` and click **Manage** on **Mailchimp**.
+
+## Audience sync setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Choose **Subscriber confirms email** so only verified emails enter your list.
+3. Pick a create or tag subscriber task under **Do this**.
+4. Enter your audience ID and map Waitlyze fields in **Action inputs**.
+5. Click **Save automation**.
+
+## Map action inputs
+
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
+
+## Test and turn on
+
+New tasks start **Paused**. Click **Test** to check a trial member update, then flip **Paused** to **Enabled**.

@@ -1,0 +1,29 @@
+---
+title: Asana
+description: Add Asana setup and launch tasks from waitlist events.
+---
+
+Connect Asana to open a task when a beta user checks mail or hits a referral goal.
+
+## Asana setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Asana** card.
+3. Sign in to Asana in your tab and allow access.
+4. Go back to `Settings → Integrations` and click **Manage** on **Asana**.
+
+## Task rule setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Pick a trigger under **When this happens**.
+3. Pick a create task step under **Do this**.
+4. Enter your project ID, task name, and Waitlyze tags.
+5. Click **Save automation**.
+
+## Map action inputs
+
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
+
+## Test and turn on
+
+New tasks stay **Paused** at first. Click **Test** to make one sample task, inspect your list, then turn **Paused** to **Enabled**.

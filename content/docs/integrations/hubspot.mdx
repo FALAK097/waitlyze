@@ -1,0 +1,29 @@
+---
+title: HubSpot
+description: Add or update HubSpot contacts when people verify on your waitlist.
+---
+
+Connect HubSpot to add verified waitlist users to your contact list and launch deals.
+
+## HubSpot setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **HubSpot** card.
+3. Sign in to HubSpot in your tab and pick your portal.
+4. Go back to `Settings → Integrations` and click **Manage** on **HubSpot**.
+
+## Contact sync setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Choose **Subscriber confirms email** or **Referral reward unlocked** under **When this happens**.
+3. Pick `HUBSPOT_CREATE_CRM_OBJECT_WITH_PROPERTIES` under **Do this**.
+4. Nest fields under `properties` inside **Action inputs**. Add any custom HubSpot contact property in HubSpot before mapping it.
+5. Click **Save automation**.
+
+## Map action inputs
+
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
+
+## Test and turn on
+
+New rules start **Paused**. Click **Test** to check a sample contact in HubSpot, then turn **Paused** to **Enabled**.

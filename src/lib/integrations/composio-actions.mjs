@@ -1,0 +1,371 @@
+import { COMPOSIO_ALLOWED_TOKEN_SET } from "./composio-presets.mjs";
+import { getComposio, isSafeComposioTool } from "./composio.mjs";
+import { CHAT_TRIGGERS } from "./integration-triggers.mjs";
+
+const MAX_SOURCE_EVENT_KEY_LENGTH = 180;
+const TOKEN_PATTERN = /\{\{\s*([^}]+?)\s*\}\}/g;
+
+const NAME_FIELD_KEYS = ["name", "fullname", "full_name", "firstname", "first_name"];
+const NAME_FIELD_LABELS = ["name", "full name", "fullname", "first name", "firstname"];
+
+function extractSubscriberName(customFields) {
+  if (!customFields || typeof customFields !== "object") return "";
+  if (Array.isArray(customFields)) {
+    const entries = customFields.filter(
+      (item) => item && typeof item === "object" && typeof item.value === "string",
+    );
+    for (const targetKey of NAME_FIELD_KEYS) {
+      const match = entries.find(
+        (item) =>
+          typeof item.id === "string" &&
+          item.id.trim().toLowerCase() === targetKey &&
+          item.value.trim(),
+      );
+      if (match) return match.value.trim().slice(0, 160);
+    }
+    for (const targetLabel of NAME_FIELD_LABELS) {
+      const match = entries.find(
+        (item) =>
+          typeof item.label === "string" &&
+          item.label.trim().toLowerCase() === targetLabel &&
+          item.value.trim(),
+      );
+      if (match) return match.value.trim().slice(0, 160);
+    }
+    return "";
+  }
+  const lowered = Object.fromEntries(
+    Object.entries(customFields).map(([key, value]) => [key.toLowerCase(), value]),
+  );
+  for (const key of NAME_FIELD_KEYS) {
+    if (typeof lowered[key] === "string" && lowered[key].trim()) {
+      return lowered[key].trim().slice(0, 160);
+    }
+  }
+  return "";
+}
+
+export async function queueComposioActions(db, { waitListId, trigger, eventKey, payload = {} }) {
+  if (!CHAT_TRIGGERS.includes(trigger) || typeof eventKey !== "string" || !waitListId) return false;
+  const waitList = await db.waitList.findUnique({
+    where: { id: waitListId },
+    select: { workspaceId: true, status: true },
+  });
+  if (!waitList || waitList.status !== "PUBLISHED") return false;
+
+  const actions = await db.waitlistComposioAction.findMany({
+    where: {
+      workspaceId: waitList.workspaceId,
+      OR: [{ waitListId }, { waitListId: null }],
+      trigger,
+      enabled: true,
+      connection: { status: "ACTIVE" },
+    },
+    select: { id: true },
+  });
+  const source = {
+    signUpId: typeof payload.signUpId === "string" ? payload.signUpId : null,
+    count: Number.isInteger(payload.count) ? payload.count : null,
+    reward: typeof payload.reward === "string" ? payload.reward.slice(0, 120) : null,
+  };
+  const results = await Promise.all(
+    actions.map(async ({ id }) => {
+      try {
+        await db.outboxEvent.create({
+          data: {
+            eventKey: `composio:${id}:${eventKey.slice(0, MAX_SOURCE_EVENT_KEY_LENGTH)}`,
+            type: "COMPOSIO_ACTION_REQUESTED",
+            waitListId,
+            payload: { actionId: id, trigger, source },
+          },
+        });
+        return true;
+      } catch (error) {
+        if (error?.code === "P2002" || error?.code === "SQLITE_CONSTRAINT_UNIQUE") return false;
+        throw error;
+      }
+    }),
+  );
+  return results.some(Boolean);
+}
+
+function domainError(code) {
+  return Object.assign(new Error(code), { code });
+}
+
+function resolveTemplate(value, context) {
+  if (typeof value === "string") {
+    return value.replace(TOKEN_PATTERN, (_match, rawToken) => {
+      const token = rawToken.trim();
+      if (!COMPOSIO_ALLOWED_TOKEN_SET.has(token)) throw domainError("ACTION_TEMPLATE_INVALID");
+      const [group, key] = token.split(".");
+      if (token === "subscriber.email" && !context.subscriber?.email) {
+        throw domainError("ACTION_TEMPLATE_VALUE_MISSING");
+      }
+      const resolved = context[group]?.[key];
+      if (resolved === undefined || resolved === null) return "";
+      return String(resolved);
+    });
+  }
+  if (Array.isArray(value)) return value.map((item) => resolveTemplate(item, context));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, resolveTemplate(item, context)]),
+    );
+  }
+  return value;
+}
+
+function cleanErrorCode(value) {
+  return (
+    String(value || "COMPOSIO_ACTION_FAILED")
+      .replace(/[^A-Za-z0-9_.-]/g, "")
+      .slice(0, 80) || "COMPOSIO_ACTION_FAILED"
+  );
+}
+
+async function executeComposioToolForAction({ action, context }) {
+  if (
+    !action.connection.connectedAccountId ||
+    action.connection.toolkitSlug !== action.connection.toolkitSlug.toLowerCase()
+  ) {
+    throw domainError("CONNECTION_INVALID");
+  }
+  const arguments_ = resolveTemplate(action.arguments, context);
+  const composio = getComposio();
+  const toolkit = action.connection.toolkitSlug;
+  if (!action.toolSlug.startsWith(`${toolkit.toUpperCase()}_`)) {
+    throw domainError("ACTION_TOOLKIT_MISMATCH");
+  }
+  const tool = await composio.tools.getRawComposioToolBySlug(action.toolSlug);
+  if (!tool || tool.slug !== action.toolSlug || !isSafeComposioTool(tool)) {
+    throw domainError("ACTION_NOT_ALLOWED");
+  }
+  const session = await composio.sessions.create(action.workspaceId, {
+    toolkits: [toolkit],
+    connectedAccounts: { [toolkit]: action.connection.connectedAccountId },
+    tools: { [toolkit]: { enable: [action.toolSlug] } },
+    tags: { disable: ["destructiveHint"] },
+    manageConnections: false,
+    sandbox: { enable: false },
+  });
+  const result = await session.execute(action.toolSlug, arguments_);
+  if (result?.resultType !== "completed") throw domainError("ACTION_EXECUTION_NOT_COMPLETED");
+  return result;
+}
+
+export async function deliverComposioAction(db, event, now = new Date()) {
+  const payload = event.payload && typeof event.payload === "object" ? event.payload : {};
+  const actionId = typeof payload.actionId === "string" ? payload.actionId : "";
+  if (!actionId || !event.waitListId) return { ok: false, errorCode: "ACTION_NOT_AVAILABLE" };
+
+  const [waitList, action] = await Promise.all([
+    db.waitList.findUnique({
+      where: { id: event.waitListId },
+      select: { id: true, workspaceId: true, name: true, publicSlug: true, status: true },
+    }),
+    db.waitlistComposioAction.findFirst({
+      where: {
+        id: actionId,
+        enabled: true,
+        connection: { status: "ACTIVE" },
+      },
+      include: { connection: true },
+    }),
+  ]);
+
+  if (
+    !waitList ||
+    waitList.status !== "PUBLISHED" ||
+    !action ||
+    action.workspaceId !== waitList.workspaceId ||
+    (action.waitListId !== null && action.waitListId !== waitList.id)
+  ) {
+    return { ok: false, errorCode: "ACTION_NOT_AVAILABLE" };
+  }
+  if (action.connection.workspaceId !== action.workspaceId) {
+    return { ok: false, errorCode: "CONNECTION_SCOPE_MISMATCH" };
+  }
+  if (!CHAT_TRIGGERS.includes(action.trigger) || action.trigger !== payload.trigger) {
+    return { ok: false, errorCode: "ACTION_TRIGGER_MISMATCH" };
+  }
+
+  try {
+    let subscriber = null;
+    if (payload.source?.signUpId) {
+      subscriber = await db.signUp.findFirst({
+        where: { id: payload.source.signUpId, waitListId: event.waitListId },
+        select: {
+          email: true,
+          phone: true,
+          referralCode: true,
+          points: true,
+          rank: true,
+          verifiedAt: true,
+          utmSource: true,
+          utmMedium: true,
+          utmCampaign: true,
+          referrer: true,
+          customFields: true,
+        },
+      });
+    }
+    const context = {
+      subscriber: subscriber
+        ? {
+            email: subscriber.email,
+            name: extractSubscriberName(subscriber.customFields),
+            phone: subscriber.phone || "",
+            referralCode: subscriber.referralCode,
+            points: subscriber.points,
+            rank: subscriber.rank ?? "",
+            verifiedAt: subscriber.verifiedAt ? subscriber.verifiedAt.toISOString() : "",
+            utmSource: subscriber.utmSource || "",
+            utmMedium: subscriber.utmMedium || "",
+            utmCampaign: subscriber.utmCampaign || "",
+            referrer: subscriber.referrer || "",
+          }
+        : {},
+      waitlist: {
+        name: waitList.name || "Your waitlist",
+        slug: waitList.publicSlug || "",
+      },
+      event: {
+        count: Number.isInteger(payload.source?.count) ? payload.source.count : "",
+        reward: typeof payload.source?.reward === "string" ? payload.source.reward : "",
+      },
+    };
+    await executeComposioToolForAction({ action, context });
+  } catch (error) {
+    const errorCode = cleanErrorCode(error?.code || error?.name);
+    await db.waitlistComposioAction
+      .updateMany({
+        where: { id: action.id },
+        data: { lastRunAt: now, lastErrorCode: errorCode },
+      })
+      .catch(() => null);
+    return { ok: false, errorCode };
+  }
+
+  try {
+    await db.waitlistComposioAction.update({
+      where: { id: action.id },
+      data: { lastRunAt: now, lastErrorCode: null },
+    });
+  } catch (metadataError) {
+    console.error("Integration action metadata update failed after delivery.", metadataError);
+  }
+  return { ok: true };
+}
+
+export async function testComposioAction(
+  db,
+  { workspaceId, actionId, actorEmail = "", now = new Date() },
+) {
+  const action = await db.waitlistComposioAction.findFirst({
+    where: { id: actionId, workspaceId },
+    include: {
+      connection: true,
+      waitList: { select: { id: true, name: true, publicSlug: true } },
+    },
+  });
+  if (!action) {
+    return { ok: false, status: 404, error: "Automation not found." };
+  }
+  if (
+    action.connection?.status !== "ACTIVE" ||
+    action.connection.workspaceId !== workspaceId ||
+    !action.connection.connectedAccountId
+  ) {
+    return {
+      ok: false,
+      status: 409,
+      error: "Connect an active account before testing this automation.",
+    };
+  }
+  if (
+    !action.connection.toolkitSlug ||
+    action.connection.toolkitSlug !== action.connection.toolkitSlug.toLowerCase()
+  ) {
+    return { ok: false, status: 400, error: "This automation connection is invalid." };
+  }
+
+  const sampleEmail =
+    typeof actorEmail === "string" && actorEmail.includes("@")
+      ? actorEmail.trim()
+      : "alex@example.com";
+  const context = {
+    subscriber: {
+      email: sampleEmail,
+      name: "Alex Rivera (Test)",
+      phone: "+15550100123",
+      referralCode: "WAITLYZE-TEST",
+      points: 25,
+      rank: 4,
+      verifiedAt: now.toISOString(),
+      utmSource: "waitlyze_test",
+      utmMedium: "settings",
+      utmCampaign: "integration_test",
+      referrer: "https://waitlyze.com",
+    },
+    waitlist: {
+      name: action.waitList?.name || "Sample Waitlist",
+      slug: action.waitList?.publicSlug || "sample-waitlist",
+    },
+    event: {
+      count: 10,
+      reward: "Early Access",
+    },
+  };
+
+  try {
+    await executeComposioToolForAction({ action, context });
+  } catch (error) {
+    const errorCode = cleanErrorCode(error?.code || error?.name);
+    await db.waitlistComposioAction
+      .updateMany({
+        where: { id: action.id },
+        data: { lastRunAt: now, lastErrorCode: errorCode },
+      })
+      .catch(() => null);
+    if (error?.code === "COMPOSIO_NOT_CONFIGURED") {
+      return {
+        ok: false,
+        status: 503,
+        errorCode,
+        error: "App integrations are not configured yet. Ask a workspace owner to finish setup.",
+      };
+    }
+    if (
+      errorCode === "ACTION_TEMPLATE_INVALID" ||
+      errorCode === "ACTION_TEMPLATE_VALUE_MISSING" ||
+      errorCode === "ACTION_TOOLKIT_MISMATCH" ||
+      errorCode === "ACTION_NOT_ALLOWED" ||
+      errorCode === "CONNECTION_INVALID"
+    ) {
+      return {
+        ok: false,
+        status: 400,
+        errorCode,
+        error: "This automation configuration is invalid or blocked for safety.",
+      };
+    }
+    return {
+      ok: false,
+      status: 502,
+      errorCode,
+      error: "The test run failed. Check your action inputs and connected account permissions.",
+    };
+  }
+
+  try {
+    await db.waitlistComposioAction.update({
+      where: { id: action.id },
+      data: { lastRunAt: now, lastErrorCode: null },
+    });
+  } catch (metadataError) {
+    console.error("Integration action metadata update failed after test run.", metadataError);
+    return { ok: true, testedAt: now.toISOString(), metadataWarning: true };
+  }
+  return { ok: true, testedAt: now.toISOString() };
+}

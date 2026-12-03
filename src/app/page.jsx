@@ -22,6 +22,7 @@ import FAQAccordion from "@/components/landing/faq-accordion";
 import FinalCta from "@/components/landing/final-cta";
 import GitHubMark from "@/components/landing/github-mark";
 import { HeroVideo } from "@/components/landing/hero-video";
+import IntegrationsShowcase from "@/components/landing/integrations-showcase";
 import Pricing from "@/components/landing/pricing";
 import PublicShell from "@/components/landing/public-shell";
 import SignupButton from "@/components/landing/signup-button";
@@ -91,7 +92,11 @@ const faqs = [
   ],
   [
     "Do I need a separate email service?",
-    "Yes, for email sent to subscribers. Connect a verified Resend sender for confirmation emails on any plan; Pro also unlocks broadcasts and automated sequences. Waitlyze handles account notices and workspace invitations separately.",
+    "Yes, for email sent to subscribers. Connect a verified Resend sender for confirmation emails on any plan; Pro also unlocks Resend broadcasts and automated sequences. Waitlyze handles account notices and workspace invitations separately.",
+  ],
+  [
+    "Which apps can I connect to Waitlyze?",
+    "Manage Resend, signed Webhooks (including Zapier), and 1,000+ third-party apps from Settings → Integrations. Featured apps include Slack, Discord, Microsoft Teams, Google Sheets, Notion, Airtable, HubSpot, Mailchimp, and Linear.",
   ],
   [
     "How do I protect my waitlist from bots?",
@@ -115,7 +120,7 @@ const moreFeatures = [
   {
     icon: Mail01Icon,
     title: "Automated welcome & milestone emails",
-    copy: "Deliver confirmation emails through your verified Resend sender, then use Pro for cohort broadcasts and automated sequences.",
+    copy: "Deliver confirmation emails through Resend, then use Pro for cohort broadcasts and automated sequences.",
   },
   {
     icon: ShieldCheckIcon,
@@ -154,8 +159,8 @@ const moreFeatures = [
   },
   {
     icon: Notification01Icon,
-    title: "Real-time Slack & Discord alerts",
-    copy: "Route new signup and referral milestone notifications straight to your team's launch channel.",
+    title: "1,000+ app integrations",
+    copy: "Connect Slack, Discord, Google Sheets, HubSpot, Notion, Airtable, and Linear globally with one-click OAuth and event triggers.",
   },
 ];
 
@@ -388,6 +393,18 @@ export default async function LandingPage() {
               </article>
             ))}
           </div>
+        </section>
+
+        <section id="integrations" className="wl-section" aria-labelledby="integrations-title">
+          <div className="wl-section-heading">
+            <p className="wl-eyebrow">INTEGRATIONS</p>
+            <h2 id="integrations-title">Connected to the tools you launch with.</h2>
+            <p>
+              Wire up Resend, signed webhooks, and 1,000+ third-party apps from one unified
+              integrations grid.
+            </p>
+          </div>
+          <IntegrationsShowcase compact />
         </section>
 
         <section

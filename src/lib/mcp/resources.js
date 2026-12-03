@@ -169,7 +169,7 @@ export function registerWaitlyzeResources(server, authContext) {
             "",
             "1. **Create**: Call `create_waitlist` with workspaceId, name, publicSlug, templateId.",
             "2. **Design & Rules**: Customize sections/branding via `update_waitlist_page`, form fields & double opt-in via `configure_form_rules`, and referral tiers via `configure_rewards`.",
-            "3. **Emails & Integrations**: Configure workspace Resend/Cloudflare Email or waitlist sender, edit templates (`upsert_email_template`) & automations (`save_automation_recipe`, `set_automation_status`), and attach webhooks/Slack/Discord.",
+            "3. **Emails & Integrations**: Configure workspace Resend or waitlist sender, edit templates (`upsert_email_template`) & automations (`save_automation_recipe`, `set_automation_status`), and attach webhooks/Slack/Discord.",
             "4. **Pre-flight & Launch**: Run `run_launch_rehearsal`, fix any blockers, then call `publish_waitlist`.",
             "5. **Operate**: Monitor live signups (`list_subscribers`, `get_waitlist_analytics`), review referral alerts (`list_referral_reviews`, `resolve_referral_review`), award custom points (`award_custom_points`), and send targeted broadcasts (`preview_broadcast_recipients` -> `send_test_email` -> `send_broadcast`).",
           ].join("\n"),

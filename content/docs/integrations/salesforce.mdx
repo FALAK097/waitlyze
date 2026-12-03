@@ -1,0 +1,29 @@
+---
+title: Salesforce
+description: Push verified waitlist signups into Salesforce Lead and Contact records.
+---
+
+Connect Salesforce to turn verified launch signups and top referrers into tracked leads.
+
+## Salesforce setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Salesforce** card.
+3. Sign in to Salesforce in your browser and allow access.
+4. Go back to `Settings → Integrations` and click **Manage** on **Salesforce**.
+
+## Lead sync setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Pick a trigger under **When this happens**.
+3. Choose a create or update task under **Do this**.
+4. Fill in required lead fields with Waitlyze chips in **Action inputs**.
+5. Click **Save automation**.
+
+## Map action inputs
+
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
+
+## Test and turn on
+
+New rules stay **Paused**. Click **Test** to run one trial call, verify your Salesforce record, then switch **Paused** to **Enabled**.

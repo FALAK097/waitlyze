@@ -11,7 +11,7 @@ There is no native Waitlyze Zapier app. The supported path is a Waitlyze [webhoo
 <Steps>
 <Step>
 ### Add a webhook endpoint in Waitlyze
-In waitlist settings → **Webhooks**, add your Zapier webhook URL (new endpoints receive all four events: `signup.created`, `signup.verified`, `referral.completed`, `milestone.reached`). Enable **Include subscriber data** to map email, phone, custom fields, and referral details directly in later Zap steps; leave it off if you want ID-only events. Copy the signing secret.
+In **Settings → Integrations → Webhooks**, choose your target waitlist and add your Zapier webhook URL (new endpoints receive all four events: `signup.created`, `signup.verified`, `referral.completed`, `milestone.reached`). Enable **Include subscriber data** to map email, phone, custom fields, and referral details directly in later Zap steps; leave it off if you want ID-only events. Copy the signing secret.
 </Step>
 <Step>
 ### Catch the hook in Zapier
@@ -34,5 +34,5 @@ Tips: dedupe on the event `id` (retries redeliver), return success only after yo
 <Cards>
 <Card title="Webhooks" href="/docs/webhooks" description="Events, payloads, and verification." />
 <Card title="API Reference" href="/docs/api/reference" description="Look up a signup or award configured points." />
-<Card title="Integrations" href="/docs/integrations/overview" description="Compare supported connections and recipes." />
+<Card title="Integrations" href="/docs/integrations/overview" description="Compare supported integrations and recipes." />
 </Cards>

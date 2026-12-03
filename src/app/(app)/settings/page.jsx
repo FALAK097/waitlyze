@@ -30,6 +30,7 @@ async function SelectedSettings({
   role,
   checkoutReturn,
   workspaceIsSelected,
+  composioReturnContext,
 }) {
   const canManage = ["OWNER", "ADMIN"].includes(role);
   if (section === "api-keys")
@@ -270,9 +271,9 @@ async function SelectedSettings({
       />
     );
   }
-  let connection;
-  try {
-    connection = await prisma.workspaceIntegration.findUnique({
+
+  const [resendResult, waitlistsResult, webhookCountResult] = await Promise.allSettled([
+    prisma.workspaceIntegration.findUnique({
       where: { workspaceId_provider: { workspaceId: workspace.id, provider: "RESEND" } },
       select: {
         id: true,
@@ -283,34 +284,43 @@ async function SelectedSettings({
         lastErrorCode: true,
         webhookSecretCiphertext: true,
       },
-    });
-  } catch {
-    return (
-      <SettingsLoadError
-        title="Integrations couldn’t load"
-        message="Try again to see your connected services."
-      />
-    );
-  }
+    }),
+    prisma.waitList.findMany({
+      where: { workspaceId: workspace.id },
+      select: { id: true, name: true },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.webhookSubscription.count({
+      where: { waitList: { workspaceId: workspace.id } },
+    }),
+  ]);
+  const resendConnection = resendResult.status === "fulfilled" ? resendResult.value : null;
+
   return (
-    <section className="max-w-190 min-w-0 flex-1" aria-labelledby="settings-panel-heading">
+    <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
       <IntegrationsPanel
         key={workspace.id}
         workspaceId={workspace.id}
-        initialConnection={
-          connection && {
-            id: connection.id,
-            workspaceId: connection.workspaceId,
-            status: connection.status,
-            fromEmail: connection.fromEmail,
-            lastTestedAt: connection.lastTestedAt,
-            lastErrorCode: connection.lastErrorCode,
-            webhookConfigured: Boolean(connection.webhookSecretCiphertext),
+        initialResendConnection={
+          resendConnection && {
+            id: resendConnection.id,
+            workspaceId: resendConnection.workspaceId,
+            status: resendConnection.status,
+            fromEmail: resendConnection.fromEmail,
+            lastTestedAt: resendConnection.lastTestedAt,
+            lastErrorCode: resendConnection.lastErrorCode,
+            webhookConfigured: Boolean(resendConnection.webhookSecretCiphertext),
           }
         }
+        resendLoadError={resendResult.status !== "fulfilled"}
         accountEmail={user.email}
-        canManage={canManage}
         appOrigin={env.BETTER_AUTH_URL}
+        waitlists={waitlistsResult.status === "fulfilled" ? waitlistsResult.value : []}
+        waitlistsLoadError={waitlistsResult.status !== "fulfilled"}
+        webhookCount={webhookCountResult.status === "fulfilled" ? webhookCountResult.value : 0}
+        webhookCountError={webhookCountResult.status !== "fulfilled"}
+        canManage={canManage}
+        composioReturnContext={composioReturnContext}
       />
     </section>
   );
@@ -350,6 +360,16 @@ export default async function SettingsPage({ searchParams }) {
             role={context.workspace.members[0]?.role}
             checkoutReturn={query.checkout === "return"}
             workspaceIsSelected={context.workspace.id === currentContext.workspace.id}
+            composioReturnContext={
+              query.composioAttempt
+                ? {
+                    attemptId: query.composioAttempt,
+                    toolkitSlug: query.composioToolkit,
+                    accountId: query.connected_account_id,
+                    status: query.status,
+                  }
+                : null
+            }
           />
         </Suspense>
       </div>

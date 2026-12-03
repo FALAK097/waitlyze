@@ -45,6 +45,7 @@ Waitlyze is open-source pre-launch marketing software for founders and creators.
 - [Waitlist landing pages](${SITE_URL}): Branded signup pages on a Waitlyze-hosted URL, your own custom domain, or an embeddable form and counter for any site
 - [Referral campaign](${SITE_URL}/features): Personal referral links, points, queue position, and milestone rewards for verified subscribers
 - [Launch email](${SITE_URL}/features): Confirmation email, cohort broadcasts, and automated sequences from your own verified Resend sender
+- [Integrations](${SITE_URL}/docs/integrations/overview): Signed webhooks, Zapier recipes, and 1,000+ third-party app automations in Settings → Integrations
 - [Audience attribution](${SITE_URL}/features): Visitors, signups, conversion, referral share, and channel breakdown for a pre-launch audience
 - [Launch templates](${SITE_URL}/templates): 14 ready-to-use waitlist landing page templates for SaaS, AI, mobile, newsletter, event, and pre-order launches
 - [Pricing](${SITE_URL}/pricing): Free plan ($0, 100 signups) and Pro (${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year flat per workspace)
@@ -77,7 +78,7 @@ ${tools}
 ## AI Agents & Developers
 
 - [MCP Server](${SITE_URL}/mcp): Streamable HTTP Model Context Protocol (MCP) server (68 tools, OAuth 2.0 via \`/.well-known/oauth-protected-resource\` or \`wl2_\` API key)
-- [MCP Documentation](${SITE_URL}/docs/mcp): Complete agent connection instructions, tool references, and schemas
+- [MCP Documentation](${SITE_URL}/docs/api/mcp): Complete agent connection instructions, tool references, and schemas
 - [API Overview & Reference](${SITE_URL}/docs/api/reference): Full REST API v1 and public signup/lookup endpoints
 - [API Keys & Scopes](${SITE_URL}/docs/api-keys): Workspace-scoped and waitlist-scoped \`wl2_\` API keys
 - [OpenAPI 3.1 Specification](${SITE_URL}/openapi.json): OpenAPI 3.1.0 schema for public and v1 endpoints

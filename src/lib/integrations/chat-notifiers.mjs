@@ -1,13 +1,11 @@
 import { isUniqueConstraintError, parseJsonStringArray } from "@/lib/db/sqlite-helpers.mjs";
 
+import { queueComposioActions } from "./composio-actions.mjs";
+import { CHAT_TRIGGERS } from "./integration-triggers.mjs";
 import { decryptIntegrationSecret } from "./secrets.mjs";
 
 export const CHAT_PROVIDERS = Object.freeze(["SLACK", "DISCORD"]);
-export const CHAT_TRIGGERS = Object.freeze([
-  "MILESTONE_COUNTS",
-  "VERIFIED_SIGNUP",
-  "REWARD_TIER_UNLOCKED",
-]);
+export { CHAT_TRIGGERS };
 
 export function validChatTriggers(triggers) {
   return (
@@ -162,6 +160,12 @@ export async function notifyChatChannels(db, waitListId, text, trigger = "MILEST
 // verified signups, referral points, or rewards.
 export async function queueChatNotification(db, { waitListId, trigger, eventKey, payload }) {
   if (!CHAT_TRIGGERS.includes(trigger)) throw new TypeError("Unknown chat trigger.");
+  let composioQueued = false;
+  try {
+    composioQueued = await queueComposioActions(db, { waitListId, trigger, eventKey, payload });
+  } catch {
+    console.error("Composio action enqueue failed.");
+  }
   const rows = await db.waitlistNotificationChannel.findMany({
     where: { waitListId, status: "CONNECTED" },
     select: { triggers: true },
@@ -169,7 +173,7 @@ export async function queueChatNotification(db, { waitListId, trigger, eventKey,
   const hasEligible = rows.some((row) =>
     parseJsonStringArray(row.triggers, [CHAT_TRIGGERS[0]]).includes(trigger),
   );
-  if (!hasEligible) return false;
+  if (!hasEligible) return composioQueued;
   try {
     await db.outboxEvent.create({
       data: {

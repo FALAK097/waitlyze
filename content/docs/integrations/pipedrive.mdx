@@ -1,0 +1,29 @@
+---
+title: Pipedrive
+description: Add people and deals in Pipedrive when users join or hit goals.
+---
+
+Connect Pipedrive to send new leads right to your sales team.
+
+## Pipedrive setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Pipedrive** card.
+3. Sign in to Pipedrive in your tab and allow access.
+4. Go back to `Settings → Integrations` and click **Manage** on **Pipedrive**.
+
+## Lead sync setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Pick a trigger under **When this happens**.
+3. Pick a Pipedrive person or deal task under **Do this**.
+4. Map Waitlyze tags into the JSON under **Action inputs**.
+5. Click **Save automation**.
+
+## Map action inputs
+
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
+
+## Test and turn on
+
+New rules save **Paused**. Click **Test** to send one trial lead. Check Pipedrive, then flip **Paused** to **Enabled**.

@@ -140,6 +140,7 @@ model WaitList {
   customDomain           CustomDomain?
   emailSender            WaitlistEmailSender?
   notificationChannels   WaitlistNotificationChannel[]
+  composioActions        WaitlistComposioAction[]
 
   @@unique([workspaceId, creationKey])
   @@index([workspaceId, status])
@@ -921,6 +922,8 @@ model Workspace {
   customDomains     CustomDomain[]
   auditEvents       WorkspaceAuditEvent[]
   subscription      WorkspaceSubscription?
+  composioConnections WorkspaceComposioConnection[]
+  composioConnectionAttempts ComposioConnectionAttempt[]
 
   @@map("workspaces")
 }
@@ -1107,6 +1110,62 @@ model WorkspaceIntegration {
 // sends through its own Resend key + From address instead of the workspace
 // connection. Secrets are AES-256-GCM encrypted; see sender-resolution.mjs
 // for the waitlist → workspace → deployment-default resolution order.
+model WorkspaceComposioConnection {
+  id                 String   @id @default(cuid())
+  workspaceId        String
+  toolkitSlug        String
+  connectedAccountId String   @unique
+  accountLabel       String?
+  status             String   @default("ACTIVE")
+  createdByUserId    String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  workspace          Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actions            WaitlistComposioAction[]
+
+  @@unique([workspaceId, toolkitSlug, connectedAccountId])
+  @@index([workspaceId, toolkitSlug, status])
+  @@map("workspace_composio_connections")
+}
+
+model ComposioConnectionAttempt {
+  id                String    @id
+  workspaceId       String
+  userId            String
+  toolkitSlug       String
+  expectedAccountId String?
+  expiresAt         DateTime
+  createdAt         DateTime  @default(now())
+  workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, userId, expiresAt])
+  @@map("composio_connection_attempts")
+}
+
+model WaitlistComposioAction {
+  id            String                      @id @default(cuid())
+  waitListId    String?
+  scopeKey      String                      @default("*")
+  workspaceId   String
+  connectionId  String
+  trigger       String
+  toolSlug      String
+  arguments     Json
+  enabled       Boolean                     @default(false)
+  lastRunAt     DateTime?
+  lastErrorCode String?
+  createdAt     DateTime                    @default(now())
+  updatedAt     DateTime                    @updatedAt
+  waitList      WaitList?                   @relation(fields: [waitListId], references: [id], onDelete: Cascade)
+  connection    WorkspaceComposioConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, scopeKey, connectionId, trigger, toolSlug])
+  @@index([workspaceId, enabled, trigger])
+  @@index([waitListId, enabled, trigger])
+  @@index([workspaceId, connectionId])
+  @@map("waitlist_composio_actions")
+}
+
 model WaitlistEmailSender {
   id               String    @id @default(cuid())
   waitListId       String    @unique

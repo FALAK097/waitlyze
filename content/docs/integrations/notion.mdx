@@ -1,0 +1,29 @@
+---
+title: Notion
+description: Add new waitlist signups and growth wins to your Notion pages and tables.
+---
+
+Connect Notion to add pages or database rows when users verify or hit a launch milestone.
+
+## Notion setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Notion** card.
+3. Sign in to Notion in your tab and pick the pages to share.
+4. Go back to `Settings → Integrations` and click **Manage** on **Notion**.
+
+## Rule setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Choose **Subscriber confirms email** or **Referral reward unlocked** under **When this happens**. For milestone rules, omit `{{subscriber.*}}` tags.
+3. Pick a Notion task under **Do this**. Waitlyze adds starter JSON fields for you.
+4. Set `parent_id` and map Waitlyze fields in **Action inputs**.
+5. Click **Save automation**.
+
+## Map action inputs
+
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
+
+## Test and turn on
+
+New tasks stay **Paused** at first. Click **Test** to send one trial run, check your page, then flip **Paused** to **Enabled**.

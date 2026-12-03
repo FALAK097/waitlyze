@@ -1,11 +1,13 @@
 "use client";
 
-import { Copy01Icon, Loading03Icon, ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
+import { Copy01Icon, ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import {
   InputGroup,
@@ -13,14 +15,19 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
-  SheetTrigger,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
-  SheetDescription,
+  SheetTrigger,
 } from "@/components/ui/sheet";
+import { Spinner } from "@/components/ui/spinner";
+
+import { IntegrationGridCard } from "./integration-grid-card";
 
 export function ResendIntegration({
   workspaceId,
@@ -37,7 +44,8 @@ export function ResendIntegration({
   const [revealed, setRevealed] = useState(false);
   const [fromEmail, setFromEmail] = useState(initialConnection?.fromEmail || "");
   const [busy, setBusy] = useState("");
-  const [confirmDisconnect, setConfirmDisconnect] = useState(false);
+  const [confirmDisconnectOpen, setConfirmDisconnectOpen] = useState(false);
+
   const effectiveWorkspaceId = connection?.workspaceId || workspaceId || null;
   const workspaceQuery = effectiveWorkspaceId
     ? `?workspaceId=${encodeURIComponent(effectiveWorkspaceId)}`
@@ -53,10 +61,12 @@ export function ResendIntegration({
       : { method };
     const response = await fetch(path, init);
     const data = await response.json();
-    if (!response.ok)
+    if (!response.ok) {
       throw new Error(data.error || "The request could not be completed. Try again.");
+    }
     return data;
   }
+
   async function perform(action, callback) {
     setBusy(action);
     try {
@@ -67,6 +77,7 @@ export function ResendIntegration({
       setBusy("");
     }
   }
+
   function changeOpen(next) {
     if (busy) return;
     setOpen(next);
@@ -74,9 +85,9 @@ export function ResendIntegration({
       setApiKey("");
       setWebhookSecret("");
       setRevealed(false);
-      setConfirmDisconnect(false);
     }
   }
+
   function save(event) {
     event.preventDefault();
     perform("save", async () => {
@@ -96,6 +107,7 @@ export function ResendIntegration({
       );
     });
   }
+
   function test() {
     perform("test", async () => {
       const data = await request(`/api/settings/integrations/resend/test${workspaceQuery}`, "POST");
@@ -103,17 +115,19 @@ export function ResendIntegration({
       toast.success(`Test email sent to ${data.data.sentTo}.`);
     });
   }
-  function disconnect() {
-    perform("disconnect", async () => {
+
+  async function disconnect() {
+    await perform("disconnect", async () => {
       await request(`/api/settings/integrations/resend${workspaceQuery}`, "DELETE");
       setConnection(null);
       setApiKey("");
       setWebhookSecret("");
       setFromEmail("");
-      setConfirmDisconnect(false);
+      setRevealed(false);
       toast.success("Resend disconnected.");
     });
   }
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(apiKey);
@@ -122,6 +136,7 @@ export function ResendIntegration({
       toast.error("Copy is unavailable. Select the key and copy it manually.");
     }
   }
+
   async function copyWebhookUrl() {
     if (!webhookUrl) return;
     try {
@@ -131,63 +146,79 @@ export function ResendIntegration({
       toast.error("Copy is unavailable. Select the URL and copy it manually.");
     }
   }
+
+  const statusLabel =
+    connection?.status === "CONNECTED"
+      ? "Connected"
+      : connection?.status === "NEEDS_TEST"
+        ? "Needs test"
+        : connection?.status === "NEEDS_ATTENTION"
+          ? "Needs attention"
+          : null;
+  const statusTone =
+    connection?.status === "CONNECTED"
+      ? "connected"
+      : connection?.status === "NEEDS_ATTENTION"
+        ? "danger"
+        : "neutral";
+
   return (
     <Sheet open={open} onOpenChange={changeOpen}>
-      <div className="flex items-center justify-between gap-4 py-6 max-[600px]:items-start max-[600px]:gap-3 max-[400px]:flex-col max-[400px]:gap-5">
-        <div className="flex items-center gap-4 max-[600px]:gap-3">
-          {logo}
-          <div>
-            <h3 className="mb-1!">Resend</h3>
-            <p className="m-0 text-sm text-product-text-secondary">
-              Send your waitlist email from your own domain.
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-4 max-[600px]:flex-col max-[600px]:items-end max-[600px]:gap-2 max-[400px]:w-full max-[400px]:flex-row max-[400px]:items-center max-[400px]:justify-between [&_button]:max-[400px]:shrink-0 [&_button]:max-[400px]:whitespace-nowrap">
-          <SheetTrigger render={<Button variant="outline" />}>
+      <IntegrationGridCard
+        name="Resend"
+        description={
+          connection?.fromEmail
+            ? `${connection.fromEmail} · Confirmation, broadcast, and automation email.`
+            : "Send confirmation, broadcast, and automation email from your domain."
+        }
+        logo="/integrations/resend.svg"
+        logoNode={logo}
+        status={statusLabel}
+        statusTone={statusTone}
+        action={
+          <SheetTrigger render={<Button variant="outline" size="sm" />}>
             {canManage ? (connection ? "Manage" : "Connect") : "View"}
           </SheetTrigger>
-        </div>
-      </div>
+        }
+      />
       <SheetContent>
         <SheetHeader>
           <SheetTitle>{connection ? "Manage Resend" : "Connect Resend"}</SheetTitle>
-          <SheetDescription>
-            Send confirmation email and Pro campaigns from your verified domain.
-          </SheetDescription>
+          <SheetDescription>Verified domain sender for waitlist email.</SheetDescription>
         </SheetHeader>
-        <div className="p-6 pt-0">
-          <div className="grid gap-7 pt-6">
-            {webhookUrl && (
-              <div className="grid gap-2.5 rounded-lg border border-product-bg-inset bg-product-bg-inset px-4 py-3.5 [&_input]:font-mono [&_input]:text-caption">
-                <p className="m-0 text-caption leading-relaxed text-product-text-secondary">
-                  <strong className="text-product-text-primary">Webhook endpoint</strong> - add this
-                  URL in your Resend account and subscribe to <code>email.bounced</code> and{" "}
-                  <code>email.complained</code>. Copy the signing secret Resend shows you and save
-                  it below.
-                </p>
-                <InputGroup className="h-10">
-                  <InputGroupInput aria-label="Webhook URL" readOnly value={webhookUrl} />
-                  {canManage && (
-                    <InputGroupAddon align="inline-end">
-                      <InputGroupButton
-                        size="icon-xs"
-                        aria-label="Copy webhook URL"
-                        onClick={copyWebhookUrl}
-                      >
-                        <HugeiconsIcon icon={Copy01Icon} size={16} aria-hidden="true" />
-                      </InputGroupButton>
-                    </InputGroupAddon>
-                  )}
-                </InputGroup>
-              </div>
-            )}
+        <div className="overflow-y-auto px-6 pb-6">
+          <div className="grid gap-6 pt-2">
+            {webhookUrl ? (
+              <Alert>
+                <AlertTitle>Webhook endpoint</AlertTitle>
+                <AlertDescription>
+                  <div className="mt-1 grid gap-2.5 [&_input]:font-mono [&_input]:text-caption">
+                    <p className="m-0 leading-relaxed">
+                      Subscribe to <code>email.bounced</code> and <code>email.complained</code>.
+                    </p>
+                    <InputGroup className="h-10">
+                      <InputGroupInput aria-label="Webhook URL" readOnly value={webhookUrl} />
+                      {canManage ? (
+                        <InputGroupAddon align="inline-end">
+                          <InputGroupButton
+                            size="icon-xs"
+                            aria-label="Copy webhook URL"
+                            onClick={copyWebhookUrl}
+                          >
+                            <HugeiconsIcon icon={Copy01Icon} size={16} aria-hidden="true" />
+                          </InputGroupButton>
+                        </InputGroupAddon>
+                      ) : null}
+                    </InputGroup>
+                  </div>
+                </AlertDescription>
+              </Alert>
+            ) : null}
+
             {canManage ? (
-              <form onSubmit={save} className="grid gap-3.5 [&>button]:justify-self-start">
-                <div className="product-field [&_input]:font-mono [&_input]:text-caption">
-                  <label htmlFor="resend-api-key">
-                    <span>Sending API key</span>
-                  </label>
+              <form onSubmit={save} className="grid gap-4 [&>button]:justify-self-start">
+                <div className="grid gap-1.5 [&_input]:font-mono [&_input]:text-caption">
+                  <Label htmlFor="resend-api-key">Sending API key</Label>
                   <InputGroup className="h-10">
                     <InputGroupInput
                       id="resend-api-key"
@@ -226,13 +257,9 @@ export function ResendIntegration({
                     </InputGroupAddon>
                   </InputGroup>
                 </div>
-                {connection && (
-                  <p className="mb-4! text-sm leading-relaxed text-product-text-secondary">
-                    Your saved key stays encrypted and cannot be viewed or copied.
-                  </p>
-                )}
-                <label className="product-field" htmlFor="resend-sender-email">
-                  <span>Sender email</span>
+
+                <div className="grid gap-1.5">
+                  <Label htmlFor="resend-sender-email">Sender email</Label>
                   <Input
                     id="resend-sender-email"
                     type="email"
@@ -243,9 +270,10 @@ export function ResendIntegration({
                     required
                     disabled={Boolean(busy)}
                   />
-                </label>
-                <label className="product-field" htmlFor="resend-webhook-secret">
-                  <span>Webhook signing secret</span>
+                </div>
+
+                <div className="grid gap-1.5 [&_input]:font-mono [&_input]:text-caption">
+                  <Label htmlFor="resend-webhook-secret">Webhook signing secret</Label>
                   <Input
                     id="resend-webhook-secret"
                     type="password"
@@ -261,85 +289,64 @@ export function ResendIntegration({
                     maxLength={512}
                     disabled={Boolean(busy)}
                   />
-                </label>
-                {connection && !connection.webhookConfigured && (
-                  <p className="mb-4! text-sm leading-relaxed text-product-text-secondary">
-                    Save the signing secret before testing or sending waitlist email.
-                  </p>
-                )}
+                </div>
+
                 <Button type="submit" disabled={Boolean(busy)}>
-                  {busy === "save" && (
-                    <HugeiconsIcon
-                      icon={Loading03Icon}
-                      className="animate-spin motion-reduce:animate-none"
-                      size={16}
-                      aria-hidden="true"
-                    />
-                  )}
+                  {busy === "save" ? <Spinner className="mr-1.5" /> : null}
                   {busy === "save" ? "Saving…" : connection ? "Save changes" : "Save connection"}
                 </Button>
               </form>
             ) : (
-              <p>Only workspace owners and admins can change this connection.</p>
+              <p className="m-0 text-sm text-product-text-secondary">
+                Only workspace owners and admins can change this connection.
+              </p>
             )}
-            {canManage && connection && (
-              <div className="grid gap-3 [&>button]:justify-self-start">
-                <p className="mb-4! text-sm leading-relaxed text-product-text-secondary">
-                  Tests go to {accountEmail}. After saving the webhook signing secret, test this
-                  connection before sending waitlist email.
-                </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={Boolean(busy) || !connection.webhookConfigured}
-                  onClick={test}
-                >
-                  {busy === "test" ? "Sending…" : "Send test email"}
-                </Button>
-              </div>
-            )}
-            {canManage && connection && (
-              <div className="grid gap-3 [&>div]:flex [&>div]:gap-3">
-                {confirmDisconnect ? (
-                  <>
-                    <p className="text-sm">
-                      Disconnect Resend? Waitlists with their own sender keep using it; other
-                      subscriber mail pauses until a sender is connected.
-                    </p>
-                    <div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => setConfirmDisconnect(false)}
-                        disabled={Boolean(busy)}
-                      >
-                        Cancel
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        onClick={disconnect}
-                        disabled={Boolean(busy)}
-                      >
-                        {busy === "disconnect" ? "Disconnecting…" : "Disconnect Resend"}
-                      </Button>
-                    </div>
-                  </>
-                ) : (
+
+            {canManage && connection ? (
+              <>
+                <Separator />
+                <div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={Boolean(busy) || !connection.webhookConfigured}
+                    onClick={test}
+                  >
+                    {busy === "test" ? <Spinner className="mr-1.5" /> : null}
+                    {busy === "test"
+                      ? "Sending…"
+                      : accountEmail
+                        ? `Send test email (${accountEmail})`
+                        : "Send test email"}
+                  </Button>
+                </div>
+
+                <Separator />
+                <div>
                   <Button
                     type="button"
                     variant="ghost"
-                    onClick={() => setConfirmDisconnect(true)}
+                    onClick={() => setConfirmDisconnectOpen(true)}
                     disabled={Boolean(busy)}
                   >
                     Disconnect
                   </Button>
-                )}
-              </div>
-            )}
+                </div>
+              </>
+            ) : null}
           </div>
         </div>
       </SheetContent>
+
+      <ConfirmDialog
+        open={confirmDisconnectOpen}
+        onOpenChange={setConfirmDisconnectOpen}
+        title="Disconnect Resend?"
+        description="Waitlists with their own sender keep using it; other subscriber mail pauses until a sender is connected."
+        confirmLabel="Disconnect Resend"
+        pendingLabel="Disconnecting…"
+        onConfirm={disconnect}
+      />
     </Sheet>
   );
 }

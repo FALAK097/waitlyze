@@ -1,0 +1,29 @@
+---
+title: Coda
+description: Add rows to Coda tables when subscribers verify or hit waitlist goals.
+---
+
+Connect Coda to track confirmed waitlist signups, referral wins, and launch tasks in one doc.
+
+## Coda setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Coda** card.
+3. Sign in to Coda in your tab and approve access to your doc.
+4. Go back to `Settings → Integrations` and click **Manage** on **Coda**.
+
+## Table sync setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Choose an event under **When this happens**.
+3. Pick a row insert task under **Do this**. Waitlyze scaffolds the JSON keys for you.
+4. Enter your doc ID, table ID, and Waitlyze variable tags.
+5. Click **Save automation**.
+
+## Map action inputs
+
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
+
+## Test and turn on
+
+New tasks start **Paused**. Click **Test** to add one sample row, inspect your doc, then flip **Paused** to **Enabled**.

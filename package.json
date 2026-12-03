@@ -36,6 +36,7 @@
     "@better-auth/kysely-adapter": "1.7.25",
     "@better-auth/mcp": "1.7.25",
     "@better-auth/oauth-provider": "1.7.25",
+    "@composio/core": "0.31.0",
     "@dicebear/core": "^10.7.0",
     "@dicebear/styles": "^10.6.0",
     "@dnd-kit/core": "^6.3.1",

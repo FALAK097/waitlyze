@@ -1,0 +1,29 @@
+---
+title: Attio
+description: Send confirmed waitlist signups into Attio people lists and notes.
+---
+
+Connect Attio to save checked beta users, referral tags, and reward goals in your team workspace.
+
+## Attio setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Attio** card.
+3. Sign in to Attio in your tab and allow access.
+4. Go back to `Settings → Integrations` and click **Manage** on **Attio**.
+
+## Record rule setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Pick a trigger under **When this happens**.
+3. Pick an Attio person or list task under **Do this**.
+4. Enter your object or list ID and Waitlyze tags in **Action inputs**.
+5. Click **Save automation**.
+
+## Map action inputs
+
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
+
+## Test and turn on
+
+New rules start **Paused**. Click **Test** to add or update a sample entry in Attio, check it, then flip **Paused** to **Enabled**.

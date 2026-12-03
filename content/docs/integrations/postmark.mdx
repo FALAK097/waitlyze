@@ -1,0 +1,31 @@
+---
+title: Postmark
+description: Trigger Postmark emails when users verify or unlock referral rewards on Waitlyze.
+---
+
+Connect Postmark in `Settings → Integrations` to send event-triggered emails through your Postmark server when waitlist goals fire.
+
+Built-in confirmation checks and broadcasts still use [Resend](/docs/resend) in `Settings → Integrations`. Use this rule for custom Postmark messages after verification or tier unlocks.
+
+## Postmark setup
+
+1. Open `Settings → Integrations` as a workspace owner.
+2. Click **Connect** on the **Postmark** card.
+3. Finish sign-in in your browser and save your Postmark access.
+4. Go back to `Settings → Integrations` and click **Manage** on **Postmark**.
+
+## Rule setup
+
+1. Pick **All waitlists** or one list under **Applies to**.
+2. Pick a trigger under **When this happens**.
+3. Choose a send task under **Do this** and fill in the suggested JSON keys.
+4. Set your sender address, recipient `{{subscriber.email}}`, subject, and body.
+5. Click **Save automation**.
+
+## Map action inputs
+
+Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
+
+## Test and turn on
+
+New rules start **Paused**. Click **Test** to send one sample email, check the inbox, then flip **Paused** to **Enabled**.

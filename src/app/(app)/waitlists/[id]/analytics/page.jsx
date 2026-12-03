@@ -1,9 +1,6 @@
 import { AnalyticsLockedState } from "@/components/product/analytics-locked-state";
 import { WaitlistAnalytics } from "@/components/product/waitlist-analytics";
-import {
-  InProductToolDrawer,
-  OriginatingBlueprintBanner,
-} from "@/components/tools/in-product-launch-lab";
+import { OriginatingBlueprintBanner } from "@/components/tools/in-product-launch-lab";
 import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
 import prisma from "@/lib/prisma";
 import { getClaimedBlueprintForWaitlist } from "@/lib/tools/blueprint.mjs";
@@ -30,9 +27,6 @@ export default async function AnalyticsPage({ params }) {
   const blueprintToolMeta = claimedBlueprint ? getToolBySlug(claimedBlueprint.toolSlug) : null;
   return (
     <>
-      <div className="mb-3 flex justify-end">
-        <InProductToolDrawer surface="analytics" waitlistKeyId={waitlist.id} />
-      </div>
       {claimedBlueprint ? (
         <OriginatingBlueprintBanner
           blueprint={claimedBlueprint}
