@@ -158,8 +158,11 @@ export function ComposioIntegrationsPanel({
   const activeSaveIdRef = useRef(0);
   const completionCallbacksRef = useRef(null);
   const searchRef = useRef(search.trim());
-  searchRef.current = search.trim();
   const catalogQueryRef = useRef("");
+
+  useEffect(() => {
+    searchRef.current = search.trim();
+  }, [search]);
 
   useEffect(() => {
     editingActionIdRef.current = editingActionId;
