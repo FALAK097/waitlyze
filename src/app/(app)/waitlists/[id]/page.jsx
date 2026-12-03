@@ -2,10 +2,7 @@ import { replaceInvalidDraftPage, saveDraftPage } from "@/app/actions/draft-snap
 import { publishWaitlist, pauseWaitlist, rollbackWaitlist } from "@/app/actions/publication";
 import { ContentLayout } from "@/components/dashboard/content-layout";
 import { SnapshotPageBuilder } from "@/components/product/snapshot-page-builder";
-import {
-  InProductToolDrawer,
-  OriginatingBlueprintBanner,
-} from "@/components/tools/in-product-launch-lab";
+import { OriginatingBlueprintBanner } from "@/components/tools/in-product-launch-lab";
 import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
 import { hasCustomerEmailSender } from "@/lib/email/sender-resolution.mjs";
 import { env } from "@/lib/env.mjs";
@@ -62,22 +59,9 @@ export default async function WaitListsEditPage(props) {
   // Only an existing-but-unreadable snapshot needs the destructive replacement flow. A page
   // with no snapshot yet is simply a new page and saves through the normal draft path.
   const snapshotReplacement = draft?.templateSnapshot != null && !parsedSnapshot.success;
-  const origin = process.env.BETTER_AUTH_URL || SITE_URL;
-  const liveUrl =
-    waitList.status === "PUBLISHED" && waitList.publicSlug
-      ? `${origin.replace(/\/$/, "")}/w/${waitList.publicSlug}`
-      : "";
   const blueprintToolMeta = claimedBlueprint ? getToolBySlug(claimedBlueprint.toolSlug) : null;
   return (
     <ContentLayout title="Builder">
-      <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
-        <InProductToolDrawer
-          surface="builder"
-          waitlistUrl={liveUrl}
-          waitlistKeyId={waitList.id}
-          customDomain={domain?.hostname || ""}
-        />
-      </div>
       {claimedBlueprint ? (
         <OriginatingBlueprintBanner
           blueprint={claimedBlueprint}
