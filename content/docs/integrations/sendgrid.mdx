@@ -1,13 +1,11 @@
 ---
 title: SendGrid
-description: Sync verified waitlist signups and trigger SendGrid mail when users join or unlock rewards.
+description: Connect SendGrid contact and messaging actions to waitlist events.
 ---
-
-Connect SendGrid to add verified users to your SendGrid lists or send triggered messages on key waitlist events.
 
 ## SendGrid setup
 
-1. Open `Settings → Integrations` as a workspace owner.
+1. Open `Settings → Integrations` as a workspace owner or administrator.
 2. Click **Connect** on the **SendGrid** card.
 3. Finish sign-in in your browser and allow SendGrid access.
 4. Go back to `Settings → Integrations` and click **Manage** on **SendGrid**.
@@ -20,9 +18,7 @@ Connect SendGrid to add verified users to your SendGrid lists or send triggered 
 4. Map your list ID or email fields in **Action inputs**.
 5. Click **Save automation**.
 
-## Map action inputs
-
-Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
+Do not use a verified-signup trigger to add every signup to a marketing list unless you separately enforce the required marketing consent. Waitlyze automation tokens do not include a marketing-consent field, so the action cannot determine consent from the signup event.
 
 ## Test and turn on
 

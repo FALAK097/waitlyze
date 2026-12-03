@@ -7,8 +7,8 @@ Manage integrations in **Settings → Integrations**. Waitlyze has built-in emai
 
 ## Choose an integration
 
-- **Email sending:** connect [Resend](/docs/resend) with a verified sending domain for confirmations, broadcasts, and automated email.
-- **Team notifications:** configure [Slack](/docs/slack) or [Discord](/docs/discord) for native waitlist notifications.
+- **Sending email:** connect [Resend](/docs/resend) with a verified sending domain for confirmations, broadcasts, and automated email.
+- **Team notifications:** configure [Slack](/docs/slack) or [Discord](/docs/discord) for native incoming-webhook notifications. Both apps also appear in the connected-app picker for provider actions; those automations use the connection and action schema shown in the builder.
 - **Event delivery:** use [signed webhooks](/docs/webhooks) for your service, or [Zapier](/docs/zapier) to route events into a Zap.
 - **Connected apps:** browse the app picker in **Settings → Integrations**. Available apps include chat, spreadsheets, CRM, project management, email marketing, and scheduling tools. See the app-specific guides below for setup notes.
 - **Custom API workflows:** use the [REST API](/docs/api/reference), [CLI](/docs/api/cli), or [MCP server](/docs/api/mcp).
@@ -26,7 +26,7 @@ Disconnecting an app or changing its granted access can affect every automation 
 
 | Area | Guides |
 | --- | --- |
-| **Email and contacts** | [Postmark](/docs/integrations/postmark), [SendGrid](/docs/integrations/sendgrid), [Brevo](/docs/integrations/brevo), [Mailchimp](/docs/integrations/mailchimp), [Klaviyo](/docs/integrations/klaviyo), [HubSpot](/docs/integrations/hubspot), [Attio](/docs/integrations/attio), [Pipedrive](/docs/integrations/pipedrive), [Salesforce](/docs/integrations/salesforce), [Intercom](/docs/integrations/intercom) |
+| **Contacts and email** | [Postmark](/docs/integrations/postmark), [SendGrid](/docs/integrations/sendgrid), [Brevo](/docs/integrations/brevo), [Mailchimp](/docs/integrations/mailchimp), [Klaviyo](/docs/integrations/klaviyo), [HubSpot](/docs/integrations/hubspot), [Attio](/docs/integrations/attio), [Pipedrive](/docs/integrations/pipedrive), [Salesforce](/docs/integrations/salesforce), [Intercom](/docs/integrations/intercom) |
 | **Chat** | [Microsoft Teams](/docs/integrations/microsoft-teams), [Google Chat](/docs/integrations/google-chat), [Telegram](/docs/integrations/telegram) |
 | **Spreadsheets and docs** | [Google Sheets](/docs/integrations/google-sheets), [Notion](/docs/integrations/notion), [Airtable](/docs/integrations/airtable), [Coda](/docs/integrations/coda) |
 | **Projects and scheduling** | [Linear](/docs/integrations/linear), [ClickUp](/docs/integrations/clickup), [Asana](/docs/integrations/asana), [Jira](/docs/integrations/jira), [Calendly](/docs/integrations/calendly), [Google Calendar](/docs/integrations/google-calendar) |
@@ -38,13 +38,13 @@ The app picker can include apps beyond this featured documentation list. What yo
 
 Automations run asynchronously for published waitlists on these events:
 
-- **Subscriber confirms email** (`VERIFIED_SIGNUP`): when a signup is verified, including waitlists configured without email confirmation.
+- **Subscriber confirms email** (`VERIFIED_SIGNUP`): when Waitlyze verifies a signup, including waitlists configured without email confirmation.
 - **Signup milestone reached** (`MILESTONE_COUNTS`): at 1, 10, 100, and 1,000 signups.
 - **Referral reward unlocked** (`REWARD_TIER_UNLOCKED`): when a referrer qualifies for a configured reward tier.
 
-Draft and paused waitlists do not run automations. Click a variable chip in **Action inputs** to copy its token. Subscriber tokens, such as `{{subscriber.email}}`, `{{subscriber.name}}`, `{{subscriber.phone}}`, `{{subscriber.referralCode}}`, `{{subscriber.points}}`, `{{subscriber.rank}}`, and UTM fields, are available for verified signup and reward events. Milestone events do not contain a subscriber record; use `{{waitlist.name}}`, `{{waitlist.slug}}`, and `{{event.count}}` instead. The token picker shows the fields available for each event.
+Draft and paused waitlists do not run automations. Click a variable chip in **Action inputs** to copy its token. Subscriber tokens, such as `{{subscriber.email}}`, `{{subscriber.name}}`, `{{subscriber.phone}}`, `{{subscriber.referralCode}}`, `{{subscriber.points}}`, `{{subscriber.rank}}`, and UTM fields, are available for verified signup and reward events. Milestone events do not contain a subscriber record; use `{{waitlist.name}}`, `{{waitlist.slug}}`, and `{{event.count}}` instead. `{{event.reward}}` is available for reward events. The token picker shows the fields available for each event.
 
-Waitlyze only sends subscriber fields included in your action mapping. Actions marked destructive, including deletion, unsubscribe, or revocation, are excluded or blocked. External actions may have provider-side effects; test with a safe record before enabling a rule for live traffic. Marketing-list subscriptions require the appropriate consent and provider configuration.
+Waitlyze only sends subscriber fields included in your action mapping. Signup verification does not mean the subscriber consented to marketing. The automation token list does not include a marketing-consent field; use a separate consent-aware process before adding people to a marketing list. Waitlyze blocks actions marked destructive, including deletion, unsubscribe, or revocation. External actions may have provider-side effects; test with safe data before enabling a rule for live traffic.
 
 ## Signed webhooks and Zapier
 

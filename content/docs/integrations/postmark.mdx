@@ -1,15 +1,15 @@
 ---
 title: Postmark
-description: Trigger Postmark emails when users verify or unlock referral rewards on Waitlyze.
+description: Send templated Postmark messages from waitlist event automations.
 ---
 
 Connect Postmark in `Settings → Integrations` to send event-triggered emails through your Postmark server when waitlist goals fire.
 
-Built-in confirmation checks and broadcasts still use [Resend](/docs/resend) in `Settings → Integrations`. Use this rule for custom Postmark messages after verification or tier unlocks.
+Built-in confirmation checks and broadcasts use [Resend](/docs/resend). Use Postmark automations only for messages that are appropriate for the event and recipient.
 
 ## Postmark setup
 
-1. Open `Settings → Integrations` as a workspace owner.
+1. Open `Settings → Integrations` as a workspace owner or administrator.
 2. Click **Connect** on the **Postmark** card.
 3. Finish sign-in in your browser and save your Postmark access.
 4. Go back to `Settings → Integrations` and click **Manage** on **Postmark**.
@@ -18,13 +18,13 @@ Built-in confirmation checks and broadcasts still use [Resend](/docs/resend) in 
 
 1. Pick **All waitlists** or one list under **Applies to**.
 2. Pick a trigger under **When this happens**.
-3. Choose a send task under **Do this** and fill in the suggested JSON keys.
-4. Set your sender address, recipient `{{subscriber.email}}`, subject, and body.
+3. Choose a Postmark send action under **Do this** and inspect its required fields.
+4. For `POSTMARK_SEND_BATCH_WITH_TEMPLATES`, provide the required `Messages` list with the recipient, template ID or alias, and template model. Use `{{subscriber.email}}` only for subscriber events.
 5. Click **Save automation**.
 
 ## Map action inputs
 
-Use the fields and required values shown by the selected action in **Action inputs**. Provider action schemas vary and can change, so map the event fields using the picker instead of copying a fixed JSON payload. For example, use subscriber tokens only with subscriber events; milestone events expose waitlist and event fields only.
+Test with a dedicated recipient address before enabling a rule. A successful test can send a real email.
 
 ## Test and turn on
 
