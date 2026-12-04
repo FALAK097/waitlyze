@@ -247,6 +247,12 @@ export default function PublicShell({ children }) {
               >
                 Refund policy
               </Link>
+              <a
+                href="https://status.waitlyze.com"
+                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+              >
+                System status
+              </a>
               <Link
                 href="/support"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"

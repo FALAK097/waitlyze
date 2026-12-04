@@ -99,6 +99,7 @@ export async function initClientPostHog() {
         },
       },
       before_send: (event) => {
+        if (event?.properties) event.properties.environment = process.env.NODE_ENV;
         if (event?.properties?.$current_url) {
           try {
             const urlObj = new URL(event.properties.$current_url);
@@ -193,5 +194,22 @@ export function resetClientUser() {
     if (clientInitialized) posthogInstance?.reset();
   } catch {
     // Fail open
+  }
+}
+
+const reportedErrors = new WeakSet();
+
+export async function captureClientException(error, source) {
+  if (!error || typeof window === "undefined" || isExcludedPostHogPath(window.location.pathname))
+    return;
+  if (typeof error === "object") {
+    if (reportedErrors.has(error)) return;
+    reportedErrors.add(error);
+  }
+  try {
+    const client = await initClientPostHog();
+    client?.captureException(error, { source, service: "web", digest: error.digest });
+  } catch {
+    // Reporting must never break the recovery screen.
   }
 }

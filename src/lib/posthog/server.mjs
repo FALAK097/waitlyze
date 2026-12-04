@@ -1,6 +1,7 @@
 import { PostHog } from "posthog-node";
 
 import { env } from "../env.mjs";
+import { reportError } from "../observability/report-error.mjs";
 
 const globalForPostHog = globalThis;
 
@@ -88,4 +89,16 @@ export async function setServerGroup({ groupType = "company", groupKey, properti
   } catch (error) {
     console.warn("PostHog server groupIdentify failed:", error?.message || error);
   }
+}
+
+/** Reports handled failures too; Workers keep delivery alive after the response. */
+export async function captureServerException(error, properties = {}) {
+  const delivery = reportError(error, env, properties);
+  const context = globalThis[Symbol.for("__cloudflare-context__")];
+  if (context?.ctx?.waitUntil) {
+    context.ctx.__waitlyzeErrorReported = true;
+    context.ctx.waitUntil(delivery);
+    return;
+  }
+  await delivery;
 }

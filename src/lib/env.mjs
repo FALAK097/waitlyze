@@ -17,6 +17,7 @@ export const env = createEnv({
     R2_SECRET_ACCESS_KEY: z.string().min(1),
     R2_BUCKET_NAME: z.string().min(1),
     OUTBOX_DISPATCH_SECRET: z.string().optional(),
+    OUTBOX_HEARTBEAT_URL: z.string().optional(),
     WEBHOOK_SECRET_ENCRYPTION_KEY: z.string().optional(),
     MARKETING_UNSUBSCRIBE_SECRET: z.string().min(32).optional(),
     CLOUDFLARE_API_TOKEN: z.string().optional(),
@@ -57,6 +58,7 @@ export const env = createEnv({
     NEXT_PUBLIC_R2_PUBLIC_URL:
       process.env.NEXT_PUBLIC_R2_PUBLIC_URL || "https://assets.waitlyze.com",
     OUTBOX_DISPATCH_SECRET: process.env.OUTBOX_DISPATCH_SECRET,
+    OUTBOX_HEARTBEAT_URL: process.env.OUTBOX_HEARTBEAT_URL,
     WEBHOOK_SECRET_ENCRYPTION_KEY: process.env.WEBHOOK_SECRET_ENCRYPTION_KEY,
     MARKETING_UNSUBSCRIBE_SECRET: process.env.MARKETING_UNSUBSCRIBE_SECRET,
     CLOUDFLARE_API_TOKEN: process.env.CLOUDFLARE_API_TOKEN,

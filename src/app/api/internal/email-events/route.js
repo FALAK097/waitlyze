@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 
 import { recordCloudflareSendingEvent } from "@/lib/email/suppression.mjs";
 import { env } from "@/lib/env.mjs";
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -54,6 +55,11 @@ export async function POST(request) {
       } catch (error) {
         if (error instanceof TypeError) return "invalid";
         console.error("Cloudflare email event ingestion failed:", error);
+        await captureServerException(error, {
+          service: "api",
+          route: "/api/internal/email-events",
+          source: "handled-route",
+        });
         return "failed";
       }
     }),

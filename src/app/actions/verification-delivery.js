@@ -4,6 +4,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { isUniqueConstraintError } from "@/lib/db/sqlite-helpers.mjs";
 import { dispatchVerificationNow } from "@/lib/email/dispatch-now.mjs";
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import { requireAuth, requireCampaign } from "@/lib/workspaces/authorize";
 import { AccessError } from "@/lib/workspaces/service.mjs";
@@ -107,6 +108,7 @@ export async function retryFailedVerification({ waitListId, signupIds }) {
       }
     } catch (error) {
       console.error("Could not retry verification delivery", error);
+      await captureServerException(error, { service: "actions", source: "verification-delivery" });
       failures++;
     }
     if (!eventKey) {

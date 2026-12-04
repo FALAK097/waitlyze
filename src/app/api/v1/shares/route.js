@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import { consumePublicBudget, PublicRateLimitError } from "@/lib/security/public-rate-limit.mjs";
 
@@ -50,6 +51,11 @@ export async function POST(request) {
         { status: error.status, headers: { "Retry-After": error.status === 429 ? "3600" : "60" } },
       );
     console.error("Error creating share event:", error);
+    await captureServerException(error, {
+      service: "api",
+      route: "/api/v1/shares",
+      source: "handled-route",
+    });
     return NextResponse.json({ message: "Failed to record share" }, { status: 500 });
   }
 }

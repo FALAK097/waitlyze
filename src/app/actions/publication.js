@@ -10,6 +10,7 @@ import {
 } from "@/lib/campaigns/publication.mjs";
 import { CustomerSenderNotConnectedError } from "@/lib/email/sender-resolution.mjs";
 import { notifyWaitlistPublished } from "@/lib/emails/founder-notifications.mjs";
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import { AUDIT_ACTIONS, recordWaitlistAuditEvent } from "@/lib/workspaces/audit.mjs";
 import { sessionActor } from "@/lib/workspaces/authorize";
@@ -41,6 +42,7 @@ async function action(run, fallback) {
       };
     if (error instanceof PublicationConflict) return { ok: false, message: error.message };
     console.error(fallback, error.code || error.name);
+    await captureServerException(error, { service: "actions", source: "publication" });
     return { ok: false, message: "Couldn't update publication. Try again." };
   }
 }
@@ -96,6 +98,7 @@ export async function publishWaitlist(id, revision) {
       await notifyWaitlistPublished(prisma, id);
     } catch (error) {
       console.error("Published notice enqueue failed", error?.message || "unknown error");
+      await captureServerException(error, { service: "actions", source: "publication" });
     }
   }
   return outcome;

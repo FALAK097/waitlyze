@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import {
   FOLLOW_NETWORKS,
@@ -134,6 +135,11 @@ export async function POST(request) {
         { status: error.status, headers: { "Retry-After": error.status === 429 ? "3600" : "60" } },
       );
     console.error("Error claiming follow points:", error);
+    await captureServerException(error, {
+      service: "api",
+      route: "/api/v1/follows",
+      source: "handled-route",
+    });
     return NextResponse.json({ message: "Failed to claim follow points" }, { status: 500 });
   }
 }

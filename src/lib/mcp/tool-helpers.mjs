@@ -10,6 +10,8 @@ import {
 } from "@/lib/campaigns/signups.mjs";
 import { CustomerSenderNotConnectedError } from "@/lib/email/sender-resolution.mjs";
 import { resolveWorkspaceContext } from "@/lib/mcp/auth.js";
+import { InputValidationError } from "@/lib/observability/input-validation-error.mjs";
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma.js";
 import { AccessError, campaignScope, createWorkspaceService } from "@/lib/workspaces/service.mjs";
 
@@ -56,7 +58,9 @@ export async function requireWaitlistAccess(
 ) {
   assertScope(authContext, requiredScope);
   if (typeof waitlistId !== "string" || !waitlistId.trim()) {
-    throw Object.assign(new TypeError("waitlistId is required."), { code: "INVALID_WAITLIST_ID" });
+    throw Object.assign(new InputValidationError("waitlistId is required."), {
+      code: "INVALID_WAITLIST_ID",
+    });
   }
   const id = waitlistId.trim();
   if (authContext.waitlistId && authContext.waitlistId !== id) {
@@ -130,6 +134,18 @@ export async function runTool(fn) {
       error?.code === "SENDER_NEEDS_ATTENTION"
     ) {
       return errorResult(error.message, error.code || "SENDER_NOT_CONFIGURED");
+    }
+    if (
+      !(error instanceof InputValidationError) &&
+      ![
+        "UNAUTHORIZED",
+        "INSUFFICIENT_SCOPE",
+        "WAITLIST_SCOPE_MISMATCH",
+        "WAITLIST_SCOPED_KEY",
+        "NOT_FOUND",
+      ].includes(error?.code)
+    ) {
+      await captureServerException(error, { service: "mcp", source: "mcp-tool" });
     }
     return errorResult(error?.message || "Unexpected error.", error?.code || "OPERATION_FAILED");
   }

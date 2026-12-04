@@ -21,6 +21,7 @@ import {
   runTool,
 } from "@/lib/mcp/tool-helpers.mjs";
 import { normalizeSignupEmail } from "@/lib/normalize-email.mjs";
+import { InputValidationError } from "@/lib/observability/input-validation-error.mjs";
 import prisma from "@/lib/prisma.js";
 import { consumePublicBudget } from "@/lib/security/public-rate-limit.mjs";
 import { AUDIT_ACTIONS, recordAuditEvent } from "@/lib/workspaces/audit.mjs";
@@ -390,7 +391,7 @@ export function registerWorkspaceMcpTools(server, authContext) {
         }
 
         const normalizedEmail = normalizeInvitationEmail(email);
-        if (!normalizedEmail) throw new TypeError("Valid email address is required.");
+        if (!normalizedEmail) throw new InputValidationError("Valid email address is required.");
         if (!env.WEBHOOK_SECRET_ENCRYPTION_KEY) {
           throw new Error("Secure invitations require WEBHOOK_SECRET_ENCRYPTION_KEY.");
         }
@@ -545,7 +546,7 @@ export function registerWorkspaceMcpTools(server, authContext) {
         const emailInput = typeof email === "string" ? email.trim() : "";
         const normalized = normalizeSignupEmail(emailInput);
         if (!normalized || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
-          throw new TypeError("Valid email address is required.");
+          throw new InputValidationError("Valid email address is required.");
         }
         if (action === "add") {
           const entry = await prisma.emailSuppression.upsert({
@@ -783,7 +784,7 @@ export function registerWorkspaceMcpTools(server, authContext) {
               ? testRecipientEmail.trim()
               : authContext.user?.email || "";
           if (!recipient || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
-            throw new TypeError("Enter a valid testRecipientEmail address.");
+            throw new InputValidationError("Enter a valid testRecipientEmail address.");
           }
           return testWorkspaceResendOp({
             workspaceId: ws.workspaceId,

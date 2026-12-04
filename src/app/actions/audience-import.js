@@ -8,6 +8,7 @@ import { reserveSignupVisibilitySlots } from "@/lib/billing/audience-visibility.
 import { WorkspacePlanError } from "@/lib/billing/plans.mjs";
 import { isUniqueConstraintError } from "@/lib/db/sqlite-helpers.mjs";
 import { emailLookupForms, normalizeSignupEmail } from "@/lib/normalize-email.mjs";
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import { requireAuth, requireCampaign } from "@/lib/workspaces/authorize";
 import { AccessError } from "@/lib/workspaces/service.mjs";
@@ -344,6 +345,7 @@ export async function importSignups(waitListId, formData) {
     if (error instanceof WorkspacePlanError)
       return { ok: false, code: error.code, feature: error.feature, message: error.message };
     console.error("Audience import failed", error?.code || error?.name);
+    await captureServerException(error, { service: "actions", source: "audience-import" });
     return { ok: false, message: "Couldn't import that file. Try again." };
   }
 }

@@ -53,6 +53,7 @@ import { senderForWaitlist } from "@/lib/emails/test-delivery.mjs";
 import { env } from "@/lib/env.mjs";
 import { queueVerifiedChatNotifications } from "@/lib/integrations/chat-notifiers.mjs";
 import { normalizeSignupEmail } from "@/lib/normalize-email.mjs";
+import { InputValidationError } from "@/lib/observability/input-validation-error.mjs";
 import prisma from "@/lib/prisma.js";
 import {
   awardPoints,
@@ -167,7 +168,7 @@ export async function updateWaitlistFieldsOp({ userId, waitlist, updates }) {
       !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
       RESERVED_WAITLIST_SLUGS.has(slug)
     ) {
-      throw new TypeError(
+      throw new InputValidationError(
         "Slug must be 3 to 48 lowercase letters, numbers, or single hyphens and not reserved.",
       );
     }
@@ -326,7 +327,7 @@ export async function addSubscriberDirectOp({
 }) {
   const normalizedEmail = normalizeSignupEmail(email);
   if (!normalizedEmail || !/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
-    throw new TypeError("A valid email address is required.");
+    throw new InputValidationError("A valid email address is required.");
   }
 
   const existing = await findSignupByEmail(prisma, waitlist.id, email);
@@ -355,10 +356,10 @@ export async function addSubscriberDirectOp({
 
   const snapshot = parseTemplateSnapshotOrDefault(waitlist);
   const phoneError = validatePhoneNumber(phone, snapshot.form);
-  if (phoneError) throw new TypeError(phoneError);
+  if (phoneError) throw new InputValidationError(phoneError);
 
   const customAnswerResult = sanitizeCustomFieldAnswers(snapshot.form, customFields);
-  if (customAnswerResult.error) throw new TypeError(customAnswerResult.error);
+  if (customAnswerResult.error) throw new InputValidationError(customAnswerResult.error);
 
   if (!autoVerify) {
     const verificationSender = await resolveTransactionalEmailSender(prisma, {
@@ -596,13 +597,13 @@ export async function awardCustomPointsOp({
     throw new Error("Subscriber not found.");
   }
   if (!signup.verifiedAt) {
-    throw new TypeError("Points can only be awarded to verified subscribers.");
+    throw new InputValidationError("Points can only be awarded to verified subscribers.");
   }
   const eventKey = String(event || "")
     .trim()
     .toLowerCase();
   if (!/^[a-z0-9-]{1,40}$/.test(eventKey)) {
-    throw new TypeError("Event key must be 1-40 chars (a-z, 0-9, -).");
+    throw new InputValidationError("Event key must be 1-40 chars (a-z, 0-9, -).");
   }
   const { rewards } = await getPublishedRewards(prisma, waitlistId);
   const configured = rewards.customEvents.find((entry) => entry.key === eventKey);
@@ -611,7 +612,7 @@ export async function awardCustomPointsOp({
   if (pointsOverride !== undefined) {
     points = pointsOverride;
   } else if (!configured) {
-    throw new TypeError(
+    throw new InputValidationError(
       `Unknown custom event '${eventKey}'. Configure it in waitlist rewards or pass explicit points.`,
     );
   }
@@ -699,10 +700,10 @@ export async function scheduleBroadcastOp({
   await senderForWaitlist(waitlist.id);
   const when = new Date(scheduledAt);
   if (!Number.isFinite(when.getTime()) || when.getTime() <= Date.now()) {
-    throw new TypeError("Pick a future date and time to schedule.");
+    throw new InputValidationError("Pick a future date and time to schedule.");
   }
   if (when.getTime() - Date.now() > 90 * 24 * 60 * 60 * 1000) {
-    throw new TypeError("Schedule up to 90 days ahead.");
+    throw new InputValidationError("Schedule up to 90 days ahead.");
   }
   const seg = normalizeSegment(segment);
   const broadcast = await prisma.marketingBroadcast.findFirst({
@@ -710,20 +711,21 @@ export async function scheduleBroadcastOp({
     select: { id: true, status: true, subject: true, body: true },
   });
   if (!broadcast || broadcast.status !== "DRAFT") {
-    throw new TypeError("Only draft broadcasts can be scheduled.");
+    throw new InputValidationError("Only draft broadcasts can be scheduled.");
   }
   if (!String(broadcast.subject || "").trim() || !String(broadcast.body || "").trim()) {
-    throw new TypeError("Add a subject and message before scheduling.");
+    throw new InputValidationError("Add a subject and message before scheduling.");
   }
   const eligibleCount = await countEligibleRecipients(prisma, waitlist.id, seg);
   if (!eligibleCount) {
-    throw new TypeError("There are no eligible subscribers in this segment right now.");
+    throw new InputValidationError("There are no eligible subscribers in this segment right now.");
   }
   const updated = await prisma.marketingBroadcast.updateMany({
     where: { id: broadcastId, waitListId: waitlist.id, status: "DRAFT" },
     data: { status: "SCHEDULED", segment: seg, scheduledAt: when },
   });
-  if (updated.count !== 1) throw new TypeError("Only draft broadcasts can be scheduled.");
+  if (updated.count !== 1)
+    throw new InputValidationError("Only draft broadcasts can be scheduled.");
   await recordWaitlistAuditEvent(prisma, {
     userId,
     waitListId: waitlist.id,
@@ -815,7 +817,7 @@ export async function saveAutomationRecipeOp({ waitlist, recipeId, data }) {
 
 export async function setAutomationStatusOp({ waitlist, recipeId, status }) {
   if (!["ENABLED", "PAUSED"].includes(status)) {
-    throw new TypeError("Choose ENABLED or PAUSED.");
+    throw new InputValidationError("Choose ENABLED or PAUSED.");
   }
   if (status === "ENABLED") {
     const entitlements = await getWorkspaceEntitlements(prisma, waitlist.workspaceId);
@@ -898,7 +900,7 @@ export function normalizeComposerInput(data) {
           : "";
   const trimmed = rawBody.trim();
   if (!trimmed) {
-    throw new TypeError("Message body is required.");
+    throw new InputValidationError("Message body is required.");
   }
   const paragraphs = trimmed.split(/\n{2,}/).filter((p) => p.trim());
   const editorDocument = {
@@ -924,7 +926,7 @@ export async function upsertEmailTemplateOp({ waitlist, templateType, data }) {
   requireFeature(entitlements, "emailMarketing");
   const enumType = emailTemplateType(templateType);
   if (!enumType) {
-    throw new TypeError(
+    throw new InputValidationError(
       "templateType must be one of: signup, offboarding, referral-congrats, launch-invite.",
     );
   }
@@ -935,7 +937,7 @@ export async function upsertEmailTemplateOp({ waitlist, templateType, data }) {
     data.subject.length > 160 ||
     /[\r\n]/.test(data.subject)
   ) {
-    throw new TypeError("Subject is required (max 160 chars, no newlines).");
+    throw new InputValidationError("Subject is required (max 160 chars, no newlines).");
   }
   const previewText = typeof data.previewText === "string" ? data.previewText.slice(0, 180) : "";
   const updated = await prisma.emailTemplate.upsert({
@@ -1182,7 +1184,7 @@ export async function createOrUpdateBroadcastOp({ waitlist, broadcastId = null, 
 
   const subject = typeof data?.subject === "string" ? data.subject.trim() : "";
   if (!subject || subject.length > 160 || /[\r\n]/.test(subject)) {
-    throw new TypeError("Subject is required (max 160 chars, no newlines).");
+    throw new InputValidationError("Subject is required (max 160 chars, no newlines).");
   }
   const previewText =
     typeof data?.previewText === "string" ? data.previewText.trim().slice(0, 180) : "";
@@ -1203,7 +1205,7 @@ export async function createOrUpdateBroadcastOp({ waitlist, broadcastId = null, 
     });
     if (!existing) throw new Error("Broadcast not found.");
     if (existing.status !== "DRAFT") {
-      throw new TypeError("Only draft broadcasts can be edited.");
+      throw new InputValidationError("Only draft broadcasts can be edited.");
     }
     return prisma.marketingBroadcast.update({
       where: { id: existing.id },
@@ -1243,7 +1245,7 @@ export async function deleteBroadcastOp({ waitListId, broadcastId }) {
   });
   if (!existing) throw new Error("Broadcast not found.");
   if (!["DRAFT", "CANCELED"].includes(existing.status)) {
-    throw new TypeError("Cancel scheduled or sending broadcasts before deleting.");
+    throw new InputValidationError("Cancel scheduled or sending broadcasts before deleting.");
   }
   await prisma.marketingBroadcast.delete({ where: { id: existing.id } });
   return { deleted: true, id: existing.id };
@@ -1278,7 +1280,7 @@ export async function updateWaitlistSubscriberOp({ waitlist, subscriberId, updat
     } else {
       const phoneError = validatePhoneNumber(cleaned, { ...form, collectPhone: true });
       if (phoneError) {
-        throw new TypeError(phoneError);
+        throw new InputValidationError(phoneError);
       }
       data.phone = normalizePhoneNumber(cleaned) || cleaned;
     }
@@ -1294,11 +1296,11 @@ export async function updateWaitlistSubscriberOp({ waitlist, subscriberId, updat
         : Object.entries(updates.customFields).map(([id, value]) => ({ id, value }));
       const sanitized = sanitizeCustomFieldAnswers(form, rawAnswers);
       if (sanitized.error) {
-        throw new TypeError(sanitized.error);
+        throw new InputValidationError(sanitized.error);
       }
       data.customFields = sanitized.answers;
     } else {
-      throw new TypeError("customFields must be an array or object.");
+      throw new InputValidationError("customFields must be an array or object.");
     }
   }
   let consentAction = null;
@@ -1375,7 +1377,7 @@ export async function sendTestEmailDirectOp({
   to,
 }) {
   if (typeof to !== "string" || to.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to.trim())) {
-    throw new TypeError("Enter one valid test email address.");
+    throw new InputValidationError("Enter one valid test email address.");
   }
   const recipient = to.trim();
   const entitlements = await getWorkspaceEntitlements(prisma, waitlist.workspaceId);
@@ -1410,7 +1412,7 @@ export async function sendTestEmailDirectOp({
   if (kind === "template") {
     const enumType = emailTemplateType(templateType);
     if (!enumType) {
-      throw new TypeError(
+      throw new InputValidationError(
         "templateType must be one of: signup, offboarding, referral-congrats, launch-invite.",
       );
     }
@@ -1434,14 +1436,16 @@ export async function sendTestEmailDirectOp({
     text = `${contentText}\n\n${waitlistRow.name}`;
   } else if (kind === "broadcast") {
     if (typeof targetId !== "string" || !targetId) {
-      throw new TypeError("targetId (broadcastId) is required for broadcast test emails.");
+      throw new InputValidationError(
+        "targetId (broadcastId) is required for broadcast test emails.",
+      );
     }
     const broadcast = await prisma.marketingBroadcast.findFirst({
       where: { id: targetId, waitListId: waitlist.id },
     });
     if (!broadcast) throw new Error("Broadcast not found.");
     if (!String(broadcast.subject || "").trim()) {
-      throw new TypeError("Broadcast has no subject.");
+      throw new InputValidationError("Broadcast has no subject.");
     }
     subject = `[Test] ${interpolateVars(broadcast.subject, vars)}`;
     previewText = interpolateVars(broadcast.previewText || "", vars);
@@ -1459,7 +1463,7 @@ export async function sendTestEmailDirectOp({
     text = `${contentText}\n\n${waitlistRow.name}`;
   } else if (kind === "automation") {
     if (typeof targetId !== "string" || !targetId) {
-      throw new TypeError("targetId (recipeId) is required for automation test emails.");
+      throw new InputValidationError("targetId (recipeId) is required for automation test emails.");
     }
     const recipe = await prisma.automationRecipe.findFirst({
       where: { id: targetId, waitListId: waitlist.id },
@@ -1482,7 +1486,7 @@ export async function sendTestEmailDirectOp({
     });
     text = `${contentText}\n\n${waitlistRow.name}`;
   } else {
-    throw new TypeError("Unsupported test email kind.");
+    throw new InputValidationError("Unsupported test email kind.");
   }
 
   const provider = await senderForWaitlist(waitlist.id);

@@ -18,6 +18,7 @@ import {
   providerSubscriptionNeedsReview,
 } from "@/lib/billing/plans.mjs";
 import { env } from "@/lib/env.mjs";
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import { AUDIT_ACTIONS, recordAuditEvent } from "@/lib/workspaces/audit.mjs";
 import { currentWorkspace } from "@/lib/workspaces/current";
@@ -394,6 +395,7 @@ export async function createProCheckout(interval, workspaceId) {
     if (error instanceof BillingGateError) return { error: error.message };
     if (error instanceof DodoConfigurationError) return { error: error.message };
     console.error("Could not create Dodo checkout", error?.name || "unknown error");
+    await captureServerException(error, { service: "actions", source: "billing" });
     return { error: "Could not start checkout. Please try again." };
   }
 }
@@ -428,6 +430,7 @@ export async function createBillingPortal(workspaceId) {
     if (error instanceof BillingGateError) return { error: error.message };
     if (error instanceof DodoConfigurationError) return { error: error.message };
     console.error("Could not create Dodo billing portal", error?.name || "unknown error");
+    await captureServerException(error, { service: "actions", source: "billing" });
     return { error: "Could not open billing management. Please try again." };
   }
 }
@@ -495,6 +498,7 @@ export async function transferProSubscription(workspaceId) {
         "Could not update Dodo subscription metadata for a move",
         providerError?.name || "unknown error",
       );
+      await captureServerException(providerError, { service: "actions", source: "billing" });
       return { error: "Could not reach Dodo Payments to move Pro. No billing changes were made." };
     }
 
@@ -569,11 +573,13 @@ export async function transferProSubscription(workspaceId) {
           "Could not revert Dodo subscription metadata after a failed move",
           revertError?.name || "unknown error",
         );
+        await captureServerException(revertError, { service: "actions", source: "billing" });
       }
       console.error(
         "Could not move Pro between workspaces",
         transactionError?.name || "unknown error",
       );
+      await captureServerException(transactionError, { service: "actions", source: "billing" });
       return {
         error: "Could not move Pro. No billing changes were kept; try again or contact support.",
       };
@@ -596,6 +602,7 @@ export async function transferProSubscription(workspaceId) {
     if (error instanceof BillingGateError) return { error: error.message };
     if (error instanceof DodoConfigurationError) return { error: error.message };
     console.error("Could not move Pro between workspaces", error?.name || "unknown error");
+    await captureServerException(error, { service: "actions", source: "billing" });
     return { error: "Could not move Pro. Please try again." };
   }
 }

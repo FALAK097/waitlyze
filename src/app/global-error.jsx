@@ -1,9 +1,15 @@
 "use client";
+import { useEffect } from "react";
+
 import { StatusPage } from "@/components/product/status-page";
+import { captureClientException } from "@/lib/posthog/client";
 
 import "./globals.css";
 
-export default function GlobalError({ reset }) {
+export default function GlobalError({ error, reset }) {
+  useEffect(() => {
+    void captureClientException(error, "GlobalError");
+  }, [error]);
   return (
     <html lang="en">
       <body>

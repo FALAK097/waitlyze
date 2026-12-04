@@ -1,4 +1,5 @@
 "use server";
+
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -9,6 +10,7 @@ import {
   reconcileCheckoutSession,
 } from "@/lib/billing/checkout-reconciliation.mjs";
 import { WorkspacePlanError } from "@/lib/billing/plans.mjs";
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import { AUDIT_ACTIONS, recordAuditEvent } from "@/lib/workspaces/audit.mjs";
 import { requireAuth, requireCampaign } from "@/lib/workspaces/authorize";
@@ -56,6 +58,7 @@ export async function saveWorkspaceName(previous, form) {
   } catch (error) {
     if (error instanceof AccessError)
       return { error: "You don’t have permission to rename this workspace." };
+    await captureServerException(error, { service: "actions", source: "settings" });
     return { error: "Could not save the workspace name. Try again." };
   }
 }
@@ -143,6 +146,7 @@ export async function createWorkspace(previous, form) {
   } catch (error) {
     if (error instanceof WorkspacePlanError)
       return { error: error.message, code: error.code, feature: error.feature };
+    await captureServerException(error, { service: "actions", source: "settings" });
     return { error: "Could not create the workspace. Try again." };
   }
   redirect("/waitlists");
@@ -212,6 +216,7 @@ export async function deleteWorkspace(previous, form) {
     if (error instanceof TypeError) return { error: error.message };
     if (error instanceof AccessError)
       return { error: "Only a workspace owner can delete this workspace." };
+    await captureServerException(error, { service: "actions", source: "settings" });
     return { error: "Could not delete this workspace. Try again." };
   }
   const store = await cookies();
@@ -237,6 +242,7 @@ export async function leaveWorkspace(previous, form) {
     });
   } catch (error) {
     if (error instanceof TypeError) return { error: error.message };
+    await captureServerException(error, { service: "actions", source: "settings" });
     return { error: "Could not leave this workspace. Try again." };
   }
   const store = await cookies();

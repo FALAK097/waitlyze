@@ -9,6 +9,8 @@ import {
   InvalidCampaignError,
 } from "@/lib/campaigns/signups.mjs";
 import { CustomerSenderNotConnectedError } from "@/lib/email/sender-resolution.mjs";
+import { InputValidationError } from "@/lib/observability/input-validation-error.mjs";
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import { PublicRateLimitError } from "@/lib/security/public-rate-limit.mjs";
 import { AccessError } from "@/lib/workspaces/service.mjs";
 
@@ -68,6 +70,8 @@ export function mapOpError(error, budget = null) {
     return v1Error(409, error.code || "SENDER_NOT_CONFIGURED", error.message, undefined, budget);
   }
   if (error instanceof TypeError) {
+    if (!(error instanceof InputValidationError))
+      void captureServerException(error, { service: "api", source: "api-operation" });
     return v1Error(400, "INVALID_REQUEST", error.message, undefined, budget);
   }
   const msg = error?.message || "Internal server error.";
@@ -89,5 +93,8 @@ export function mapOpError(error, budget = null) {
           : status === 409
             ? "CONFLICT"
             : "OPERATION_FAILED";
+  if (status >= 500 || (!Number.isInteger(rawStatus) && !isNotFound)) {
+    void captureServerException(error, { service: "api", source: "api-operation" });
+  }
   return v1Error(status, code, msg, undefined, budget);
 }

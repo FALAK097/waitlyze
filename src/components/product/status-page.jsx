@@ -81,6 +81,7 @@ export function StatusPage({
             </Button>
           )}
           <Button
+            nativeButton={false}
             variant={retry ? "ghost" : "default"}
             render={<Link prefetch={false} href={href} />}
           >

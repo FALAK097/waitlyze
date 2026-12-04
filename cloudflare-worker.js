@@ -8,6 +8,7 @@ import {
   publicDocumentCacheHeaders,
   publicDocumentCacheKey,
 } from "./src/lib/edge-public-page-cache.mjs";
+import { reportError } from "./src/lib/observability/report-error.mjs";
 import { isPostHogRelayPath, proxyPostHogRequest } from "./src/lib/posthog/proxy.mjs";
 
 // The OpenNext cache implementations use these durable object exports.
@@ -157,7 +158,7 @@ async function servePublicAsset(request, bucket, ctx) {
   return response;
 }
 
-export default {
+const worker = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const hostname = getHost(request);
@@ -201,6 +202,19 @@ export default {
     // The wildcard SaaS route also receives the custom R2 hostname. Serve it
     // from the existing private bucket binding rather than forwarding it to
     // the Next.js application or exposing the bucket's S3 endpoint.
+    if (hostname === `assets.${appRoot}` && url.pathname === "/__health") {
+      if (!["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 405 });
+      // A missing probe object is fine: the read verifies the live R2 binding.
+      try {
+        await env.WAITLYZE_UPLOADS.head("__waitlyze_health_probe__");
+        return new Response(
+          request.method === "HEAD" ? null : '{"status":"ok","component":"assets"}',
+          { headers: { "content-type": "application/json", "cache-control": "no-store" } },
+        );
+      } catch {
+        return new Response(null, { status: 503, headers: { "cache-control": "no-store" } });
+      }
+    }
     if (hostname === `assets.${appRoot}`)
       return servePublicAsset(request, env.WAITLYZE_UPLOADS, ctx);
 
@@ -381,7 +395,7 @@ export default {
   // Cloudflare Email Sending lifecycle events (event subscription → queue).
   // Forward each batch to the app's internal ingestion route, which applies
   // permanent bounces and complaints to workspace suppression.
-  async queue(batch, env) {
+  async queue(batch, env, ctx) {
     const appRoot = String(env.APP_ROOT_DOMAIN || "waitlyze.com").toLowerCase();
     const events = [];
     for (const message of batch.messages) {
@@ -408,13 +422,58 @@ export default {
         }),
       );
       ok = response.ok;
-      if (!ok) console.error("email-event ingestion returned", response.status);
+      if (!ok) {
+        console.error("email-event ingestion returned", response.status);
+        ctx.waitUntil(
+          reportError(new Error(`Email event ingestion HTTP ${response.status}`), env, {
+            service: "email-queue",
+            source: "queue",
+            queue: batch.queue,
+          }),
+        );
+      }
     } catch (error) {
       console.error("email-event ingestion failed:", error?.name || error?.message || "unknown");
+      ctx.waitUntil(
+        reportError(error, env, { service: "email-queue", source: "queue", queue: batch.queue }),
+      );
     }
     for (const message of batch.messages) {
       if (ok) message.ack();
       else message.retry();
+    }
+  },
+};
+
+export default {
+  ...worker,
+  async fetch(request, env, ctx) {
+    try {
+      const response = await worker.fetch(request, env, ctx);
+      if (
+        response.status >= 500 &&
+        !ctx.__waitlyzeErrorReported &&
+        !isPostHogRelayPath(new URL(request.url).pathname)
+      ) {
+        ctx.waitUntil(
+          reportError(new Error(`Worker returned HTTP ${response.status}`), env, {
+            service: "worker",
+            source: "http-response",
+            method: request.method,
+            status: response.status,
+          }),
+        );
+      }
+      return response;
+    } catch (error) {
+      ctx.waitUntil(
+        reportError(error, env, {
+          service: "worker",
+          source: "worker-fetch",
+          method: request.method,
+        }),
+      );
+      throw error;
     }
   },
 };

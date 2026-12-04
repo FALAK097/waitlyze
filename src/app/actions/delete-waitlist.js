@@ -1,9 +1,11 @@
 "use server";
+
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { revalidatePath } from "next/cache";
 
 import { deleteCloudflareHostname } from "@/lib/domains/provider.mjs";
 import { env } from "@/lib/env.mjs";
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import { r2 } from "@/lib/r2";
 import { purgePublicAsset } from "@/lib/uploads/public-cache";
@@ -33,8 +35,9 @@ export async function deleteWaitlist(id, confirmation) {
           providerId: domain.providerId,
           hostname: domain.hostname,
         });
-      } catch {
+      } catch (error) {
         console.error("Cloudflare hostname cleanup before waitlist deletion failed.");
+        await captureServerException(error, { service: "actions", source: "delete-waitlist" });
       }
     }
     const result = await prisma.waitList.deleteMany({
@@ -62,12 +65,14 @@ export async function deleteWaitlist(id, confirmation) {
           new DeleteObjectCommand({ Bucket: env.R2_BUCKET_NAME, Key: campaign.logoKey }),
         );
         await purgePublicAsset(campaign.logoKey);
-      } catch {
+      } catch (error) {
         console.error("Deleted waitlist has a stored logo pending cleanup.");
+        await captureServerException(error, { service: "actions", source: "delete-waitlist" });
       }
     }
     return { success: true };
-  } catch {
+  } catch (error) {
+    await captureServerException(error, { service: "actions", source: "delete-waitlist" });
     return { error: "Could not delete this waitlist. Refresh and try again." };
   }
 }
