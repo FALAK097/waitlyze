@@ -7,6 +7,7 @@ import {
   replaceInvalidDraftSnapshot,
   saveDraftSnapshot,
 } from "@/lib/campaigns/save-draft-snapshot.mjs";
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import { currentWorkspace } from "@/lib/workspaces/current";
 import { AccessError } from "@/lib/workspaces/service.mjs";
@@ -52,6 +53,7 @@ async function savePage(save, waitListId, expectedRevision, snapshot) {
         message: "This draft is no longer available in the selected workspace.",
       };
     console.error("Draft page autosave failed", error.code || error.name);
+    await captureServerException(error, { service: "actions", source: "draft-snapshot" });
     return {
       ok: false,
       message: "Couldn't save just now. Your edits are kept in this tab; try again.",

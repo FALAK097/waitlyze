@@ -7,6 +7,7 @@ import {
   v1Json,
 } from "@/lib/api/v1-auth.mjs";
 import { mapOpError } from "@/lib/api/v1-errors.mjs";
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import { selectedWorkspaceId } from "@/lib/workspaces/current";
 import { AccessError, campaignScope } from "@/lib/workspaces/service.mjs";
@@ -108,6 +109,11 @@ export async function GET(request) {
       return mapOpError(error, budget);
     }
     console.error("Error fetching waitlists:", error);
+    await captureServerException(error, {
+      service: "api",
+      route: "/api/v1/waitlists",
+      source: "handled-route",
+    });
     return v1Error(500, "server_error", "Internal server error", undefined, budget);
   }
 }

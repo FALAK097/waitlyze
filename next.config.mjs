@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+import { withPostHogConfig } from "@posthog/nextjs-config";
 import { createMDX } from "fumadocs-mdx/next";
 import { parse } from "jsonc-parser";
 
@@ -161,6 +162,15 @@ const nextConfig = {
 
 const withMDX = createMDX();
 
-export default withMDX(nextConfig);
+// Upload privately during a configured production build; never publish source maps.
+const configured = withMDX(nextConfig);
+export default process.env.POSTHOG_API_KEY
+  ? withPostHogConfig(configured, {
+      personalApiKey: process.env.POSTHOG_API_KEY,
+      projectId: "517033",
+      host: "https://us.posthog.com",
+      sourcemaps: { enabled: true, deleteAfterUpload: true, releaseName: "waitlyze" },
+    })
+  : configured;
 
 initOpenNextCloudflareForDev();

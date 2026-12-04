@@ -8,6 +8,7 @@ import { createPlatformSender } from "@/lib/emails/platform.mjs";
 import { env } from "@/lib/env.mjs";
 import { createWorkspaceResendSender } from "@/lib/integrations/resend-sender.mjs";
 import { createTransactionalEmailSender } from "@/lib/integrations/transactional-email-sender.mjs";
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import { dispatchPendingWebhooks } from "@/lib/webhooks/delivery.mjs";
 
@@ -87,6 +88,26 @@ export async function POST(request) {
   const pendingCount = await prisma.outboxEvent.count({
     where: { status: "PENDING", availableAt: { lte: new Date() } },
   });
+  const failed =
+    outboxResult.value.failed + chatResult.value.failed + (webhooksResult.value.failed || 0);
+  if (failed > 0) {
+    await captureServerException(new Error("Outbox deliveries exhausted retries"), {
+      service: "outbox",
+      failed,
+    });
+  }
+  if (env.OUTBOX_HEARTBEAT_URL && failed === 0) {
+    // A notification outage must never retry already-sent customer messages.
+    try {
+      const ping = await fetch(env.OUTBOX_HEARTBEAT_URL, {
+        method: "POST",
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!ping.ok) console.warn("Outbox heartbeat rejected", ping.status);
+    } catch {
+      console.warn("Outbox heartbeat unavailable");
+    }
+  }
   return NextResponse.json({
     ...outboxResult.value,
     pendingCount,

@@ -1,4 +1,5 @@
 "use server";
+
 import { cookies } from "next/headers";
 import { ZodError } from "zod";
 
@@ -8,6 +9,7 @@ import {
   DraftCreationError,
   RESERVED_WAITLIST_SLUGS,
 } from "@/lib/campaigns/create-draft.mjs";
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import { isTemplateId } from "@/lib/templates/gallery.mjs";
 import {
@@ -261,6 +263,7 @@ export async function createWaitlistDraft({
       };
     }
     console.error("Waitlist creation failed", error?.code || error?.name);
+    await captureServerException(error, { service: "actions", source: "waitLists" });
     return { ok: false, message: "We couldn't create the waitlist. Try again." };
   }
 }

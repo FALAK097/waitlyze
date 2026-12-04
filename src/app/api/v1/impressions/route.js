@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import { consumePublicBudget, PublicRateLimitError } from "@/lib/security/public-rate-limit.mjs";
 import { createImpression } from "@/services/impressions";
@@ -75,6 +76,11 @@ export async function POST(request) {
         { status: error.status, headers: { "Retry-After": error.status === 429 ? "3600" : "60" } },
       );
     console.error("Error creating impression:", error);
+    await captureServerException(error, {
+      service: "api",
+      route: "/api/v1/impressions",
+      source: "handled-route",
+    });
     return NextResponse.json({ message: "Failed to create impression" }, { status: 500 });
   }
 }

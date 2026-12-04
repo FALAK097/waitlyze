@@ -1,6 +1,12 @@
 "use client";
+import { useEffect } from "react";
+
 import { StatusPage } from "@/components/product/status-page";
-export default function ProductError({ reset }) {
+import { captureClientException } from "@/lib/posthog/client";
+export default function ProductError({ error, reset }) {
+  useEffect(() => {
+    void captureClientException(error, "ProductError");
+  }, [error]);
   return (
     <StatusPage
       code="500"

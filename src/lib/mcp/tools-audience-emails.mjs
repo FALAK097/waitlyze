@@ -33,6 +33,7 @@ import { findSignupByEmail } from "@/lib/campaigns/signup-lookup.mjs";
 import { emailStatusLabel } from "@/lib/emails/status-label.mjs";
 import { getOrCreateTemplatesForCampaign } from "@/lib/emails/templates.mjs";
 import { requireWaitlistAccess, runTool } from "@/lib/mcp/tool-helpers.mjs";
+import { InputValidationError } from "@/lib/observability/input-validation-error.mjs";
 import prisma from "@/lib/prisma.js";
 import { summarizeSignupRewards } from "@/lib/referrals/rewards.mjs";
 
@@ -110,7 +111,7 @@ export function registerAudienceAndEmailMcpTools(server, authContext) {
           },
         );
         if (!subscriberId && !email) {
-          throw new TypeError("Provide subscriberId or email.");
+          throw new InputValidationError("Provide subscriberId or email.");
         }
         const visibility = await audienceVisibility(prisma, waitlist.workspaceId);
         const subscriber = subscriberId

@@ -17,6 +17,7 @@ import {
 import { sendPlatformEmail } from "@/lib/emails/platform.mjs";
 import { env } from "@/lib/env.mjs";
 import { decryptIntegrationSecret, encryptIntegrationSecret } from "@/lib/integrations/secrets.mjs";
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import { consumePublicBudget } from "@/lib/security/public-rate-limit.mjs";
 import { AUDIT_ACTIONS, recordAuditEvent } from "@/lib/workspaces/audit.mjs";
@@ -171,6 +172,10 @@ export async function inviteWorkspaceMember(previous, form) {
         "Invitation email delivery failed",
         deliveryError?.name || deliveryError?.message || "unknown error",
       );
+      await captureServerException(deliveryError, {
+        service: "actions",
+        source: "workspace-invitations",
+      });
       await prisma.workspaceInvitation.updateMany({
         where: { id: invitation.id, status: "PENDING" },
         data: { status: "SEND_FAILED" },
@@ -194,6 +199,7 @@ export async function inviteWorkspaceMember(previous, form) {
   } catch (error) {
     if (error instanceof WorkspacePlanError)
       return { error: error.message, code: error.code, feature: error.feature };
+    await captureServerException(error, { service: "actions", source: "workspace-invitations" });
     return { error: "Could not create the invitation. Check your connection and try again." };
   }
 }
@@ -328,6 +334,7 @@ export async function removeWorkspaceMember(memberUserId, workspaceId) {
     };
   } catch (error) {
     if (error instanceof TypeError) return { error: error.message };
+    await captureServerException(error, { service: "actions", source: "workspace-invitations" });
     return { error: "Could not remove this member. Try again." };
   }
 }
@@ -362,6 +369,7 @@ export async function changeWorkspaceMemberRole(memberUserId, workspaceId, role)
     };
   } catch (error) {
     if (error instanceof TypeError) return { error: error.message };
+    await captureServerException(error, { service: "actions", source: "workspace-invitations" });
     return { error: "Could not change this role. Try again." };
   }
 }
@@ -391,6 +399,7 @@ export async function transferWorkspaceOwnership(memberUserId, workspaceId) {
   } catch (error) {
     if (error instanceof TypeError || error instanceof WorkspacePlanError)
       return { error: error.message };
+    await captureServerException(error, { service: "actions", source: "workspace-invitations" });
     return { error: "Could not transfer ownership. Try again." };
   }
 }
@@ -409,6 +418,7 @@ export async function acceptWorkspaceInvite(previous, form) {
         code: error.code,
         feature: error.feature,
       };
+    await captureServerException(error, { service: "actions", source: "workspace-invitations" });
     return { error: "Could not accept this invitation. Try again." };
   }
   if (!result.success) {

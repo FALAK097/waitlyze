@@ -3,6 +3,7 @@ import { createMcpHandler } from "@modelcontextprotocol/server";
 import { resolveMcpAuth } from "@/lib/mcp/auth.js";
 import { getMcpBaseUrl } from "@/lib/mcp/config.mjs";
 import { createWaitlyzeMcpServer } from "@/lib/mcp/server.js";
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma.js";
 import { checkRateLimit } from "@/lib/rate-limit.js";
 import { publicClientIdentity } from "@/lib/security/public-rate-limit.mjs";
@@ -153,12 +154,14 @@ export async function POST(request) {
       }
     } catch (rateLimitErr) {
       console.warn("MCP rate limit check skipped:", rateLimitErr?.message || rateLimitErr);
+      await captureServerException(rateLimitErr, { service: "mcp", source: "rate-limiter" });
     }
 
     const response = await mcpHandler.fetch(req, parsedBody !== null ? { parsedBody } : undefined);
     return applyCors(response);
   } catch (error) {
     console.error("MCP handler error:", error);
+    await captureServerException(error, { service: "mcp", route: "/mcp", source: "mcp-handler" });
     return applyCors(
       new Response(
         JSON.stringify({

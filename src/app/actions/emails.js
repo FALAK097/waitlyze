@@ -27,6 +27,7 @@ import { emailStatusLabel } from "@/lib/emails/status-label.mjs";
 import { emailTemplateType, normalizeEmailTemplate } from "@/lib/emails/templates.mjs";
 import { deliverTestEmail, senderForWaitlist } from "@/lib/emails/test-delivery.mjs";
 import { env } from "@/lib/env.mjs";
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import { consumePublicBudget, PublicRateLimitError } from "@/lib/security/public-rate-limit.mjs";
 import { AUDIT_ACTIONS, recordWaitlistAuditEvent } from "@/lib/workspaces/audit.mjs";
@@ -226,6 +227,7 @@ export async function upsertEmailTemplate({ waitListId, templateType, data }) {
       return { success: false, message: e.message };
     }
     console.error(e);
+    await captureServerException(e, { service: "actions", source: "emails" });
     return {
       success: false,
       message:
@@ -459,6 +461,7 @@ export async function sendSignupEmail({ waitListId, to }) {
     );
     if (sendError) {
       console.error("Resend send error:", sendError);
+      await captureServerException(sendError, { service: "actions", source: "emails" });
       return generic;
     }
 
@@ -475,6 +478,7 @@ export async function sendSignupEmail({ waitListId, to }) {
       return { success: false, message: e.message };
     }
     console.error(e);
+    await captureServerException(e, { service: "actions", source: "emails" });
     return generic;
   }
 }

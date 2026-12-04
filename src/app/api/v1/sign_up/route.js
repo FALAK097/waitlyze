@@ -11,6 +11,7 @@ import { TurnstileVerificationError } from "@/lib/campaigns/turnstile.mjs";
 import { dispatchVerificationNow } from "@/lib/email/dispatch-now.mjs";
 import { CustomerSenderNotConnectedError } from "@/lib/email/sender-resolution.mjs";
 import { fingerprintSignupDevice } from "@/lib/fraud/gates.mjs";
+import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import { summarizeSignupRewards } from "@/lib/referrals/rewards.mjs";
 import { consumePublicBudget, PublicRateLimitError } from "@/lib/security/public-rate-limit.mjs";
@@ -277,6 +278,11 @@ export const POST = async (req) => {
       return NextResponse.json({ message: error.message }, { status: 400 });
     }
     console.error("Error in sign up route", error);
+    await captureServerException(error, {
+      service: "api",
+      route: "/api/v1/sign_up",
+      source: "handled-route",
+    });
     return NextResponse.json({ message: "Failed to sign up" }, { status: 500 });
   }
 };
