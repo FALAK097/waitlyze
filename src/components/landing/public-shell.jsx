@@ -10,6 +10,7 @@ import GitHubMark from "./github-mark";
 import Header from "./header";
 import ListingBadges from "./listing-badges";
 import PromoBanner from "./promo-banner";
+import SystemStatusLink from "./system-status-link";
 import Wordmark from "./wordmark";
 
 export default function PublicShell({ children }) {
@@ -247,12 +248,7 @@ export default function PublicShell({ children }) {
               >
                 Refund policy
               </Link>
-              <a
-                href="https://status.waitlyze.com"
-                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
-              >
-                System status
-              </a>
+              <SystemStatusLink />
               <Link
                 href="/support"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
