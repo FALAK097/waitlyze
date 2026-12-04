@@ -248,7 +248,6 @@ export default function PublicShell({ children }) {
               >
                 Refund policy
               </Link>
-              <SystemStatusLink />
               <Link
                 href="/support"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
@@ -265,9 +264,12 @@ export default function PublicShell({ children }) {
             </nav>
           </div>
           <div className="relative mt-12 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 pt-6 text-micro text-product-text-secondary sm:grid-cols-[1fr_auto_1fr]">
-            <span className="whitespace-nowrap">
-              © <CopyrightYear initialYear={new Date().getFullYear()} /> Waitlyze
-            </span>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="whitespace-nowrap">
+                © <CopyrightYear initialYear={new Date().getFullYear()} /> Waitlyze
+              </span>
+              <SystemStatusLink />
+            </div>
             <div className="flex items-center gap-1 max-sm:justify-self-end">
               <a
                 href="https://github.com/FALAK097/waitlyze"
