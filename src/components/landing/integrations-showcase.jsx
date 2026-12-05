@@ -24,7 +24,7 @@ const FLAGSHIP_INTEGRATIONS = [
   {
     name: "Discord",
     category: "Community",
-    logo: "/integrations/discord.svg",
+    logo: "/integrations/discord.jpg",
     description: "Share milestone updates and referral reward unlocks inside launch channels.",
   },
   {
@@ -36,19 +36,19 @@ const FLAGSHIP_INTEGRATIONS = [
   {
     name: "Resend",
     category: "Email tools",
-    logo: "/integrations/resend.svg",
+    logo: "/integrations/resend.png",
     description: "Connect Resend for event-triggered email actions.",
   },
   {
     name: "Klaviyo",
     category: "Audience sync",
-    logo: "/integrations/klaviyo.svg",
+    logo: "/integrations/klaviyo.png",
     description: "Sync opted-in subscribers and referral milestones to Klaviyo lists and profiles.",
   },
   {
     name: "HubSpot",
     category: "CRM pipeline",
-    logo: "/integrations/hubspot.svg",
+    logo: "/integrations/hubspot.png",
     description: "Sync confirmed leads and launch properties straight into your CRM.",
   },
   {
@@ -60,19 +60,19 @@ const FLAGSHIP_INTEGRATIONS = [
   {
     name: "Airtable",
     category: "Bases",
-    logo: "/integrations/airtable.svg",
+    logo: "/integrations/airtable.png",
     description: "Populate launch ops tables with verified subscriber records and queue ranks.",
   },
   {
     name: "Mailchimp",
     category: "Audience sync",
-    logo: "/integrations/mailchimp.svg",
+    logo: "/integrations/mailchimp.png",
     description: "Keep launch audiences and campaign tags synced automatically.",
   },
   {
     name: "Linear",
     category: "Project ops",
-    logo: "/integrations/linear.svg",
+    logo: "/integrations/linear.png",
     description: "Open onboarding or beta-review issues automatically when rewards unlock.",
   },
   {
@@ -88,11 +88,11 @@ const CATEGORY_GROUPS = [
     title: "Email delivery",
     description: "Connect email delivery and audience tools for launch communication.",
     apps: [
-      { name: "Postmark", logo: "/integrations/postmark.svg" },
+      { name: "Postmark", logo: "/integrations/postmark.png" },
       { name: "SendGrid", logo: "/integrations/sendgrid.svg" },
-      { name: "Brevo", logo: "/integrations/brevo.svg" },
-      { name: "Mailchimp", logo: "/integrations/mailchimp.svg" },
-      { name: "Klaviyo", logo: "/integrations/klaviyo.svg" },
+      { name: "Brevo", logo: "/integrations/brevo.png" },
+      { name: "Mailchimp", logo: "/integrations/mailchimp.png" },
+      { name: "Klaviyo", logo: "/integrations/klaviyo.png" },
     ],
   },
   {
@@ -100,10 +100,10 @@ const CATEGORY_GROUPS = [
     description: "Send verified signups, milestones, and referral reward alerts where teams work.",
     apps: [
       { name: "Slack", logo: "/integrations/slack.svg" },
-      { name: "Discord", logo: "/integrations/discord.svg" },
-      { name: "Microsoft Teams", logo: "/integrations/teams.svg" },
+      { name: "Discord", logo: "/integrations/discord.jpg" },
+      { name: "Microsoft Teams", logo: "/integrations/teams.png" },
       { name: "Google Chat", logo: "/integrations/google-chat.svg" },
-      { name: "Telegram", logo: "/integrations/telegram.svg" },
+      { name: "Telegram", logo: "/integrations/telegram.jpg" },
     ],
   },
   {
@@ -112,17 +112,17 @@ const CATEGORY_GROUPS = [
     apps: [
       { name: "Google Sheets", logo: "/integrations/googlesheets.svg" },
       { name: "Notion", logo: "/integrations/notion.svg" },
-      { name: "Airtable", logo: "/integrations/airtable.svg" },
-      { name: "Coda", logo: "/integrations/coda.svg" },
+      { name: "Airtable", logo: "/integrations/airtable.png" },
+      { name: "Coda", logo: "/integrations/coda.png" },
     ],
   },
   {
     title: "CRM & lead pipelines",
     description: "Turn confirmed beta signups into qualified contacts and customer records.",
     apps: [
-      { name: "HubSpot", logo: "/integrations/hubspot.svg" },
+      { name: "HubSpot", logo: "/integrations/hubspot.png" },
       { name: "Attio", logo: "/integrations/attio.svg" },
-      { name: "Pipedrive", logo: "/integrations/pipedrive.svg" },
+      { name: "Pipedrive", logo: "/integrations/pipedrive.png" },
       { name: "Salesforce", logo: "/integrations/salesforce.svg" },
       { name: "Intercom", logo: "/integrations/intercom.svg" },
     ],
@@ -131,12 +131,12 @@ const CATEGORY_GROUPS = [
     title: "Project tracking & scheduling",
     description: "Kick off onboarding tickets, beta reviews, and calendar holds on key events.",
     apps: [
-      { name: "Linear", logo: "/integrations/linear.svg" },
-      { name: "ClickUp", logo: "/integrations/clickup.svg" },
-      { name: "Asana", logo: "/integrations/asana.svg" },
+      { name: "Linear", logo: "/integrations/linear.png" },
+      { name: "ClickUp", logo: "/integrations/clickup.png" },
+      { name: "Asana", logo: "/integrations/asana.png" },
       { name: "Jira", logo: "/integrations/jira.svg" },
-      { name: "Cloudflare", logo: "/integrations/cloudflare.svg" },
-      { name: "Calendly", logo: "/integrations/calendly.svg" },
+      { name: "Cloudflare", logo: "/integrations/cloudflare.png" },
+      { name: "Calendly", logo: "/integrations/calendly.png" },
       { name: "Google Calendar", logo: "/integrations/googlecalendar.svg" },
     ],
   },
