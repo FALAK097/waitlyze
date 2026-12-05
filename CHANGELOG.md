@@ -1,3 +1,13 @@
+## v1.0.3 · Dec 05, 2026
+
+### Safer MCP actions and consistent release versions
+
+ChatGPT and other MCP clients now receive complete safety annotations for every Waitlyze tool, sensitive email-provider credentials stay in Waitlyze Settings, and the product, CLI, MCP server, and plugin share one release version.
+
+#### Fixes
+
+- **MCP tool safety metadata.** Marked every MCP tool with explicit read-only, destructive, and open-world values so clients can handle waitlist and email actions more clearly.
+
 ## v0.14.0 · Dec 03, 2026
 
 ### Unified app integrations, 500 free signups, and full API, CLI, and MCP control

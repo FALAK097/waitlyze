@@ -815,9 +815,9 @@ export function registerAudienceAndEmailMcpTools(server, authContext) {
     {
       title: "List Email Templates",
       description:
-        "Returns transactional templates (signup, offboarding, referral-congrats, launch-invite).",
+        "Returns transactional templates (signup, offboarding, referral-congrats, launch-invite). If templates are missing, creates the defaults before returning them.",
       inputSchema: { waitlistId: z.string().min(1) },
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: false },
     },
     ({ waitlistId }) =>
       runTool(async () => {

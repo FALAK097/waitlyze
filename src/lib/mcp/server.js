@@ -2,9 +2,11 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { instrument } from "@posthog/mcp";
 
 import { getServerPostHog } from "@/lib/posthog/server.mjs";
+import { PRODUCT_VERSION } from "@/lib/product-version.mjs";
 
 import { registerWaitlyzePrompts } from "./prompts.js";
 import { registerWaitlyzeResources } from "./resources.js";
+import { addReviewSafeToolAnnotations } from "./review-annotations.mjs";
 import { registerWaitlyzeTools } from "./tools.js";
 
 /**
@@ -14,7 +16,7 @@ export function createWaitlyzeMcpServer(authContext) {
   const server = new McpServer(
     {
       name: "waitlyze-mcp",
-      version: "0.14.0",
+      version: PRODUCT_VERSION,
     },
     {
       capabilities: {
@@ -52,6 +54,7 @@ export function createWaitlyzeMcpServer(authContext) {
     });
   }
 
+  addReviewSafeToolAnnotations(server);
   registerWaitlyzeTools(server, authContext);
   registerWaitlyzeResources(server, authContext);
   registerWaitlyzePrompts(server);

@@ -1,4 +1,4 @@
-export const LATEST_CHANGELOG_VERSION = "v0.14.0";
+export const LATEST_CHANGELOG_VERSION = "v1.0.3";
 
 /**
  * Generates an HTML-safe anchor ID for a changelog version or heading.

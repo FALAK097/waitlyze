@@ -5,6 +5,7 @@ import { getMcpBaseUrl } from "@/lib/mcp/config.mjs";
 import { createWaitlyzeMcpServer } from "@/lib/mcp/server.js";
 import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma.js";
+import { PRODUCT_VERSION } from "@/lib/product-version.mjs";
 import { checkRateLimit } from "@/lib/rate-limit.js";
 import { publicClientIdentity } from "@/lib/security/public-rate-limit.mjs";
 
@@ -211,7 +212,7 @@ export async function GET(request) {
       JSON.stringify(
         {
           name: "waitlyze-mcp",
-          version: "0.14.0",
+          version: PRODUCT_VERSION,
           description: "First-class Model Context Protocol (MCP) server for Waitlyze",
           endpoint: `${baseUrl}/mcp`,
           protocol: "Streamable HTTP (2026-01-26)",

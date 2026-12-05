@@ -1,3 +1,4 @@
+import { PRODUCT_VERSION } from "@/lib/product-version.mjs";
 // MCP Server Card (SEP-2127, extension `io.modelcontextprotocol/server-card`).
 // Served at /.well-known/mcp/server-card.json and at the recommended
 // <streamable-http-url>/server-card location. Static identity + transport
@@ -12,7 +13,7 @@ export function buildServerCard(baseUrl = SITE_URL) {
     title: "Waitlyze MCP Server",
     description:
       "Waitlist software MCP server: manage waitlists, referrals, subscribers, email, and analytics.",
-    version: "0.14.0",
+    version: PRODUCT_VERSION,
     websiteUrl: SITE_URL,
     icons: [
       {

@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 
+import { PRODUCT_VERSION } from "@/lib/product-version.mjs";
+
 const BASE_URL = (process.env.BETTER_AUTH_URL || "https://waitlyze.com").replace(/\/$/, "");
 
 const BODY = `# Waitlyze Agent Instructions
 
 Base URL: ${BASE_URL}
 OpenAPI Spec: ${BASE_URL}/openapi.json
-MCP Server: ${BASE_URL}/mcp (Streamable HTTP, MCP v0.14.0)
+MCP Server: ${BASE_URL}/mcp (Streamable HTTP, MCP v${PRODUCT_VERSION})
 OAuth Discovery: ${BASE_URL}/.well-known/oauth-protected-resource
 
 ## Authentication

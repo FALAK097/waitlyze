@@ -29,7 +29,7 @@ export function registerWaitlyzePrompts(server) {
               "1. Inspect workspaces with `waitlyze_list_workspaces` (unless workspaceId was provided).",
               "2. Call `waitlyze_create_waitlist` with sensible defaults and enable referrals (`showReferrals: true`).",
               "3. Customize the hosted page (`waitlyze_update_waitlist_page`), form rules (`waitlyze_configure_form_rules`), and referral milestone tiers (`waitlyze_configure_rewards`).",
-              "4. Verify sender configuration (`waitlyze_manage_email_sender` / `waitlyze_manage_workspace_email_integration`).",
+              "4. Verify sender configuration with `waitlyze_manage_email_sender` or `waitlyze_manage_workspace_email_integration`. If provider credentials need setup or replacement, direct the user to Waitlyze Settings; never request credentials through MCP.",
               "5. Call `waitlyze_run_launch_rehearsal` and resolve any reported blockers.",
               "6. Call `waitlyze_publish_waitlist` and return the live public URL and published revision.",
             ].join("\n"),

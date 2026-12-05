@@ -3,7 +3,6 @@ import * as z from "zod/v4";
 import { getWaitlistAnalytics } from "@/lib/analytics/waitlist-analytics.mjs";
 import {
   configureNotificationChannelOp,
-  configureWaitlistEmailSenderOp,
   connectCustomDomainOp,
   createWebhookSubscriptionOp,
   formatSafeDomain,
@@ -462,9 +461,9 @@ export function registerWaitlistMcpTools(server, authContext) {
     {
       title: "Run Launch Rehearsal Checks",
       description:
-        "Runs pre-flight checks (slug, email sender, domain, copy completeness, form rules, plan capacity) before publishing live.",
+        "Runs pre-flight checks (slug, email sender, domain, copy completeness, form rules, plan capacity) before publishing live, and saves the rehearsal result to the workspace.",
       inputSchema: { waitlistId: z.string().min(1) },
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: false },
     },
     ({ waitlistId }) =>
       runTool(async () => {
@@ -675,17 +674,15 @@ export function registerWaitlistMcpTools(server, authContext) {
     {
       title: "Manage Waitlist Email Sender Override",
       description:
-        "Inspect effective sender (waitlist vs workspace), configure waitlist-specific Resend key + From address, send test email, or remove override.",
+        "Inspect the effective sender (waitlist vs workspace), send a test email, or remove an override. Configure or replace provider credentials in Waitlyze Settings; credentials are not accepted through MCP.",
       inputSchema: {
         waitlistId: z.string().min(1),
-        action: z.enum(["get", "configure", "test", "remove"]).default("get"),
-        fromEmail: z.string().optional(),
-        apiKey: z.string().optional(),
+        action: z.enum(["get", "test", "remove"]).default("get"),
         testRecipientEmail: z.string().optional(),
       },
       annotations: { readOnlyHint: false, destructiveHint: true },
     },
-    ({ waitlistId, action, fromEmail, apiKey, testRecipientEmail }) =>
+    ({ waitlistId, action, testRecipientEmail }) =>
       runTool(async () => {
         const { waitlist } = await requireWaitlistAccess(
           authContext,
@@ -695,14 +692,6 @@ export function registerWaitlistMcpTools(server, authContext) {
           { id: true, workspaceId: true },
         );
         if (action === "get") return getWaitlistEmailSenderOp(waitlist);
-        if (action === "configure") {
-          return configureWaitlistEmailSenderOp({
-            userId: authContext.userId,
-            waitlistId: waitlist.id,
-            fromEmail,
-            apiKey,
-          });
-        }
         if (action === "test") {
           return testWaitlistEmailSenderOp({
             waitlistId: waitlist.id,

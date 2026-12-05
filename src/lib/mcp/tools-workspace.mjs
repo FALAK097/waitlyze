@@ -4,11 +4,7 @@ import * as z from "zod/v4";
 
 import { renderWorkspaceInvitation } from "@/emails/render.jsx";
 import { workspaceInvitationText } from "@/emails/text.mjs";
-import {
-  configureWorkspaceResendOp,
-  listResendDomainsForWorkspaceOp,
-  testWorkspaceResendOp,
-} from "@/lib/api/infra-ops.mjs";
+import { listResendDomainsForWorkspaceOp, testWorkspaceResendOp } from "@/lib/api/infra-ops.mjs";
 import { getWorkspaceEntitlements, requireCapacity } from "@/lib/billing/plans.mjs";
 import { VALID_API_KEY_SCOPES } from "@/lib/db/sqlite-helpers.mjs";
 import { sendPlatformEmail } from "@/lib/emails/platform.mjs";
@@ -23,6 +19,7 @@ import {
 import { normalizeSignupEmail } from "@/lib/normalize-email.mjs";
 import { InputValidationError } from "@/lib/observability/input-validation-error.mjs";
 import prisma from "@/lib/prisma.js";
+import { PRODUCT_VERSION } from "@/lib/product-version.mjs";
 import { consumePublicBudget } from "@/lib/security/public-rate-limit.mjs";
 import { AUDIT_ACTIONS, recordAuditEvent } from "@/lib/workspaces/audit.mjs";
 import {
@@ -47,7 +44,7 @@ export function registerWorkspaceMcpTools(server, authContext) {
     () =>
       runTool(async () => ({
         platform: "Waitlyze",
-        mcpVersion: "0.14.0",
+        mcpVersion: PRODUCT_VERSION,
         auth: {
           authenticated: Boolean(authContext?.authenticated),
           authType: authContext?.authType || null,
@@ -729,24 +726,15 @@ export function registerWorkspaceMcpTools(server, authContext) {
     {
       title: "Manage Workspace Email Integration",
       description:
-        "Inspect, connect, test, list Resend domains, or disconnect workspace-level Resend email sending.",
+        "Inspect, test, list Resend domains, or disconnect workspace-level Resend email sending. Connect or replace provider credentials in Waitlyze Settings; credentials are not accepted through MCP.",
       inputSchema: {
         workspaceId: z.string().optional(),
-        action: z.enum([
-          "get",
-          "connect_resend",
-          "test_resend",
-          "list_resend_domains",
-          "disconnect_resend",
-        ]),
-        fromEmail: z.string().optional(),
-        apiKey: z.string().optional(),
-        webhookSecret: z.string().optional(),
+        action: z.enum(["get", "test_resend", "list_resend_domains", "disconnect_resend"]),
         testRecipientEmail: z.string().optional(),
       },
       annotations: { readOnlyHint: false, destructiveHint: true },
     },
-    ({ workspaceId, action, fromEmail, apiKey, webhookSecret, testRecipientEmail }) =>
+    ({ workspaceId, action, testRecipientEmail }) =>
       runTool(async () => {
         const ws = await requireWorkspaceAccess(
           authContext,
@@ -763,20 +751,10 @@ export function registerWorkspaceMcpTools(server, authContext) {
               fromEmail: true,
               lastTestedAt: true,
               lastErrorCode: true,
-              providerConfig: true,
               updatedAt: true,
             },
           });
           return { integrations: rows };
-        }
-        if (action === "connect_resend") {
-          return configureWorkspaceResendOp({
-            workspaceId: ws.workspaceId,
-            userId: authContext.userId,
-            fromEmail,
-            apiKey,
-            webhookSecret,
-          });
         }
         if (action === "test_resend") {
           const recipient =

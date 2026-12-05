@@ -1,6 +1,6 @@
 {
   "name": "waitlyze",
-  "version": "0.14.0",
+  "version": "1.0.3",
   "description": "Command-line interface for Waitlyze: create signups, look up subscriber status, award referral points, and call the Waitlyze REST API v1 from scripts and AI agents.",
   "keywords": [
     "api",

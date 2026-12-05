@@ -13,6 +13,9 @@
 // Auth: --api-key flag, or the WAITLYZE_API_KEY environment variable (wl2_ keys).
 // Target: --base-url flag, or WAITLYZE_BASE_URL (default https://waitlyze.com).
 
+import { createRequire } from "node:module";
+
+const cliPackage = createRequire(import.meta.url)("./package.json");
 const DEFAULT_BASE_URL = "https://waitlyze.com";
 const USAGE = `Waitlyze CLI
 
@@ -142,7 +145,7 @@ function printJson(value) {
 async function main() {
   const argv = process.argv.slice(2);
   if (argv.includes("--version") || argv.includes("-v")) {
-    console.log("waitlyze-cli/0.14.0");
+    console.log(`waitlyze-cli/${cliPackage.version}`);
     return;
   }
   if (argv.length === 0 || argv.includes("--help") || argv.includes("-h")) {
