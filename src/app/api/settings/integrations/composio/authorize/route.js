@@ -6,6 +6,7 @@ import { env } from "@/lib/env.mjs";
 import { integrationAccess } from "@/lib/integrations/access";
 import {
   composioApiErrorResponse,
+  composioSessionAuthConfig,
   getComposio,
   normalizeComposioToolkitSlug,
   toolkitRequiresAuth,
@@ -67,7 +68,9 @@ export async function POST(request) {
   callbackUrl.searchParams.set("composioToolkit", toolkitSlug);
 
   try {
+    const authConfig = await composioSessionAuthConfig(composio, toolkit);
     const session = await composio.sessions.create(access.workspace.id, {
+      ...authConfig,
       manageConnections: false,
     });
     const connectionRequest = await session.authorize(toolkitSlug, {

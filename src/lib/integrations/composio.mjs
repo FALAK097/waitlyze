@@ -24,44 +24,22 @@ export function getComposio() {
   return composio;
 }
 
-export async function listComposioToolkits({
-  userId,
-  search = "",
-  category = "",
-  cursor = "",
-} = {}) {
-  const apiKey = getComposioApiKey();
-  getComposio();
-  const url = new URL("https://backend.composio.dev/api/v3.1/toolkits");
-  url.searchParams.set("limit", "100");
-  url.searchParams.set("sort_by", "alphabetically");
-  url.searchParams.set("type", "all");
-  if (userId) url.searchParams.set("user_id", userId);
-  if (search) url.searchParams.set("search", search);
-  if (category) url.searchParams.set("category", category);
-  if (cursor) url.searchParams.set("cursor", cursor);
-
-  const response = await fetch(url, {
-    headers: { "x-api-key": apiKey, Accept: "application/json" },
-    cache: "no-store",
-    signal: AbortSignal.timeout(12_000),
-  });
-  if (!response.ok) {
-    const error = new Error("Integration catalog request failed.");
-    error.code = "COMPOSIO_CATALOG_FAILED";
-    throw error;
-  }
-  const payload = await response.json();
-  if (!payload || !Array.isArray(payload.items)) {
+// Fetch the curated slugs directly: the first alphabetical page of the full
+// catalog does not contain most of the apps offered by Waitlyze.
+export async function listComposioToolkits(slugs) {
+  const items = await getComposio().toolkits.getMany(
+    slugs,
+    { limit: 100 },
+    {
+      signal: AbortSignal.timeout(12_000),
+    },
+  );
+  if (!Array.isArray(items)) {
     const error = new Error("Integration catalog response was invalid.");
     error.code = "COMPOSIO_CATALOG_FAILED";
     throw error;
   }
-  return {
-    items: payload.items,
-    nextCursor: typeof payload.next_cursor === "string" ? payload.next_cursor : null,
-    categories: [],
-  };
+  return items;
 }
 
 export function normalizeComposioToolkitSlug(value) {
@@ -88,6 +66,28 @@ export function toolkitRequiresAuth(toolkit) {
     .map((mode) => (typeof mode === "string" ? mode.trim().toUpperCase() : ""))
     .filter((mode) => Boolean(mode) && mode !== "NO_AUTH");
   return modes.length > 0;
+}
+
+export async function composioSessionAuthConfig(composio, toolkit) {
+  const managed = toolkit.composioManagedAuthSchemes || [];
+  // Managed OAuth and hosted API-key flows need no project override. Only
+  // OAuth-only toolkits without managed auth need an existing custom config.
+  const modes = (toolkit.authConfigDetails || []).map((detail) => detail.mode);
+  if (managed.length || modes.some((mode) => mode !== "OAUTH2")) return {};
+
+  const response = await composio.authConfigs.list({ toolkit: toolkit.slug, limit: 100 });
+  const enabled = (response.items || []).filter(
+    (config) => config.toolkit?.slug === toolkit.slug && config.status === "ENABLED",
+  );
+  const sessionEnabled = enabled.filter((config) => config.isEnabledForToolRouter);
+  const candidates = sessionEnabled.length ? sessionEnabled : enabled;
+  // Never choose arbitrarily between configs with different scopes/credentials.
+  if (candidates.length !== 1 || response.nextCursor) {
+    const error = new Error("This integration needs a project OAuth configuration.");
+    error.code = "COMPOSIO_AUTH_CONFIG_REQUIRED";
+    throw error;
+  }
+  return { authConfigs: { [toolkit.slug]: candidates[0].id } };
 }
 
 export async function findWorkspaceComposioAccount(
@@ -139,6 +139,19 @@ export function safeComposioAccountLabel(account) {
 }
 
 export function composioApiErrorResponse(error) {
+  // Provider messages can contain credentials or action inputs. Log only the
+  // identifiers needed to correlate a failure with Composio/Worker logs.
+  console.error("Composio request failed", {
+    code: error?.code || error?.name || "UNKNOWN",
+    status: error?.status || error?.cause?.status || null,
+    requestId: error?.request_id || error?.cause?.request_id || null,
+  });
+  if (error?.code === "COMPOSIO_AUTH_CONFIG_REQUIRED")
+    return {
+      status: 503,
+      error:
+        "This app needs an OAuth configuration. Contact Waitlyze support to finish connection setup.",
+    };
   if (error?.code === "COMPOSIO_NOT_CONFIGURED")
     return {
       status: 503,

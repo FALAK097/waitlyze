@@ -58,6 +58,15 @@ pnpm migrate:local   # local Wrangler D1 state
 pnpm migrate:deploy  # remote Cloudflare D1 (production)
 ```
 
+Apply pending production migrations before releasing code that reads the new columns.
+For example, integration automation reads require `0008_composio_marketing_consent_gate.sql`.
+A successful Worker deployment alone does not apply D1 migrations.
+
+The integration catalog fetches the curated toolkit slugs from Composio. Google Chat
+requires an enabled custom OAuth config in the same Composio project; if multiple
+configs exist, enable exactly one for sessions. Other apps use Composio-managed
+OAuth or the hosted credential flow supplied by their toolkit.
+
 ### Run the app
 
 ```bash
