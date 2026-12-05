@@ -83,14 +83,6 @@ function prettyTool(toolSlug) {
   return toolSlug.split("_").slice(1).join(" ").toLowerCase();
 }
 
-function titleCaseToolkitSlug(toolkitSlug) {
-  return toolkitSlug
-    .split(/[_-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
-
 function validateArgumentsJson(argumentsText) {
   try {
     const parsed = JSON.parse(argumentsText);
@@ -351,24 +343,14 @@ export function ComposioIntegrationsPanel({
 
   const visibleToolkits = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    const knownSlugs = new Set(toolkits.map((item) => item.slug));
-    const connectedOnly = Array.from(
-      new Set(workspaceConnections.map((connection) => connection.toolkitSlug)),
-    )
-      .filter((slug) => !knownSlugs.has(slug))
-      .map((slug) => ({
-        slug,
-        name: titleCaseToolkitSlug(slug),
-        description: "Connected app automation.",
-        logo: null,
-        connections: workspaceConnections.filter((connection) => connection.toolkitSlug === slug),
-      }));
-    const merged = [...toolkits, ...connectedOnly];
+    const merged = toolkits.filter((item) =>
+      VISIBLE_COMPOSIO_TOOLKITS.some((preset) => preset.slug === item.slug),
+    );
     if (!needle || catalogQuery === `${workspaceId}:${search.trim()}`) return merged;
     return merged.filter((item) =>
       `${item.name} ${item.slug} ${item.description}`.toLowerCase().includes(needle),
     );
-  }, [catalogQuery, search, toolkits, workspaceConnections, workspaceId]);
+  }, [catalogQuery, search, toolkits, workspaceId]);
 
   const selectedConnections = useMemo(() => activeToolkit?.connections || [], [activeToolkit]);
   const selectedConnectionIds = useMemo(
@@ -1007,12 +989,12 @@ export function ComposioIntegrationsPanel({
           <IntegrationGridCard
             key={toolkit.slug}
             name={toolkit.name}
+            logo={toolkit.logo}
             description={
               connected
                 ? `${connectedCount} account${connectedCount === 1 ? "" : "s"} connected · ${toolkit.description || "Automate waitlist events across your waitlists."}`
                 : toolkit.description || "Connect this app to automate waitlist events."
             }
-            logo={toolkit.logo}
             status={
               isPendingVerification
                 ? "Verification pending"

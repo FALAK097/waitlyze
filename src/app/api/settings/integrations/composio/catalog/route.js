@@ -38,32 +38,11 @@ function buildFeaturedItem(preset, connections = []) {
     slug: preset.slug,
     name: preset.name,
     description: preset.description,
-    logo: preset.logo,
+    logo: null,
     categories: [{ slug: preset.categorySlug, name: preset.categoryName }],
     toolsCount: 0,
     noAuth: false,
     featured: true,
-    authSchemes: ["OAUTH2"],
-    composioManagedAuthSchemes: ["OAUTH2"],
-    connections,
-  };
-}
-
-function buildCustomConnectedItem(toolkitSlug, connections = []) {
-  const formattedName = toolkitSlug
-    .split(/[_-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-  return {
-    slug: toolkitSlug,
-    name: formattedName || toolkitSlug,
-    description: "Connected app automation.",
-    logo: null,
-    categories: [],
-    toolsCount: 0,
-    noAuth: false,
-    featured: false,
     authSchemes: ["OAUTH2"],
     composioManagedAuthSchemes: ["OAUTH2"],
     connections,
@@ -114,14 +93,11 @@ export async function GET(request) {
 
     const mapped = items.map((toolkit) => {
       const featured = presetForSlug(toolkit.slug);
-      const providerLogoFirst = ["jira", "linear"].includes(compactSlug(toolkit.slug));
       return {
         slug: toolkit.slug,
         name: toolkit.name,
         description: toolkit.meta?.description || featured?.description || "",
-        logo: providerLogoFirst
-          ? toolkit.meta?.logo || featured?.logo || null
-          : featured?.logo || toolkit.meta?.logo || null,
+        logo: toolkit.meta?.logo || null,
         categories: (toolkit.meta?.categories || []).map((item) => ({
           slug: item.id,
           name: item.name,
@@ -136,18 +112,13 @@ export async function GET(request) {
     });
 
     const visibleSlugs = new Set(VISIBLE_COMPOSIO_TOOLKITS.map((item) => compactSlug(item.slug)));
-    let data = mapped.filter(
-      (item) => visibleSlugs.has(compactSlug(item.slug)) || item.connections.length > 0,
-    );
+    let data = mapped.filter((item) => visibleSlugs.has(compactSlug(item.slug)));
     if (!search && !category && !cursor) {
       const presentSlugs = new Set(data.map((item) => compactSlug(item.slug)));
       const missingFeatured = VISIBLE_COMPOSIO_TOOLKITS.filter(
         (preset) => !presentSlugs.has(compactSlug(preset.slug)),
       ).map((preset) => buildFeaturedItem(preset, connectedByToolkit.get(preset.slug) || []));
-      const missingConnected = Array.from(connectedByToolkit.entries())
-        .filter(([slug]) => !presentSlugs.has(slug) && !FEATURED_COMPOSIO_BY_SLUG.has(slug))
-        .map(([slug, list]) => buildCustomConnectedItem(slug, list));
-      data = sortCatalogItems([...missingConnected, ...missingFeatured, ...data]);
+      data = sortCatalogItems([...missingFeatured, ...data]);
     }
 
     return NextResponse.json(
@@ -170,20 +141,9 @@ export async function GET(request) {
         return true;
       }).map((preset) => buildFeaturedItem(preset, connectedByToolkit.get(preset.slug) || []));
 
-      const customConnected = Array.from(connectedByToolkit.entries())
-        .filter(([slug]) => !FEATURED_COMPOSIO_BY_SLUG.has(slug))
-        .map(([slug, list]) => buildCustomConnectedItem(slug, list))
-        .filter((item) => {
-          if (category) return false;
-          if (needle && !`${item.slug} ${item.name}`.toLowerCase().includes(needle)) {
-            return false;
-          }
-          return true;
-        });
-
       return NextResponse.json(
         {
-          data: sortCatalogItems([...customConnected, ...featuredItems]),
+          data: sortCatalogItems(featuredItems),
           nextCursor: null,
           categories: FEATURED_COMPOSIO_CATEGORIES,
           configured: false,

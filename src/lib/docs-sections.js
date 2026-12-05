@@ -89,29 +89,8 @@ export function filterDocsTree(tree, section) {
   };
 }
 
-function sectionPage(name, url, icon) {
-  const logoFile =
-    typeof name === "string"
-      ? {
-          Make: "make.png",
-          n8n: "n8n.png",
-          Carrd: "carrd.png",
-          Webflow: "webflow.png",
-          Framer: "framer.jpg",
-          WordPress: "wordpress.png",
-          Squarespace: "squarespace.png",
-          Shopify: "shopify.png",
-          Tally: "tally.jpeg",
-          Typeform: "typeform.svg",
-          Jotform: "jotform.svg",
-          Fillout: "fillout.png",
-          "Zoho CRM": "zoho.png",
-          "Cal.com": "cal.png",
-          Dropbox: "dropbox.svg",
-        }[name]
-      : null;
-  const resolvedIcon = icon || (logoFile ? integrationLogo(logoFile) : null);
-  return { type: "page", name, url, ...(resolvedIcon ? { icon: resolvedIcon } : {}) };
+function sectionPage(name, url) {
+  return { type: "page", name, url };
 }
 
 function apiEndpointPage(name, method, url) {
@@ -127,21 +106,6 @@ function apiEndpointPage(name, method, url) {
     ]),
     url,
   );
-}
-
-function integrationLogo(file) {
-  const preferredFile =
-    {
-      "clickup.svg": "clickup.png",
-      "asana.svg": "asana.png",
-    }[file] || file;
-  return createElement("img", {
-    src: `/integrations/${preferredFile}`,
-    alt: "",
-    width: 16,
-    height: 16,
-    style: { width: 16, height: 16, objectFit: "contain", flexShrink: 0 },
-  });
 }
 
 export function getDocsSectionTree(tree, section) {
@@ -176,148 +140,37 @@ export function getDocsSectionTree(tree, section) {
       $id: "waitlyze-integration-docs",
       name: "Integrations",
       children: [
-        sectionPage("Overview", "/docs/integrations/overview"),
-        sectionPage("Webhooks", "/docs/webhooks", integrationLogo("webhooks.svg")),
-        {
-          type: "folder",
-          name: "Automation",
-          defaultOpen: false,
-          children: [
-            sectionPage("Zapier", "/docs/zapier", integrationLogo("zapier.webp")),
-            sectionPage("Make", "/docs/integrations/make"),
-            sectionPage("n8n", "/docs/integrations/n8n"),
-          ],
-        },
-        {
-          type: "folder",
-          name: "Website builders",
-          defaultOpen: false,
-          children: [
-            sectionPage("Carrd", "/docs/integrations/carrd"),
-            sectionPage("Webflow", "/docs/integrations/webflow"),
-            sectionPage("Framer", "/docs/integrations/framer"),
-            sectionPage("WordPress", "/docs/integrations/wordpress"),
-            sectionPage("Squarespace", "/docs/integrations/squarespace"),
-            sectionPage("Shopify", "/docs/integrations/shopify"),
-          ],
-        },
-        {
-          type: "folder",
-          name: "Form sources",
-          defaultOpen: false,
-          children: [
-            sectionPage("Tally", "/docs/integrations/tally"),
-            sectionPage("Typeform", "/docs/integrations/typeform"),
-            sectionPage("Jotform", "/docs/integrations/jotform"),
-            sectionPage("Fillout", "/docs/integrations/fillout"),
-          ],
-        },
-        {
-          type: "folder",
-          name: "Team chat",
-          defaultOpen: true,
-          children: [
-            sectionPage("Slack", "/docs/slack", integrationLogo("slack.svg")),
-            sectionPage("Discord", "/docs/discord", integrationLogo("discord.svg")),
-            sectionPage(
-              "Microsoft Teams",
-              "/docs/integrations/microsoft-teams",
-              integrationLogo("teams.svg"),
-            ),
-            sectionPage(
-              "Google Chat",
-              "/docs/integrations/google-chat",
-              integrationLogo("google-chat.svg"),
-            ),
-            sectionPage("Telegram", "/docs/integrations/telegram", integrationLogo("telegram.svg")),
-          ],
-        },
-        {
-          type: "folder",
-          name: "Spreadsheets & databases",
-          defaultOpen: true,
-          children: [
-            sectionPage(
-              "Google Sheets",
-              "/docs/integrations/google-sheets",
-              integrationLogo("googlesheets.svg"),
-            ),
-            sectionPage("Notion", "/docs/integrations/notion", integrationLogo("notion.svg")),
-            sectionPage("Airtable", "/docs/integrations/airtable", integrationLogo("airtable.svg")),
-            sectionPage("Coda", "/docs/integrations/coda", integrationLogo("coda.png")),
-          ],
-        },
-        {
-          type: "folder",
-          name: "Email & audience",
-          defaultOpen: false,
-          children: [
-            sectionPage("Resend", "/docs/resend", integrationLogo("resend.svg")),
-            sectionPage(
-              "Mailchimp",
-              "/docs/integrations/mailchimp",
-              integrationLogo("mailchimp.png"),
-            ),
-            sectionPage("Klaviyo", "/docs/integrations/klaviyo", integrationLogo("klaviyo.png")),
-            sectionPage("Postmark", "/docs/integrations/postmark", integrationLogo("postmark.png")),
-            sectionPage(
-              "SendGrid",
-              "/docs/integrations/sendgrid",
-              integrationLogo("sendgrid.webp"),
-            ),
-            sectionPage("Brevo", "/docs/integrations/brevo", integrationLogo("brevo.png")),
-          ],
-        },
-        {
-          type: "folder",
-          name: "CRM & support",
-          defaultOpen: false,
-          children: [
-            sectionPage("HubSpot", "/docs/integrations/hubspot", integrationLogo("hubspot.png")),
-            sectionPage("Attio", "/docs/integrations/attio", integrationLogo("attio.svg")),
-            sectionPage(
-              "Pipedrive",
-              "/docs/integrations/pipedrive",
-              integrationLogo("pipedrive.png"),
-            ),
-            sectionPage(
-              "Salesforce",
-              "/docs/integrations/salesforce",
-              integrationLogo("salesforce.svg"),
-            ),
-            sectionPage("Intercom", "/docs/integrations/intercom", integrationLogo("intercom.svg")),
-            sectionPage("Zoho CRM", "/docs/integrations/zoho-crm"),
-          ],
-        },
-        {
-          type: "folder",
-          name: "Projects & scheduling",
-          defaultOpen: false,
-          children: [
-            sectionPage("Linear", "/docs/integrations/linear", integrationLogo("linear.png")),
-            sectionPage("ClickUp", "/docs/integrations/clickup", integrationLogo("clickup.png")),
-            sectionPage("Asana", "/docs/integrations/asana", integrationLogo("asana.png")),
-            sectionPage("Jira", "/docs/integrations/jira", integrationLogo("jira.svg")),
-            sectionPage("Calendly", "/docs/integrations/calendly", integrationLogo("calendly.png")),
-            sectionPage("Cal.com", "/docs/integrations/cal"),
-            sectionPage(
-              "Google Calendar",
-              "/docs/integrations/google-calendar",
-              integrationLogo("googlecalendar.svg"),
-            ),
-            sectionPage(
-              "Cloudflare",
-              "/docs/integrations/cloudflare",
-              integrationLogo("cloudflare.png"),
-            ),
-          ],
-        },
-        {
-          type: "folder",
-          name: "Files",
-          defaultOpen: false,
-          children: [sectionPage("Dropbox", "/docs/integrations/dropbox")],
-        },
+        sectionPage("Webhooks", "/docs/webhooks"),
+        sectionPage("Resend", "/docs/resend"),
+        sectionPage("Google Sheets", "/docs/integrations/google-sheets"),
+        sectionPage("Notion", "/docs/integrations/notion"),
+        sectionPage("Airtable", "/docs/integrations/airtable"),
+        sectionPage("Slack", "/docs/slack"),
+        sectionPage("HubSpot", "/docs/integrations/hubspot"),
+        sectionPage("Discord", "/docs/discord"),
+        sectionPage("Mailchimp", "/docs/integrations/mailchimp"),
+        sectionPage("Klaviyo", "/docs/integrations/klaviyo"),
+        sectionPage("Attio", "/docs/integrations/attio"),
+        sectionPage("Linear", "/docs/integrations/linear"),
+        sectionPage("Microsoft Teams", "/docs/integrations/microsoft-teams"),
+        sectionPage("Google Chat", "/docs/integrations/google-chat"),
+        sectionPage("Telegram", "/docs/integrations/telegram"),
+        sectionPage("Postmark", "/docs/integrations/postmark"),
+        sectionPage("SendGrid", "/docs/integrations/sendgrid"),
+        sectionPage("Brevo", "/docs/integrations/brevo"),
+        sectionPage("Pipedrive", "/docs/integrations/pipedrive"),
+        sectionPage("Salesforce", "/docs/integrations/salesforce"),
+        sectionPage("Intercom", "/docs/integrations/intercom"),
+        sectionPage("Coda", "/docs/integrations/coda"),
+        sectionPage("Calendly", "/docs/integrations/calendly"),
+        sectionPage("Cal.com", "/docs/integrations/cal"),
+        sectionPage("Google Calendar", "/docs/integrations/google-calendar"),
+        sectionPage("ClickUp", "/docs/integrations/clickup"),
+        sectionPage("Asana", "/docs/integrations/asana"),
+        sectionPage("Jira", "/docs/integrations/jira"),
+        sectionPage("Cloudflare", "/docs/integrations/cloudflare"),
+        sectionPage("Zoho CRM", "/docs/integrations/zoho-crm"),
+        sectionPage("Dropbox", "/docs/integrations/dropbox"),
       ],
     };
   }
