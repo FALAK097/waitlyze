@@ -101,27 +101,25 @@ export async function GET(request) {
       cursor,
     });
 
-    const mapped = items
-      .filter((toolkit) => toolkit.slug !== "resend" || connectedByToolkit.has("resend"))
-      .map((toolkit) => {
-        const featured = FEATURED_COMPOSIO_BY_SLUG.get(toolkit.slug);
-        return {
-          slug: toolkit.slug,
-          name: toolkit.name,
-          description: toolkit.meta?.description || featured?.description || "",
-          logo: featured?.logo || toolkit.meta?.logo || null,
-          categories: (toolkit.meta?.categories || []).map((item) => ({
-            slug: item.id,
-            name: item.name,
-          })),
-          toolsCount: toolkit.meta?.tools_count || 0,
-          noAuth: Boolean(toolkit.no_auth),
-          featured: Boolean(featured),
-          authSchemes: toolkit.auth_schemes || [],
-          composioManagedAuthSchemes: toolkit.composio_managed_auth_schemes || [],
-          connections: connectedByToolkit.get(toolkit.slug) || [],
-        };
-      });
+    const mapped = items.map((toolkit) => {
+      const featured = FEATURED_COMPOSIO_BY_SLUG.get(toolkit.slug);
+      return {
+        slug: toolkit.slug,
+        name: toolkit.name,
+        description: toolkit.meta?.description || featured?.description || "",
+        logo: featured?.logo || toolkit.meta?.logo || null,
+        categories: (toolkit.meta?.categories || []).map((item) => ({
+          slug: item.id,
+          name: item.name,
+        })),
+        toolsCount: toolkit.meta?.tools_count || 0,
+        noAuth: Boolean(toolkit.no_auth),
+        featured: Boolean(featured),
+        authSchemes: toolkit.auth_schemes || [],
+        composioManagedAuthSchemes: toolkit.composio_managed_auth_schemes || [],
+        connections: connectedByToolkit.get(toolkit.slug) || [],
+      };
+    });
 
     let data = mapped;
     if (!search && !category && !cursor) {

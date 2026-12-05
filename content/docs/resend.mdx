@@ -1,12 +1,12 @@
 ---
-title: Email sender setup
-description: "Connect and verify your own email sender in Settings → Integrations for waitlist confirmations, broadcasts, and automations."
+title: Resend
+description: "Connect Resend for event-triggered email actions, confirmations, broadcasts, and automations."
 icon: resend
 ---
 
-Connect and verify your own email sender in **Settings → Integrations → Email sender** to deliver waitlist confirmations, broadcasts, and automated sequences from your own address. Waitlyze's email tools are available on Free; messages use your provider account, so its sending charges and limits apply. The current sender connection uses Resend.
+Resend is available in **Settings → Integrations** through Composio for event-triggered email actions. You can also configure a Resend sending key for subscriber confirmations, broadcasts, and automated sequences. These connections serve different workflows. Resend's charges and sending limits apply.
 
-## Connect your sender
+## Configure Resend delivery
 
 <Steps>
 <Step>
@@ -15,7 +15,7 @@ In Resend, verify your sending domain, then create a **sending-only** API key. S
 </Step>
 <Step>
 ### Connect in Waitlyze
-Open **Settings → Integrations** and select **Email sender → Connect** as a workspace owner or administrator. Enter your sending-only API key and verified sender email, then select **Save connection**. Waitlyze encrypts saved keys and never returns them to the browser.
+Open **Settings → Integrations** and configure the email delivery card as a workspace owner or administrator. Enter your sending-only API key and verified sender email, then select **Save connection**. Waitlyze encrypts saved keys and never returns them to the browser.
 </Step>
 <Step>
 ### Save your bounce webhook secret and run a test
@@ -25,7 +25,7 @@ Copy the webhook URL from the Resend drawer, add it in Resend for `email.bounced
 
 Broadcasts and marketing automations send only after the test passes, and Waitlyze never uses its platform email account for marketing sends. If customer senders are removed while a signup confirmation remains queued, transactional confirmation delivery can fall back to Waitlyze's platform confirmation sender. Keep your Resend webhook active so permanent bounces and complaints update your workspace suppression list automatically.
 
-## Workspace and waitlist senders
+## Workspace and waitlist connections
 
 Your workspace sender serves as the default for all waitlists in that workspace. You can also save a dedicated Resend sender per waitlist through `/api/v1/waitlists/{id}/email-sender`. Once that waitlist sender passes its test email, it handles verification messages, broadcasts, and automations for that waitlist. Removing a waitlist sender returns that waitlist to your workspace default.
 

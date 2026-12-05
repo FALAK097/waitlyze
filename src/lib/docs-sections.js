@@ -151,7 +151,7 @@ export function getDocsSectionTree(tree, section) {
       name: "Integrations",
       children: [
         sectionPage("Overview", "/docs/integrations/overview"),
-        sectionPage("Email sender", "/docs/resend"),
+        sectionPage("Resend", "/docs/resend", integrationLogo("resend.png")),
         sectionPage("Webhooks", "/docs/webhooks", integrationLogo("webhooks.svg")),
         sectionPage("Zapier", "/docs/zapier", integrationLogo("zapier.webp")),
         {
@@ -160,18 +160,18 @@ export function getDocsSectionTree(tree, section) {
           defaultOpen: true,
           children: [
             sectionPage("Slack", "/docs/slack", integrationLogo("slack.svg")),
-            sectionPage("Discord", "/docs/discord", integrationLogo("discord.svg")),
+            sectionPage("Discord", "/docs/discord", integrationLogo("discord.jpg")),
             sectionPage(
               "Microsoft Teams",
               "/docs/integrations/microsoft-teams",
-              integrationLogo("teams.svg"),
+              integrationLogo("teams.png"),
             ),
             sectionPage(
               "Google Chat",
               "/docs/integrations/google-chat",
               integrationLogo("google-chat.svg"),
             ),
-            sectionPage("Telegram", "/docs/integrations/telegram", integrationLogo("telegram.svg")),
+            sectionPage("Telegram", "/docs/integrations/telegram", integrationLogo("telegram.jpg")),
           ],
         },
         {
@@ -185,8 +185,8 @@ export function getDocsSectionTree(tree, section) {
               integrationLogo("googlesheets.svg"),
             ),
             sectionPage("Notion", "/docs/integrations/notion", integrationLogo("notion.svg")),
-            sectionPage("Airtable", "/docs/integrations/airtable", integrationLogo("airtable.svg")),
-            sectionPage("Coda", "/docs/integrations/coda", integrationLogo("coda.svg")),
+            sectionPage("Airtable", "/docs/integrations/airtable", integrationLogo("airtable.png")),
+            sectionPage("Coda", "/docs/integrations/coda", integrationLogo("coda.png")),
           ],
         },
         {
@@ -197,12 +197,12 @@ export function getDocsSectionTree(tree, section) {
             sectionPage(
               "Mailchimp",
               "/docs/integrations/mailchimp",
-              integrationLogo("mailchimp.svg"),
+              integrationLogo("mailchimp.png"),
             ),
-            sectionPage("Klaviyo", "/docs/integrations/klaviyo", integrationLogo("klaviyo.svg")),
-            sectionPage("Postmark", "/docs/integrations/postmark", integrationLogo("postmark.svg")),
+            sectionPage("Klaviyo", "/docs/integrations/klaviyo", integrationLogo("klaviyo.png")),
+            sectionPage("Postmark", "/docs/integrations/postmark", integrationLogo("postmark.png")),
             sectionPage("SendGrid", "/docs/integrations/sendgrid", integrationLogo("sendgrid.svg")),
-            sectionPage("Brevo", "/docs/integrations/brevo", integrationLogo("brevo.svg")),
+            sectionPage("Brevo", "/docs/integrations/brevo", integrationLogo("brevo.png")),
           ],
         },
         {
@@ -210,12 +210,12 @@ export function getDocsSectionTree(tree, section) {
           name: "CRM & support",
           defaultOpen: false,
           children: [
-            sectionPage("HubSpot", "/docs/integrations/hubspot", integrationLogo("hubspot.svg")),
+            sectionPage("HubSpot", "/docs/integrations/hubspot", integrationLogo("hubspot.png")),
             sectionPage("Attio", "/docs/integrations/attio", integrationLogo("attio.svg")),
             sectionPage(
               "Pipedrive",
               "/docs/integrations/pipedrive",
-              integrationLogo("pipedrive.svg"),
+              integrationLogo("pipedrive.png"),
             ),
             sectionPage(
               "Salesforce",
@@ -230,11 +230,11 @@ export function getDocsSectionTree(tree, section) {
           name: "Projects & scheduling",
           defaultOpen: false,
           children: [
-            sectionPage("Linear", "/docs/integrations/linear", integrationLogo("linear.svg")),
-            sectionPage("ClickUp", "/docs/integrations/clickup", integrationLogo("clickup.svg")),
-            sectionPage("Asana", "/docs/integrations/asana", integrationLogo("asana.svg")),
+            sectionPage("Linear", "/docs/integrations/linear", integrationLogo("linear.png")),
+            sectionPage("ClickUp", "/docs/integrations/clickup", integrationLogo("clickup.png")),
+            sectionPage("Asana", "/docs/integrations/asana", integrationLogo("asana.png")),
             sectionPage("Jira", "/docs/integrations/jira", integrationLogo("jira.svg")),
-            sectionPage("Calendly", "/docs/integrations/calendly", integrationLogo("calendly.svg")),
+            sectionPage("Calendly", "/docs/integrations/calendly", integrationLogo("calendly.png")),
             sectionPage(
               "Google Calendar",
               "/docs/integrations/google-calendar",
@@ -243,7 +243,7 @@ export function getDocsSectionTree(tree, section) {
             sectionPage(
               "Cloudflare",
               "/docs/integrations/cloudflare",
-              integrationLogo("cloudflare.svg"),
+              integrationLogo("cloudflare.png"),
             ),
           ],
         },

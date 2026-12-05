@@ -346,7 +346,7 @@ export function ChatNotificationSettings({ waitListId, canManage, initialChannel
         provider="DISCORD"
         name="Discord"
         description="Send new signup and milestone notifications to your Discord server."
-        logo="/integrations/discord.svg"
+        logo="/integrations/discord.jpg"
         canManage={canManage}
         initialRecord={discordChannel}
       />
