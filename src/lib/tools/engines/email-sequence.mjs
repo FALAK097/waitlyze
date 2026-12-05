@@ -121,7 +121,7 @@ export function generateEmailSequence(rawInputs = {}) {
       stage: "1. Verification",
       stageLabel: "Double Opt-In Verification",
       timing: "Immediate (transactional on signup)",
-      planNote: "Included on Free & Pro with a connected, verified Resend sender",
+      planNote: "Included on Free & Pro with your own connected, verified email sender",
       subjectOptions: [
         `Confirm your email for ${productName}`,
         `One click to lock in your ${productName} spot`,

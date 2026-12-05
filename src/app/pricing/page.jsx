@@ -11,7 +11,7 @@ export const revalidate = 3600;
 
 export const metadata = {
   title: { absolute: "Waitlyze Pricing: Free & Pro Plans | Waitlyze" },
-  description: `Start free with one waitlist and access to your first 500 signups. Waitlyze keeps collecting after 500. Pro is ${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year for unlimited waitlists, signup visibility, members, email, and custom domains.`,
+  description: `Start free with one waitlist, email tools using your own sender, and access to your first 500 signups. Waitlyze keeps collecting after 500. Pro adds unlimited waitlists, signup visibility, members, and custom domains.`,
   alternates: {
     canonical: "/pricing",
     types: { "text/markdown": [{ url: "/pricing.md", title: "Waitlyze pricing in Markdown" }] },
@@ -42,7 +42,7 @@ const pricingFaqs = [
   ],
   [
     "Do I need a separate email provider?",
-    "Yes for subscriber email. Connect a verified Resend sender for confirmation email. Pro also unlocks broadcasts and automated sequences sent through that connected sender.",
+    "Yes. Connect and verify your own email sender in Settings → Integrations. Waitlyze's email tools are available on Free and send through your provider account.",
   ],
   [
     "Does Waitlyze automatically deliver referral rewards?",
@@ -57,11 +57,11 @@ const pricingFaqs = [
 const planFit = [
   {
     title: "Choose Free for a first launch",
-    copy: "Best when you are validating one idea, need access to its first 500 signups, and do not need a custom domain, team access, or broadcasts. Analytics and referral reward tiers are included.",
+    copy: "Best when you are validating one idea, need access to its first 500 signups, and do not need a custom domain or team access. Analytics, referral rewards, and email tools with your own sender are included.",
   },
   {
     title: "Choose Pro for active growth",
-    copy: "Best when you need multiple launches, access to every signup, unlimited teammates, email campaigns, custom domains, or unbranded pages.",
+    copy: "Best when you need multiple launches, access to every signup, unlimited teammates, custom domains, or unbranded pages.",
   },
   {
     title: "Look elsewhere for reward fulfillment",
@@ -85,7 +85,7 @@ export default function PricingPage() {
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-relaxed text-product-text-secondary sm:text-lg">
               Start free and see your first 500 signups. Your waitlist keeps collecting after that.
-              Upgrade for access to every signup, multiple launches, subscriber email, or your own
+              Upgrade for access to every signup, multiple launches, teammates, or your own
               domain—with no per-subscriber bill.
             </p>
           </div>
@@ -124,7 +124,6 @@ export default function PricingPage() {
               <h3 className="text-lg">Included with Pro</h3>
               <ul className="mt-4 grid list-disc gap-2 pl-5 text-sm text-product-text-secondary">
                 <li>Unlimited workspaces, waitlists, signup visibility, and workspace members</li>
-                <li>Broadcasts and automations</li>
                 <li>One optional custom domain per waitlist and removal of Waitlyze branding</li>
                 <li>
                   CSV export, API access, webhooks, analytics, and hosted or embedded signup forms
@@ -135,7 +134,10 @@ export default function PricingPage() {
             <div>
               <h3 className="text-lg">Separate or usage-dependent</h3>
               <ul className="mt-4 grid list-disc gap-2 pl-5 text-sm text-product-text-secondary">
-                <li>A connected, verified Resend sender is required for subscriber email</li>
+                <li>
+                  Connect and verify your own email sender; provider charges and sending limits
+                  apply
+                </li>
                 <li>You fulfill any referral rewards promised to subscribers</li>
                 <li>Applicable taxes and any country-adjusted price appear at checkout</li>
                 <li>Payments are non-refundable except where the law requires otherwise</li>

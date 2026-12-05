@@ -72,14 +72,14 @@ export const waitlyze = {
   slug: "waitlyze",
   logo: "/web-app-manifest-192x192.png",
   price: `${WAITLYZE_PRICING.pro.monthly.formatted}/mo or ${WAITLYZE_PRICING.pro.annual.formatted}/yr`,
-  freePlan: "1 workspace, 1 waitlist, first 500 signups visible",
+  freePlan: "1 workspace, 1 waitlist, first 500 signups visible, email with your own sender",
   model: "Flat price per workspace",
   entryMonthly: WAITLYZE_PRICING.pro.monthly.amount,
   entryAnnual: WAITLYZE_PRICING.pro.annual.amount,
   features: {
     pageBuilder: { level: "included", label: "Every plan" },
     referrals: { level: "included", label: "Every plan" },
-    email: { level: "paid", label: "Pro" },
+    email: { level: "included", label: "Every plan · own sender" },
     analytics: { level: "included", label: "Every plan" },
     customDomain: { level: "paid", label: "Pro" },
     api: { level: "included", label: "Every plan" },
@@ -93,6 +93,7 @@ export const waitlyze = {
         "1 workspace with 1 waitlist; first 500 signups visible",
         "1 member per workspace",
         "Hosted page, templates, and embed",
+        "Email tools with your own sender",
       ],
     },
     {
@@ -101,7 +102,6 @@ export const waitlyze = {
       cadence: `per month, or ${WAITLYZE_PRICING.pro.annual.formatted} per year`,
       items: [
         "Unlimited workspaces, full signup access, waitlists, and teammates",
-        "Email broadcasts and custom domains",
         "Remove Waitlyze branding",
       ],
     },
@@ -132,7 +132,7 @@ export const waitlyzeHighlights = [
   {
     icon: "code",
     title: "Fits into your stack",
-    copy: "Scoped API keys for server-side signups, signed webhooks, a verified Resend sender, and 1,000+ app automations.",
+    copy: "Scoped API keys for server-side signups, signed webhooks, email tools with your own sender, and 1,000+ app automations.",
   },
   {
     icon: "source",
@@ -326,7 +326,7 @@ export const competitors = [
     chooseWaitlyze: [
       "You’re launching a product, not running a contest",
       "You want a price that doesn’t move with monthly signup spikes",
-      `You want email and analytics for ${WAITLYZE_PRICING.pro.monthly.formatted} a month`,
+      "You want email tools with your own sender on the free plan",
     ],
     chooseThem: [
       "You run giveaways or contests alongside your launch",
@@ -418,7 +418,7 @@ export const competitors = [
       api: { level: "paid", label: "Growth plan" },
     },
     summary:
-      "Waitlister is a polished all-in-one waitlist with a page builder, referrals, and email. Waitlyze is the closest match in shape, with referrals and API access on the free plan, team controls, and a lower annual price.",
+      "Waitlister is a polished all-in-one waitlist with a page builder, referrals, and email. Waitlyze is the closest match in shape, with referrals, email through your own sender, and API access on the free plan, plus team controls and a lower annual price.",
     pricingStory:
       "Clear flat tiers with unlimited subscribers on paid plans. Referrals and email start at $19 a month, custom domains at $29, and API access on Growth.",
     bestFor: "Founders who want a polished all-in-one waitlist with generous subscriber limits.",

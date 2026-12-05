@@ -92,7 +92,7 @@ export async function setAutomationStatus({ waitListId, recipeId, status }) {
     } catch {
       return {
         success: false,
-        message: "Connect and verify a Resend sender before enabling automations.",
+        message: "Connect and verify your email sender before enabling automations.",
       };
     }
     try {

@@ -283,7 +283,7 @@ export function DnsDeliverabilityWidget({
               summaryBullets: [
                 `Inspected sending domain: ${result.domain} (${result.score}/100 readiness)`,
                 `SPF, DMARC, MX, and DKIM remediation steps saved with your campaign`,
-                `Connect a verified Resend sender inside Waitlyze Email settings`,
+                `Connect your verified email sender in Waitlyze Settings → Integrations`,
               ],
             })}
           />

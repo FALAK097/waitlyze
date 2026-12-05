@@ -13,7 +13,7 @@ const PLAN_ENTITLEMENTS = Object.freeze({
     members: 1,
     analytics: true,
     customDomains: false,
-    emailMarketing: false,
+    emailMarketing: true,
     removeBranding: false,
   }),
   PRO: Object.freeze({

@@ -29,36 +29,12 @@ export const FEATURED_COMPOSIO_CATEGORIES = Object.freeze([
 
 export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
   {
-    slug: "slack",
-    name: "Slack",
-    description: "Post signup confirmations, milestones, and referral rewards to Slack channels.",
-    logo: "/integrations/slack.svg",
-    categorySlug: "chat",
-    categoryName: "Team chat",
-  },
-  {
-    slug: "discord",
-    name: "Discord",
-    description: "Send launch milestones, signups, and reward updates to Discord channels.",
-    logo: "/integrations/discord.svg",
-    categorySlug: "chat",
-    categoryName: "Team chat",
-  },
-  {
     slug: "googlesheets",
     name: "Google Sheets",
     description: "Append verified subscribers, referral counts, and UTM fields to a live sheet.",
     logo: "/integrations/googlesheets.svg",
     categorySlug: "spreadsheets",
     categoryName: "Spreadsheets & databases",
-  },
-  {
-    slug: "hubspot",
-    name: "HubSpot",
-    description: "Create or update CRM contacts and launch pipeline leads on signup verification.",
-    logo: "/integrations/hubspot.svg",
-    categorySlug: "crm",
-    categoryName: "CRM & lead pipelines",
   },
   {
     slug: "notion",
@@ -76,6 +52,30 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     logo: "/integrations/airtable.svg",
     categorySlug: "spreadsheets",
     categoryName: "Spreadsheets & databases",
+  },
+  {
+    slug: "slack",
+    name: "Slack",
+    description: "Post signup confirmations, milestones, and referral rewards to Slack channels.",
+    logo: "/integrations/slack.svg",
+    categorySlug: "chat",
+    categoryName: "Team chat",
+  },
+  {
+    slug: "hubspot",
+    name: "HubSpot",
+    description: "Create or update CRM contacts and launch pipeline leads on signup verification.",
+    logo: "/integrations/hubspot.svg",
+    categorySlug: "crm",
+    categoryName: "CRM & lead pipelines",
+  },
+  {
+    slug: "discord",
+    name: "Discord",
+    description: "Send launch milestones, signups, and reward updates to Discord channels.",
+    logo: "/integrations/discord.svg",
+    categorySlug: "chat",
+    categoryName: "Team chat",
   },
   {
     slug: "mailchimp",

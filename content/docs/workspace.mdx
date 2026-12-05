@@ -12,7 +12,7 @@ Workspace controls live at `/settings?section=profile|team|integrations`. Your c
 | View and edit campaigns and audiences | Yes | Yes | Yes |
 | Publish, pause, roll back | Yes | Yes | No |
 | Send email (templates, broadcasts, automations) | Yes | Yes | No |
-| Manage integrations, Resend, API keys, domains, and webhooks | Yes | Yes | No |
+| Manage integrations, email sender, API keys, domains, and webhooks | Yes | Yes | No |
 | Delete campaigns | Yes | Yes | No |
 | Manage workspace (invite, remove, change roles) | Yes | Yes, except cannot invite admins | No |
 | Transfer ownership | Yes | No | No |
@@ -62,7 +62,7 @@ An owner can hand the workspace to another member from Settings → **Members** 
 
 Settings → **Integrations** holds your workspace sender, outbound webhooks, and third-party app automations:
 
-- **Resend**: Connect your verified domain sender and bounce webhook secret once for transactional confirmations, broadcasts, and sequences. See [Resend](/docs/resend).
+- **Email sender**: Connect your verified sender and delivery webhook once for confirmations, broadcasts, and sequences. Email tools are available on Free; provider charges and limits apply. See [sender setup](/docs/resend).
 - **Webhooks**: Open the **Webhooks** card in **Settings → Integrations**, choose a waitlist inside the drawer, and manage up to five signed endpoints. See [Webhooks](/docs/webhooks).
 - **App automations**: Connect Slack, Discord, Microsoft Teams, Google Chat, Telegram, Postmark, SendGrid, Brevo, Google Sheets, Notion, Airtable, Coda, Mailchimp, Klaviyo, HubSpot, Attio, Pipedrive, Salesforce, Intercom, Linear, ClickUp, Asana, Jira, Calendly, Google Calendar, Cloudflare, and other apps once per workspace, then target **All waitlists** or a single waitlist.
 - **API keys**: Create scoped keys with expiry and rotation in **Settings → API keys**. See [API keys](/docs/api-keys).
@@ -83,6 +83,6 @@ Where available, Settings supports `?section=audit` showing the newest 200 event
 
 <Cards>
 <Card title="API keys" href="/docs/api-keys" description="Keys are workspace-scoped by waitlist." />
-<Card title="Resend" href="/docs/resend" description="Workspace sender connection." />
+<Card title="Email sender" href="/docs/resend" description="Connect the sender used for subscriber email." />
 <Card title="Troubleshooting" href="/docs/troubleshooting" description="Fix invites, roles, and exports." />
 </Cards>

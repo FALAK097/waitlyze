@@ -81,7 +81,7 @@ export async function deliverTestEmail({
     if (error instanceof CustomerSenderNotConnectedError)
       return {
         success: false,
-        message: "Connect a Resend sender before sending subscriber email.",
+        message: "Connect your email sender before sending subscriber email.",
       };
     return { success: false, message: "Failed to send email" };
   }

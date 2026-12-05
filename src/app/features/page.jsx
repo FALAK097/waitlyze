@@ -103,12 +103,12 @@ const featureGroups = [
     eyebrow: "06 · CONNECT",
     title: "Bring your launch tools together.",
     description:
-      "Embed your signup form, send signups via API, deliver email with Resend, or connect 1,000+ apps.",
+      "Embed your signup form, send signups via API, connect launch tools, or configure your email sender.",
     image: "showcase-publish-4k.png",
     alt: "Waitlyze publishing options for a hosted waitlist page, embedded form, API, and custom domain",
     links: [
       ["Integrations overview", "/docs/integrations/overview"],
-      ["Resend email", "/docs/resend"],
+      ["Email sender setup", "/docs/resend"],
       ["API and webhooks", "/docs/webhooks"],
       ["Embed forms", "/docs/embed"],
     ],
@@ -266,7 +266,7 @@ export default function FeaturesPage() {
             </div>
             <p className="max-w-md text-product-text-secondary">
               Connect third-party apps with one-click OAuth, configure signed webhooks, and connect
-              Resend in Settings → Integrations.
+              your email sender in Settings → Integrations.
             </p>
           </div>
           <IntegrationsShowcase />

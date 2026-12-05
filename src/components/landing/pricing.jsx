@@ -29,6 +29,7 @@ const freeFeatures = [
   "Page builder and launch templates",
   "Referral links and queue position",
   "Analytics and referral reward tiers",
+  "Email templates, broadcasts, and automations with your own sender",
   "Signed webhooks and 1,000+ app integrations",
   "CSV export and full data ownership",
 ];
@@ -38,7 +39,6 @@ const proFeatures = [
   "Unlimited waitlists and access to every signup",
   "Unlimited workspace members",
   "Everything in Free",
-  "Email broadcasts and automations via your connected sender",
   "Remove Waitlyze branding and connect a custom domain",
 ];
 

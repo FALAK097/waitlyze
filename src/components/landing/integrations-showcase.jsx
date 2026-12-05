@@ -9,18 +9,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 const FLAGSHIP_INTEGRATIONS = [
   {
-    name: "Resend",
-    category: "Verified email",
-    logo: "/integrations/resend.svg",
-    description: "Send confirmation emails, broadcasts, and automated sequences from your domain.",
-  },
-  {
-    name: "Klaviyo",
-    category: "Audience sync",
-    logo: "/integrations/klaviyo.svg",
-    description: "Sync opted-in subscribers and referral milestones to Klaviyo lists and profiles.",
-  },
-  {
     name: "Webhooks & Zapier",
     category: "Signed events",
     logo: "/integrations/webhooks.svg",
@@ -44,6 +32,12 @@ const FLAGSHIP_INTEGRATIONS = [
     category: "Spreadsheets",
     logo: "/integrations/googlesheets.svg",
     description: "Append verified subscribers, referral points, and UTM parameters automatically.",
+  },
+  {
+    name: "Klaviyo",
+    category: "Audience sync",
+    logo: "/integrations/klaviyo.svg",
+    description: "Sync opted-in subscribers and referral milestones to Klaviyo lists and profiles.",
   },
   {
     name: "HubSpot",
@@ -86,9 +80,8 @@ const FLAGSHIP_INTEGRATIONS = [
 const CATEGORY_GROUPS = [
   {
     title: "Email delivery",
-    description: "Built-in Resend sender plus third-party email and audience sync.",
+    description: "Connect email delivery and audience tools for launch communication.",
     apps: [
-      { name: "Resend", logo: "/integrations/resend.svg" },
       { name: "Postmark", logo: "/integrations/postmark.svg" },
       { name: "SendGrid", logo: "/integrations/sendgrid.svg" },
       { name: "Brevo", logo: "/integrations/brevo.svg" },
@@ -190,10 +183,8 @@ export default function IntegrationsShowcase({ compact = false }) {
 
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-product-border-subtle bg-product-bg-surface px-5 py-4">
           <p className="m-0 text-sm text-product-text-secondary">
-            Manage <strong className="font-medium text-product-text-primary">Resend</strong>, signed{" "}
-            <strong className="font-medium text-product-text-primary">Webhooks</strong>, and{" "}
-            <strong className="font-medium text-product-text-primary">1,000+ apps</strong> globally
-            from Settings → Integrations.
+            Connect common launch tools, automate with signed webhooks, and search the broader app
+            catalog from Settings → Integrations. Configure your email sender there as well.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button

@@ -70,7 +70,7 @@ export async function renderMarkdownRoute(rawPath) {
 - **Build and publish**: Start with a template, edit content and brand, preview desktop and mobile, save drafts without changing the live page, then publish, pause, or roll back.
 - **Hosted Pages & Embeds**: Share a hosted page or embed its published form on your site. Pro includes one optional custom domain per waitlist, and the hosted URL remains available.
 - **Referral Sharing and Credit**: When enabled, confirmed subscribers receive personal share links. With double opt-in enabled, referred signups earn credit after email verification; with it disabled, they may earn credit without verification. Review points and queue positions; reward fulfillment is not automatic.
-- **Consent-Aware Email**: Connect a verified Resend sender for subscriber confirmation email, welcome/reminder/milestone automations, and one-time broadcasts (Pro). Marketing email requires verified addresses with explicit opt-in.
+- **Consent-Aware Email**: Connect your own verified email sender for subscriber confirmations, welcome/reminder/milestone automations, and one-time broadcasts on Free. Marketing email requires verified addresses with explicit opt-in; your provider's charges and limits apply.
 - **Audience Analytics**: See visitors, signups, conversion, verification, acquisition sources, geography, devices, and referral activity. Product screenshots on the homepage show example data, not customer results.
 - **Developer Tools & Integrations**: Server-side Signup API (\`POST /api/waitlist\`), scoped API keys, signed webhooks, Zapier webhook recipes, and 1,000+ third-party app automations (Slack, Discord, Google Sheets, HubSpot, Notion, Airtable, Linear, and more).
 - **Workspace Controls**: Invite teammates with role permissions and review publication changes.
@@ -98,7 +98,7 @@ No. You can visually design your page in the builder and share its hosted URL. I
 When referral sharing is enabled, confirmed subscribers receive a personal link. If double opt-in is enabled, referred signups earn credit after verifying their email. If it is disabled, they may earn credit without verifying. Reward delivery is up to the waitlist owner.
 
 ### Can I email everyone who signs up?
-With Pro, connect and verify your own Resend sender to send broadcasts and automations from your domain. Marketing email goes only to verified subscribers who explicitly opted in. A connected Resend sender is also required if your signup form sends confirmation email.
+Connect and verify your own email sender to send confirmations, broadcasts, and automations. These email tools are available on Free and send through your provider account; provider charges and limits apply. Marketing email goes only to verified subscribers who explicitly opted in.
 
 ### Can I cancel Pro or get a refund?
 You can cancel renewal from workspace Billing at any time and keep Pro through the paid period. Payments are non-refundable except where applicable law requires otherwise. See the [Refund Policy](/refund-policy).
@@ -163,13 +163,13 @@ Create a branded waitlist page with the visual editor, start from a template, an
 Give confirmed subscribers a personal referral link, show their queue position, and award points for eligible referred signups.
 
 ## Manage and engage subscribers
-Search and filter subscribers, export the list as CSV, send confirmation email through a verified sender, and use Pro for broadcasts and automations.
+Search and filter subscribers, export the list as CSV, and use your connected sender for confirmation email, broadcasts, and automations on Free.
 
 ## Measure launch demand
 Track visitors, verified signups, conversion, referral activity, and acquisition sources to see what is bringing people in.
 
 ## Connect your tools
-Use embedded forms, the server-side Signup API, your verified Resend sender, signed webhooks, Zapier recipes, and 1,000+ third-party app automations managed globally in **Settings → Integrations**.
+Use embedded forms, the server-side Signup API, your verified email sender, signed webhooks, Zapier recipes, and 1,000+ third-party app automations managed globally in **Settings → Integrations**.
 
 Read the [pricing details](${canonical("/pricing")}) or [product documentation](${canonical("/docs")}).`;
 
@@ -226,19 +226,19 @@ Explore the [features](${canonical("/features")}) or [pricing](${canonical("/pri
 
 | Plan | Price | Core limits and features |
 | --- | --- | --- |
-| Free | ${WAITLYZE_PRICING.free.formatted} forever | One workspace, one waitlist, one member, analytics, referral reward tiers, and access to the first 500 signups; later signups remain saved until upgrade. Hosted page, embed, and CSV export are included. Verification email requires a connected sender. |
-| Pro monthly | ${WAITLYZE_PRICING.pro.monthly.formatted}/month | Unlimited workspaces, full signup access, unlimited waitlists and members in each Pro workspace, broadcasts and automations, custom domains, and branding removal |
+| Free | ${WAITLYZE_PRICING.free.formatted} forever | One workspace, one waitlist, one member, analytics, referral reward tiers, email templates, broadcasts, automations with your own sender, and access to the first 500 signups; later signups remain saved until upgrade. Hosted page, embed, and CSV export are included. |
+| Pro monthly | ${WAITLYZE_PRICING.pro.monthly.formatted}/month | Unlimited workspaces, full signup access, unlimited waitlists and members in each Pro workspace, custom domains, and branding removal |
 | Pro annual | ${WAITLYZE_PRICING.pro.annual.formatted}/year (${WAITLYZE_PRICING.pro.annual.monthlyEquivalentFormatted}/month equivalent) | The same Pro features, billed annually |
 
 ## Important limits and dependencies
 - Each Free workspace can view and export its first 500 signups. Later signups remain saved but hidden until upgrade. Deleting a waitlist does not reset the lifetime visibility allowance.
-- Subscriber email requires the waitlist owner to connect and verify a Resend sender. Pro unlocks broadcasts and automated sequences through that sender.
+- Subscriber email requires the waitlist owner to connect and verify their own sender. Email tools are included on Free; provider charges and sending limits apply.
 - Pro includes one optional custom domain per waitlist.
 - Waitlyze tracks referrals, milestones, points, and reward eligibility, but the waitlist owner fulfills promised rewards.
 - Paid subscriptions renew for the selected interval until canceled. Cancellation takes effect after the paid period. Payments are non-refundable except where applicable law requires otherwise.
 
 ## Which plan fits?
-Choose Free to validate one launch and access its first 500 signups, with analytics and referral reward tiers included. Choose Pro when you need multiple launches, access to every signup, teammates, subscriber email campaigns, custom domains, or unbranded pages. If automatic reward fulfillment is central to the campaign, use a separate fulfillment service.`;
+Choose Free to validate one launch and access its first 500 signups, with analytics, referral reward tiers, and email tools through your own sender. Choose Pro when you need multiple launches, access to every signup, teammates, custom domains, or unbranded pages. If automatic reward fulfillment is central to the campaign, use a separate fulfillment service.`;
 
     return buildMarkdownDoc({
       title: "Waitlyze Pricing: Free and Pro Plans",

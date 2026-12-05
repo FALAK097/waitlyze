@@ -15,7 +15,7 @@ export async function GET(request) {
     where: { workspaceId_provider: { workspaceId: access.workspace.id, provider: "RESEND" } },
   });
   if (!connection)
-    return NextResponse.json({ error: "Connect a Resend account first." }, { status: 409 });
+    return NextResponse.json({ error: "Connect your email sender first." }, { status: 409 });
   let apiKey;
   try {
     apiKey = decryptIntegrationSecret(connection);

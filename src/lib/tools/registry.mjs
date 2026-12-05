@@ -934,7 +934,7 @@ export const TOOLS_REGISTRY = Object.freeze([
         {
           label: "Free Drafts vs. Pro Sending",
           detail:
-            "Save and export all 5 drafts free, send confirmation emails via your Resend sender, and unlock automated drips & broadcasts on Pro.",
+            "Save and export all 5 drafts free. Connect your own verified email sender to send confirmations, automated sequences, and broadcasts on Free.",
         },
       ],
     },
@@ -976,7 +976,7 @@ export const TOOLS_REGISTRY = Object.freeze([
       {
         question: "Can I use these email templates on the Waitlyze Free plan?",
         answer:
-          "You can freely copy, export, and save these drafts into your campaign blueprint. Sending confirmation emails requires connecting a verified Resend sender, while automated sequences and one-time broadcasts require Waitlyze Pro.",
+          "You can freely copy, export, and save these drafts into your campaign blueprint. Connect your own verified email sender to use confirmations, automated sequences, and one-time broadcasts on Free. Provider charges and sending limits apply.",
       },
       {
         question: "When should I send the pre-launch warm-up email?",

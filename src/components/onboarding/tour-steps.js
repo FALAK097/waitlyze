@@ -110,7 +110,7 @@ export const TOUR_CHAPTERS = [
         points: [
           "Saved templates for updates and rollouts",
           "Visual block editor and raw HTML mode",
-          "Sends from your connected Resend domain",
+          "Sends from your connected email sender",
         ],
       },
     ],
@@ -178,11 +178,11 @@ export const TOUR_CHAPTERS = [
         scene: "workspace",
         lead: "Workspace & API.",
         title: "Manage your team, billing, and API keys.",
-        body: "Invite teammates, connect Resend once for all waitlists, and generate scoped API keys for custom server-side flows.",
+        body: "Invite teammates, connect your email sender once for all waitlists, and generate scoped API keys for custom server-side flows.",
         points: [
           "Waitlist- or workspace-scoped API keys",
           "Role-based team access and audit logs",
-          "One-click Resend email integration",
+          "Connect your email sender",
         ],
       },
     ],
