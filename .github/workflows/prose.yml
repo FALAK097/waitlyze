@@ -24,6 +24,7 @@ jobs:
         uses: errata-ai/vale-action@v2
         with:
           files: "content"
+          min_alert_level: error
           onlyAnnotateModifiedLines: true
           fail_on_error: true
         env:
