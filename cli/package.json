@@ -21,7 +21,7 @@
     "directory": "cli"
   },
   "bin": {
-    "waitlyze": "./waitlyze.mjs"
+    "waitlyze": "waitlyze.mjs"
   },
   "files": [
     "waitlyze.mjs",
