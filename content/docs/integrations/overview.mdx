@@ -11,7 +11,7 @@ Manage integrations in **Settings → Integrations**. Waitlyze has built-in emai
 - **Team notifications:** configure [Slack](/docs/slack) or [Discord](/docs/discord) for native incoming-webhook notifications. Both apps also appear in the connected-app picker for provider actions. Those automations use the connection and action schema shown in the builder.
 - **Event delivery:** use [signed webhooks](/docs/webhooks) for your service, or [Zapier](/docs/zapier) to route events into a Zap.
 - **Website builders:** add the public form embed to [Carrd](/docs/integrations/carrd), [Webflow](/docs/integrations/webflow), [Framer](/docs/integrations/framer), [WordPress](/docs/integrations/wordpress), [Squarespace](/docs/integrations/squarespace), or [Shopify](/docs/integrations/shopify).
-- **Form sources:** route [Tally](/docs/integrations/tally), [Typeform](/docs/integrations/typeform), [Jotform](/docs/integrations/jotform), or [Fillout](/docs/integrations/fillout) responses into a Waitlyze waitlist with Zapier, Make, n8n, or the API.
+- **Form sources:** route [Tally](/docs/integrations/tally), [Typeform](/docs/integrations/typeform), [Jotform](/docs/integrations/jotform), or [Fillout](/docs/integrations/fillout) responses into a Waitlyze waitlist with Make, n8n, or the API.
 - **Connected apps:** browse the app picker in **Settings → Integrations**. Available apps include chat, spreadsheets, CRM, project management, email marketing, and scheduling tools. See the app-specific guides below for setup notes.
 - **Custom API workflows:** use the [REST API](/docs/api/reference), [CLI](/docs/api/cli), or [MCP server](/docs/api/mcp).
 
@@ -55,6 +55,4 @@ For direct event delivery, configure up to five endpoints per waitlist in **Sett
 
 For no-code builder walkthroughs, see [Carrd](/docs/integrations/carrd), [Webflow](/docs/integrations/webflow), [Framer](/docs/integrations/framer), [WordPress](/docs/integrations/wordpress), [Squarespace](/docs/integrations/squarespace), and [Shopify](/docs/integrations/shopify). Form response recipes are available for [Tally](/docs/integrations/tally), [Typeform](/docs/integrations/typeform), [Jotform](/docs/integrations/jotform), and [Fillout](/docs/integrations/fillout). Automation recipes are available for [Make](/docs/integrations/make) and [n8n](/docs/integrations/n8n).
 
-The native Waitlyze Zapier app project provides signed event triggers and a create-signup action, but is private and not listed in Zapier's public App Directory. See the [Zapier guide](/docs/zapier) for its current availability. The webhook recipe below remains available without the app.
-
-Zapier can also receive signed Waitlyze webhook payloads with Webhooks by Zapier. See the [webhook event and signature guide](/docs/webhooks).
+Zapier connects through **Webhooks by Zapier** using the signed Waitlyze webhook payload. See the [Zapier setup guide](/docs/zapier).

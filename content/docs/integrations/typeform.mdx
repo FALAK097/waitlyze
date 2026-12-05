@@ -1,19 +1,16 @@
 ---
 title: Typeform
-description: Route Typeform responses into a Waitlyze waitlist using Zapier or the API.
+description: Route Typeform responses into Waitlyze with a webhook, workflow, or API relay.
 ---
 
-Use a Typeform response as a source for Waitlyze signups. In Zapier, connect **Typeform → New Entry** to **Waitlyze → Create Signup**. For custom automations, Typeform webhooks can call a small relay or automation that posts to the Waitlyze [Create signup API](/docs/api/create-signup).
+Use Typeform responses as a source for Waitlyze signups. Configure a Typeform webhook to a Make or n8n workflow, or to a server-side relay that posts to the Waitlyze [Create signup API](/docs/api/create-signup).
 
-The Waitlyze Zapier app is currently private and is not listed in Zapier's public directory. See the [Zapier guide](/docs/zapier) for current options.
+## Send responses to Waitlyze
 
-## Connect with Zapier
-
-1. Create a Zap and connect the Typeform account and form under **Typeform → New Entry**.
-2. Choose **Waitlyze → Create Signup** and select the published waitlist.
-3. Map the email answer. Map name and phone only when those questions exist in the form.
-4. Map `marketingConsent` only from a distinct, optional marketing opt-in question. A submitted form or accepted terms is not marketing consent.
-5. Test with a test response, verify the subscriber is present, and enable the Zap.
+1. Configure a Typeform webhook for the form and direct it to your workflow or server-side relay.
+2. Map the email answer. Map name and phone only when those questions exist in the form.
+3. Map `marketingConsent` only from a distinct, optional marketing opt-in question. A submitted form or accepted terms is not marketing consent.
+4. Test with a response, verify the subscriber is present, and enable the workflow.
 
 Typeform's available webhook and API capabilities can depend on the plan and workspace configuration. Follow its current account settings for webhook access. Keep Waitlyze `autoVerify` disabled so the normal email-verification setting remains in effect.
 

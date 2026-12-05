@@ -1,19 +1,16 @@
 ---
 title: Fillout
-description: Route Fillout form responses into Waitlyze using Zapier or the REST API.
+description: Route Fillout responses into Waitlyze with a webhook workflow or the REST API.
 ---
 
-Use Fillout for a custom application or beta intake form and send valid submissions to a Waitlyze waitlist. In Zapier, use **Fillout → New Response** followed by **Waitlyze → Create Signup**. You can also use a Fillout webhook with Make, n8n, or a server-side relay and call the Waitlyze [Create signup API](/docs/api/create-signup).
+Use Fillout for a custom application or beta intake form and send valid submissions to a Waitlyze waitlist. Route a Fillout webhook through Make, n8n, or a server-side relay and call the Waitlyze [Create signup API](/docs/api/create-signup).
 
-The Waitlyze Zapier app is currently private and is not listed in Zapier's public directory. See the [Zapier guide](/docs/zapier) for current options.
+## Send Fillout responses to Waitlyze
 
-## Connect with Zapier
-
-1. Choose the Fillout form response trigger and connect the form.
-2. Add **Waitlyze → Create Signup** and select the published waitlist.
-3. Map email and any available name, phone, and custom-field values.
-4. Map consent only from a separate, explicit marketing opt-in question. Leave consent false when the question is absent, unanswered, or unchecked.
-5. Submit a test response and check the resulting subscriber before enabling the automation.
+1. Configure Fillout to send form responses to your Make or n8n workflow, or a server-side webhook relay.
+2. Map email and any available name, phone, and custom-field values to the published Waitlyze waitlist.
+3. Map consent only from a separate, explicit marketing opt-in question. Leave consent false when the question is absent, unanswered, or unchecked.
+4. Submit a test response and check the resulting subscriber before enabling the workflow.
 
 Provider plans can vary in webhook, API, and integration availability. If using a webhook route, verify delivery retries and deduplicate on the Fillout response ID. Keep Waitlyze `autoVerify` false; email confirmation is controlled by the waitlist configuration.
 

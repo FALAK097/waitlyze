@@ -1,18 +1,16 @@
 ---
 title: Tally
-description: Send Tally form responses to a Waitlyze waitlist with Zapier, Make, or n8n.
+description: Send Tally form responses to Waitlyze with a webhook, Make, n8n, or the API.
 ---
 
-Use Tally as an intake form and Waitlyze as the waitlist and referral system. The recommended no-code route is **Tally response trigger → Waitlyze Create Signup** in Zapier. You can also send responses to the Waitlyze [Create signup API](/docs/api/create-signup) from Make or n8n.
+Use Tally as an intake form and Waitlyze as the waitlist and referral system. Send each response to the Waitlyze [Create signup API](/docs/api/create-signup) through Make, n8n, or a server-side relay.
 
-The Waitlyze Zapier app is currently a private app project and is not listed in Zapier's public directory. See the [Zapier guide](/docs/zapier) for its current availability and the signed-webhook alternative.
+## Send Tally responses to Waitlyze
 
-## Connect with Zapier
-
-1. Create a Zap with **Tally → New Submission** as the trigger and connect the form.
-2. Add **Waitlyze → Create Signup**. Select the published waitlist and map the response email; map name, phone, and other supported fields when present.
+1. Configure a Tally webhook to call your Make or n8n workflow, or send it to a server-side relay.
+2. Map the response email and any collected name, phone, or supported custom fields to the Create signup API payload.
 3. Map marketing consent only from a separate, unchecked-by-default opt-in field that explicitly asks to receive marketing. Do not treat form submission, terms acceptance, or privacy acknowledgement as marketing consent.
-4. Test with a test submission, confirm the signup appears in the intended waitlist, then turn on the Zap.
+4. Test with a test submission and confirm the signup appears in the intended waitlist before enabling the workflow.
 
 Tally offers its own webhooks and API too. If using those directly, call Waitlyze's Create signup endpoint and keep `marketingConsent` false unless the response contains explicit opt-in. Do not set `autoVerify` to true to bypass email confirmation.
 
