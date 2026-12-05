@@ -4,7 +4,7 @@ import { integrationAccess } from "@/lib/integrations/access";
 import {
   FEATURED_COMPOSIO_BY_SLUG,
   FEATURED_COMPOSIO_CATEGORIES,
-  FEATURED_COMPOSIO_TOOLKITS,
+  VISIBLE_COMPOSIO_TOOLKITS,
 } from "@/lib/integrations/composio-presets.mjs";
 import { composioApiErrorResponse, listComposioToolkits } from "@/lib/integrations/composio.mjs";
 import prisma from "@/lib/prisma";
@@ -20,6 +20,17 @@ function groupConnectionsByToolkit(connections) {
     connectedByToolkit.get(connection.toolkitSlug).push(connection);
   }
   return connectedByToolkit;
+}
+
+function compactSlug(slug) {
+  return String(slug || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+function presetForSlug(slug) {
+  const compact = compactSlug(slug);
+  return FEATURED_COMPOSIO_TOOLKITS.find((preset) => compactSlug(preset.slug) === compact);
 }
 
 function buildFeaturedItem(preset, connections = []) {
@@ -102,7 +113,7 @@ export async function GET(request) {
     });
 
     const mapped = items.map((toolkit) => {
-      const featured = FEATURED_COMPOSIO_BY_SLUG.get(toolkit.slug);
+      const featured = presetForSlug(toolkit.slug);
       return {
         slug: toolkit.slug,
         name: toolkit.name,
@@ -121,16 +132,19 @@ export async function GET(request) {
       };
     });
 
-    let data = mapped;
+    const visibleSlugs = new Set(VISIBLE_COMPOSIO_TOOLKITS.map((item) => compactSlug(item.slug)));
+    let data = mapped.filter(
+      (item) => visibleSlugs.has(compactSlug(item.slug)) || item.connections.length > 0,
+    );
     if (!search && !category && !cursor) {
-      const presentSlugs = new Set(mapped.map((item) => item.slug));
-      const missingFeatured = FEATURED_COMPOSIO_TOOLKITS.filter(
-        (preset) => !presentSlugs.has(preset.slug),
+      const presentSlugs = new Set(data.map((item) => compactSlug(item.slug)));
+      const missingFeatured = VISIBLE_COMPOSIO_TOOLKITS.filter(
+        (preset) => !presentSlugs.has(compactSlug(preset.slug)),
       ).map((preset) => buildFeaturedItem(preset, connectedByToolkit.get(preset.slug) || []));
       const missingConnected = Array.from(connectedByToolkit.entries())
         .filter(([slug]) => !presentSlugs.has(slug) && !FEATURED_COMPOSIO_BY_SLUG.has(slug))
         .map(([slug, list]) => buildCustomConnectedItem(slug, list));
-      data = sortCatalogItems([...missingConnected, ...missingFeatured, ...mapped]);
+      data = sortCatalogItems([...missingConnected, ...missingFeatured, ...data]);
     }
 
     return NextResponse.json(
@@ -140,7 +154,7 @@ export async function GET(request) {
   } catch (error) {
     if (error?.code === "COMPOSIO_NOT_CONFIGURED") {
       const needle = search.toLowerCase();
-      const featuredItems = FEATURED_COMPOSIO_TOOLKITS.filter((preset) => {
+      const featuredItems = VISIBLE_COMPOSIO_TOOLKITS.filter((preset) => {
         if (category && preset.categorySlug !== category) return false;
         if (
           needle &&

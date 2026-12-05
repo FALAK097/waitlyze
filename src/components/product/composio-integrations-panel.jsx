@@ -39,6 +39,7 @@ import {
   COMPOSIO_ALLOWED_TOKEN_SET,
   COMPOSIO_TEMPLATE_TOKENS,
   FEATURED_COMPOSIO_BY_SLUG,
+  VISIBLE_COMPOSIO_TOOLKITS,
   scaffoldToolArguments,
 } from "@/lib/integrations/composio-presets.mjs";
 
@@ -52,7 +53,7 @@ const TRIGGERS = [
 
 const ALL_WAITLISTS_VALUE = "__all__";
 const TOKEN_SCAN_RE = /\{\{\s*([^}]+?)\s*\}\}/g;
-const INITIAL_TOOLKITS = Array.from(FEATURED_COMPOSIO_BY_SLUG.values()).map((preset) => ({
+const INITIAL_TOOLKITS = VISIBLE_COMPOSIO_TOOLKITS.map((preset) => ({
   ...preset,
   categories: [{ slug: preset.categorySlug, name: preset.categoryName }],
   toolsCount: 0,
@@ -62,6 +63,16 @@ const INITIAL_TOOLKITS = Array.from(FEATURED_COMPOSIO_BY_SLUG.values()).map((pre
 
 function requestError(data, fallback) {
   return typeof data?.error === "string" ? data.error : fallback;
+}
+
+async function readJsonResponse(response, fallback) {
+  const body = await response.text();
+  if (!body.trim()) throw new Error(fallback);
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new Error(fallback);
+  }
 }
 
 function formatTrigger(trigger) {
@@ -221,7 +232,10 @@ export function ComposioIntegrationsPanel({
           cache: "no-store",
           signal,
         });
-        const data = await response.json();
+        const data = await readJsonResponse(
+          response,
+          "Could not load integrations. The server returned an empty or invalid response.",
+        );
         if (
           signal?.aborted ||
           requestId !== catalogRequestIdRef.current ||
@@ -266,7 +280,10 @@ export function ComposioIntegrationsPanel({
           `/api/settings/integrations/composio/actions?workspaceId=${encodeURIComponent(workspaceId)}`,
           { cache: "no-store", signal: controller.signal },
         );
-        const body = await response.json();
+        const body = await readJsonResponse(
+          response,
+          "Could not load automations. The server returned an empty or invalid response.",
+        );
         if (controller.signal.aborted || requestId !== actionsRequestIdRef.current) return false;
         if (!response.ok) {
           throw new Error(requestError(body, "Could not load configured automations."));

@@ -90,7 +90,28 @@ export function filterDocsTree(tree, section) {
 }
 
 function sectionPage(name, url, icon) {
-  return { type: "page", name, url, ...(icon ? { icon } : {}) };
+  const logoFile =
+    typeof name === "string"
+      ? {
+          Make: "make.svg",
+          n8n: "n8n.svg",
+          Carrd: "carrd.svg",
+          Webflow: "webflow.svg",
+          Framer: "framer.svg",
+          WordPress: "wordpress.svg",
+          Squarespace: "squarespace.svg",
+          Shopify: "shopify.svg",
+          Tally: "tally.png",
+          Typeform: "typeform.svg",
+          Jotform: "jotform.png",
+          Fillout: "fillout.png",
+          "Zoho CRM": "zoho.svg",
+          "Cal.com": "cal.svg",
+          Dropbox: "dropbox.svg",
+        }[name]
+      : null;
+  const resolvedIcon = icon || (logoFile ? integrationLogo(logoFile) : null);
+  return { type: "page", name, url, ...(resolvedIcon ? { icon: resolvedIcon } : {}) };
 }
 
 function apiEndpointPage(name, method, url) {
@@ -109,8 +130,17 @@ function apiEndpointPage(name, method, url) {
 }
 
 function integrationLogo(file) {
+  const preferredFile =
+    {
+      "zapier.webp": "zapier.png",
+      "airtable.svg": "airtable.png",
+      "hubspot.svg": "hubspot.png",
+      "clickup.svg": "clickup.png",
+      "asana.svg": "asana.png",
+      "calendly.svg": "calendly.png",
+    }[file] || file;
   return createElement("img", {
-    src: `/integrations/${file}`,
+    src: `/integrations/${preferredFile}`,
     alt: "",
     width: 16,
     height: 16,
@@ -151,11 +181,17 @@ export function getDocsSectionTree(tree, section) {
       name: "Integrations",
       children: [
         sectionPage("Overview", "/docs/integrations/overview"),
-        sectionPage("Resend", "/docs/resend", integrationLogo("resend.png")),
         sectionPage("Webhooks", "/docs/webhooks", integrationLogo("webhooks.svg")),
-        sectionPage("Zapier", "/docs/zapier", integrationLogo("zapier.webp")),
-        sectionPage("Make", "/docs/integrations/make"),
-        sectionPage("n8n", "/docs/integrations/n8n"),
+        {
+          type: "folder",
+          name: "Automation",
+          defaultOpen: false,
+          children: [
+            sectionPage("Zapier", "/docs/zapier", integrationLogo("zapier.webp")),
+            sectionPage("Make", "/docs/integrations/make"),
+            sectionPage("n8n", "/docs/integrations/n8n"),
+          ],
+        },
         {
           type: "folder",
           name: "Website builders",
@@ -220,6 +256,7 @@ export function getDocsSectionTree(tree, section) {
           name: "Email & audience",
           defaultOpen: false,
           children: [
+            sectionPage("Resend", "/docs/resend", integrationLogo("resend.png")),
             sectionPage(
               "Mailchimp",
               "/docs/integrations/mailchimp",

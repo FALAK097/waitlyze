@@ -72,7 +72,7 @@ export async function renderMarkdownRoute(rawPath) {
 - **Referral Sharing and Credit**: When enabled, confirmed subscribers receive personal share links. With double opt-in enabled, referred signups earn credit after email verification; with it disabled, they may earn credit without verification. Review points and queue positions; reward fulfillment is not automatic.
 - **Consent-Aware Email**: Connect your own verified email sender for subscriber confirmations, welcome/reminder/milestone automations, and one-time broadcasts on Free. Marketing email requires verified addresses with explicit opt-in; your provider's charges and limits apply.
 - **Audience Analytics**: See visitors, signups, conversion, verification, acquisition sources, geography, devices, and referral activity. Product screenshots on the homepage show example data, not customer results.
-- **Developer Tools & Integrations**: Server-side Signup API (\`POST /api/waitlist\`), scoped API keys, signed webhooks, Zapier webhook recipes, and 1,000+ third-party app automations (Slack, Discord, Google Sheets, HubSpot, Notion, Airtable, Linear, and more).
+- **Developer Tools & Integrations**: Server-side Signup API (\`POST /api/waitlist\`), scoped API keys, signed webhooks, Zapier webhook recipes, and supported third-party app automations (Slack, Discord, Google Sheets, HubSpot, Notion, Airtable, Linear, and more).
 - **Workspace Controls**: Invite teammates with role permissions and review publication changes.
 
 The homepage includes the Blank page template as an interactive example waitlist. Its form is a local preview only: it does not collect, store, or send email.
@@ -169,7 +169,7 @@ Search and filter subscribers, export the list as CSV, and use your connected se
 Track visitors, verified signups, conversion, referral activity, and acquisition sources to see what is bringing people in.
 
 ## Connect your tools
-Use embedded forms, the server-side Signup API, your verified email sender, signed webhooks, Zapier recipes, and 1,000+ third-party app automations managed globally in **Settings → Integrations**.
+Use embedded forms, the server-side Signup API, your verified email sender, signed webhooks, Zapier recipes, and supported third-party app automations managed globally in **Settings → Integrations**.
 
 Read the [pricing details](${canonical("/pricing")}) or [product documentation](${canonical("/docs")}).`;
 

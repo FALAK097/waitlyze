@@ -45,7 +45,7 @@ Waitlyze is open-source pre-launch marketing software for founders and creators.
 - [Waitlist landing pages](${SITE_URL}): Branded signup pages on a Waitlyze-hosted URL, your own custom domain, or an embeddable form and counter for any site
 - [Referral campaign](${SITE_URL}/features): Personal referral links, points, queue position, and milestone rewards for verified subscribers
 - [Launch email](${SITE_URL}/features): Confirmation email, cohort broadcasts, and automated sequences on Free with your own verified sender
-- [Integrations](${SITE_URL}/docs/integrations/overview): Signed webhooks, Zapier recipes, and 1,000+ third-party app automations in Settings → Integrations
+- [Integrations](${SITE_URL}/docs/integrations/overview): Signed webhooks, Zapier recipes, and supported third-party app automations in Settings → Integrations
 - [Audience attribution](${SITE_URL}/features): Visitors, signups, conversion, referral share, and channel breakdown for a pre-launch audience
 - [Launch templates](${SITE_URL}/templates): 14 ready-to-use waitlist landing page templates for SaaS, AI, mobile, newsletter, event, and pre-order launches
 - [Pricing](${SITE_URL}/pricing): Free plan ($0, first 500 signups visible) and Pro (${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year flat per workspace)

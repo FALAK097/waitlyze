@@ -30,7 +30,7 @@ const freeFeatures = [
   "Referral links and queue position",
   "Analytics and referral reward tiers",
   "Email templates, broadcasts, and automations with your own sender",
-  "Signed webhooks and 1,000+ app integrations",
+  "Signed webhooks and selected app integrations",
   "CSV export and full data ownership",
 ];
 

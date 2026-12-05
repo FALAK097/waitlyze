@@ -278,6 +278,25 @@ export const FEATURED_COMPOSIO_BY_SLUG = new Map(
   FEATURED_COMPOSIO_TOOLKITS.map((item, index) => [item.slug, { ...item, rank: index }]),
 );
 
+export const VISIBLE_COMPOSIO_TOOLKITS = Object.freeze(
+  FEATURED_COMPOSIO_TOOLKITS.filter((item) =>
+    [
+      "resend",
+      "googlesheets",
+      "notion",
+      "airtable",
+      "slack",
+      "hubspot",
+      "discord",
+      "mailchimp",
+      "linear",
+      "jira",
+      "googlecalendar",
+      "calendly",
+    ].includes(item.slug),
+  ),
+);
+
 function suggestedValueForField(fieldName, schema = {}) {
   const lower = fieldName.toLowerCase();
   if (schema?.type === "boolean") return true;

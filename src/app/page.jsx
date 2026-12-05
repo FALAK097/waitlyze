@@ -165,7 +165,7 @@ const moreFeatures = [
   },
   {
     icon: Notification01Icon,
-    title: "1,000+ app integrations",
+    title: "App integrations",
     copy: "Connect Slack, Discord, Google Sheets, HubSpot, Notion, Airtable, and Linear globally with one-click OAuth and event triggers.",
   },
 ];

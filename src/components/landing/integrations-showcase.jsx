@@ -258,8 +258,8 @@ export default function IntegrationsShowcase({ compact = false }) {
 
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-product-border-subtle bg-product-bg-inset px-5 py-4">
         <p className="m-0 text-sm text-product-text-secondary">
-          Search 1,000+ apps with one-click OAuth, map Waitlyze fields in JSON, and test automations
-          before enabling live triggers.
+          Connect supported apps with OAuth, map Waitlyze fields, and test automations before
+          enabling live triggers.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button
