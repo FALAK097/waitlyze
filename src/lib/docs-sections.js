@@ -1,5 +1,7 @@
 import { createElement } from "react";
 
+import { integrationLogo } from "./integrations/logos.mjs";
+
 const SECTION_PATHS = {
   api: ["/docs/api", "/docs/api-keys", "/docs/custom-frontend"],
   integrations: [
@@ -90,7 +92,23 @@ export function filterDocsTree(tree, section) {
 }
 
 function sectionPage(name, url) {
-  return { type: "page", name, url };
+  const src = integrationLogo(url.split("/").at(-1));
+  return {
+    type: "page",
+    name,
+    url,
+    ...(src
+      ? {
+          icon: createElement("img", {
+            src,
+            alt: "",
+            width: 16,
+            height: 16,
+            style: { width: 16, height: 16, objectFit: "contain", flexShrink: 0 },
+          }),
+        }
+      : {}),
+  };
 }
 
 function apiEndpointPage(name, method, url) {

@@ -1,3 +1,5 @@
+import { integrationLogo } from "./logos.mjs";
+
 export const COMPOSIO_TEMPLATE_TOKENS = Object.freeze([
   ["subscriber.email", "Subscriber email"],
   ["subscriber.name", "Subscriber name"],
@@ -248,7 +250,12 @@ export const FEATURED_COMPOSIO_BY_SLUG = new Map(
   FEATURED_COMPOSIO_TOOLKITS.map((item, index) => [item.slug, { ...item, rank: index }]),
 );
 
-export const VISIBLE_COMPOSIO_TOOLKITS = Object.freeze(FEATURED_COMPOSIO_TOOLKITS.slice(0, 50));
+export const VISIBLE_COMPOSIO_TOOLKITS = Object.freeze(
+  FEATURED_COMPOSIO_TOOLKITS.slice(0, 50).map((preset) => ({
+    ...preset,
+    logo: integrationLogo(preset.slug),
+  })),
+);
 
 function suggestedValueForField(fieldName, schema = {}) {
   const lower = fieldName.toLowerCase();

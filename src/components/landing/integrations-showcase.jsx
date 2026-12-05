@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { integrationLogo } from "@/lib/integrations/logos.mjs";
 
 const FLAGSHIP_INTEGRATIONS = [
   {
@@ -30,7 +31,7 @@ const FLAGSHIP_INTEGRATIONS = [
   {
     name: "Google Sheets",
     category: "Spreadsheets",
-    logo: "/integrations/googlesheets.svg",
+    logo: integrationLogo("googlesheets"),
     description: "Append verified subscribers, referral points, and UTM parameters automatically.",
   },
   {
@@ -102,7 +103,7 @@ const CATEGORY_GROUPS = [
       { name: "Slack", logo: "/integrations/slack.svg" },
       { name: "Discord", logo: "/integrations/discord.jpg" },
       { name: "Microsoft Teams", logo: "/integrations/teams.png" },
-      { name: "Google Chat", logo: "/integrations/google-chat.svg" },
+      { name: "Google Chat", logo: integrationLogo("google_chat") },
       { name: "Telegram", logo: "/integrations/telegram.jpg" },
     ],
   },
@@ -110,7 +111,7 @@ const CATEGORY_GROUPS = [
     title: "Spreadsheets & databases",
     description: "Map signup fields, UTM tags, referral codes, and queue ranks without glue code.",
     apps: [
-      { name: "Google Sheets", logo: "/integrations/googlesheets.svg" },
+      { name: "Google Sheets", logo: integrationLogo("googlesheets") },
       { name: "Notion", logo: "/integrations/notion.svg" },
       { name: "Airtable", logo: "/integrations/airtable.png" },
       { name: "Coda", logo: "/integrations/coda.png" },
@@ -137,7 +138,7 @@ const CATEGORY_GROUPS = [
       { name: "Jira", logo: "/integrations/jira.svg" },
       { name: "Cloudflare", logo: "/integrations/cloudflare.png" },
       { name: "Calendly", logo: "/integrations/calendly.png" },
-      { name: "Google Calendar", logo: "/integrations/googlecalendar.svg" },
+      { name: "Google Calendar", logo: integrationLogo("googlecalendar") },
     ],
   },
   {
