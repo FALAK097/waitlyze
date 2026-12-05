@@ -114,11 +114,14 @@ export async function GET(request) {
 
     const mapped = items.map((toolkit) => {
       const featured = presetForSlug(toolkit.slug);
+      const providerLogoFirst = ["jira", "linear"].includes(compactSlug(toolkit.slug));
       return {
         slug: toolkit.slug,
         name: toolkit.name,
         description: toolkit.meta?.description || featured?.description || "",
-        logo: featured?.logo || toolkit.meta?.logo || null,
+        logo: providerLogoFirst
+          ? toolkit.meta?.logo || featured?.logo || null
+          : featured?.logo || toolkit.meta?.logo || null,
         categories: (toolkit.meta?.categories || []).map((item) => ({
           slug: item.id,
           name: item.name,

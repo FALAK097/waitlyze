@@ -43,15 +43,15 @@ import { ResendIntegration } from "./resend-integration";
 import { WebhookSettings } from "./webhook-settings";
 
 const GUIDED_INTEGRATIONS = [
-  ["Carrd", "/docs/integrations/carrd", "/integrations/carrd.svg"],
-  ["Webflow", "/docs/integrations/webflow", "/integrations/webflow.svg"],
-  ["Framer", "/docs/integrations/framer", "/integrations/framer.svg"],
-  ["WordPress", "/docs/integrations/wordpress", "/integrations/wordpress.svg"],
-  ["Squarespace", "/docs/integrations/squarespace", "/integrations/squarespace.svg"],
-  ["Shopify", "/docs/integrations/shopify", "/integrations/shopify.svg"],
-  ["Tally", "/docs/integrations/tally", "/integrations/tally.png"],
+  ["Carrd", "/docs/integrations/carrd", "/integrations/carrd.png"],
+  ["Webflow", "/docs/integrations/webflow", "/integrations/webflow.png"],
+  ["Framer", "/docs/integrations/framer", "/integrations/framer.jpg"],
+  ["WordPress", "/docs/integrations/wordpress", "/integrations/wordpress.png"],
+  ["Squarespace", "/docs/integrations/squarespace", "/integrations/squarespace.png"],
+  ["Shopify", "/docs/integrations/shopify", "/integrations/shopify.png"],
+  ["Tally", "/docs/integrations/tally", "/integrations/tally.jpeg"],
   ["Typeform", "/docs/integrations/typeform", "/integrations/typeform.svg"],
-  ["Jotform", "/docs/integrations/jotform", "/integrations/jotform.png"],
+  ["Jotform", "/docs/integrations/jotform", "/integrations/jotform.svg"],
   ["Fillout", "/docs/integrations/fillout", "/integrations/fillout.png"],
 ];
 

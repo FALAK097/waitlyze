@@ -93,20 +93,20 @@ function sectionPage(name, url, icon) {
   const logoFile =
     typeof name === "string"
       ? {
-          Make: "make.svg",
-          n8n: "n8n.svg",
-          Carrd: "carrd.svg",
-          Webflow: "webflow.svg",
-          Framer: "framer.svg",
-          WordPress: "wordpress.svg",
-          Squarespace: "squarespace.svg",
-          Shopify: "shopify.svg",
-          Tally: "tally.png",
+          Make: "make.png",
+          n8n: "n8n.png",
+          Carrd: "carrd.png",
+          Webflow: "webflow.png",
+          Framer: "framer.jpg",
+          WordPress: "wordpress.png",
+          Squarespace: "squarespace.png",
+          Shopify: "shopify.png",
+          Tally: "tally.jpeg",
           Typeform: "typeform.svg",
-          Jotform: "jotform.png",
+          Jotform: "jotform.svg",
           Fillout: "fillout.png",
-          "Zoho CRM": "zoho.svg",
-          "Cal.com": "cal.svg",
+          "Zoho CRM": "zoho.png",
+          "Cal.com": "cal.png",
           Dropbox: "dropbox.svg",
         }[name]
       : null;
@@ -132,12 +132,8 @@ function apiEndpointPage(name, method, url) {
 function integrationLogo(file) {
   const preferredFile =
     {
-      "zapier.webp": "zapier.png",
-      "airtable.svg": "airtable.png",
-      "hubspot.svg": "hubspot.png",
       "clickup.svg": "clickup.png",
       "asana.svg": "asana.png",
-      "calendly.svg": "calendly.png",
     }[file] || file;
   return createElement("img", {
     src: `/integrations/${preferredFile}`,
@@ -222,18 +218,18 @@ export function getDocsSectionTree(tree, section) {
           defaultOpen: true,
           children: [
             sectionPage("Slack", "/docs/slack", integrationLogo("slack.svg")),
-            sectionPage("Discord", "/docs/discord", integrationLogo("discord.jpg")),
+            sectionPage("Discord", "/docs/discord", integrationLogo("discord.svg")),
             sectionPage(
               "Microsoft Teams",
               "/docs/integrations/microsoft-teams",
-              integrationLogo("teams.png"),
+              integrationLogo("teams.svg"),
             ),
             sectionPage(
               "Google Chat",
               "/docs/integrations/google-chat",
               integrationLogo("google-chat.svg"),
             ),
-            sectionPage("Telegram", "/docs/integrations/telegram", integrationLogo("telegram.jpg")),
+            sectionPage("Telegram", "/docs/integrations/telegram", integrationLogo("telegram.svg")),
           ],
         },
         {
@@ -247,7 +243,7 @@ export function getDocsSectionTree(tree, section) {
               integrationLogo("googlesheets.svg"),
             ),
             sectionPage("Notion", "/docs/integrations/notion", integrationLogo("notion.svg")),
-            sectionPage("Airtable", "/docs/integrations/airtable", integrationLogo("airtable.png")),
+            sectionPage("Airtable", "/docs/integrations/airtable", integrationLogo("airtable.svg")),
             sectionPage("Coda", "/docs/integrations/coda", integrationLogo("coda.png")),
           ],
         },
@@ -256,7 +252,7 @@ export function getDocsSectionTree(tree, section) {
           name: "Email & audience",
           defaultOpen: false,
           children: [
-            sectionPage("Resend", "/docs/resend", integrationLogo("resend.png")),
+            sectionPage("Resend", "/docs/resend", integrationLogo("resend.svg")),
             sectionPage(
               "Mailchimp",
               "/docs/integrations/mailchimp",
@@ -264,7 +260,11 @@ export function getDocsSectionTree(tree, section) {
             ),
             sectionPage("Klaviyo", "/docs/integrations/klaviyo", integrationLogo("klaviyo.png")),
             sectionPage("Postmark", "/docs/integrations/postmark", integrationLogo("postmark.png")),
-            sectionPage("SendGrid", "/docs/integrations/sendgrid", integrationLogo("sendgrid.svg")),
+            sectionPage(
+              "SendGrid",
+              "/docs/integrations/sendgrid",
+              integrationLogo("sendgrid.webp"),
+            ),
             sectionPage("Brevo", "/docs/integrations/brevo", integrationLogo("brevo.png")),
           ],
         },
