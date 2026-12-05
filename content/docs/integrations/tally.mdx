@@ -1,0 +1,23 @@
+---
+title: Tally
+description: Send Tally form responses to a Waitlyze waitlist with Zapier, Make, or n8n.
+---
+
+Use Tally as an intake form and Waitlyze as the waitlist and referral system. The recommended no-code route is **Tally response trigger → Waitlyze Create Signup** in Zapier. You can also send responses to the Waitlyze [Create signup API](/docs/api/create-signup) from Make or n8n.
+
+The Waitlyze Zapier app is currently a private app project and is not listed in Zapier's public directory. See the [Zapier guide](/docs/zapier) for its current availability and the signed-webhook alternative.
+
+## Connect with Zapier
+
+1. Create a Zap with **Tally → New Submission** as the trigger and connect the form.
+2. Add **Waitlyze → Create Signup**. Select the published waitlist and map the response email; map name, phone, and other supported fields when present.
+3. Map marketing consent only from a separate, unchecked-by-default opt-in field that explicitly asks to receive marketing. Do not treat form submission, terms acceptance, or privacy acknowledgement as marketing consent.
+4. Test with a test submission, confirm the signup appears in the intended waitlist, then turn on the Zap.
+
+Tally offers its own webhooks and API too. If using those directly, call Waitlyze's Create signup endpoint and keep `marketingConsent` false unless the response contains explicit opt-in. Do not set `autoVerify` to true to bypass email confirmation.
+
+## Prevent duplicate signups
+
+Use Tally's submission ID as an idempotency key in your automation where available. If a destination action times out, check the Waitlyze list before replaying it. The Waitlyze API returns a response for accepted signups and may report an existing address instead of creating a second subscriber.
+
+For field names, authentication, and response details, see the [Create signup API reference](/docs/api/create-signup) and [API key guide](/docs/api-keys).

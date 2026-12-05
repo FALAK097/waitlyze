@@ -1154,6 +1154,7 @@ model WaitlistComposioAction {
   toolSlug      String
   arguments     Json
   enabled       Boolean                     @default(false)
+  requiresMarketingConsent Boolean          @default(false)
   lastRunAt     DateTime?
   lastErrorCode String?
   createdAt     DateTime                    @default(now())

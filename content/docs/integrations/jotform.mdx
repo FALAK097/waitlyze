@@ -1,0 +1,20 @@
+---
+title: Jotform
+description: Send Jotform submissions to Waitlyze with Zapier or a webhook relay.
+---
+
+Jotform can collect beta requests and send each response to a published Waitlyze list. The simplest route is **Jotform submission trigger → Waitlyze Create Signup** in Zapier. For a direct webhook, route the Jotform payload through Make, n8n, or your own server and map it to the Waitlyze [Create signup API](/docs/api/create-signup).
+
+The Waitlyze Zapier app is currently private and is not listed in Zapier's public directory. See the [Zapier guide](/docs/zapier) for current options.
+
+## Connect with Zapier
+
+1. Start a Zap with **Jotform → New Submission** and choose the form.
+2. Add **Waitlyze → Create Signup**, connect a workspace API key with `subscribers:write`, and select the published waitlist.
+3. Map the email field and any collected name or phone fields.
+4. Set `marketingConsent` true only when a separate, optional checkbox specifically records marketing permission. Never infer it from submitting the form or agreeing to terms.
+5. Test one response and confirm the subscriber in Waitlyze before enabling the Zap.
+
+Jotform's webhook receiver expects a prompt response. If a direct integration times out, use a relay that acknowledges Jotform quickly and retries the Waitlyze API call safely. Do not automatically verify addresses; let the waitlist's verification settings apply.
+
+See [Create signup](/docs/api/create-signup) for the accepted payload and [API keys](/docs/api-keys) for scoped key setup.

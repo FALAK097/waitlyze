@@ -1,0 +1,17 @@
+{
+  "name": "@waitlyze/zapier-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private Zapier Platform integration for Waitlyze",
+  "type": "commonjs",
+  "scripts": {
+    "validate": "zapier-platform validate",
+    "push": "zapier-platform push"
+  },
+  "dependencies": {
+    "zapier-platform-core": "19.3.0"
+  },
+  "devDependencies": {
+    "zapier-platform-cli": "19.3.0"
+  }
+}

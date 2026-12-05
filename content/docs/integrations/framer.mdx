@@ -1,0 +1,18 @@
+---
+title: Add Waitlyze to Framer
+description: Embed a published Waitlyze waitlist form in a Framer site.
+---
+
+1. Publish your waitlist in Waitlyze and copy its snippet from **Page → Publish options → Embed**.
+2. In Framer, insert an **Embed** component where the form should appear.
+3. Paste the full snippet and set the embed to fill its container width.
+4. Publish the Framer site, open its live URL, and submit a test address. Check that it appears in the waitlist's **Audience**.
+
+```html
+<div class="waitlyze-widget" data-key-id="YOUR_WAITLIST_ID">
+  <a href="https://waitlyze.com" target="_blank" rel="noopener">Waitlist powered by Waitlyze</a>
+</div>
+<script src="https://waitlyze.com/js/embed.js" defer></script>
+```
+
+The form uses an isolated, auto-sizing frame, so adjust the Framer embed container rather than trying to style the form from Framer. Referral and UTM parameters from the page URL are forwarded automatically. See [Hosted pages and embeds](/docs/embed) and [Troubleshooting](/docs/troubleshooting).

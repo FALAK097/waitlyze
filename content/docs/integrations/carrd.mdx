@@ -1,0 +1,32 @@
+---
+title: Add Waitlyze to Carrd
+description: Embed a published Waitlyze waitlist form in a Carrd site.
+---
+
+Carrd supports custom code embeds on eligible plans. Waitlyze's embed runs in an isolated frame, so it does not inherit Carrd styling. Use the Brand settings in Waitlyze to style the form.
+
+## 1. Copy the Waitlyze snippet
+
+Publish the waitlist, then open **Page → Publish options → Embed** and copy the snippet. It contains the public waitlist ID; it is not an API key.
+
+```html
+<div class="waitlyze-widget" data-key-id="YOUR_WAITLIST_ID">
+  <a href="https://waitlyze.com" target="_blank" rel="noopener">Waitlist powered by Waitlyze</a>
+</div>
+<script src="https://waitlyze.com/js/embed.js" defer></script>
+```
+
+## 2. Add it in Carrd
+
+1. Open the site in Carrd's editor and add an **Embed** element where the form should appear.
+2. Set the embed to **Code** and **Inline**.
+3. Paste the full Waitlyze snippet and save.
+4. Publish the Carrd site.
+
+Carrd may show a placeholder in its editor. Check the published URL to confirm the form loads.
+
+## 3. Verify the form
+
+Submit a test address on the published page and confirm it appears in the waitlist's **Audience**. If the form stays blank, check that the embed is Code/Inline, the waitlist is published, and the page's content security policy allows `waitlyze.com` scripts and frames.
+
+The embed forwards referral codes and UTM parameters from the page URL. See [Hosted pages and embeds](/docs/embed) for the snippet options and [Troubleshooting](/docs/troubleshooting) for common publication issues.

@@ -4,7 +4,13 @@ description: "Push Waitlyze events into Zaps via signed webhooks to automate CRM
 icon: zapier
 ---
 
-There is no native Waitlyze Zapier app. The supported path is a Waitlyze [webhook](/docs/webhooks) connected to Zapier's **Webhooks by Zapier** trigger. Treat this as a recipe built on signed event delivery, not a direct app connection.
+Waitlyze includes a native Zapier Platform app project with instant event triggers and a create-signup action. It is not yet listed in Zapier's public App Directory. You can develop and connect it as a private Zapier app from the Waitlyze repository. The webhook recipe below remains available and works without the native app.
+
+## Native Waitlyze app
+
+The app source is in `integrations/zapier`. It provides instant triggers for signup created, signup verified, completed referral, and milestone reached, plus a create-signup action and a published-waitlist picker. Create a workspace API key with `campaigns:read`, `subscribers:read`, `subscribers:write`, and `webhooks:write` scopes, then connect that key to the private Zapier app.
+
+The native app registers one Waitlyze webhook for each active Zap. Waitlyze currently allows up to five webhook endpoints per waitlist, including endpoints created outside Zapier. Plan subscriptions accordingly. A public App Directory listing requires separate review and approval by Zapier; repository code alone cannot publish it.
 
 ## Recipe: new signup → your Zap
 
