@@ -10,7 +10,7 @@ Email lives under `/waitlists/[id]/emails` with four sub-tabs: **Templates**, **
 <Cards>
 <Card title="Broadcasts" href="/docs/broadcasts" description="One-time sends to opted-in verified subscribers." />
 <Card title="Automations" href="/docs/automations" description="Five welcome, referral, and launch recipes." />
-<Card title="Your email sender" href="/docs/resend" description="Connect a verified sender to deliver subscriber email." />
+<Card title="Resend" href="/docs/resend" description="Connect Resend to deliver subscriber email." />
 </Cards>
 
 ## Templates and tests
@@ -38,8 +38,8 @@ Open **Logs** at `/waitlists/[id]/emails/logs` to see broadcast and automation r
 </Step>
 </Steps>
 
-<Callout title="Delivery needs a sender and a scheduler">
-A saved template alone does not send mail. Subscriber email needs a connected, tested [email sender](/docs/resend) **and** a running outbox dispatcher (`OUTBOX_DISPATCH_SECRET` plus an authenticated scheduler calling `/api/internal/email-outbox`). Waitlyze's email tools are available on Free when you connect your own sender. Your provider's charges and sending limits apply. Without the sender, confirmation and marketing email cannot be sent; without the scheduler, mail queues but never leaves.
+<Callout title="Delivery needs Resend and a scheduler">
+A saved template alone does not send mail. Subscriber email needs a connected, tested [Resend account](/docs/resend) **and** a running outbox dispatcher (`OUTBOX_DISPATCH_SECRET` plus an authenticated scheduler calling `/api/internal/email-outbox`). Waitlyze's email tools are available on Free when you connect your own Resend account. Resend charges and sending limits apply. Without the connection, confirmation and marketing email cannot be sent; without the scheduler, mail queues but never leaves.
 </Callout>
 
 ## Consent and suppression - read once
