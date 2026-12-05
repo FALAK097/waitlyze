@@ -11,6 +11,7 @@ import { TypeTable } from "fumadocs-ui/components/type-table";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 
 import { ProductCallout } from "@/components/blog/product-callout";
+import { McpClientSetup } from "@/components/docs/mcp-client-setup";
 
 export function getMDXComponents(components) {
   return {
@@ -26,6 +27,7 @@ export function getMDXComponents(components) {
     Folder,
     ImageZoom,
     InlineTOC,
+    McpClientSetup,
     ProductCallout,
     Step,
     Steps,

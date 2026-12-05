@@ -20,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { MCP_CLIENT_CONFIGS } from "@/lib/mcp/client-configs";
 import { trackClientEvent } from "@/lib/posthog/client";
 
 const CONNECTION_PROMPT = `Help me connect this AI assistant to my Waitlyze account using the remote MCP server at https://waitlyze.com/mcp.
@@ -31,91 +32,6 @@ Once connected, ask what waitlist I want to manage or analyze. Keep new changes 
 // Assigned once Waitlyze plugin is published in ChatGPT plugin directory.
 const CHATGPT_PLUGIN_URL =
   process.env.NEXT_PUBLIC_CHATGPT_PLUGIN_URL || "https://chatgpt.com/plugins";
-
-const CLIENT_CONFIGS = [
-  {
-    id: "cursor",
-    name: "Cursor",
-    iconSrc: "/assets/icons/cursor.svg",
-    type: "json",
-    language: "json",
-    snippet: JSON.stringify(
-      {
-        mcpServers: {
-          waitlyze: {
-            url: "https://waitlyze.com/mcp",
-            headers: {
-              Authorization: "Bearer wl2_YOUR_API_KEY",
-            },
-          },
-        },
-      },
-      null,
-      2,
-    ),
-  },
-  {
-    id: "claude",
-    name: "Claude Code",
-    iconSrc: "/assets/icons/claude.svg",
-    type: "cli",
-    language: "bash",
-    command: "claude mcp add --transport http waitlyze https://waitlyze.com/mcp",
-  },
-  {
-    id: "codex",
-    name: "Codex",
-    iconSrc: "/assets/icons/codex.svg",
-    type: "cli",
-    language: "bash",
-    command: "codex mcp add waitlyze --url https://waitlyze.com/mcp",
-  },
-  {
-    id: "vscode",
-    name: "VS Code",
-    iconSrc: "/assets/icons/vscode.svg",
-    type: "json",
-    language: "json",
-    snippet: JSON.stringify(
-      {
-        servers: {
-          waitlyze: {
-            type: "http",
-            url: "https://waitlyze.com/mcp",
-            headers: {
-              Authorization: "Bearer wl2_YOUR_API_KEY",
-            },
-          },
-        },
-      },
-      null,
-      2,
-    ),
-  },
-  {
-    id: "opencode",
-    name: "OpenCode",
-    iconSrc: "/assets/icons/opencode.svg",
-    type: "json",
-    language: "json",
-    snippet: JSON.stringify(
-      {
-        $schema: "https://opencode.ai/config.json",
-        mcp: {
-          waitlyze: {
-            type: "remote",
-            url: "https://waitlyze.com/mcp",
-            headers: {
-              Authorization: "Bearer wl2_YOUR_API_KEY",
-            },
-          },
-        },
-      },
-      null,
-      2,
-    ),
-  },
-];
 
 function highlightJsonLine(line) {
   const tokenPattern = /("(?:\\.|[^"\\])*")(\s*:)?|(-?\d+(?:\.\d+)?)|\b(true|false|null)\b/g;
@@ -218,7 +134,8 @@ export function ConnectAiButton({ className = "" }) {
     }
   };
 
-  const activeConfig = CLIENT_CONFIGS.find((c) => c.id === selectedClient) || CLIENT_CONFIGS[0];
+  const activeConfig =
+    MCP_CLIENT_CONFIGS.find((c) => c.id === selectedClient) || MCP_CLIENT_CONFIGS[0];
   const copyRawText = activeConfig.command || activeConfig.snippet;
 
   const handleCopyConfig = async () => {
@@ -392,7 +309,7 @@ export function ConnectAiButton({ className = "" }) {
 
               {/* Responsive Coding Agent Pill Selector */}
               <div className="grid w-full grid-cols-5 gap-1 rounded-xl border border-neutral-200/80 bg-neutral-100/70 p-1">
-                {CLIENT_CONFIGS.map((client) => {
+                {MCP_CLIENT_CONFIGS.map((client) => {
                   const isActive = selectedClient === client.id;
                   return (
                     <button

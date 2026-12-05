@@ -158,6 +158,7 @@ export function getDocsSectionTree(tree, section) {
       $id: "waitlyze-integration-docs",
       name: "Integrations",
       children: [
+        sectionPage("Overview", "/docs/integrations"),
         sectionPage("Webhooks", "/docs/webhooks"),
         sectionPage("Resend", "/docs/resend"),
         sectionPage("Google Sheets", "/docs/integrations/google-sheets"),

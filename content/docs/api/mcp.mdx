@@ -1,42 +1,68 @@
 ---
 title: Model Context Protocol (MCP)
-description: Connect an MCP client to Waitlyze workspace and waitlist tools over Streamable HTTP.
+description: Connect an AI client to Waitlyze and manage your workspace and waitlists with MCP.
 ---
 
-Waitlyze provides a remote Model Context Protocol server for workspace and waitlist operations. The tools available to a client depend on the connected account, permissions, and API key scopes.
+Waitlyze's remote MCP server lets compatible AI clients inspect and manage your workspace through natural-language requests. It uses Streamable HTTP at **`https://waitlyze.com/mcp`**. Available tools and actions depend on the account, permissions, and authentication method you connect.
 
 ## Connect
 
-The server endpoint is `https://waitlyze.com/mcp` and uses Streamable HTTP. Configure that endpoint in your MCP client's current remote-server settings. Client configuration fields differ by app and version; follow the client's current instructions for remote MCP servers.
+Choose your AI client and copy its setup command or configuration. The JSON examples are for API key authentication; clients that support OAuth can sign in to Waitlyze in a browser instead.
 
-For Claude Code, add the endpoint from a terminal:
+<McpClientSetup />
 
-```bash
-claude mcp add --transport http waitlyze https://waitlyze.com/mcp
-```
+### Sign in with OAuth
 
-Prefer OAuth when available, then complete sign-in and access approval in your browser. If your client requires an API key, create a scoped key in [Settings → API keys](/docs/api-keys) and configure it in the client's supported secret or authorization-header field. The header format is `Authorization: Bearer wl2_…`. Keep the key out of prompts, source control, and shared logs.
+When your client offers **Sign in**, **Connect account**, or an OAuth authorization flow for remote MCP servers, use it. Sign in to Waitlyze in the browser and review the access request. The client stores and refreshes its authorization; you do not need to copy an API key into its configuration.
 
-Refresh or restart the client after saving the connection. Confirm that Waitlyze appears as a connected server before using its tools.
+If the client asks only for a server URL, enter `https://waitlyze.com/mcp` and follow its connection prompt. Claude Code and Codex can use the commands above to register the server, then prompt you to authorize when you connect.
 
-## Capabilities
+### Connect with an API key
 
-The server publishes its current tools, resources, prompts, and input schemas during connection. Available operations cover:
+Use an API key when OAuth is unavailable or your team prefers a managed credential. Create a **workspace-scoped** platform key with the `mcp:read` and/or `mcp:write` scopes in [Settings → API keys](/docs/api-keys). A waitlist-scoped key can only access its linked waitlist. Paste the key into the client's supported secret store or authorization header field, replacing `wl2_YOUR_API_KEY` in the example.
 
-- **Workspace access:** list workspaces, inspect members and settings, and manage scoped API keys.
-- **Waitlists:** create and update drafts, configure forms and rewards, publish or pause campaigns, and manage domains and email settings.
-- **Audience:** look up, import, update, export, and remove subscribers; review referrals and award configured points.
-- **Reporting:** inspect signups, queue positions, referral performance, and analytics.
-- **Engagement:** manage automations, templates, webhooks, chat notifications, and broadcasts.
+The server accepts `Authorization: Bearer <key>` and `X-Api-Key: <key>`. Keep the key in the client’s secret storage where available. Never paste it into a conversation, commit it to source control, or share it in logs. Revoke it in **Settings → API keys** if it is exposed or no longer needed.
 
-The live capability list and schemas are authoritative. Inspect a tool's input schema before calling it; available tools can change as Waitlyze evolves.
+## Verify the connection
 
-## Use safely
+After adding the server, reconnect or restart the client if it requires that. Confirm that **Waitlyze** appears as connected, then ask it to list your workspaces or waitlists. If the client shows a sign-in prompt, finish authorization in the browser and return to the client.
 
-Confirm the workspace and waitlist before making changes. Keep a new campaign in draft until publishing is explicitly requested. Confirm before publishing, deleting, sending or scheduling broadcasts, bulk-changing subscribers, or changing DNS. Treat subscriber data as private and return only fields needed for the request. Report the result returned by the server, including failures.
+For a first task, try:
+
+> List my Waitlyze workspaces and waitlists. Tell me which workspace and waitlist you would use before making any changes.
+
+Once the client returns your actual workspace and waitlist names, you can ask it to inspect signups, referral performance, or campaign settings. Ask it to explain the planned changes before approving actions that modify live data.
+
+## What you can do
+
+The server exposes tools, resources, prompts, and their input schemas to connected clients. Capabilities include:
+
+- **Workspaces and waitlists:** inspect workspace settings, create and edit waitlists, configure forms and rewards, and manage publishing and domains.
+- **Signups and referrals:** look up and manage subscribers, review referrals, and award configured points.
+- **Analytics:** inspect signups, queue position, referral performance, and campaign analytics.
+- **Email and operations:** manage templates, automations, broadcasts, webhooks, senders, and chat notifications.
+- **Guided workflows:** use built-in prompts for common tasks such as launching a waitlist or diagnosing growth.
+
+The client can list the live tools and read each tool's input schema. Use those live definitions as the source of truth; available tools can change over time and are filtered by the connected account and permissions.
+
+## Permissions and safe use
+
+OAuth access is requested for MCP read and write operations. Review the authorization screen before approving. API keys grant only the scopes and workspace or waitlist access selected when you create them. You can remove a connected OAuth client from your account or revoke an API key at any time.
+
+<Callout type="warn" title="Review consequential actions">
+Keep new waitlists in draft until you are ready to publish. Confirm before publishing or deleting a waitlist, sending or scheduling a broadcast, changing DNS, or making bulk subscriber changes. Subscriber information is private; ask for only the fields needed for the task.
+</Callout>
+
+## Troubleshooting
+
+- **The server is not listed:** check that the URL is exactly `https://waitlyze.com/mcp`, then reload the client or reopen its MCP settings.
+- **The client asks you to authenticate again:** complete the Waitlyze browser sign-in. For an API key connection, check that the key has not expired or been revoked.
+- **A tool is missing or access is denied:** check that you connected the intended account and workspace, and that the API key includes the required MCP scope. Workspace-wide operations require a workspace-scoped key.
+- **A request fails after changing configuration:** reconnect the server so the client reloads its authorization and current tool list.
 
 ## Related guides
 
-- [REST API reference](/docs/api/reference)
 - [API keys and scopes](/docs/api-keys)
+- [REST API reference](/docs/api/reference)
 - [CLI](/docs/api/cli)
+- [Troubleshooting](/docs/troubleshooting)

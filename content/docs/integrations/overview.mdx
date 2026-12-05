@@ -1,37 +1,56 @@
 ---
 title: Integrations
-description: Webhooks and available Composio integrations.
+description: Connect Waitlyze to email, chat, automation, websites, forms, and AI clients.
 ---
 
-[Webhooks](/docs/webhooks)
+Waitlyze integrations connect your waitlists to the rest of your launch stack. Send signup and referral events to another service, keep an audience in sync, collect signups on a website you already own, or manage a workspace from an AI client.
 
-- [Resend](/docs/resend)
-- [Google Sheets](/docs/integrations/google-sheets)
-- [Notion](/docs/integrations/notion)
-- [Airtable](/docs/integrations/airtable)
-- [Slack](/docs/slack)
-- [HubSpot](/docs/integrations/hubspot)
-- [Discord](/docs/discord)
-- [Mailchimp](/docs/integrations/mailchimp)
-- [Klaviyo](/docs/integrations/klaviyo)
-- [Attio](/docs/integrations/attio)
-- [Linear](/docs/integrations/linear)
-- [Microsoft Teams](/docs/integrations/microsoft-teams)
-- [Google Chat](/docs/integrations/google-chat)
-- [Telegram](/docs/integrations/telegram)
-- [Postmark](/docs/integrations/postmark)
-- [SendGrid](/docs/integrations/sendgrid)
-- [Brevo](/docs/integrations/brevo)
-- [Pipedrive](/docs/integrations/pipedrive)
-- [Salesforce](/docs/integrations/salesforce)
-- [Intercom](/docs/integrations/intercom)
-- [Coda](/docs/integrations/coda)
-- [Calendly](/docs/integrations/calendly)
-- [Cal.com](/docs/integrations/cal)
-- [Google Calendar](/docs/integrations/google-calendar)
-- [ClickUp](/docs/integrations/clickup)
-- [Asana](/docs/integrations/asana)
-- [Jira](/docs/integrations/jira)
-- [Cloudflare](/docs/integrations/cloudflare)
-- [Zoho CRM](/docs/integrations/zoho-crm)
-- [Dropbox](/docs/integrations/dropbox)
+Open **Settings → Integrations** to connect provider accounts and manage event automations. Email sending, Slack and Discord notifications, and signed webhooks have their own setup pages. Website builders use the public form embed; external forms can send responses with an automation platform or the API.
+
+<Cards>
+<Card title="Route signup and referral events" href="/docs/webhooks" description="Send signed events to your endpoint, Zapier, Make, or n8n." />
+<Card title="Sync a connected app" href="/docs/automations" description="Map a Waitlyze event to a provider action, test it, then enable the automation." />
+<Card title="Collect signups on your site" href="/docs/embed" description="Embed the public Waitlyze form or connect a form builder." />
+<Card title="Connect an AI client" href="/docs/api/mcp" description="Use the Waitlyze MCP server with a compatible assistant or coding agent." />
+</Cards>
+
+## Choose a connection
+
+| Goal | Start here | What it does |
+| --- | --- | --- |
+| Send confirmations or broadcasts | [Resend](/docs/resend) | Configure the sender and verified domain used for Waitlyze email. |
+| Notify your team | [Slack](/docs/slack), [Discord](/docs/discord), or [webhooks](/docs/webhooks) | Deliver event notifications to your team or service. |
+| Update a CRM, spreadsheet, or email list | [Automations](/docs/automations) | Map Waitlyze event fields to an action in a connected provider. |
+| Forward events to your own backend | [Signed webhooks](/docs/webhooks) | Receive signed requests and handle delivery retries. |
+| Add signups to an existing site or form | [Embed](/docs/embed) or the guides below | Use the Waitlyze form or route a third-party form into a waitlist. |
+| Build a custom workflow | [REST API](/docs/api/reference), [CLI](/docs/api/cli), or [MCP](/docs/api/mcp) | Use a scoped API key or connect an AI client with OAuth. |
+
+## How connected app automations work
+
+1. In **Settings → Integrations**, connect a provider and approve its access request. Workspace owners and administrators manage provider connections.
+2. Open **Manage**, choose all waitlists or one waitlist, then select an event and provider action.
+3. Map only the fields the action needs. The builder shows the provider's current input schema.
+4. Save the rule, run **Test**, and inspect the activity log. New rules start paused; enable them after confirming the result.
+
+Automations run for published waitlists. Disconnecting a provider or changing its access can affect every automation using that connection.
+
+## Integration guides
+
+| Use case | Available guides |
+| --- | --- |
+| **Email and customer data** | [Resend](/docs/resend), [Postmark](/docs/integrations/postmark), [SendGrid](/docs/integrations/sendgrid), [Brevo](/docs/integrations/brevo), [Mailchimp](/docs/integrations/mailchimp), [Klaviyo](/docs/integrations/klaviyo), [HubSpot](/docs/integrations/hubspot), [Attio](/docs/integrations/attio), [Pipedrive](/docs/integrations/pipedrive), [Salesforce](/docs/integrations/salesforce), [Intercom](/docs/integrations/intercom), [Zoho CRM](/docs/integrations/zoho-crm) |
+| **Team notifications** | [Slack](/docs/slack), [Discord](/docs/discord), [Microsoft Teams](/docs/integrations/microsoft-teams), [Google Chat](/docs/integrations/google-chat), [Telegram](/docs/integrations/telegram) |
+| **Automation platforms** | [Zapier](/docs/zapier), [Make](/docs/integrations/make), [n8n](/docs/integrations/n8n) |
+| **Website builders** | [Carrd](/docs/integrations/carrd), [Webflow](/docs/integrations/webflow), [Framer](/docs/integrations/framer), [WordPress](/docs/integrations/wordpress), [Squarespace](/docs/integrations/squarespace), [Shopify](/docs/integrations/shopify) |
+| **Form sources** | [Tally](/docs/integrations/tally), [Typeform](/docs/integrations/typeform), [Jotform](/docs/integrations/jotform), [Fillout](/docs/integrations/fillout) |
+| **Spreadsheets and documents** | [Google Sheets](/docs/integrations/google-sheets), [Notion](/docs/integrations/notion), [Airtable](/docs/integrations/airtable), [Coda](/docs/integrations/coda), [Dropbox](/docs/integrations/dropbox) |
+| **Projects and scheduling** | [Linear](/docs/integrations/linear), [ClickUp](/docs/integrations/clickup), [Asana](/docs/integrations/asana), [Jira](/docs/integrations/jira), [Calendly](/docs/integrations/calendly), [Cal.com](/docs/integrations/cal), [Google Calendar](/docs/integrations/google-calendar) |
+| **Infrastructure** | [Cloudflare](/docs/integrations/cloudflare) |
+
+The connected app picker can include providers beyond the guides listed here. Availability and provider actions can vary by account.
+
+## Data and delivery notes
+
+Waitlyze sends only the fields you map into an automation. A verified signup does not mean the subscriber opted in to marketing; enable **Require current marketing consent** for marketing-list actions and respect later unsubscribes in the destination. Use signed webhooks when you need a direct event feed, and verify each request before processing it.
+
+For a custom integration, use the [REST API](/docs/api/reference), [CLI](/docs/api/cli), or [MCP server](/docs/api/mcp).
