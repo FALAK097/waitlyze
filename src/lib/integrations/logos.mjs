@@ -1,47 +1,59 @@
-// Keep brand assets local so the product and docs render without a catalog request.
-// Google product icons, Cal.com, Zoho and Dropbox: https://logos.composio.dev/api/<slug>
-// Jira: @atlaskit/logo 23.3.3 /jira/icon (Composio returns the Atlassian mark).
-const INTEGRATION_LOGOS = new Map([
-  ["airtable", "/integrations/airtable.png"],
-  ["asana", "/integrations/asana.png"],
-  ["attio", "/integrations/attio.svg"],
-  ["brevo", "/integrations/brevo.png"],
-  ["cal", "/integrations/cal.svg"],
-  ["dropbox", "/integrations/dropbox.svg"],
-  ["zoho", "/integrations/zoho.svg"],
-  ["zoho-crm", "/integrations/zoho.svg"],
-  ["google_chat", "/integrations/google-chat.svg"],
-  ["microsoft_teams", "/integrations/teams.png"],
-  ["calendly", "/integrations/calendly.png"],
-  ["clickup", "/integrations/clickup.png"],
-  ["cloudflare", "/integrations/cloudflare.png"],
-  ["coda", "/integrations/coda.png"],
-  ["discord", "/integrations/discord.jpg"],
-  ["google-chat", "/integrations/google-chat.svg"],
-  ["google-calendar", "/integrations/googlecalendar.svg"],
-  ["googlecalendar", "/integrations/googlecalendar.svg"],
-  ["google-sheets", "/integrations/googlesheets.svg"],
-  ["googlesheets", "/integrations/googlesheets.svg"],
-  ["hubspot", "/integrations/hubspot.png"],
-  ["intercom", "/integrations/intercom.svg"],
+// Hosted URLs returned by Composio's toolkit meta.logo (verified 2026-12-05).
+// This snapshot supplies icons before catalog hydration and in the docs sidebar.
+const COMPOSIO_LOGOS = new Map([
+  ["airtable", "https://logos.composio.dev/api/airtable"],
+  ["asana", "https://logos.composio.dev/api/asana"],
+  ["attio", "https://logos.composio.dev/api/attio"],
+  ["brevo", "https://logos.composio.dev/api/brevo"],
+  ["cal", "https://logos.composio.dev/api/cal"],
+  ["calendly", "https://logos.composio.dev/api/calendly"],
+  ["clickup", "https://logos.composio.dev/api/clickup"],
+  ["cloudflare", "https://logos.composio.dev/api/cloudflare"],
+  ["coda", "https://logos.composio.dev/api/coda"],
+  ["discord", "https://logos.composio.dev/api/discord"],
+  ["dropbox", "https://logos.composio.dev/api/dropbox"],
+  ["google_chat", "https://logos.composio.dev/api/google_chat"],
+  ["googlecalendar", "https://logos.composio.dev/api/googlecalendar"],
+  ["googlesheets", "https://logos.composio.dev/api/googlesheets"],
+  ["hubspot", "https://logos.composio.dev/api/hubspot"],
+  ["intercom", "https://logos.composio.dev/api/intercom"],
+  ["jira", "https://logos.composio.dev/api/jira"],
+  ["klaviyo", "https://logos.composio.dev/api/klaviyo"],
+  ["linear", "https://logos.composio.dev/api/linear"],
+  ["mailchimp", "https://logos.composio.dev/api/mailchimp"],
+  ["microsoft_teams", "https://logos.composio.dev/api/microsoft_teams"],
+  ["notion", "https://logos.composio.dev/api/notion"],
+  ["pipedrive", "https://logos.composio.dev/api/pipedrive"],
+  ["postmark", "https://logos.composio.dev/api/postmark"],
+  ["resend", "https://logos.composio.dev/api/resend"],
+  ["salesforce", "https://logos.composio.dev/api/salesforce"],
+  ["sendgrid", "https://logos.composio.dev/api/sendgrid"],
+  ["slack", "https://logos.composio.dev/api/slack"],
+  ["telegram", "https://logos.composio.dev/api/telegram"],
+  ["zoho", "https://logos.composio.dev/api/zoho"],
+]);
+
+const LOGO_ALIASES = new Map([
+  ["google-chat", "google_chat"],
+  ["google-calendar", "googlecalendar"],
+  ["google-sheets", "googlesheets"],
+  ["microsoft-teams", "microsoft_teams"],
+  ["teams", "microsoft_teams"],
+  ["zoho-crm", "zoho"],
+]);
+
+// Composio currently returns Atlassian's mark for Jira and a different Zoho mark.
+// Jira: official @atlaskit/logo 23.3.3; Zoho: exact SVG supplied by the product owner.
+const LOGO_OVERRIDES = new Map([
   ["jira", "/integrations/jira.svg"],
-  ["klaviyo", "/integrations/klaviyo.png"],
-  ["linear", "/integrations/linear.png"],
-  ["mailchimp", "/integrations/mailchimp.png"],
-  ["microsoft-teams", "/integrations/teams.png"],
-  ["teams", "/integrations/teams.png"],
-  ["notion", "/integrations/notion.svg"],
-  ["pipedrive", "/integrations/pipedrive.png"],
-  ["postmark", "/integrations/postmark.png"],
-  ["resend", "/integrations/resend.png"],
-  ["salesforce", "/integrations/salesforce.svg"],
-  ["sendgrid", "/integrations/sendgrid.svg"],
-  ["slack", "/integrations/slack.svg"],
-  ["telegram", "/integrations/telegram.jpg"],
+  ["zoho", "/integrations/zoho.svg"],
   ["webhooks", "/integrations/webhooks.svg"],
   ["zapier", "/integrations/zapier.webp"],
 ]);
 
-export function integrationLogo(slug) {
-  return INTEGRATION_LOGOS.get(slug) || null;
+export function integrationLogo(slug, providerLogo = null) {
+  const canonicalSlug = LOGO_ALIASES.get(slug) || slug;
+  return (
+    LOGO_OVERRIDES.get(canonicalSlug) || providerLogo || COMPOSIO_LOGOS.get(canonicalSlug) || null
+  );
 }

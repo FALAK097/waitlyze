@@ -11,6 +11,7 @@ import {
   getComposio,
   listComposioToolkits,
 } from "@/lib/integrations/composio.mjs";
+import { integrationLogo } from "@/lib/integrations/logos.mjs";
 import prisma from "@/lib/prisma";
 
 const noStore = { "Cache-Control": "private, no-store" };
@@ -107,7 +108,7 @@ export async function GET(request) {
         slug: toolkit.slug,
         name: featured?.name || toolkit.name,
         description: featured?.description || toolkit.meta?.description || "",
-        logo: featured?.logo || toolkit.meta?.logo || null,
+        logo: integrationLogo(toolkit.slug, toolkit.meta?.logo),
         categories: (toolkit.meta?.categories || []).map((item) => ({
           slug: item.slug,
           name: item.name,
