@@ -151,7 +151,7 @@ export function getDocsSectionTree(tree, section) {
       name: "Integrations",
       children: [
         sectionPage("Overview", "/docs/integrations/overview"),
-        sectionPage("Email sender", "/docs/resend"),
+        sectionPage("Resend", "/docs/resend", integrationLogo("resend.svg")),
         sectionPage("Webhooks", "/docs/webhooks", integrationLogo("webhooks.svg")),
         sectionPage("Zapier", "/docs/zapier", integrationLogo("zapier.webp")),
         {

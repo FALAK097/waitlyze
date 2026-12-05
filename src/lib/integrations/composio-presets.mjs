@@ -29,6 +29,14 @@ export const FEATURED_COMPOSIO_CATEGORIES = Object.freeze([
 
 export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
   {
+    slug: "resend",
+    name: "Resend",
+    description: "Connect Resend for event-triggered email actions.",
+    logo: "/integrations/resend.svg",
+    categorySlug: "email",
+    categoryName: "Email & audience",
+  },
+  {
     slug: "googlesheets",
     name: "Google Sheets",
     description: "Append verified subscribers, referral counts, and UTM fields to a live sheet.",

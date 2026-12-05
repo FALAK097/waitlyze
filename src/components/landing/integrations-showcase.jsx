@@ -34,6 +34,12 @@ const FLAGSHIP_INTEGRATIONS = [
     description: "Append verified subscribers, referral points, and UTM parameters automatically.",
   },
   {
+    name: "Resend",
+    category: "Email tools",
+    logo: "/integrations/resend.svg",
+    description: "Connect Resend for event-triggered email actions.",
+  },
+  {
     name: "Klaviyo",
     category: "Audience sync",
     logo: "/integrations/klaviyo.svg",
@@ -181,10 +187,10 @@ export default function IntegrationsShowcase({ compact = false }) {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-product-border-subtle bg-product-bg-surface px-5 py-4">
-          <p className="m-0 text-sm text-product-text-secondary">
-            Connect common launch tools, automate with signed webhooks, and search the broader app
-            catalog from Settings → Integrations. Configure your email sender there as well.
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-product-border-subtle bg-product-bg-surface px-5 py-4 lg:flex-nowrap">
+          <p className="m-0 text-sm text-product-text-secondary lg:flex-1 lg:whitespace-nowrap">
+            Connect launch tools, automate signed events, and browse email apps in Settings →
+            Integrations.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button
