@@ -504,23 +504,6 @@ export async function claimToolBlueprint(db, { id, userId, waitListId, creationK
   }
 }
 
-export async function saveClaimedBlueprintForWaitlist(db, { userId, waitListId, rawInput }) {
-  const payload = toolBlueprintInputSchema.parse(rawInput);
-  const now = new Date();
-  return db.toolBlueprint.create({
-    data: {
-      version: payload.version,
-      toolSlug: payload.toolSlug,
-      payload,
-      claimedByUserId: userId,
-      claimedWaitlistId: waitListId,
-      claimedAt: now,
-      expiresAt: new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000),
-    },
-    select: { id: true, toolSlug: true, claimedAt: true },
-  });
-}
-
 export async function getClaimedBlueprintForWaitlist(db, waitListId) {
   if (!waitListId) return null;
   try {

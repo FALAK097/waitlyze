@@ -16,7 +16,6 @@ import {
   getWorkspaceEntitlements,
   isDetachedCustomerId,
 } from "@/lib/billing/plans.mjs";
-import { env } from "@/lib/env.mjs";
 import prisma from "@/lib/prisma";
 import { currentWorkspace } from "@/lib/workspaces/current";
 
@@ -272,19 +271,7 @@ async function SelectedSettings({
     );
   }
 
-  const [resendResult, waitlistsResult, webhookCountResult] = await Promise.allSettled([
-    prisma.workspaceIntegration.findUnique({
-      where: { workspaceId_provider: { workspaceId: workspace.id, provider: "RESEND" } },
-      select: {
-        id: true,
-        workspaceId: true,
-        status: true,
-        fromEmail: true,
-        lastTestedAt: true,
-        lastErrorCode: true,
-        webhookSecretCiphertext: true,
-      },
-    }),
+  const [waitlistsResult, webhookCountResult] = await Promise.allSettled([
     prisma.waitList.findMany({
       where: { workspaceId: workspace.id },
       select: { id: true, name: true },
@@ -294,27 +281,13 @@ async function SelectedSettings({
       where: { waitList: { workspaceId: workspace.id } },
     }),
   ]);
-  const resendConnection = resendResult.status === "fulfilled" ? resendResult.value : null;
 
   return (
     <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
       <IntegrationsPanel
         key={workspace.id}
         workspaceId={workspace.id}
-        initialResendConnection={
-          resendConnection && {
-            id: resendConnection.id,
-            workspaceId: resendConnection.workspaceId,
-            status: resendConnection.status,
-            fromEmail: resendConnection.fromEmail,
-            lastTestedAt: resendConnection.lastTestedAt,
-            lastErrorCode: resendConnection.lastErrorCode,
-            webhookConfigured: Boolean(resendConnection.webhookSecretCiphertext),
-          }
-        }
-        resendLoadError={resendResult.status !== "fulfilled"}
         accountEmail={user.email}
-        appOrigin={env.BETTER_AUTH_URL}
         waitlists={waitlistsResult.status === "fulfilled" ? waitlistsResult.value : []}
         waitlistsLoadError={waitlistsResult.status !== "fulfilled"}
         webhookCount={webhookCountResult.status === "fulfilled" ? webhookCountResult.value : 0}

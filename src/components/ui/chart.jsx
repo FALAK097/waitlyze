@@ -64,8 +64,6 @@ ${colors.map(([key, value]) => `  --color-${key}: ${value.color};`).join("\n")}
   );
 };
 
-const ChartTooltip = RechartsPrimitive.Tooltip;
-
 const ChartTooltipContent = React.forwardRef(
   (
     {
@@ -196,8 +194,6 @@ const ChartTooltipContent = React.forwardRef(
 );
 ChartTooltipContent.displayName = "ChartTooltip";
 
-const ChartLegend = RechartsPrimitive.Legend;
-
 const ChartLegendContent = React.forwardRef(
   ({ className, hideIcon = false, payload, verticalAlign = "bottom", nameKey }, ref) => {
     const { config } = useChart();
@@ -268,11 +264,4 @@ function getPayloadConfigFromPayload(config, payload, key) {
   return configLabelKey in config ? config[configLabelKey] : config[key];
 }
 
-export {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  ChartLegend,
-  ChartLegendContent,
-  ChartStyle,
-};
+export { ChartContainer, ChartTooltipContent, ChartLegendContent, ChartStyle };

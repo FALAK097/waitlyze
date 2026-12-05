@@ -16,10 +16,9 @@ import {
   BLUEPRINT_COOKIE_NAME,
   claimToolBlueprint,
   getActiveToolBlueprint,
-  saveClaimedBlueprintForWaitlist,
 } from "@/lib/tools/blueprint.mjs";
 import { AUDIT_ACTIONS, recordAuditEvent } from "@/lib/workspaces/audit.mjs";
-import { requireAuth, requireCampaign } from "@/lib/workspaces/authorize";
+import { requireAuth } from "@/lib/workspaces/authorize";
 import { currentWorkspace } from "@/lib/workspaces/current";
 
 export async function createWaitlistDraft({
@@ -285,34 +284,4 @@ export async function checkWaitlistSlug(publicSlug) {
   return existing
     ? { available: false, message: "This address is already taken." }
     : { available: true, message: "This address is available." };
-}
-
-export async function saveLaunchLabPlanToWaitlist({ waitListId, blueprint }) {
-  try {
-    await requireAuth();
-    if (!waitListId || typeof waitListId !== "string" || !blueprint) {
-      return { ok: false, message: "Missing campaign or Launch Lab payload." };
-    }
-    const { user, campaign } = await requireCampaign(waitListId, "editCampaign");
-    if (!user?.id || !campaign?.id) {
-      return { ok: false, message: "Sign in to save this Launch Lab plan." };
-    }
-    const saved = await saveClaimedBlueprintForWaitlist(prisma, {
-      userId: user.id,
-      waitListId: campaign.id,
-      rawInput: {
-        version: 1,
-        ...blueprint,
-      },
-    });
-    return { ok: true, id: saved.id, toolSlug: saved.toolSlug };
-  } catch (error) {
-    if (error instanceof ZodError) {
-      return {
-        ok: false,
-        message: error.issues[0]?.message || "Invalid Launch Lab blueprint payload.",
-      };
-    }
-    return { ok: false, message: "Could not save this plan to your campaign. Try again." };
-  }
 }

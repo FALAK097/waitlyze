@@ -1,12 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
-import { Resend } from "resend";
 
 import { Prisma } from "@/generated/prisma/client";
-import { getWorkspaceEntitlements, WorkspacePlanError } from "@/lib/billing/plans.mjs";
-import { getCampaignPosition } from "@/lib/campaigns/referral-position.mjs";
+import { WorkspacePlanError } from "@/lib/billing/plans.mjs";
 import { toSqliteIso } from "@/lib/db/sqlite-helpers.mjs";
 import { escapeHtmlText, renderEmailMarkdown } from "@/lib/email-markdown.mjs";
 import { emailBrandFromSnapshot } from "@/lib/email/brand.mjs";
@@ -29,7 +26,6 @@ import { deliverTestEmail, senderForWaitlist } from "@/lib/emails/test-delivery.
 import { env } from "@/lib/env.mjs";
 import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
-import { consumePublicBudget, PublicRateLimitError } from "@/lib/security/public-rate-limit.mjs";
 import { AUDIT_ACTIONS, recordWaitlistAuditEvent } from "@/lib/workspaces/audit.mjs";
 import { requireAuth, requireCampaign, requireCampaignFeature } from "@/lib/workspaces/authorize";
 import { AccessError } from "@/lib/workspaces/service.mjs";
@@ -336,151 +332,6 @@ export async function sendAutomationTestEmail({ waitListId, recipeId, to }) {
     },
     successMessage: (recipient) => `Test sent to ${recipient}.`,
   });
-}
-
-async function renderTemplate({ waitListId, enumType, varsOverride = {} }) {
-  const waitList = await prisma.waitList.findUnique({
-    where: { id: waitListId, status: "PUBLISHED" },
-    select: {
-      id: true,
-      name: true,
-      workspaceId: true,
-      sendEmailsToSubscribers: true,
-      templateSnapshot: true,
-    },
-  });
-  if (!waitList) return { error: "Waitlist not found" };
-
-  const tpl = await prisma.emailTemplate.findUnique({
-    where: {
-      waitListId_type: {
-        waitListId,
-        type: enumType,
-      },
-    },
-  });
-  if (!tpl) return { error: "Template not found" };
-
-  const baseVars = {
-    waitlist: waitList.name || "Your Project",
-    waitlist_url: `https://waitlyze.com/forms/${waitListId}`,
-    position: "",
-    referral_link: "",
-    referral_count: "",
-    rewards: "",
-    expiry_time: "",
-    reason: "",
-    feedback_link: "",
-    total_signups: "",
-  };
-  const vars = { ...baseVars, ...varsOverride };
-  const email = renderLegacyTemplateEmail({ template: tpl, waitList, variables: vars });
-  return {
-    waitList,
-    subject: email.subject,
-    htmlBody: email.html,
-    textBody: email.text,
-  };
-}
-
-// Genuinely public unauthenticated action: sends confirmation link to signup email with IP rate-limiting
-// react-doctor-disable-next-line react-doctor/server-auth-actions
-export async function sendSignupEmail({ waitListId, to }) {
-  if (
-    typeof waitListId !== "string" ||
-    !waitListId ||
-    waitListId.length > 128 ||
-    typeof to !== "string" ||
-    to.length > 320 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)
-  ) {
-    return { success: false, message: "Enter a valid email and waitlist." };
-  }
-  try {
-    await consumePublicBudget(prisma, {
-      kind: "welcome",
-      campaignId: waitListId,
-      headers: await headers(),
-      email: to,
-    });
-  } catch (error) {
-    if (error instanceof PublicRateLimitError) return { success: false, message: error.message };
-    return { success: false, message: "Email delivery is temporarily unavailable." };
-  }
-
-  // Public action: never reveal whether this address is on the waitlist.
-  const generic = {
-    success: true,
-    message: "If this address is on the waitlist, its confirmation email is on the way.",
-  };
-
-  const signUp = await prisma.signUp.findFirst({
-    where: { waitListId, email: to, verifiedAt: { not: null }, waitList: { status: "PUBLISHED" } },
-    select: { id: true, signUpEmailSent: true },
-  });
-
-  if (!signUp) return generic;
-
-  const position = await getCampaignPosition(prisma, waitListId, signUp.id);
-  const totalSignUps = await prisma.signUp.count({
-    where: { waitListId, waitList: { status: "PUBLISHED" } },
-  });
-
-  const { waitList, subject, htmlBody, textBody, error } = await renderTemplate({
-    waitListId,
-    enumType: "SIGNUP",
-    varsOverride: {
-      position: position != null ? String(position) : String(totalSignUps),
-      total_signups: String(totalSignUps),
-    },
-  });
-
-  if (error === "Waitlist not found") return { success: false, message: error };
-  if (error === "Template not found") return generic;
-  if (!waitList.sendEmailsToSubscribers) return generic;
-  const entitlements = await getWorkspaceEntitlements(prisma, waitList.workspaceId);
-  if (!entitlements.emailMarketing) return generic;
-
-  if (signUp?.signUpEmailSent) {
-    return generic;
-  }
-
-  try {
-    const provider = await senderForWaitlist(waitListId);
-    if (!provider?.apiKey) return generic;
-    const { error: sendError } = await new Resend(provider.apiKey).emails.send(
-      {
-        from: provider.fromEmail,
-        to,
-        subject,
-        replyTo: provider.replyTo,
-        html: htmlBody,
-        text: textBody,
-      },
-      { idempotencyKey: `signup-welcome:${signUp.id}` },
-    );
-    if (sendError) {
-      console.error("Resend send error:", sendError);
-      await captureServerException(sendError, { service: "actions", source: "emails" });
-      return generic;
-    }
-
-    if (signUp?.id) {
-      await prisma.signUp.update({
-        where: { id: signUp.id },
-        data: { signUpEmailSent: true },
-      });
-    }
-
-    return generic;
-  } catch (e) {
-    if (e instanceof AccessError || e instanceof WorkspacePlanError) {
-      return { success: false, message: e.message };
-    }
-    console.error(e);
-    await captureServerException(e, { service: "actions", source: "emails" });
-    return generic;
-  }
 }
 
 const broadcastPath = (waitListId) => `/waitlists/${waitListId}/emails/broadcasts`;
