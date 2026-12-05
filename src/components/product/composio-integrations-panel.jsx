@@ -83,6 +83,12 @@ function prettyTool(toolSlug) {
   return toolSlug.split("_").slice(1).join(" ").toLowerCase();
 }
 
+function compactToolkitSlug(slug) {
+  return String(slug || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
 function validateArgumentsJson(argumentsText) {
   try {
     const parsed = JSON.parse(argumentsText);
@@ -344,7 +350,9 @@ export function ComposioIntegrationsPanel({
   const visibleToolkits = useMemo(() => {
     const needle = search.trim().toLowerCase();
     const merged = toolkits.filter((item) =>
-      VISIBLE_COMPOSIO_TOOLKITS.some((preset) => preset.slug === item.slug),
+      VISIBLE_COMPOSIO_TOOLKITS.some(
+        (preset) => compactToolkitSlug(preset.slug) === compactToolkitSlug(item.slug),
+      ),
     );
     if (!needle || catalogQuery === `${workspaceId}:${search.trim()}`) return merged;
     return merged.filter((item) =>
