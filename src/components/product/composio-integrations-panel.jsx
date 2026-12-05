@@ -39,6 +39,7 @@ import {
   COMPOSIO_ALLOWED_TOKEN_SET,
   COMPOSIO_TEMPLATE_TOKENS,
   FEATURED_COMPOSIO_BY_SLUG,
+  VISIBLE_COMPOSIO_TOOLKITS,
   scaffoldToolArguments,
 } from "@/lib/integrations/composio-presets.mjs";
 
@@ -52,7 +53,7 @@ const TRIGGERS = [
 
 const ALL_WAITLISTS_VALUE = "__all__";
 const TOKEN_SCAN_RE = /\{\{\s*([^}]+?)\s*\}\}/g;
-const INITIAL_TOOLKITS = Array.from(FEATURED_COMPOSIO_BY_SLUG.values()).map((preset) => ({
+const INITIAL_TOOLKITS = VISIBLE_COMPOSIO_TOOLKITS.map((preset) => ({
   ...preset,
   categories: [{ slug: preset.categorySlug, name: preset.categoryName }],
   toolsCount: 0,
@@ -64,6 +65,16 @@ function requestError(data, fallback) {
   return typeof data?.error === "string" ? data.error : fallback;
 }
 
+async function readJsonResponse(response, fallback) {
+  const body = await response.text();
+  if (!body.trim()) throw new Error(fallback);
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new Error(fallback);
+  }
+}
+
 function formatTrigger(trigger) {
   return TRIGGERS.find(([value]) => value === trigger)?.[1] || trigger;
 }
@@ -72,12 +83,10 @@ function prettyTool(toolSlug) {
   return toolSlug.split("_").slice(1).join(" ").toLowerCase();
 }
 
-function titleCaseToolkitSlug(toolkitSlug) {
-  return toolkitSlug
-    .split(/[_-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
+function compactToolkitSlug(slug) {
+  return String(slug || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
 }
 
 function validateArgumentsJson(argumentsText) {
@@ -221,7 +230,10 @@ export function ComposioIntegrationsPanel({
           cache: "no-store",
           signal,
         });
-        const data = await response.json();
+        const data = await readJsonResponse(
+          response,
+          "Could not load integrations. The server returned an empty or invalid response.",
+        );
         if (
           signal?.aborted ||
           requestId !== catalogRequestIdRef.current ||
@@ -266,7 +278,10 @@ export function ComposioIntegrationsPanel({
           `/api/settings/integrations/composio/actions?workspaceId=${encodeURIComponent(workspaceId)}`,
           { cache: "no-store", signal: controller.signal },
         );
-        const body = await response.json();
+        const body = await readJsonResponse(
+          response,
+          "Could not load automations. The server returned an empty or invalid response.",
+        );
         if (controller.signal.aborted || requestId !== actionsRequestIdRef.current) return false;
         if (!response.ok) {
           throw new Error(requestError(body, "Could not load configured automations."));
@@ -334,24 +349,16 @@ export function ComposioIntegrationsPanel({
 
   const visibleToolkits = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    const knownSlugs = new Set(toolkits.map((item) => item.slug));
-    const connectedOnly = Array.from(
-      new Set(workspaceConnections.map((connection) => connection.toolkitSlug)),
-    )
-      .filter((slug) => !knownSlugs.has(slug))
-      .map((slug) => ({
-        slug,
-        name: titleCaseToolkitSlug(slug),
-        description: "Connected app automation.",
-        logo: null,
-        connections: workspaceConnections.filter((connection) => connection.toolkitSlug === slug),
-      }));
-    const merged = [...toolkits, ...connectedOnly];
+    const merged = toolkits.filter((item) =>
+      VISIBLE_COMPOSIO_TOOLKITS.some(
+        (preset) => compactToolkitSlug(preset.slug) === compactToolkitSlug(item.slug),
+      ),
+    );
     if (!needle || catalogQuery === `${workspaceId}:${search.trim()}`) return merged;
     return merged.filter((item) =>
       `${item.name} ${item.slug} ${item.description}`.toLowerCase().includes(needle),
     );
-  }, [catalogQuery, search, toolkits, workspaceConnections, workspaceId]);
+  }, [catalogQuery, search, toolkits, workspaceId]);
 
   const selectedConnections = useMemo(() => activeToolkit?.connections || [], [activeToolkit]);
   const selectedConnectionIds = useMemo(
@@ -990,12 +997,12 @@ export function ComposioIntegrationsPanel({
           <IntegrationGridCard
             key={toolkit.slug}
             name={toolkit.name}
+            logo={toolkit.logo}
             description={
               connected
                 ? `${connectedCount} account${connectedCount === 1 ? "" : "s"} connected · ${toolkit.description || "Automate waitlist events across your waitlists."}`
                 : toolkit.description || "Connect this app to automate waitlist events."
             }
-            logo={toolkit.logo}
             status={
               isPendingVerification
                 ? "Verification pending"

@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  ArrowUpRight01Icon,
-  Cancel01Icon,
-  Mail01Icon,
-  Search01Icon,
-} from "@hugeicons/core-free-icons";
+import { ArrowUpRight01Icon, Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -38,21 +33,7 @@ import {
 
 import { ComposioIntegrationsPanel } from "./composio-integrations-panel";
 import { IntegrationGridCard } from "./integration-grid-card";
-import { ResendIntegration } from "./resend-integration";
 import { WebhookSettings } from "./webhook-settings";
-
-const GUIDED_INTEGRATIONS = [
-  ["Carrd", "/docs/integrations/carrd"],
-  ["Webflow", "/docs/integrations/webflow"],
-  ["Framer", "/docs/integrations/framer"],
-  ["WordPress", "/docs/integrations/wordpress"],
-  ["Squarespace", "/docs/integrations/squarespace"],
-  ["Shopify", "/docs/integrations/shopify"],
-  ["Tally", "/docs/integrations/tally"],
-  ["Typeform", "/docs/integrations/typeform"],
-  ["Jotform", "/docs/integrations/jotform"],
-  ["Fillout", "/docs/integrations/fillout"],
-];
 
 function matchesSearch(query, text) {
   const needle = query.trim().toLowerCase();
@@ -62,10 +43,7 @@ function matchesSearch(query, text) {
 
 export function IntegrationsPanel({
   workspaceId,
-  initialResendConnection = null,
-  resendLoadError = false,
   accountEmail = "",
-  appOrigin = "",
   waitlists = [],
   waitlistsLoadError = false,
   webhookCount = 0,
@@ -82,7 +60,6 @@ export function IntegrationsPanel({
     : waitlists[0]?.id || "";
   const effectiveWaitlistName =
     waitlists.find((item) => item.id === effectiveWaitlistId)?.name || "Untitled waitlist";
-  const guidedIntegrations = GUIDED_INTEGRATIONS.filter(([name]) => matchesSearch(search, name));
 
   return (
     <div>
@@ -234,70 +211,7 @@ export function IntegrationsPanel({
           returnContext={composioReturnContext}
           accountEmail={accountEmail}
         />
-
-        {matchesSearch(search, "email sender confirmation broadcast automation domain") ? (
-          resendLoadError ? (
-            <IntegrationGridCard
-              name="Email sender"
-              description="Couldn’t load your email sender status right now."
-              logoNode={
-                <span className="grid size-8 shrink-0 place-items-center rounded-md bg-product-bg-inset text-product-text-secondary">
-                  <HugeiconsIcon icon={Mail01Icon} size={18} aria-hidden="true" />
-                </span>
-              }
-              status="Status unavailable"
-              statusTone="danger"
-              action={
-                <Button variant="outline" size="sm" onClick={() => router.refresh()}>
-                  Retry
-                </Button>
-              }
-            />
-          ) : (
-            <ResendIntegration
-              workspaceId={workspaceId}
-              initialConnection={initialResendConnection}
-              accountEmail={accountEmail}
-              canManage={canManage}
-              appOrigin={appOrigin}
-            />
-          )
-        ) : null}
       </div>
-
-      {guidedIntegrations.length ? (
-        <section className="mt-8" aria-labelledby="integration-guides-heading">
-          <div className="mb-3">
-            <h3 id="integration-guides-heading" className="m-0! text-lg!">
-              Website embeds and form sources
-            </h3>
-            <p className="mt-1 mb-0 text-sm text-product-text-secondary">
-              These platforms connect through an embed, Zapier, or the Waitlyze API rather than an
-              account connection here.
-            </p>
-          </div>
-          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-            {guidedIntegrations.map(([name, href]) => (
-              <IntegrationGridCard
-                key={name}
-                name={name}
-                description="Setup guide for connecting this platform to a Waitlyze waitlist."
-                action={
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    nativeButton={false}
-                    render={<Link href={href} target="_blank" rel="noopener noreferrer" />}
-                  >
-                    Setup guide{" "}
-                    <HugeiconsIcon icon={ArrowUpRight01Icon} size={14} aria-hidden="true" />
-                  </Button>
-                }
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
     </div>
   );
 }

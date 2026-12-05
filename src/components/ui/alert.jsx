@@ -51,9 +51,4 @@ function AlertDescription({ className, ...props }) {
     />
   );
 }
-function AlertAction({ className, ...props }) {
-  return (
-    <div data-slot="alert-action" className={cn("absolute top-2 right-2", className)} {...props} />
-  );
-}
-export { Alert, AlertTitle, AlertDescription, AlertAction };
+export { Alert, AlertTitle, AlertDescription };

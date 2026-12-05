@@ -6,15 +6,6 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 const Select = SelectPrimitive.Root;
-function SelectGroup({ className, ...props }) {
-  return (
-    <SelectPrimitive.Group
-      data-slot="select-group"
-      className={cn("scroll-my-1 p-1", className)}
-      {...props}
-    />
-  );
-}
 function SelectValue({ className, ...props }) {
   return (
     <SelectPrimitive.Value
@@ -84,15 +75,6 @@ function SelectContent({
     </SelectPrimitive.Portal>
   );
 }
-function SelectLabel({ className, ...props }) {
-  return (
-    <SelectPrimitive.GroupLabel
-      data-slot="select-label"
-      className={cn("px-1.5 py-1 text-xs text-muted-foreground", className)}
-      {...props}
-    />
-  );
-}
 function SelectItem({ className, children, ...props }) {
   return (
     <SelectPrimitive.Item
@@ -114,15 +96,6 @@ function SelectItem({ className, children, ...props }) {
         <HugeiconsIcon icon={Tick01Icon} className="pointer-events-none" />
       </SelectPrimitive.ItemIndicator>
     </SelectPrimitive.Item>
-  );
-}
-function SelectSeparator({ className, ...props }) {
-  return (
-    <SelectPrimitive.Separator
-      data-slot="select-separator"
-      className={cn("pointer-events-none -mx-1 my-1 h-px bg-border", className)}
-      {...props}
-    />
   );
 }
 function SelectScrollUpButton({ className, ...props }) {
@@ -156,12 +129,9 @@ function SelectScrollDownButton({ className, ...props }) {
 export {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
-  SelectLabel,
   SelectScrollDownButton,
   SelectScrollUpButton,
-  SelectSeparator,
   SelectTrigger,
   SelectValue,
 };

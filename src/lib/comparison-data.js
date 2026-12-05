@@ -132,7 +132,7 @@ export const waitlyzeHighlights = [
   {
     icon: "code",
     title: "Fits into your stack",
-    copy: "Scoped API keys for server-side signups, signed webhooks, email tools with your own sender, and 1,000+ app automations.",
+    copy: "Scoped API keys for server-side signups, signed webhooks, email tools with your own sender, and selected app automations.",
   },
   {
     icon: "source",

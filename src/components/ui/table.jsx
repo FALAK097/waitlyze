@@ -30,15 +30,6 @@ function TableBody({ className, ...props }) {
     />
   );
 }
-function TableFooter({ className, ...props }) {
-  return (
-    <tfoot
-      data-slot="table-footer"
-      className={cn("border-t bg-muted/50 font-medium [&>tr]:last:border-b-0", className)}
-      {...props}
-    />
-  );
-}
 function TableRow({ className, ...props }) {
   return (
     <tr
@@ -81,4 +72,4 @@ function TableCaption({ className, ...props }) {
     />
   );
 }
-export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption };
+export { Table, TableHeader, TableBody, TableHead, TableRow, TableCell, TableCaption };

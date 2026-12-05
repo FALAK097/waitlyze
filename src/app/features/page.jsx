@@ -12,7 +12,7 @@ import "../landing.css";
 export const metadata = {
   title: "Waitlist Software Features",
   description:
-    "Build a branded waitlist, reward verified referrals, email subscribers, connect 1,000+ integrations, and track launch growth with Waitlyze.",
+    "Build a branded waitlist, reward verified referrals, email subscribers, connect supported integrations, and track launch growth with Waitlyze.",
   alternates: {
     canonical: "/features",
     types: {

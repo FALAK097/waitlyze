@@ -6,7 +6,6 @@
   "workspaces": {
     ".": {
       "entry": [
-        "src/app/**/*.{js,jsx,ts,tsx,mjs}",
         "src/emails/templates/**/*.{js,jsx,ts,tsx}",
         "scripts/**/*.mjs",
         "mdx-components.jsx"
@@ -14,8 +13,7 @@
       "project": ["src/**/*.{js,jsx,ts,tsx,mjs}", "scripts/**/*.mjs"],
       "paths": {
         "@/*": ["./src/*"]
-      },
-      "ignore": ["src/components/ui/**", "src/components/reui/**"]
+      }
     },
     "workers/outbox-dispatch": {
       "project": ["src/**/*.js"]

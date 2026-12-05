@@ -228,11 +228,6 @@ function toSpace(color, space) {
   return rgbToOklch(rgb, hue);
 }
 
-/** Whether a color fits sRGB. OKLCH can reach past it; the picker then maps it into sRGB the way CSS does. */
-export function isColorInSrgb(color) {
-  return color.space !== "oklch" || inSrgb(oklchToLinear(color.channels));
-}
-
 const HEX_PATTERN = /^#?([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/;
 /* [\s\S], not ".", so a function pretty-printed over several lines reads. */
 const FUNCTION_PATTERN = /^([a-z][a-z\d-]*)\(([\s\S]*)\)$/;
@@ -541,36 +536,6 @@ export function parseColor(input) {
   return { space: read.space, channels, alpha: clamp(alpha, 0, 1) };
 }
 
-const CSS_WIDE = /^(inherit|initial|unset|revert|revert-layer|currentcolor)$/;
-
-/* Whatever else the browser paints (color-mix(), relative colors,
-   light-dark(), system colors), resolved by its computed style, which
-   serializes as a function parseColor reads. Two parents of different
-   colors expose anything that inherits (var() with no value, a CSS-wide
-   keyword); a canvas would have read those as black. Only typing reaches
-   this, never a render. */
-function parseWithBrowser(text) {
-  if (
-    typeof document === "undefined" ||
-    CSS_WIDE.test(text.toLowerCase()) ||
-    !CSS.supports?.("color", text)
-  ) {
-    return null;
-  }
-  const parent = document.createElement("div");
-  const probe = document.createElement("div");
-  parent.style.display = "none";
-  probe.style.color = text;
-  parent.append(probe);
-  document.body.append(parent);
-  parent.style.color = "rgb(1, 2, 3)";
-  const first = getComputedStyle(probe).color;
-  parent.style.color = "rgb(4, 5, 6)";
-  const second = getComputedStyle(probe).color;
-  parent.remove();
-  return first === second ? parseColor(first) : null;
-}
-
 /**
  * Writes a color in a format. HEX gains a fourth byte and the others a
  * `/ alpha` only when the color is translucent; OKLCH keeps channels outside
@@ -831,24 +796,6 @@ function useColorPickerContext(part) {
   const context = useContext(ColorPickerContext);
   if (!context) throw new Error(`${part} must be used within a ColorPicker`);
   return context;
-}
-
-/** The picker's state and actions, inside a `ColorPicker`. */
-export function useColorPicker() {
-  const context = useColorPickerContext("useColorPicker");
-  return {
-    value: context.value,
-    color: context.color,
-    format: context.format,
-    open: context.open,
-    setOpen: context.setOpen,
-    setValue: (value) => {
-      if (!value) return context.change(null);
-      const parsed = parseColor(value);
-      if (parsed) context.change(parsed);
-    },
-    clear: () => context.change(null),
-  };
 }
 
 function assignRef(ref, node) {
@@ -1211,103 +1158,6 @@ export function ColorPickerTrigger({
     <PopoverTrigger id={context.id} render={<Button {...buttonProps} />}>
       {content}
     </PopoverTrigger>
-  );
-}
-
-/**
- * A typable field with a swatch button that opens the picker. It reads any
- * CSS color the browser knows, named colors included, on blur and Enter;
- * Escape restores the value and Alt+ArrowDown opens the popover.
- */
-export function ColorPickerInput({
-  className,
-  placeholder,
-  onBlur,
-  onKeyDown,
-  onChange,
-  ref,
-  ...props
-}) {
-  const context = useColorPickerContext("ColorPickerInput");
-  /* `null` while the field shows the value rather than an edit in progress. */
-  const [text, setText] = useState(null);
-  const current = context.text ?? "";
-  const shown = text ?? current;
-  const fieldRef = useRef(null);
-  useEscapeRevert(fieldRef, text !== null, () => setText(null));
-
-  const read = () => {
-    if (text === null) return;
-    setText(null);
-    if (text === current) return;
-    if (!text.trim()) return context.change(null);
-    const typed = parseColor(text) ?? parseWithBrowser(text.trim());
-    if (typed) context.change(typed);
-  };
-
-  const swatchProps = {
-    size: "icon-xs",
-    disabled: context.disabled,
-    "aria-label": context.i18n.labels.openPicker,
-    "data-slot": "color-picker-input-trigger",
-  };
-
-  return (
-    <InputGroup
-      data-slot="color-picker-input"
-      data-disabled={context.disabled ? "" : undefined}
-      className={className}
-    >
-      <InputGroupAddon align="inline-start">
-        <PopoverTrigger render={<InputGroupButton {...swatchProps} />}>
-          <ColorPickerSwatch />
-        </PopoverTrigger>
-      </InputGroupAddon>
-      <InputGroupInput
-        value={shown}
-        placeholder={placeholder ?? context.i18n.labels.placeholder}
-        disabled={context.disabled}
-        readOnly={context.readOnly}
-        required={context.required}
-        autoComplete="off"
-        autoCorrect="off"
-        autoCapitalize="off"
-        spellCheck={false}
-        aria-keyshortcuts="Alt+ArrowDown"
-        aria-label={context.label}
-        aria-labelledby={context.labelledBy}
-        aria-describedby={context.describedBy}
-        aria-invalid={context.invalid || undefined}
-        className="tabular-nums"
-        onChange={(event) => {
-          onChange?.(event);
-          setText(event.target.value);
-        }}
-        onBlur={(event) => {
-          onBlur?.(event);
-          read();
-        }}
-        onKeyDown={(event) => {
-          onKeyDown?.(event);
-          if (event.defaultPrevented || copyOnShortcut(event, context)) return;
-          if (event.key === "Enter") {
-            /* Flushed, so an implicit form submit reads the new value. */
-            flushSync(() => read());
-          } else if (event.altKey && event.key === "ArrowDown") {
-            event.preventDefault();
-            read();
-            context.setOpen(true);
-          }
-        }}
-        {...props}
-        id={context.id}
-        ref={(node) => {
-          fieldRef.current = node;
-          context.registerFocusTarget(node);
-          assignRef(ref, node);
-        }}
-      />
-    </InputGroup>
   );
 }
 
@@ -1715,107 +1565,6 @@ export function ColorPickerSlider({
   );
 }
 
-/* Hue 0 at the top, increasing clockwise, as a conic gradient starts. The
-   ring is a masked layer of its own, so the thumb and its focus ring are
-   never masked with it. */
-const WHEEL_RING_CLASS =
-  "forced-color-adjust-none pointer-events-none absolute inset-0 rounded-full bg-[conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)] mask-[radial-gradient(farthest-side,transparent_calc(100%-var(--color-picker-wheel-thickness)),#000_calc(100%-var(--color-picker-wheel-thickness)+1px))]";
-
-/**
- * A hue ring. Children fill the square inscribed in its hole: an area there
- * gives the classic ring-and-square picker. `--color-picker-wheel-thickness`
- * sets the ring's width.
- */
-export function ColorPickerWheel({ className, children, onKeyDown, ...props }) {
-  const context = useColorPickerContext("ColorPickerWheel");
-  const [hue] = toSpace(context.display, "hsv");
-  const set = (next) => {
-    context.emit(withChannel(context.getColor(), "hsv", "hue", wrapHue(Math.round(next))));
-  };
-  const { dragging, handlers } = useDrag(context, (event, element) => {
-    const rect = element.getBoundingClientRect();
-    const x = event.clientX - rect.left - rect.width / 2;
-    const y = event.clientY - rect.top - rect.height / 2;
-    set((Math.atan2(x, -y) * 180) / Math.PI);
-  });
-  /* Only the ring starts a drag. The thumb rides the ring's middle, so the
-     hole's edge is that radius times two, less the outer radius. */
-  const onPointerDown = (event) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const thumb = event.currentTarget
-      .querySelector("[data-slot=color-picker-wheel-thumb]")
-      ?.getBoundingClientRect();
-    if (thumb) {
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
-      const middle = Math.hypot(
-        thumb.left + thumb.width / 2 - centerX,
-        thumb.top + thumb.height / 2 - centerY,
-      );
-      const inner = 2 * middle - rect.width / 2;
-      const distance = Math.hypot(event.clientX - centerX, event.clientY - centerY);
-      if (distance < inner - 2) return;
-    }
-    handlers.onPointerDown(event);
-  };
-  const angle = (hue * Math.PI) / 180;
-  const radius = "(50% - var(--color-picker-wheel-thickness) / 2)";
-
-  return (
-    <div
-      data-slot="color-picker-wheel"
-      className={cn(
-        "relative size-48 shrink-0 [--color-picker-wheel-thickness:calc(var(--spacing)*5)]",
-        className,
-      )}
-      {...props}
-    >
-      <div
-        role="slider"
-        tabIndex={context.disabled ? -1 : 0}
-        aria-label={context.i18n.labels.hue}
-        aria-valuemin={0}
-        aria-valuemax={360}
-        aria-valuenow={Math.round(hue)}
-        aria-valuetext={channelValueText(context.display, "hsv", "hue", context.i18n)}
-        aria-disabled={context.disabled || undefined}
-        aria-readonly={context.readOnly || undefined}
-        data-slot="color-picker-wheel-track"
-        data-dragging={dragging ? "" : undefined}
-        className={cn(CONTROL_CLASS, "absolute inset-0 touch-none rounded-full")}
-        onKeyDown={(event) => {
-          onKeyDown?.(event);
-          if (event.defaultPrevented || copyOnShortcut(event, context)) return;
-          if (!context.editable) return;
-          const delta = keyDelta(event, 1);
-          if (delta === null) return;
-          event.preventDefault();
-          context.startInteraction();
-          set(Number.isFinite(delta) ? Math.round(hue) + delta : delta > 0 ? 359 : 0);
-          context.endInteraction();
-        }}
-        {...handlers}
-        onPointerDown={onPointerDown}
-      >
-        <div className={WHEEL_RING_CLASS} />
-        <div
-          data-slot="color-picker-wheel-thumb"
-          className={THUMB_CLASS}
-          style={{
-            left: `calc(50% + ${radius} * ${Math.sin(angle)})`,
-            top: `calc(50% - ${radius} * ${Math.cos(angle)})`,
-          }}
-        />
-      </div>
-      {children !== undefined && (
-        <div className="absolute inset-[calc(50%-(50%-var(--color-picker-wheel-thickness))*0.7071+var(--spacing)*1.5)] flex items-center justify-center">
-          {children}
-        </div>
-      )}
-    </div>
-  );
-}
-
 const getEyeDropper = () => window.EyeDropper;
 
 const noSubscribe = () => () => {};
@@ -1913,30 +1662,6 @@ export function ColorPickerCopy({
       ) : (
         children
       )}
-    </Button>
-  );
-}
-
-/**
- * Empties the value, for an optional color. It stays enabled while empty:
- * disabling itself on click would drop keyboard focus to the page.
- */
-export function ColorPickerClear({ variant = "ghost", size = "sm", onClick, children, ...props }) {
-  const context = useColorPickerContext("ColorPickerClear");
-  return (
-    <Button
-      type="button"
-      variant={variant}
-      size={size}
-      disabled={!context.editable}
-      data-slot="color-picker-clear"
-      onClick={(event) => {
-        onClick?.(event);
-        if (!event.defaultPrevented) context.change(null);
-      }}
-      {...props}
-    >
-      {children === undefined ? context.i18n.labels.clear : children}
     </Button>
   );
 }
