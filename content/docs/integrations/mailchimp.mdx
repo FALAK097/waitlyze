@@ -18,7 +18,7 @@ description: Add confirmed waitlist subscribers and tags to your Mailchimp audie
 4. Enter your audience ID and map Waitlyze fields in **Action inputs**.
 5. Click **Save automation**.
 
-Don't use a verified-signup trigger to subscribe every signup to a marketing audience unless you separately enforce the required marketing consent. Waitlyze automation tokens don't include a marketing-consent field, so the action can't determine consent from the signup event.
+For a marketing audience, enable **Require current marketing consent** on the automation. Waitlyze checks that the subscriber is opted in and has not unsubscribed immediately before the action runs, and skips the action otherwise. The `{{subscriber.marketingConsent}}` token is also available for provider fields that accept a boolean. Verification by itself is not marketing consent.
 
 
 ## Test and turn on

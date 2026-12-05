@@ -1,0 +1,20 @@
+---
+title: Connect Waitlyze to Make
+description: Route signed Waitlyze webhook events into a Make scenario.
+---
+
+Use Waitlyze's signed webhook delivery with Make's **Custom webhook** trigger. This works without a separate Make app connection.
+
+## Configure the scenario
+
+1. In Make, create a scenario and add **Webhooks → Custom webhook**. Create a webhook and copy its URL.
+2. In Waitlyze, open **Settings → Integrations → Webhooks** and add that URL for the target waitlist. Choose the events you need and enable **Include subscriber data** only if the scenario needs personal fields.
+3. Copy the signing secret and send a test event from Waitlyze. In Make, choose **Run once** so the trigger captures the sample structure.
+4. Add the destination module and map fields from `data.subscriber` or the event fields. Before adding someone to a marketing audience, require `data.subscriber.marketingConsent` to be `true` and respect the destination's unsubscribe status.
+5. Turn on the scenario after checking a test run.
+
+## Delivery and duplicate handling
+
+Waitlyze retries eligible failed deliveries, so scenarios must be idempotent. Use the top-level `id` as the event key in a Make data store or destination upsert. Acknowledge a hook only after the destination operation succeeds. For signed requests, verify the `x-waitlyze-signature` header against the exact raw request body and endpoint secret before processing; do not parse the body and serialize it again before verification.
+
+See [Webhooks](/docs/webhooks) for event shapes, signature verification, delivery logs, and replay behavior.

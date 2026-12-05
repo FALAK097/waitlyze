@@ -154,6 +154,32 @@ export function getDocsSectionTree(tree, section) {
         sectionPage("Resend", "/docs/resend", integrationLogo("resend.png")),
         sectionPage("Webhooks", "/docs/webhooks", integrationLogo("webhooks.svg")),
         sectionPage("Zapier", "/docs/zapier", integrationLogo("zapier.webp")),
+        sectionPage("Make", "/docs/integrations/make"),
+        sectionPage("n8n", "/docs/integrations/n8n"),
+        {
+          type: "folder",
+          name: "Website builders",
+          defaultOpen: false,
+          children: [
+            sectionPage("Carrd", "/docs/integrations/carrd"),
+            sectionPage("Webflow", "/docs/integrations/webflow"),
+            sectionPage("Framer", "/docs/integrations/framer"),
+            sectionPage("WordPress", "/docs/integrations/wordpress"),
+            sectionPage("Squarespace", "/docs/integrations/squarespace"),
+            sectionPage("Shopify", "/docs/integrations/shopify"),
+          ],
+        },
+        {
+          type: "folder",
+          name: "Form sources",
+          defaultOpen: false,
+          children: [
+            sectionPage("Tally", "/docs/integrations/tally"),
+            sectionPage("Typeform", "/docs/integrations/typeform"),
+            sectionPage("Jotform", "/docs/integrations/jotform"),
+            sectionPage("Fillout", "/docs/integrations/fillout"),
+          ],
+        },
         {
           type: "folder",
           name: "Team chat",
@@ -223,6 +249,7 @@ export function getDocsSectionTree(tree, section) {
               integrationLogo("salesforce.svg"),
             ),
             sectionPage("Intercom", "/docs/integrations/intercom", integrationLogo("intercom.svg")),
+            sectionPage("Zoho CRM", "/docs/integrations/zoho-crm"),
           ],
         },
         {
@@ -235,6 +262,7 @@ export function getDocsSectionTree(tree, section) {
             sectionPage("Asana", "/docs/integrations/asana", integrationLogo("asana.png")),
             sectionPage("Jira", "/docs/integrations/jira", integrationLogo("jira.svg")),
             sectionPage("Calendly", "/docs/integrations/calendly", integrationLogo("calendly.png")),
+            sectionPage("Cal.com", "/docs/integrations/cal"),
             sectionPage(
               "Google Calendar",
               "/docs/integrations/google-calendar",
@@ -246,6 +274,12 @@ export function getDocsSectionTree(tree, section) {
               integrationLogo("cloudflare.png"),
             ),
           ],
+        },
+        {
+          type: "folder",
+          name: "Files",
+          defaultOpen: false,
+          children: [sectionPage("Dropbox", "/docs/integrations/dropbox")],
         },
       ],
     };

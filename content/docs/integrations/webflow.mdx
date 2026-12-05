@@ -1,0 +1,18 @@
+---
+title: Add Waitlyze to Webflow
+description: Embed a published Waitlyze waitlist form in a Webflow site.
+---
+
+1. Publish your waitlist in Waitlyze and copy its snippet from **Page → Publish options → Embed**.
+2. In Webflow, add an **Embed** element where the form should appear.
+3. Paste the complete snippet, including the `waitlyze-widget` element and script, then publish the Webflow site.
+4. Open the live page and submit a test address. Confirm it appears in the waitlist's **Audience**.
+
+```html
+<div class="waitlyze-widget" data-key-id="YOUR_WAITLIST_ID">
+  <a href="https://waitlyze.com" target="_blank" rel="noopener">Waitlist powered by Waitlyze</a>
+</div>
+<script src="https://waitlyze.com/js/embed.js" defer></script>
+```
+
+The form renders in an isolated, auto-sizing frame. Style it in Waitlyze's Brand settings. Referral and UTM parameters from the page URL are forwarded automatically. See [Hosted pages and embeds](/docs/embed) for details and [Troubleshooting](/docs/troubleshooting) if the frame is blank.

@@ -1,0 +1,21 @@
+---
+title: Tally
+description: Send Tally form responses to Waitlyze with a webhook, Make, n8n, or the API.
+---
+
+Use Tally as an intake form and Waitlyze as the waitlist and referral system. Send each response to the Waitlyze [Create signup API](/docs/api/create-signup) through Make, n8n, or a server-side relay.
+
+## Send Tally responses to Waitlyze
+
+1. Configure a Tally webhook to call your Make or n8n workflow, or send it to a server-side relay.
+2. Map the response email and any collected name, phone, or supported custom fields to the Create signup API payload.
+3. Map marketing consent only from a separate, unchecked-by-default opt-in field that explicitly asks to receive marketing. Do not treat form submission, terms acceptance, or privacy acknowledgement as marketing consent.
+4. Test with a test submission and confirm the signup appears in the intended waitlist before enabling the workflow.
+
+Tally offers its own webhooks and API too. If using those directly, call Waitlyze's Create signup endpoint and keep `marketingConsent` false unless the response contains explicit opt-in. Do not set `autoVerify` to true to bypass email confirmation.
+
+## Prevent duplicate signups
+
+Use Tally's submission ID as an idempotency key in your automation where available. If a destination action times out, check the Waitlyze list before replaying it. The Waitlyze API returns a response for accepted signups and may report an existing address instead of creating a second subscriber.
+
+For field names, authentication, and response details, see the [Create signup API reference](/docs/api/create-signup) and [API key guide](/docs/api-keys).

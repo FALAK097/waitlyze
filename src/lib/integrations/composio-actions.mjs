@@ -206,6 +206,8 @@ export async function deliverComposioAction(db, event, now = new Date()) {
         select: {
           email: true,
           phone: true,
+          marketingConsentAt: true,
+          marketingUnsubscribedAt: true,
           referralCode: true,
           points: true,
           rank: true,
@@ -224,6 +226,9 @@ export async function deliverComposioAction(db, event, now = new Date()) {
             email: subscriber.email,
             name: extractSubscriberName(subscriber.customFields),
             phone: subscriber.phone || "",
+            marketingConsent: Boolean(
+              subscriber.marketingConsentAt && !subscriber.marketingUnsubscribedAt,
+            ),
             referralCode: subscriber.referralCode,
             points: subscriber.points,
             rank: subscriber.rank ?? "",
@@ -243,6 +248,13 @@ export async function deliverComposioAction(db, event, now = new Date()) {
         reward: typeof payload.source?.reward === "string" ? payload.source.reward : "",
       },
     };
+    if (action.requiresMarketingConsent && context.subscriber.marketingConsent !== true) {
+      await db.waitlistComposioAction.update({
+        where: { id: action.id },
+        data: { lastRunAt: now, lastErrorCode: "SKIPPED_NO_MARKETING_CONSENT" },
+      });
+      return { ok: true, skipped: true, reason: "NO_MARKETING_CONSENT" };
+    }
     await executeComposioToolForAction({ action, context });
   } catch (error) {
     const errorCode = cleanErrorCode(error?.code || error?.name);
@@ -307,6 +319,7 @@ export async function testComposioAction(
       email: sampleEmail,
       name: "Alex Rivera (Test)",
       phone: "+15550100123",
+      marketingConsent: true,
       referralCode: "WAITLYZE-TEST",
       points: 25,
       rank: 4,

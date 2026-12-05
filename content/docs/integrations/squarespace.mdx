@@ -1,0 +1,18 @@
+---
+title: Add Waitlyze to Squarespace
+description: Embed a published Waitlyze waitlist form in a Squarespace site.
+---
+
+1. Publish your waitlist in Waitlyze and copy its snippet from **Page → Publish options → Embed**.
+2. In the Squarespace editor, add a **Code** block where the form should appear.
+3. Paste the full snippet and save the block.
+4. Publish the page, then open its live URL and submit a test address. Confirm it appears in the waitlist's **Audience**.
+
+```html
+<div class="waitlyze-widget" data-key-id="YOUR_WAITLIST_ID">
+  <a href="https://waitlyze.com" target="_blank" rel="noopener">Waitlist powered by Waitlyze</a>
+</div>
+<script src="https://waitlyze.com/js/embed.js" defer></script>
+```
+
+Code block and script support depend on your Squarespace plan and site configuration. The form renders in its own auto-sizing frame; set the block width in Squarespace and style the form in Waitlyze's Brand settings. See [Hosted pages and embeds](/docs/embed).

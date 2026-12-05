@@ -23,6 +23,7 @@ const ACTION_SELECT = {
   toolSlug: true,
   arguments: true,
   enabled: true,
+  requiresMarketingConsent: true,
   lastRunAt: true,
   lastErrorCode: true,
   updatedAt: true,
@@ -64,6 +65,15 @@ async function validateActionPayload(body, workspaceId, toolkitSlug) {
 
   if (!CHAT_TRIGGERS.includes(trigger)) {
     return { status: 400, error: "Choose a valid waitlist trigger." };
+  }
+  if (
+    body?.requiresMarketingConsent !== undefined &&
+    typeof body.requiresMarketingConsent !== "boolean"
+  ) {
+    return { status: 400, error: "Marketing-consent gate must be true or false." };
+  }
+  if (body?.requiresMarketingConsent === true && trigger === "MILESTONE_COUNTS") {
+    return { status: 400, error: "Marketing consent is not available for milestone events." };
   }
   if (!/^[A-Z0-9_]{3,180}$/.test(toolSlug)) {
     return { status: 400, error: "Choose a valid action." };
@@ -125,6 +135,7 @@ async function validateActionPayload(body, workspaceId, toolkitSlug) {
     trigger,
     toolSlug,
     arguments: args,
+    requiresMarketingConsent: body?.requiresMarketingConsent === true,
     waitListId,
     scopeKey: waitListId || "*",
   };
@@ -203,6 +214,7 @@ export async function POST(request) {
         trigger: validated.trigger,
         toolSlug: validated.toolSlug,
         arguments: validated.arguments,
+        requiresMarketingConsent: validated.requiresMarketingConsent,
         enabled: false,
       },
       select: ACTION_SELECT,
@@ -287,6 +299,7 @@ export async function PUT(request) {
         trigger: validated.trigger,
         toolSlug: validated.toolSlug,
         arguments: validated.arguments,
+        requiresMarketingConsent: validated.requiresMarketingConsent,
         lastErrorCode: null,
       },
       select: ACTION_SELECT,

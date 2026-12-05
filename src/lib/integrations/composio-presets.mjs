@@ -2,6 +2,7 @@ export const COMPOSIO_TEMPLATE_TOKENS = Object.freeze([
   ["subscriber.email", "Subscriber email"],
   ["subscriber.name", "Subscriber name"],
   ["subscriber.phone", "Subscriber phone"],
+  ["subscriber.marketingConsent", "Current marketing consent (boolean)"],
   ["subscriber.referralCode", "Referral code"],
   ["subscriber.points", "Referral points"],
   ["subscriber.rank", "Queue position"],
@@ -25,6 +26,7 @@ export const FEATURED_COMPOSIO_CATEGORIES = Object.freeze([
   { slug: "crm", name: "CRM & lead pipelines" },
   { slug: "operations", name: "Launch & project tracking" },
   { slug: "scheduling", name: "Onboarding & scheduling" },
+  { slug: "files", name: "Files & storage" },
 ]);
 
 export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
@@ -207,6 +209,14 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     categoryName: "Onboarding & scheduling",
   },
   {
+    slug: "cal",
+    name: "Cal.com",
+    description: "Connect booking workflows for founder calls and beta onboarding.",
+    logo: null,
+    categorySlug: "scheduling",
+    categoryName: "Onboarding & scheduling",
+  },
+  {
     slug: "googlecalendar",
     name: "Google Calendar",
     description: "Log launch milestones or schedule onboarding holds on Google Calendar.",
@@ -245,6 +255,22 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     logo: "/integrations/cloudflare.png",
     categorySlug: "operations",
     categoryName: "Launch & project tracking",
+  },
+  {
+    slug: "zoho",
+    name: "Zoho CRM",
+    description: "Create CRM leads or contacts from verified subscribers and referrals.",
+    logo: null,
+    categorySlug: "crm",
+    categoryName: "CRM & lead pipelines",
+  },
+  {
+    slug: "dropbox",
+    name: "Dropbox",
+    description: "Store selected launch records or files in a connected Dropbox account.",
+    logo: null,
+    categorySlug: "files",
+    categoryName: "Files & storage",
   },
 ]);
 

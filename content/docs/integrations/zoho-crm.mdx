@@ -1,0 +1,18 @@
+---
+title: Zoho CRM
+description: Route verified Waitlyze subscribers to Zoho CRM leads and contacts.
+---
+
+Zoho CRM is a useful destination for teams that qualify beta requests or manage launch prospects in Zoho. Search for **Zoho** in **Settings → Integrations** and connect the account. The Composio catalog supplies Zoho's current actions; choose a lead or contact creation action that matches your CRM workflow.
+
+## Set up a Waitlyze automation
+
+1. Connect Zoho under **Settings → Integrations** and approve the requested CRM permissions.
+2. In a published waitlist, add an automation for **Subscriber confirms email** or another appropriate event.
+3. Choose a Zoho lead/contact action. Map the email and other fields the selected action requires, then map custom fields only when the Zoho module has matching fields.
+4. For a marketing-list or marketing-consent field, enable **Require current marketing consent** in the automation. Waitlyze checks consent immediately before delivery and skips the action when it is absent or withdrawn.
+5. Test with a non-production CRM record, inspect the activity result, and then enable the rule.
+
+Zoho accounts use regional data centers. Connect the account that contains the target CRM organization and confirm the region/account shown during authorization. Do not use a signup event as permission to enroll a person in marketing; keep consent and CRM lifecycle status mapped separately.
+
+If Zoho is not shown in the app picker, use a server-side relay to call the Zoho CRM API. Avoid putting Zoho access tokens in browser code. See [integration overview](/docs/integrations/overview) for action behavior and [webhooks](/docs/webhooks) for signed event delivery.

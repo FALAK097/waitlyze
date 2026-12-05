@@ -10,6 +10,8 @@ Manage integrations in **Settings → Integrations**. Waitlyze has built-in emai
 - **Email tools:** connect [Resend](/docs/resend), SendGrid, Postmark, Brevo, Mailchimp, Klaviyo, and other available email apps through Composio for event-triggered messages and contact actions. Native confirmations and broadcasts use the separate Resend delivery connection; see [Resend](/docs/resend) for setup.
 - **Team notifications:** configure [Slack](/docs/slack) or [Discord](/docs/discord) for native incoming-webhook notifications. Both apps also appear in the connected-app picker for provider actions. Those automations use the connection and action schema shown in the builder.
 - **Event delivery:** use [signed webhooks](/docs/webhooks) for your service, or [Zapier](/docs/zapier) to route events into a Zap.
+- **Website builders:** add the public form embed to [Carrd](/docs/integrations/carrd), [Webflow](/docs/integrations/webflow), [Framer](/docs/integrations/framer), [WordPress](/docs/integrations/wordpress), [Squarespace](/docs/integrations/squarespace), or [Shopify](/docs/integrations/shopify).
+- **Form sources:** route [Tally](/docs/integrations/tally), [Typeform](/docs/integrations/typeform), [Jotform](/docs/integrations/jotform), or [Fillout](/docs/integrations/fillout) responses into a Waitlyze waitlist with Make, n8n, or the API.
 - **Connected apps:** browse the app picker in **Settings → Integrations**. Available apps include chat, spreadsheets, CRM, project management, email marketing, and scheduling tools. See the app-specific guides below for setup notes.
 - **Custom API workflows:** use the [REST API](/docs/api/reference), [CLI](/docs/api/cli), or [MCP server](/docs/api/mcp).
 
@@ -17,7 +19,7 @@ Manage integrations in **Settings → Integrations**. Waitlyze has built-in emai
 
 1. Open **Settings → Integrations**, choose an app, select **Connect**, and approve access in the provider's sign-in page. Workspace owners and administrators manage these connections.
 2. Select **Manage**, choose **All waitlists** or a specific waitlist under **Applies to**, then choose an event trigger and an action.
-3. Map the action inputs using the fields shown for that action. The picker loads the provider's current schema; use it as the source of truth instead of copying a fixed payload from an older guide.
+3. Map the action inputs using the fields shown for that action. The picker loads the provider's current schema; use it as the source of truth instead of copying a fixed payload from an older guide. Search the catalog by app name; the available catalog pages load automatically as you browse.
 4. Save the rule. It starts **Paused**. Run **Test**, inspect the result in the activity log, and enable it when the mapping is correct.
 
 Disconnecting an app or changing its granted access can affect every automation that uses that connection.
@@ -26,10 +28,11 @@ Disconnecting an app or changing its granted access can affect every automation 
 
 | Area | Guides |
 | --- | --- |
-| **Email tools and contacts** | [Resend](/docs/resend), [Postmark](/docs/integrations/postmark), [SendGrid](/docs/integrations/sendgrid), [Brevo](/docs/integrations/brevo), [Mailchimp](/docs/integrations/mailchimp), [Klaviyo](/docs/integrations/klaviyo), [HubSpot](/docs/integrations/hubspot), [Attio](/docs/integrations/attio), [Pipedrive](/docs/integrations/pipedrive), [Salesforce](/docs/integrations/salesforce), [Intercom](/docs/integrations/intercom) |
+| **Email tools and contacts** | [Resend](/docs/resend), [Postmark](/docs/integrations/postmark), [SendGrid](/docs/integrations/sendgrid), [Brevo](/docs/integrations/brevo), [Mailchimp](/docs/integrations/mailchimp), [Klaviyo](/docs/integrations/klaviyo), [HubSpot](/docs/integrations/hubspot), [Attio](/docs/integrations/attio), [Pipedrive](/docs/integrations/pipedrive), [Salesforce](/docs/integrations/salesforce), [Intercom](/docs/integrations/intercom), [Zoho CRM](/docs/integrations/zoho-crm) |
 | **Chat** | [Microsoft Teams](/docs/integrations/microsoft-teams), [Google Chat](/docs/integrations/google-chat), [Telegram](/docs/integrations/telegram) |
 | **Spreadsheets and docs** | [Google Sheets](/docs/integrations/google-sheets), [Notion](/docs/integrations/notion), [Airtable](/docs/integrations/airtable), [Coda](/docs/integrations/coda) |
-| **Projects and scheduling** | [Linear](/docs/integrations/linear), [ClickUp](/docs/integrations/clickup), [Asana](/docs/integrations/asana), [Jira](/docs/integrations/jira), [Calendly](/docs/integrations/calendly), [Google Calendar](/docs/integrations/google-calendar) |
+| **Projects and scheduling** | [Linear](/docs/integrations/linear), [ClickUp](/docs/integrations/clickup), [Asana](/docs/integrations/asana), [Jira](/docs/integrations/jira), [Calendly](/docs/integrations/calendly), [Cal.com](/docs/integrations/cal), [Google Calendar](/docs/integrations/google-calendar) |
+| **Files** | [Dropbox](/docs/integrations/dropbox) |
 | **Other** | [Cloudflare](/docs/integrations/cloudflare) |
 
 The app picker can include apps beyond this featured documentation list. What you can connect depends on the provider catalog and your account.
@@ -44,10 +47,12 @@ Automations run asynchronously for published waitlists on these events:
 
 Draft and paused waitlists don't run automations. Click a variable chip in **Action inputs** to copy its token. Subscriber tokens, such as `{{subscriber.email}}`, `{{subscriber.name}}`, `{{subscriber.phone}}`, `{{subscriber.referralCode}}`, `{{subscriber.points}}`, `{{subscriber.rank}}`, and UTM fields, are available for verified signup and reward events. Milestone events don't contain a subscriber record. Use `{{waitlist.name}}`, `{{waitlist.slug}}`, and `{{event.count}}` instead. `{{event.reward}}` is available for reward events. The token picker shows the fields available for each event.
 
-Waitlyze only sends subscriber fields included in your action mapping. Signup verification doesn't mean the subscriber consented to marketing. The automation token list doesn't include a marketing-consent field. Use a separate consent-aware process before adding people to a marketing list. Waitlyze blocks actions marked destructive, including deletion, unsubscribe, or revocation. External actions may have provider-side effects. Test with safe data before enabling a rule for live traffic.
+Waitlyze only sends subscriber fields included in your action mapping. Signup verification doesn't mean the subscriber consented to marketing. `{{subscriber.marketingConsent}}` is a boolean for current opt-in after unsubscribe status; it is false when consent is absent or withdrawn. For a marketing-list action, enable **Require current marketing consent** in the builder; Waitlyze checks current opt-in immediately before delivery and skips the action when consent is absent or withdrawn. Respect later unsubscribes in the destination. Waitlyze blocks actions marked destructive, including deletion, unsubscribe, or revocation. External actions may have provider-side effects. Test with safe data before enabling a rule for live traffic.
 
 ## Signed webhooks and Zapier
 
 For direct event delivery, configure up to five endpoints per waitlist in **Settings → Integrations → Webhooks**. Choose whether to include subscriber enrichment, verify signatures with the endpoint secret, and use the delivery log to inspect or replay eligible failures. See [webhook events and signature verification](/docs/webhooks).
+
+For no-code builder walkthroughs, see [Carrd](/docs/integrations/carrd), [Webflow](/docs/integrations/webflow), [Framer](/docs/integrations/framer), [WordPress](/docs/integrations/wordpress), [Squarespace](/docs/integrations/squarespace), and [Shopify](/docs/integrations/shopify). Form response recipes are available for [Tally](/docs/integrations/tally), [Typeform](/docs/integrations/typeform), [Jotform](/docs/integrations/jotform), and [Fillout](/docs/integrations/fillout). Automation recipes are available for [Make](/docs/integrations/make) and [n8n](/docs/integrations/n8n).
 
 Zapier connects through **Webhooks by Zapier** using the signed Waitlyze webhook payload. See the [Zapier setup guide](/docs/zapier).

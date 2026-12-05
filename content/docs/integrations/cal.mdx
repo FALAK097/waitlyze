@@ -1,0 +1,20 @@
+---
+title: Cal.com
+description: Use Cal.com bookings in Waitlyze launch and beta-onboarding workflows.
+---
+
+Cal.com is useful when a launch team invites qualified waitlist members to a founder call, research interview, or beta onboarding session. Its booking webhooks can start external workflows, and the connected-app catalog can run Cal.com actions in response to Waitlyze events.
+
+## Connect Cal.com in Waitlyze
+
+1. Open **Settings → Integrations**, search for **Cal.com**, and connect the account.
+2. Open a published waitlist's automation settings, select an event such as a verified signup or reward unlock, and choose an available Cal.com action.
+3. Map only the fields requested by that action. Confirm the action's effect in its description and test against a test account before enabling it.
+
+Waitlyze automations are outbound actions triggered by Waitlyze events. They do not subscribe to Cal.com booking events or create a booking on behalf of an attendee unless the selected Cal.com action explicitly supports that operation and the required fields are supplied.
+
+## Send booking events to Waitlyze
+
+For the reverse direction, create a Cal.com webhook for the booking events you need and send it to a Make or n8n workflow. Map the attendee email into Waitlyze's [Create signup API](/docs/api/create-signup) only when adding booked attendees to a list is an intended user journey. Do not add invitees without an appropriate notice, do not infer marketing consent from a booking, and leave `autoVerify` false.
+
+Cal.com signs webhook deliveries. Verify the signature in a trusted relay before processing, deduplicate on the booking identifier, and handle canceled or rescheduled events separately so they do not create extra signups. See [webhooks](/docs/webhooks) for Waitlyze's own outbound event delivery.

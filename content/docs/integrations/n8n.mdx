@@ -1,0 +1,20 @@
+---
+title: Connect Waitlyze to n8n
+description: Receive signed Waitlyze webhook events in an n8n workflow.
+---
+
+Use Waitlyze's signed webhook delivery with an n8n **Webhook** node.
+
+## Configure the workflow
+
+1. Add a **Webhook** node in n8n, select `POST`, and copy its production URL. Activate the workflow so the production URL is listening.
+2. In Waitlyze, open **Settings → Integrations → Webhooks** and add the n8n URL for the target waitlist. Select the event types and enable **Include subscriber data** only when the workflow needs personal fields.
+3. Send a test from Waitlyze and inspect the captured JSON. Add the destination node and map `data.subscriber` or event fields.
+4. Before adding someone to a marketing audience, branch on `data.subscriber.marketingConsent === true` and honor the destination's unsubscribe status.
+5. Activate the workflow and confirm a live test event completes.
+
+## Verify and deduplicate
+
+Waitlyze retries eligible failed deliveries. Deduplicate on the top-level event `id` before performing side effects, and return success only after the workflow has durably accepted the event. Verify `x-waitlyze-signature` using the exact raw request body and the endpoint signing secret before trusting or processing the payload. Keep the secret in n8n credentials or another secret store, not in an exported workflow.
+
+See [Webhooks](/docs/webhooks) for event schemas, signature verification, and delivery troubleshooting.

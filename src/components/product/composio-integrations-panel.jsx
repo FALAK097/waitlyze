@@ -134,6 +134,8 @@ export function ComposioIntegrationsPanel({
   const [connectionsWorkspaceId, setConnectionsWorkspaceId] = useState("");
   const [configured, setConfigured] = useState(true);
   const [catalogQuery, setCatalogQuery] = useState("");
+  const [catalogNextCursor, setCatalogNextCursor] = useState(null);
+  const [loadingMoreCatalog, setLoadingMoreCatalog] = useState(false);
   const [busyToolkit, setBusyToolkit] = useState("");
   const [error, setError] = useState("");
   const [actionsRefreshError, setActionsRefreshError] = useState("");
@@ -149,6 +151,7 @@ export function ComposioIntegrationsPanel({
   const [editingActionId, setEditingActionId] = useState("");
   const [appliesToWaitlistId, setAppliesToWaitlistId] = useState("");
   const [trigger, setTrigger] = useState(TRIGGERS[0][0]);
+  const [requiresMarketingConsent, setRequiresMarketingConsent] = useState(false);
   const [toolSearch, setToolSearch] = useState("");
   const [debouncedToolSearch, setDebouncedToolSearch] = useState("");
   const [toolsState, setToolsState] = useState({ key: "", items: [], error: "" });
@@ -204,14 +207,16 @@ export function ComposioIntegrationsPanel({
   const argumentsValidation = useMemo(() => validateArgumentsJson(argumentsText), [argumentsText]);
 
   const loadCatalog = useCallback(
-    async ({ signal } = {}) => {
+    async ({ signal, cursor = "", append = false } = {}) => {
       const requestId = ++catalogRequestIdRef.current;
       const currentSearch = searchRef.current;
       const currentCatalogKey = `${workspaceId}:${currentSearch}`;
+      if (append) setLoadingMoreCatalog(true);
       setError("");
       try {
         const query = new URLSearchParams({ workspaceId });
         if (currentSearch) query.set("q", currentSearch);
+        if (cursor) query.set("cursor", cursor);
         const response = await fetch(`/api/settings/integrations/composio/catalog?${query}`, {
           cache: "no-store",
           signal,
@@ -225,7 +230,13 @@ export function ComposioIntegrationsPanel({
           return;
         if (!response.ok) throw new Error(requestError(data, "Could not load integrations."));
         const results = Array.isArray(data.data) ? data.data : [];
-        setToolkits(results);
+        setToolkits((current) => {
+          if (!append) return results;
+          const bySlug = new Map(current.map((item) => [item.slug, item]));
+          for (const item of results) bySlug.set(item.slug, item);
+          return Array.from(bySlug.values());
+        });
+        setCatalogNextCursor(data.nextCursor || null);
         setCatalogQuery(currentCatalogKey);
         setConfigured(data.configured !== false);
       } catch (loadError) {
@@ -236,6 +247,8 @@ export function ComposioIntegrationsPanel({
         )
           return;
         setError(loadError.message || "Could not load integrations.");
+      } finally {
+        if (append) setLoadingMoreCatalog(false);
       }
     },
     [workspaceId],
@@ -275,12 +288,9 @@ export function ComposioIntegrationsPanel({
   );
 
   useEffect(() => {
-    if (!search.trim()) {
-      setToolkits(INITIAL_TOOLKITS);
-      setCatalogQuery("");
-      setError("");
-      return;
-    }
+    setToolkits(INITIAL_TOOLKITS);
+    setCatalogNextCursor(null);
+    setCatalogQuery("");
     const controller = new AbortController();
     const timer = setTimeout(() => loadCatalog({ signal: controller.signal }), 200);
     return () => {
@@ -288,6 +298,15 @@ export function ComposioIntegrationsPanel({
       controller.abort();
     };
   }, [loadCatalog, search]);
+
+  useEffect(() => {
+    const currentCatalogKey = `${workspaceId}:${search.trim()}`;
+    if (!catalogNextCursor || catalogQuery !== currentCatalogKey) return;
+
+    const controller = new AbortController();
+    void loadCatalog({ signal: controller.signal, cursor: catalogNextCursor, append: true });
+    return () => controller.abort();
+  }, [catalogNextCursor, catalogQuery, loadCatalog, search, workspaceId]);
 
   useEffect(() => {
     loadActions({ silent: false });
@@ -577,6 +596,7 @@ export function ComposioIntegrationsPanel({
     setEditingActionId("");
     setAppliesToWaitlistId("");
     setTrigger(TRIGGERS[0][0]);
+    setRequiresMarketingConsent(false);
     setArgumentsDirty(false);
     setActionError("");
     if (restoreFirstTool && tools.length > 0) {
@@ -719,6 +739,7 @@ export function ComposioIntegrationsPanel({
     setSelectedConnectionId(action.connectionId);
     setAppliesToWaitlistId(action.waitListId || "");
     setTrigger(action.trigger);
+    setRequiresMarketingConsent(action.requiresMarketingConsent === true);
     setToolSlug(action.toolSlug);
     setSelectedToolMeta(tools.find((item) => item.slug === action.toolSlug) || null);
     setArgumentsText(JSON.stringify(action.arguments || {}, null, 2));
@@ -774,6 +795,7 @@ export function ComposioIntegrationsPanel({
                   trigger,
                   toolSlug,
                   arguments: actionArguments,
+                  requiresMarketingConsent,
                 }
               : {
                   connectionId: effectiveConnectionId,
@@ -781,6 +803,7 @@ export function ComposioIntegrationsPanel({
                   trigger,
                   toolSlug,
                   arguments: actionArguments,
+                  requiresMarketingConsent,
                 },
           ),
         },
@@ -1011,6 +1034,15 @@ export function ComposioIntegrationsPanel({
         );
       })}
 
+      {catalogNextCursor || loadingMoreCatalog ? (
+        <p
+          className="col-span-full m-0 py-2 text-center text-xs text-product-text-secondary"
+          aria-live="polite"
+        >
+          Loading the full integrations catalog…
+        </p>
+      ) : null}
+
       {error ? (
         <Alert variant="destructive" className="col-span-full">
           <AlertTitle>Integrations error</AlertTitle>
@@ -1165,7 +1197,11 @@ export function ComposioIntegrationsPanel({
                                 {action.lastRunAt
                                   ? ` · Last run ${new Date(action.lastRunAt).toLocaleString()}`
                                   : ""}
-                                {action.lastErrorCode ? ` · ${action.lastErrorCode}` : ""}
+                                {action.lastErrorCode === "SKIPPED_NO_MARKETING_CONSENT"
+                                  ? " · Skipped: no marketing consent"
+                                  : action.lastErrorCode
+                                    ? ` · ${action.lastErrorCode}`
+                                    : ""}
                               </p>
                             </div>
                             <Badge variant={action.enabled ? "secondary" : "outline"}>
@@ -1340,7 +1376,9 @@ export function ComposioIntegrationsPanel({
                     <Select
                       value={trigger}
                       onValueChange={(value) => {
-                        if (value) setTrigger(value);
+                        if (!value) return;
+                        setTrigger(value);
+                        if (value === "MILESTONE_COUNTS") setRequiresMarketingConsent(false);
                       }}
                       disabled={savingAction}
                     >
@@ -1355,6 +1393,26 @@ export function ComposioIntegrationsPanel({
                         ))}
                       </SelectContent>
                     </Select>
+                  </div>
+
+                  <div className="flex items-start justify-between gap-4 rounded-md border border-product-border-subtle p-3">
+                    <div className="grid gap-1">
+                      <Label htmlFor="integration-marketing-consent">
+                        Require current marketing consent
+                      </Label>
+                      <p className="m-0 text-xs leading-relaxed text-product-text-secondary">
+                        Skip this action unless the subscriber has opted in and has not
+                        unsubscribed. Consent is unavailable on milestone events, so this option is
+                        disabled there.
+                      </p>
+                    </div>
+                    <Switch
+                      id="integration-marketing-consent"
+                      checked={requiresMarketingConsent}
+                      disabled={savingAction || trigger === "MILESTONE_COUNTS"}
+                      aria-label="Require current marketing consent"
+                      onCheckedChange={setRequiresMarketingConsent}
+                    />
                   </div>
 
                   <div className="grid gap-1.5">
