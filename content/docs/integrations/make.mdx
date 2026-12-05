@@ -15,6 +15,6 @@ Use Waitlyze's signed webhook delivery with Make's **Custom webhook** trigger. T
 
 ## Delivery and duplicate handling
 
-Waitlyze retries eligible failed deliveries, so scenarios must be idempotent. Use the top-level `id` as the event key in a Make data store or destination upsert. Acknowledge a hook only after the destination operation succeeds. For signed requests, verify the `x-waitlyze-signature` header against the exact raw request body and endpoint secret before processing; do not parse and reserialize the body before verification.
+Waitlyze retries eligible failed deliveries, so scenarios must be idempotent. Use the top-level `id` as the event key in a Make data store or destination upsert. Acknowledge a hook only after the destination operation succeeds. For signed requests, verify the `x-waitlyze-signature` header against the exact raw request body and endpoint secret before processing; do not parse the body and serialize it again before verification.
 
 See [Webhooks](/docs/webhooks) for event shapes, signature verification, delivery logs, and replay behavior.

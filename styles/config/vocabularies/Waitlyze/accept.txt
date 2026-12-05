@@ -96,6 +96,12 @@ mcptry
 (?i)LaunchList
 (?i)KickoffLabs
 (?i)Webflow
+(?i)Carrd
+(?i)Fillout
+(?i)Jotform
+(?i)Squarespace
+(?i)Typeform
+(?i)Zoho
 (?i)gamified
 (?i)Autosave
 (?i)Priya
