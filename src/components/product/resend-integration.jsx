@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy01Icon, ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
+import { Copy01Icon, Mail01Icon, ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -35,7 +35,6 @@ export function ResendIntegration({
   accountEmail,
   canManage,
   appOrigin,
-  logo,
 }) {
   const [connection, setConnection] = useState(initialConnection);
   const [open, setOpen] = useState(false);
@@ -102,8 +101,8 @@ export function ResendIntegration({
       setRevealed(false);
       toast.success(
         data.data?.webhookConfigured
-          ? "Saved. Send a test email to activate Resend."
-          : "Saved. Add the webhook in Resend, then save its signing secret.",
+          ? "Saved. Send a test email to activate your sender."
+          : "Saved. Add the webhook at your email provider, then save its signing secret.",
       );
     });
   }
@@ -124,7 +123,7 @@ export function ResendIntegration({
       setWebhookSecret("");
       setFromEmail("");
       setRevealed(false);
-      toast.success("Resend disconnected.");
+      toast.success("Email sender disconnected.");
     });
   }
 
@@ -165,14 +164,17 @@ export function ResendIntegration({
   return (
     <Sheet open={open} onOpenChange={changeOpen}>
       <IntegrationGridCard
-        name="Resend"
+        name="Email sender"
         description={
           connection?.fromEmail
             ? `${connection.fromEmail} · Confirmation, broadcast, and automation email.`
-            : "Send confirmation, broadcast, and automation email from your domain."
+            : "Connect your provider to send confirmation, broadcast, and automation email."
         }
-        logo="/integrations/resend.svg"
-        logoNode={logo}
+        logoNode={
+          <span className="grid size-8 shrink-0 place-items-center rounded-md bg-product-bg-inset text-product-text-secondary">
+            <HugeiconsIcon icon={Mail01Icon} size={18} aria-hidden="true" />
+          </span>
+        }
         status={statusLabel}
         statusTone={statusTone}
         action={
@@ -183,8 +185,12 @@ export function ResendIntegration({
       />
       <SheetContent>
         <SheetHeader>
-          <SheetTitle>{connection ? "Manage Resend" : "Connect Resend"}</SheetTitle>
-          <SheetDescription>Verified domain sender for waitlist email.</SheetDescription>
+          <SheetTitle>
+            {connection ? "Manage email sender" : "Connect your email sender"}
+          </SheetTitle>
+          <SheetDescription>
+            Use your verified provider account for waitlist email. Resend is currently supported.
+          </SheetDescription>
         </SheetHeader>
         <div className="overflow-y-auto px-6 pb-6">
           <div className="grid gap-6 pt-2">
@@ -218,7 +224,7 @@ export function ResendIntegration({
             {canManage ? (
               <form onSubmit={save} className="grid gap-4 [&>button]:justify-self-start">
                 <div className="grid gap-1.5 [&_input]:font-mono [&_input]:text-caption">
-                  <Label htmlFor="resend-api-key">Sending API key</Label>
+                  <Label htmlFor="resend-api-key">Email provider sending API key</Label>
                   <InputGroup className="h-10">
                     <InputGroupInput
                       id="resend-api-key"
@@ -341,9 +347,9 @@ export function ResendIntegration({
       <ConfirmDialog
         open={confirmDisconnectOpen}
         onOpenChange={setConfirmDisconnectOpen}
-        title="Disconnect Resend?"
+        title="Disconnect email sender?"
         description="Waitlists with their own sender keep using it; other subscriber mail pauses until a sender is connected."
-        confirmLabel="Disconnect Resend"
+        confirmLabel="Disconnect sender"
         pendingLabel="Disconnecting…"
         onConfirm={disconnect}
       />

@@ -592,7 +592,7 @@ export async function listResendDomainsForWorkspaceOp(workspaceId) {
     where: { workspaceId_provider: { workspaceId, provider: "RESEND" } },
   });
   if (!connection) {
-    throw Object.assign(new Error("Connect a Resend account first."), { status: 409 });
+    throw Object.assign(new Error("Connect your email sender first."), { status: 409 });
   }
   const apiKey = decryptIntegrationSecret(connection);
   return listResendDomains(apiKey);

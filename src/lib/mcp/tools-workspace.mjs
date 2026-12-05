@@ -726,7 +726,7 @@ export function registerWorkspaceMcpTools(server, authContext) {
     {
       title: "Manage Workspace Email Integration",
       description:
-        "Inspect, test, list Resend domains, or disconnect workspace-level Resend email sending. Connect or replace provider credentials in Waitlyze Settings; credentials are not accepted through MCP.",
+        "Inspect, test, list verified sender domains, or disconnect workspace email sending. Provider credentials are managed in Waitlyze Settings and are not accepted through MCP.",
       inputSchema: {
         workspaceId: z.string().optional(),
         action: z.enum(["get", "test_resend", "list_resend_domains", "disconnect_resend"]),

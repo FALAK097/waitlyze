@@ -31,7 +31,7 @@ export async function listComposioToolkits({
   cursor = "",
 } = {}) {
   const apiKey = getComposioApiKey();
-  const client = getComposio();
+  getComposio();
   const url = new URL("https://backend.composio.dev/api/v3.1/toolkits");
   url.searchParams.set("limit", "100");
   url.searchParams.set("sort_by", "alphabetically");
@@ -41,14 +41,11 @@ export async function listComposioToolkits({
   if (category) url.searchParams.set("category", category);
   if (cursor) url.searchParams.set("cursor", cursor);
 
-  const [response, categories] = await Promise.all([
-    fetch(url, {
-      headers: { "x-api-key": apiKey, Accept: "application/json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(12_000),
-    }),
-    client.toolkits.listCategories({ signal: AbortSignal.timeout(12_000) }),
-  ]);
+  const response = await fetch(url, {
+    headers: { "x-api-key": apiKey, Accept: "application/json" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(12_000),
+  });
   if (!response.ok) {
     const error = new Error("Integration catalog request failed.");
     error.code = "COMPOSIO_CATALOG_FAILED";
@@ -63,10 +60,7 @@ export async function listComposioToolkits({
   return {
     items: payload.items,
     nextCursor: typeof payload.next_cursor === "string" ? payload.next_cursor : null,
-    categories: (categories.items || []).map((item) => ({
-      slug: item.id,
-      name: item.name,
-    })),
+    categories: [],
   };
 }
 

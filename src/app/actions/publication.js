@@ -38,7 +38,7 @@ async function action(run, fallback) {
         ok: false,
         code: error.code,
         message:
-          "Connect and verify a Resend sender before publishing a waitlist that requires email confirmation.",
+          "Connect and verify your email sender before publishing a waitlist that requires email confirmation.",
       };
     if (error instanceof PublicationConflict) return { ok: false, message: error.message };
     console.error(fallback, error.code || error.name);

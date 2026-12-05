@@ -1,6 +1,11 @@
 "use client";
 
-import { ArrowUpRight01Icon, Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons";
+import {
+  ArrowUpRight01Icon,
+  Cancel01Icon,
+  Mail01Icon,
+  Search01Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -115,31 +120,6 @@ export function IntegrationsPanel({
       </div>
 
       <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-        {matchesSearch(search, "Resend email confirmation broadcast automation domain sender") ? (
-          resendLoadError ? (
-            <IntegrationGridCard
-              name="Resend"
-              description="Couldn’t load your Resend sender status right now."
-              logo="/integrations/resend.svg"
-              status="Status unavailable"
-              statusTone="danger"
-              action={
-                <Button variant="outline" size="sm" onClick={() => router.refresh()}>
-                  Retry
-                </Button>
-              }
-            />
-          ) : (
-            <ResendIntegration
-              workspaceId={workspaceId}
-              initialConnection={initialResendConnection}
-              accountEmail={accountEmail}
-              canManage={canManage}
-              appOrigin={appOrigin}
-            />
-          )
-        ) : null}
-
         {matchesSearch(search, "Webhooks HTTP signed event delivery zapier endpoint") ? (
           <Sheet open={webhooksOpen} onOpenChange={setWebhooksOpen}>
             <IntegrationGridCard
@@ -240,6 +220,35 @@ export function IntegrationsPanel({
           returnContext={composioReturnContext}
           accountEmail={accountEmail}
         />
+
+        {matchesSearch(search, "email sender confirmation broadcast automation domain") ? (
+          resendLoadError ? (
+            <IntegrationGridCard
+              name="Email sender"
+              description="Couldn’t load your email sender status right now."
+              logoNode={
+                <span className="grid size-8 shrink-0 place-items-center rounded-md bg-product-bg-inset text-product-text-secondary">
+                  <HugeiconsIcon icon={Mail01Icon} size={18} aria-hidden="true" />
+                </span>
+              }
+              status="Status unavailable"
+              statusTone="danger"
+              action={
+                <Button variant="outline" size="sm" onClick={() => router.refresh()}>
+                  Retry
+                </Button>
+              }
+            />
+          ) : (
+            <ResendIntegration
+              workspaceId={workspaceId}
+              initialConnection={initialResendConnection}
+              accountEmail={accountEmail}
+              canManage={canManage}
+              appOrigin={appOrigin}
+            />
+          )
+        ) : null}
       </div>
     </div>
   );

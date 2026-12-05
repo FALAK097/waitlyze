@@ -1,8 +1,6 @@
 import { ContentLayout } from "@/components/dashboard/content-layout";
 import { AutomationManager } from "@/components/email/automation-manager";
 import { EmailToolsNav } from "@/components/email/email-tools-nav";
-import { EmailLockedState } from "@/components/product/email-locked-state";
-import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
 import { hasCustomerEmailSender } from "@/lib/email/sender-resolution.mjs";
 import { getAutomationConsoleForCampaign } from "@/lib/emails/automation-console.mjs";
 import { getOrCreateTemplatesForCampaign } from "@/lib/emails/templates.mjs";
@@ -17,18 +15,7 @@ export const metadata = {
 
 export default async function AutomationsPage({ params, searchParams }) {
   const [{ id }, { recipe: requestedRecipeId }] = await Promise.all([params, searchParams]);
-  const { campaign, workspace, role, scope } = await requireCampaignPage(id, "sendEmail");
-  const entitlements = await getWorkspaceEntitlements(prisma, workspace.id);
-  if (!entitlements.emailMarketing) {
-    return (
-      <EmailLockedState
-        title="Automations"
-        waitlistName={campaign.name}
-        workspaceId={workspace.id}
-        canManageBilling={role === "OWNER"}
-      />
-    );
-  }
+  const { campaign, scope } = await requireCampaignPage(id, "sendEmail");
   const [data, templates, senderConnected] = await Promise.all([
     getAutomationConsoleForCampaign(campaign.id, scope),
     getOrCreateTemplatesForCampaign(campaign.id, scope),

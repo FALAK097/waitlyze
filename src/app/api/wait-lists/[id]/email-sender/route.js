@@ -37,12 +37,12 @@ function validateSenderInput(fromEmail, apiKey, { keyRequired }) {
     !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(fromEmail)
   )
     return "Enter a valid sender email address.";
-  if (!apiKey && keyRequired) return "Enter a Resend sending API key.";
+  if (!apiKey && keyRequired) return "Enter your email provider sending API key.";
   if (
     apiKey &&
     (!apiKey.startsWith("re_") || apiKey.length < 12 || apiKey.length > 512 || /\s/.test(apiKey))
   )
-    return "Enter a valid Resend API key.";
+    return "Enter a valid email provider API key.";
   return null;
 }
 

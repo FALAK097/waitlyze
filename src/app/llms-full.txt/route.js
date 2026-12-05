@@ -85,8 +85,8 @@ To integrate Waitlyze:
 - Free: ${WAITLYZE_PRICING.free.formatted}; one waitlist and one member per workspace. The first 500 signups in a Free workspace can be viewed and exported; later signups remain saved until upgrade. The visibility allowance does not reset monthly or when a waitlist is deleted. Analytics and referral reward tiers are included.
 - Pro monthly: ${WAITLYZE_PRICING.pro.monthly.formatted} per month in USD.
 - Pro annual: ${WAITLYZE_PRICING.pro.annual.formatted} per year in USD (${WAITLYZE_PRICING.pro.annual.monthlyEquivalentFormatted} per month equivalent).
-- Pro allows unlimited workspaces, with full signup access and unlimited waitlists and members in each Pro workspace, plus subscriber broadcasts and automations, branding removal, and one optional custom domain per waitlist.
-- Subscriber email requires a connected, verified Resend sender. Waitlyze tracks referral reward eligibility but does not fulfill rewards. Taxes and any available country-adjusted price appear at checkout.
+- Pro allows unlimited workspaces, with full signup access and unlimited waitlists and members in each Pro workspace, branding removal, and one optional custom domain per waitlist.
+- Email templates, broadcasts, and automations are available on Free when you connect your own verified sender. Your provider's charges and sending limits apply. Waitlyze tracks referral reward eligibility but does not fulfill rewards. Taxes and any available country-adjusted price appear at checkout.
 - Current canonical pricing: ${SITE_URL}/pricing
 - Side-by-side buyer comparison: ${SITE_URL}/compare
 - Focused alternative guides: ${SITE_URL}/alternatives

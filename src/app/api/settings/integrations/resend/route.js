@@ -67,12 +67,15 @@ export async function PUT(request) {
       select: { id: true },
     });
     if (!apiKey && !existing)
-      return NextResponse.json({ error: "Enter a Resend sending API key." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Enter your email provider sending API key." },
+        { status: 400 },
+      );
     if (
       apiKey &&
       (!apiKey.startsWith("re_") || apiKey.length < 12 || apiKey.length > 512 || /\s/.test(apiKey))
     )
-      return NextResponse.json({ error: "Enter a valid Resend API key." }, { status: 400 });
+      return NextResponse.json({ error: "Enter a valid email provider API key." }, { status: 400 });
     if (
       webhookSecret &&
       (!webhookSecret.startsWith("whsec_") ||

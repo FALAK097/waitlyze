@@ -76,8 +76,8 @@ export function assessPublishReadiness(snapshot, options = {}) {
       id: "customer-email-sender-not-connected",
       title: "Connect your email sender",
       detail:
-        "Email confirmations are sent only through your connected Resend account. Waitlyze will not send subscriber email through its own account.",
-      fix: { surface: "email-sender", label: "Connect a Resend sender" },
+        "Email confirmations are sent through your connected email sender. Waitlyze does not send subscriber email through its own account.",
+      fix: { surface: "email-sender", label: "Connect your email sender" },
     });
 
   const starterCopy = findUnchangedStarterCopy(snapshot);

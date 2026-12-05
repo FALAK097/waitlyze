@@ -32,7 +32,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -53,6 +52,13 @@ const TRIGGERS = [
 
 const ALL_WAITLISTS_VALUE = "__all__";
 const TOKEN_SCAN_RE = /\{\{\s*([^}]+?)\s*\}\}/g;
+const INITIAL_TOOLKITS = Array.from(FEATURED_COMPOSIO_BY_SLUG.values()).map((preset) => ({
+  ...preset,
+  categories: [{ slug: preset.categorySlug, name: preset.categoryName }],
+  toolsCount: 0,
+  noAuth: false,
+  connections: [],
+}));
 
 function requestError(data, fallback) {
   return typeof data?.error === "string" ? data.error : fallback;
@@ -64,6 +70,14 @@ function formatTrigger(trigger) {
 
 function prettyTool(toolSlug) {
   return toolSlug.split("_").slice(1).join(" ").toLowerCase();
+}
+
+function titleCaseToolkitSlug(toolkitSlug) {
+  return toolkitSlug
+    .split(/[_-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
 }
 
 function validateArgumentsJson(argumentsText) {
@@ -114,14 +128,12 @@ export function ComposioIntegrationsPanel({
   accountEmail = "",
 }) {
   const router = useRouter();
-  const [toolkits, setToolkits] = useState([]);
+  const [toolkits, setToolkits] = useState(INITIAL_TOOLKITS);
   const [actions, setActions] = useState([]);
   const [workspaceConnections, setWorkspaceConnections] = useState([]);
   const [connectionsWorkspaceId, setConnectionsWorkspaceId] = useState("");
   const [configured, setConfigured] = useState(true);
-  const [nextCursor, setNextCursor] = useState("");
   const [catalogQuery, setCatalogQuery] = useState("");
-  const [loading, setLoading] = useState(true);
   const [busyToolkit, setBusyToolkit] = useState("");
   const [error, setError] = useState("");
   const [actionsRefreshError, setActionsRefreshError] = useState("");
@@ -158,7 +170,6 @@ export function ComposioIntegrationsPanel({
   const activeSaveIdRef = useRef(0);
   const completionCallbacksRef = useRef(null);
   const searchRef = useRef(search.trim());
-  const catalogQueryRef = useRef("");
 
   useEffect(() => {
     searchRef.current = search.trim();
@@ -193,17 +204,14 @@ export function ComposioIntegrationsPanel({
   const argumentsValidation = useMemo(() => validateArgumentsJson(argumentsText), [argumentsText]);
 
   const loadCatalog = useCallback(
-    async ({ cursor = "", append = false, signal } = {}) => {
+    async ({ signal } = {}) => {
       const requestId = ++catalogRequestIdRef.current;
       const currentSearch = searchRef.current;
       const currentCatalogKey = `${workspaceId}:${currentSearch}`;
-      setLoading(true);
-      if (!append) setError("");
+      setError("");
       try {
-        if (append && catalogQueryRef.current !== currentCatalogKey) return;
         const query = new URLSearchParams({ workspaceId });
         if (currentSearch) query.set("q", currentSearch);
-        if (cursor) query.set("cursor", cursor);
         const response = await fetch(`/api/settings/integrations/composio/catalog?${query}`, {
           cache: "no-store",
           signal,
@@ -217,13 +225,9 @@ export function ComposioIntegrationsPanel({
           return;
         if (!response.ok) throw new Error(requestError(data, "Could not load integrations."));
         const results = Array.isArray(data.data) ? data.data : [];
-        setToolkits((previous) => (append ? [...previous, ...results] : results));
-        if (!append) {
-          catalogQueryRef.current = currentCatalogKey;
-          setCatalogQuery(currentCatalogKey);
-        }
+        setToolkits(results);
+        setCatalogQuery(currentCatalogKey);
         setConfigured(data.configured !== false);
-        setNextCursor(typeof data.nextCursor === "string" ? data.nextCursor : "");
       } catch (loadError) {
         if (
           signal?.aborted ||
@@ -232,8 +236,6 @@ export function ComposioIntegrationsPanel({
         )
           return;
         setError(loadError.message || "Could not load integrations.");
-      } finally {
-        if (!signal?.aborted && requestId === catalogRequestIdRef.current) setLoading(false);
       }
     },
     [workspaceId],
@@ -273,8 +275,14 @@ export function ComposioIntegrationsPanel({
   );
 
   useEffect(() => {
+    if (!search.trim()) {
+      setToolkits(INITIAL_TOOLKITS);
+      setCatalogQuery("");
+      setError("");
+      return;
+    }
     const controller = new AbortController();
-    const timer = setTimeout(() => loadCatalog({ signal: controller.signal }), search ? 200 : 0);
+    const timer = setTimeout(() => loadCatalog({ signal: controller.signal }), 200);
     return () => {
       clearTimeout(timer);
       controller.abort();
@@ -304,6 +312,27 @@ export function ComposioIntegrationsPanel({
       connections,
     };
   }, [connectionsWorkspaceId, openToolkit, toolkits, workspaceConnections, workspaceId]);
+
+  const visibleToolkits = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    const knownSlugs = new Set(toolkits.map((item) => item.slug));
+    const connectedOnly = Array.from(
+      new Set(workspaceConnections.map((connection) => connection.toolkitSlug)),
+    )
+      .filter((slug) => !knownSlugs.has(slug))
+      .map((slug) => ({
+        slug,
+        name: titleCaseToolkitSlug(slug),
+        description: "Connected app automation.",
+        logo: null,
+        connections: workspaceConnections.filter((connection) => connection.toolkitSlug === slug),
+      }));
+    const merged = [...toolkits, ...connectedOnly];
+    if (!needle || catalogQuery === `${workspaceId}:${search.trim()}`) return merged;
+    return merged.filter((item) =>
+      `${item.name} ${item.slug} ${item.description}`.toLowerCase().includes(needle),
+    );
+  }, [catalogQuery, search, toolkits, workspaceConnections, workspaceId]);
 
   const selectedConnections = useMemo(() => activeToolkit?.connections || [], [activeToolkit]);
   const selectedConnectionIds = useMemo(
@@ -921,8 +950,11 @@ export function ComposioIntegrationsPanel({
         </Alert>
       ) : null}
 
-      {toolkits.map((toolkit) => {
-        const connections = toolkit.connections || [];
+      {visibleToolkits.map((toolkit) => {
+        const connections =
+          connectionsWorkspaceId === workspaceId
+            ? workspaceConnections.filter((item) => item.toolkitSlug === toolkit.slug)
+            : toolkit.connections || [];
         const connectedCount = connections.length;
         const connected = connectedCount > 0;
         const isPendingVerification =
@@ -979,35 +1011,11 @@ export function ComposioIntegrationsPanel({
         );
       })}
 
-      {loading && !toolkits.length ? (
-        <>
-          <p className="sr-only" role="status">
-            Loading integrations…
-          </p>
-          {[0, 1, 2, 3, 4, 5].map((index) => (
-            <Skeleton key={index} className="h-38 w-full" aria-hidden="true" />
-          ))}
-        </>
-      ) : null}
-
       {error ? (
         <Alert variant="destructive" className="col-span-full">
           <AlertTitle>Integrations error</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
-      ) : null}
-
-      {!loading && nextCursor && catalogQuery === `${workspaceId}:${search.trim()}` ? (
-        <div className="col-span-full pt-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={loading}
-            onClick={() => loadCatalog({ cursor: nextCursor, append: true })}
-          >
-            Load more integrations
-          </Button>
-        </div>
       ) : null}
 
       <Sheet open={Boolean(openToolkit)} onOpenChange={handleDrawerOpenChange}>

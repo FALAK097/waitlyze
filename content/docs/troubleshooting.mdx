@@ -29,7 +29,7 @@ Work through the section that matches your symptom. Each fix links to the guide 
 - Save the email template **before** sending a test - tests use saved content and are real emails. See [Email tools](/docs/email).
 - Verification links expire after 24 hours. Unconfirmed subscribers never receive broadcasts or automations. See [Signup flow](/docs/signup-flow).
 - Broadcasts/automations need verified email **plus** marketing opt-in. Check unsubscribe and suppression in [Subscribers](/docs/subscribers).
-- Resend failures: check sending-only key, verified sender domain, and Active status after test. See [Resend](/docs/resend).
+- Email delivery failures: check your provider API key, verified sender domain, and connection status after sending a test. See [email sender setup](/docs/resend).
 - Dispatcher not configured means `OUTBOX_DISPATCH_SECRET` or the `/api/internal/email-outbox` scheduler is missing - mail queues but never sends.
 - Bounces/complaints suppress future sends automatically via signed provider events.
 </Accordion>

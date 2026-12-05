@@ -1491,7 +1491,7 @@ export async function sendTestEmailDirectOp({
 
   const provider = await senderForWaitlist(waitlist.id);
   if (!provider?.apiKey) {
-    throw new Error("Connect a Resend sender before sending test emails.");
+    throw new Error("Connect your email sender before sending test emails.");
   }
   const { data: sendResult, error } = await new Resend(provider.apiKey).emails.send({
     from: provider.fromEmail,

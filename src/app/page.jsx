@@ -74,7 +74,7 @@ const faqs = [
   ],
   [
     "Can I email my subscribers?",
-    "Yes, with Pro. Connect and verify your own Resend sender to send broadcasts and automations from your domain. Waitlyze sends them only to verified subscribers who explicitly opted in.",
+    "Yes. Email templates, broadcasts, and automations are available on Free. Connect and verify your own email sender; messages go only to verified subscribers who explicitly opted in.",
   ],
   [
     "Can I edit a published page?",
@@ -98,11 +98,11 @@ const faqs = [
   ],
   [
     "Do I need a separate email service?",
-    "Yes, for email sent to subscribers. Connect a verified Resend sender for confirmation emails on any plan; Pro also unlocks Resend broadcasts and automated sequences. Waitlyze handles account notices and workspace invitations separately.",
+    "Connect and verify your own email sender for subscriber email. Email templates, broadcasts, and automations are available on Free; Waitlyze handles account notices and workspace invitations separately.",
   ],
   [
     "Which apps can I connect to Waitlyze?",
-    "Manage Resend, signed Webhooks (including Zapier), and 1,000+ third-party apps from Settings → Integrations. Featured apps include Slack, Discord, Microsoft Teams, Google Sheets, Notion, Airtable, HubSpot, Mailchimp, and Linear.",
+    "Connect Slack, Discord, Google Sheets, Notion, Airtable, HubSpot, Mailchimp, and other apps from Settings → Integrations. You can also configure signed webhooks and your email sender there.",
   ],
   [
     "How do I protect my waitlist from bots?",
@@ -126,7 +126,7 @@ const moreFeatures = [
   {
     icon: Mail01Icon,
     title: "Automated welcome & milestone emails",
-    copy: "Deliver confirmation emails through Resend, then use Pro for cohort broadcasts and automated sequences.",
+    copy: "Connect your own email sender for confirmations, cohort broadcasts, and automated sequences.",
   },
   {
     icon: ShieldCheckIcon,
@@ -222,7 +222,7 @@ const featureCards = [
   },
   {
     title: "Launch email broadcasts & automated sequences",
-    copy: "Send release waves, roadmap updates and automated milestone emails to opted-in subscribers from your connected Resend sender.",
+    copy: "Send release waves, roadmap updates and automated milestone emails to opted-in subscribers through your connected email sender.",
     image: `${ASSET_BASE}/showcase-emails-4k.png?${ASSET_VER}`,
     alt: "Waitlyze email broadcast composer showing Beta Cohort 2 rollout draft and completed campaign history",
     tone: "sand",
@@ -406,8 +406,8 @@ export default async function LandingPage() {
             <p className="wl-eyebrow">INTEGRATIONS</p>
             <h2 id="integrations-title">Connected to the tools you launch with.</h2>
             <p>
-              Wire up Resend, signed webhooks, and 1,000+ third-party apps from one unified
-              integrations grid.
+              Connect the tools your team already uses, send signed events to your workflows, and
+              search a broad app catalog from one integrations page.
             </p>
           </div>
           <IntegrationsShowcase compact />

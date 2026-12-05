@@ -5,8 +5,6 @@ import {
 } from "@/app/actions/emails";
 import { ContentLayout } from "@/components/dashboard/content-layout";
 import { BroadcastManager } from "@/components/email/broadcast-manager";
-import { EmailLockedState } from "@/components/product/email-locked-state";
-import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
 import { hasCustomerEmailSender } from "@/lib/email/sender-resolution.mjs";
 import { getOrCreateTemplatesForCampaign } from "@/lib/emails/templates.mjs";
 import { env } from "@/lib/env.mjs";
@@ -20,18 +18,7 @@ export const metadata = {
 
 export default async function BroadcastsPage({ params, searchParams }) {
   const [{ id }, { broadcast: requestedBroadcastId }] = await Promise.all([params, searchParams]);
-  const { campaign, workspace, role, scope } = await requireCampaignPage(id, "sendEmail");
-  const entitlements = await getWorkspaceEntitlements(prisma, workspace.id);
-  if (!entitlements.emailMarketing) {
-    return (
-      <EmailLockedState
-        title="Broadcasts"
-        waitlistName={campaign.name}
-        workspaceId={workspace.id}
-        canManageBilling={role === "OWNER"}
-      />
-    );
-  }
+  const { campaign, scope } = await requireCampaignPage(id, "sendEmail");
   const [
     { broadcasts, selectedBroadcast, hasMore, nextCursor },
     initialSegments,

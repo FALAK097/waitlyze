@@ -770,7 +770,7 @@ export async function queueBroadcast({ waitListId, broadcastId, expectedRecipien
   } catch {
     return {
       success: false,
-      message: "Connect and verify a Resend sender before sending customer email.",
+      message: "Connect and verify your email sender before sending subscriber email.",
     };
   }
   const seg = normalizeSegment(segment);
@@ -826,7 +826,7 @@ export async function scheduleBroadcast({
   } catch {
     return {
       success: false,
-      message: "Connect and verify a Resend sender before sending customer email.",
+      message: "Connect and verify your email sender before sending subscriber email.",
     };
   }
   const seg = normalizeSegment(segment);
@@ -878,8 +878,8 @@ export async function scheduleBroadcast({
 }
 
 export async function cancelBroadcast({ waitListId, broadcastId }) {
-  // Cancellation is permitted after downgrade so queued customer mail can
-  // always be stopped, even though creating/sending remains a Pro feature.
+  // Cancellation remains available after downgrade so queued customer mail
+  // can always be stopped.
   let campaign;
   try {
     ({ campaign } = await requireCampaign(waitListId, "sendEmail"));

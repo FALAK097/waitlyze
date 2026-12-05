@@ -10,7 +10,7 @@ function senderNeedsAttention() {
 
 export class CustomerSenderNotConnectedError extends Error {
   constructor() {
-    super("Connect a Resend sender to this workspace before sending email to subscribers.");
+    super("Connect your email sender to this workspace before sending subscriber email.");
     this.name = "CustomerSenderNotConnectedError";
     this.code = "CUSTOMER_SENDER_NOT_CONNECTED";
     this.statusCode = 424;

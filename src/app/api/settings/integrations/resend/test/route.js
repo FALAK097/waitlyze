@@ -16,7 +16,7 @@ export async function POST(request) {
   });
   if (!connection)
     return NextResponse.json(
-      { error: "Save a Resend connection before testing it." },
+      { error: "Connect your email sender before testing it." },
       { status: 409 },
     );
   const now = new Date();
