@@ -55,6 +55,30 @@ const BADGES = [
     height: 40,
     rel: "noopener",
   },
+  {
+    href: "https://saaslineup.com/product/waitlyze?ref=badge",
+    src: "https://saaslineup.com/badge/waitlyze.svg",
+    alt: "Featured on SaaSLineup",
+    width: 182,
+    height: 46,
+    rel: "dofollow noopener noreferrer",
+  },
+  {
+    href: "https://indielineup.com/product/waitlyze?ref=badge",
+    src: "https://indielineup.com/badge/waitlyze.svg",
+    alt: "Featured on IndieLineup",
+    width: 182,
+    height: 46,
+    rel: "dofollow noopener noreferrer",
+  },
+  {
+    href: "https://www.website.show",
+    src: "https://www.website.show/badge/websiteshow-badge-light-c1.svg",
+    alt: "Featured on website.show",
+    width: 216,
+    height: 64,
+    rel: "noopener noreferrer",
+  },
 ];
 
 function BadgeGroup({ clone = false }) {
