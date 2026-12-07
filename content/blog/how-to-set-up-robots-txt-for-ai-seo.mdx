@@ -1,40 +1,35 @@
 ---
 title: "How to Set Up Robots.txt for AI SEO (2026 Guide)"
-description: "Why blocking all AI bots destroys your ChatGPT and Perplexity citations, which crawlers actually send traffic, and how to block scraper freeloaders in Next.js."
+description: "Learn what robots.txt controls for Google, ChatGPT, Claude, and Perplexity. Separate search, user-requested fetches, and training crawlers, then verify Next.js rules."
 date: 2026-11-02T09:00:00Z
+updated: 2026-12-07T00:00:00Z
 author: Waitlyze Team
 tags:
   - SEO & AEO
   - Growth
 featured: true
-tldr: "Over 45% of web traffic is bots now. Blocking all AI bots in robots.txt destroys your brand citations in ChatGPT, Perplexity, and Claude. Keep search and live answer bots, keep foundation models like GPTBot and ClaudeBot for future training visibility, allow link previewers, and disallow pure scraper freeloaders that burn server resources with zero attribution."
+tldr: "robots.txt sets crawl rules for cooperative crawlers; it does not guarantee indexing, rankings, or citations. Keep search, user-initiated fetch, and model-training crawlers separate. Google AI features use Googlebot; OpenAI's OAI-SearchBot is the control for ChatGPT Search, while GPTBot is separate."
 faqs:
-  - question: "Will blocking AI bots stop my website from being cited in ChatGPT and Perplexity?"
-    answer: "Yes. Answer engines like ChatGPT Search (OAI-SearchBot, ChatGPT-User) and Perplexity (PerplexityBot) perform live web crawls to synthesize answers. If you block them in robots.txt, they cannot retrieve your pages or cite your brand."
-  - question: "What is the difference between an AI search bot and an AI training crawler?"
-    answer: "AI search bots (OAI-SearchBot, PerplexityBot, Claude-SearchBot) fetch live URLs in response to user queries and supply clickable citations. Training crawlers scrape tokens into training datasets without sending direct search traffic."
-  - question: "Should I keep GPTBot and ClaudeBot allowed?"
-    answer: "Yes, for pre-launch products and SaaS companies. Allowing GPTBot and ClaudeBot ensures future model weights recognize your product name and value proposition even before conducting live web lookups."
-  - question: "Why do link preview bots need explicit access?"
-    answer: "Bots like facebookexternalhit and Twitterbot parse OpenGraph tags to generate link cards across Slack, X, Discord, and iMessage. Blocking them breaks your shared social previews."
+  - question: "Does robots.txt affect AI search visibility?"
+    answer: "It can affect access for crawlers that follow the file. OpenAI says sites that block OAI-SearchBot are not shown in ChatGPT Search answers, though they may appear as navigational links. PerplexityBot is used to surface sites in Perplexity search. Google AI Overviews and AI Mode use Googlebot and require pages to be indexed and eligible for a snippet. Allowing a crawler does not guarantee indexing or a citation."
+  - question: "Which crawler controls ChatGPT Search?"
+    answer: "OAI-SearchBot is OpenAI's search crawler. GPTBot is a separate control for content that may be used to train OpenAI models. ChatGPT-User handles some user-initiated fetches and does not determine inclusion in ChatGPT Search."
+  - question: "Should I allow GPTBot and ClaudeBot?"
+    answer: "That depends on your content-use preferences. GPTBot and ClaudeBot relate to model training, not search ranking. Allowing them does not guarantee that your content will be used in a model or cited in an answer."
+  - question: "Does robots.txt keep private pages secure?"
+    answer: "No. robots.txt is a public request to cooperative crawlers, not access control. Put private pages behind authentication and use your CDN or firewall for access restrictions."
 ---
 
-Over 45% of all requests hitting modern web servers now originate from autonomous bots, scrapers, and artificial intelligence crawlers. When founders and engineering teams inspect their server logs, their initial reaction is often panic: server bandwidth spikes, edge invocation counts climb, and analytics show phantom traffic.
+`robots.txt` gives cooperative crawlers instructions about which paths they may request. It does not guarantee that a page will be indexed, ranked, or cited, and it is not a security boundary. A blocked URL can still be known to a search engine through links, even when the crawler cannot read its contents.
 
-The most common impulse is to paste a blanket ban into `robots.txt`:
+Before adding a blanket `Disallow: /`, decide which crawlers you mean. A wildcard rule can block search crawlers along with bots you do not want. Separate rules let you make that choice by crawler and purpose.
 
 ```txt
-# ❌ The mistake that kills your AI visibility
 User-agent: *
 Disallow: /
 ```
-or adding blanket blocklists targeting anything with "bot" in the name.
 
-**Doing this in 2026 is fatal for your organic growth.**
-
-If you block all AI crawlers, you do not just stop scrapers. You also sever your connection to ChatGPT Search, Perplexity, Claude, Apple Intelligence, and the search APIs powering autonomous agents like Cursor, Windsurf, and Claude Code. You effectively make your company invisible to the answer engines that modern software buyers use every single day.
-
-Below is the definitive strategy for structuring `robots.txt` in 2026, backed by log data from over 10 million requests across 22 production SaaS applications and waitlists.
+Crawler names and behavior differ by provider. Check the current documentation for each bot before changing your rules, then test both `robots.txt` and the live page response.
 
 <ProductCallout
   title="Make your launch page easy for search and AI to understand"
@@ -43,170 +38,85 @@ Below is the definitive strategy for structuring `robots.txt` in 2026, backed by
   cta="Explore Waitlyze features"
 />
 
-## The 4 Tiers of Web Crawlers in 2026
+## Four crawler roles to separate
 
-Modern bots fall into four distinct categories. Your `robots.txt` must treat each category differently.
+These categories are about purpose, not importance. One provider may use separate agents for search, training, or a fetch requested by a person.
 
-| Tier | Category | Primary User-Agents | Action | Business Impact |
-| :--- | :--- | :--- | :--- | :--- |
-| **Tier 1** | **Search & AI Answer Bots** | `Googlebot`, `bingbot`, `OAI-SearchBot`, `ChatGPT-User`, `Claude-SearchBot`, `PerplexityBot`, `ExaSearchBot` | **ALLOW** | Drives high-intent live buyer traffic, organic citations, and backlink referrals. |
-| **Tier 2** | **Foundation Model Weights** | `GPTBot`, `ClaudeBot` | **ALLOW** | Embeds your brand entity and terminology into future model weights. |
-| **Tier 3** | **Social Link Previews** | `facebookexternalhit`, `Twitterbot` | **ALLOW** | Generates OpenGraph link cards in Slack, Discord, Twitter/X, LinkedIn, and messaging apps. |
-| **Tier 4** | **Scraper Freeloaders** | `Bytespider`, `CCBot`, `meta-externalagent`, `Reflectionbot`, `ElevenlabsCrawler` | **BLOCK** | Consumes server resources, downloads bulk tokens, and provides 0 traffic or citations back. |
+| Purpose | Examples | What the rule controls |
+| :--- | :--- | :--- |
+| Search crawlers | `Googlebot`, `bingbot`, `OAI-SearchBot`, `Claude-SearchBot`, `PerplexityBot` | Access for the provider's search or indexing use. |
+| Model training and use | `GPTBot`, `ClaudeBot`, `Google-Extended` | Content-use preferences defined by each provider. `Google-Extended` is a robots.txt token, not a separate HTTP crawler. |
+| User-initiated fetches | `ChatGPT-User`, `Claude-User`, `Perplexity-User` | Fetches requested by a person; robots.txt behavior differs by provider. |
+| Link previews | `facebookexternalhit`, `Twitterbot`, `Slackbot` | Requests used to render previews when people share links. |
 
-## 1. Keep Search + AI Answer Bots
+## 1. Search crawlers
 
-These crawlers power real-time discovery. When a user asks ChatGPT, *"What is the best waitlist tool for a Next.js launch?"* or searches on Perplexity, the engine executes a live retrieval-augmented generation (RAG) query.
+Google's AI Overviews and AI Mode use Google Search systems. Google says a page must be indexed and eligible to appear with a snippet to be considered for those features; there is no separate AI crawler to allow. `Google-Extended` does not control inclusion or ranking in Google Search.
 
-The bots responsible for live answers and developer agent search must have unrestricted access to your public marketing pages, templates, docs, and blog:
+Other providers document search-specific crawlers:
 
-- **Googlebot & bingbot**: Traditional search engines that now power AI overviews and Copilot.
-- **Applebot**: Feeds Siri suggestions, Spotlight searches, and Apple Intelligence.
-- **OAI-SearchBot & ChatGPT-User**: OpenAI's search-specific crawler and on-demand user browsing agent.
-- **Claude-SearchBot & Claude-User**: Anthropic's live web retrieval agents.
-- **PerplexityBot & Perplexity-User**: Perplexity's real-time citation pipeline.
-- **DuckAssistBot, Bravebot, YouBot**: Independent private search and AI engines.
-- **ExaSearchBot, LinkupBot, ShapBot**: Specialized neural search APIs used by autonomous AI developer tools and agent workflows to fetch live web documentation.
+- OpenAI uses `OAI-SearchBot` for ChatGPT Search. OpenAI says sites that opt out are not shown in ChatGPT Search answers, though they may still appear as navigational links.
+- Perplexity says `PerplexityBot` is used to surface and link websites in its search results.
+- Anthropic says `Claude-SearchBot` is used to improve search result quality; blocking it prevents that crawler from indexing the site's content for this purpose.
 
-If any of these bots hit a `Disallow: /` rule, the answer engine drops your URL from the citation list and recommends your competitor instead.
+Allow the search crawlers you want to reach the site, and check that your CDN or firewall does not block them. An allow rule is not a promise of indexing, ranking, or citations.
 
-## 2. Keep Foundation Model Crawlers (`GPTBot` & `ClaudeBot`)
+## 2. Training and model-use crawlers
 
-`GPTBot` and `ClaudeBot` do not perform real-time search. They crawl the web to build pre-training and fine-tuning datasets for future models (like GPT-5 and Claude 4).
+`GPTBot` is OpenAI's crawler for content that may be used to train its foundation models. Anthropic describes `ClaudeBot` as collecting web content that could contribute to model training. Google uses the `Google-Extended` robots.txt token to manage whether content crawled by Google can be used for training and non-Search grounding in its generative AI products.
 
-Why should an early-stage startup or growing SaaS allow them?
+These controls are separate from search controls. For example, a site can allow `OAI-SearchBot` while disallowing `GPTBot`. Choose based on your content-use policy; allowing a training crawler does not guarantee use in a model or later citation.
 
-When an AI model has encountered your documentation, blog guides, and template library millions of tokens into its training weights, it develops **latent brand recognition**. When a user later prompts:
+## 3. User-initiated fetches
 
-> *"Generate a waitlist architecture for my project,"*
+Some assistants fetch pages when a person asks them to. These agents are not interchangeable with search crawlers:
 
-the model will naturally suggest your API structures, embed scripts, and idioms from memory without needing to query a search index. Both OpenAI and Anthropic respect crawl delays and average a lean 30 to 120ms per request with reasonable concurrency.
+- OpenAI says `ChatGPT-User` is not used for automatic crawling or to determine inclusion in ChatGPT Search, and robots.txt rules may not apply to these user-initiated requests.
+- Perplexity says `Perplexity-User` handles user requests and generally ignores robots.txt.
+- Anthropic says `Claude-User` supports user requests; disabling it prevents retrieval for those requests.
 
-## 3. Keep Link Preview Bots
+Because their behavior differs, do not assume one wildcard or bot list has the same effect across products.
 
-When subscribers share their verified referral links or founders post product updates, social networks and chat platforms immediately fetch the URL to render OpenGraph cards:
+## 4. Link-preview crawlers
 
-- `facebookexternalhit`: Facebook, Instagram, Messenger, and WhatsApp.
-- `Twitterbot`: Twitter / X card validator.
-- `Slackbot`, `LinkedInBot`, `TelegramBot`: Workplace and messaging unfurls.
+Social and messaging services may fetch a page to build a link preview. If a shared link has no title, description, or image, check the provider's preview crawler access and the page's Open Graph metadata.
 
-Blocking link preview bots makes your links appear as naked, unstyled text without titles, descriptions, or social images, slashing your click-through rates by up to 60%.
+## Use robots.txt for crawling, not security
 
-## 4. Block Pure AI Training Scrapers & Commercial Freeloaders
+Robots rules are public and voluntary. A crawler can ignore them, and a disallow rule does not keep a URL private. Protect private pages with authentication; use your CDN, firewall, or rate limits when you need to restrict abusive traffic.
 
-In our analysis of 10 million requests, over **1.6 million requests per week** originated from aggressive scrapers that provide zero clicks, zero citations, and zero commercial upside:
+If an unfamiliar crawler is creating load, first confirm its identity and inspect your logs. Then decide whether to block it, rate-limit it, or allow it. Avoid copying a universal blocklist: user-agent names and crawler policies change.
 
-1. **Bytespider (ByteDance / TikTok)**: Extremely aggressive crawler that frequently ignores crawl-delay directives and bombards origin servers.
-2. **CCBot (Common Crawl)**: Scrapes mass text for public open-source dumps; valuable for researchers, but a heavy load on startup infrastructure.
-3. **meta-externalagent & meta-externalads**: Meta's web scrapers that vacuum content without directing search traffic to independent sites.
-4. **Third-Party SEO Scrapers (`AionBot`, `Barkrowler`, `SERankingBacklinksBot`, `TokenFoundryBot`)**: Commercial bots compiling competitive databases to sell to third parties.
+## A standard robots.txt in Next.js
 
-By blocking these scrapers at the `robots.txt` level, you preserve edge bandwidth and database compute for real human visitors and high-value AI search assistants.
-
-## The Production Next.js App Router Implementation
-
-In Next.js 14, 15, and 16, you can manage your rules programmatically inside `src/app/robots.js`. Next.js compiles this into a clean, compliant `robots.txt` served from the root.
-
-Here is the exact configuration we run in production for [Waitlyze](/about):
+For standard rules, the App Router supports a `robots.js` or `robots.ts` metadata route. This example allows public pages and disallows one private path; adjust it to match your own site:
 
 ```javascript
-// src/app/robots.js
-import { SITE_URL } from "@/lib/site-metadata";
-
-// Private app surfaces, dashboard routes, and tenant forms
-const PRIVATE_PATHS = [
-  "/api/",
-  "/dashboard",
-  "/waitlists",
-  "/settings",
-  "/api-keys",
-  "/accept-invitation/",
-  "/verify/",
-  "/unsubscribe/",
-  "/forms/",
-  "/domain",
-];
-
-// Tier 1: Live AI Answer Engines and Neural Agent Search APIs
-const AI_ANSWER_AND_SEARCH_BOTS = [
-  "Googlebot",
-  "bingbot",
-  "Applebot",
-  "OAI-SearchBot",
-  "ChatGPT-User",
-  "Claude-SearchBot",
-  "Claude-User",
-  "PerplexityBot",
-  "Perplexity-User",
-  "DuckAssistBot",
-  "Bravebot",
-  "YouBot",
-  "ExaSearchBot",
-  "LinkupBot",
-  "ShapBot",
-];
-
-// Tier 2: Foundation Model Crawlers
-const FOUNDATION_AI_BOTS = ["GPTBot", "ClaudeBot"];
-
-// Tier 3: Link Preview & Social Cards
-const SOCIAL_PREVIEW_BOTS = ["facebookexternalhit", "Twitterbot"];
-
-// Tier 4: Scraper Freeloaders (Block completely)
-const BLOCKED_SCRAPERS = [
-  "meta-externalagent",
-  "meta-externalads",
-  "Reflectionbot",
-  "ElevenlabsCrawler",
-  "AionBot",
-  "TokenFoundryBot",
-  "Bytespider",
-  "CCBot",
-  "AwarioBot",
-  "QlyzeBot",
-  "Barkrowler",
-  "SERankingBacklinksBot",
-  "SenderBot",
-  "TernCrawler",
-  "SQLSpider",
-  "SpiderLing",
-];
-
 export default function robots() {
   return {
-    rules: [
-      {
-        userAgent: [
-          ...AI_ANSWER_AND_SEARCH_BOTS,
-          ...FOUNDATION_AI_BOTS,
-          ...SOCIAL_PREVIEW_BOTS,
-        ],
-        allow: "/",
-        disallow: PRIVATE_PATHS,
-      },
-      {
-        userAgent: "*",
-        allow: "/",
-        disallow: PRIVATE_PATHS,
-      },
-      {
-        userAgent: BLOCKED_SCRAPERS,
-        disallow: "/",
-      },
-    ],
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    rules: {
+      userAgent: "*",
+      allow: "/",
+      disallow: "/private/",
+    },
+    sitemap: "https://example.com/sitemap.xml",
   };
 }
 ```
 
-## Pairing Robots.txt with Machine-Readable Endpoints
+The example follows the current [Next.js robots file convention](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/robots). A custom route or static file may be appropriate when you need output beyond the standard metadata object. Use provider documentation for any non-standard directives.
 
-`robots.txt` tells bots *where* they are permitted to go. But once an AI crawler arrives on your allowed pages, what does it read?
+## Optional machine-readable endpoints
 
-Standard HTML contains thousands of tokens of navigation bars, SVG icons, cookie banners, and CSS class names. In 2026, leading SaaS products pair their `robots.txt` strategy with **Answer Engine Optimization (AEO)**:
+Files such as `llms.txt`, Markdown alternatives, and `ai.txt` are separate conventions, not replacements for `robots.txt`. Search engines and answer engines decide whether to use them; adding one does not guarantee crawling, indexing, ranking, or citations. Keep the important facts and links in crawlable HTML, and make the page useful to people first.
 
-1. **Markdown Negotiation**: Support `Accept: text/markdown` or provide `/<path>.md` alternatives so agents can consume clean, concise markdown (like [Youform](https://youform.com) and Waitlyze do).
-2. **`llms.txt` and `llms-full.txt`**: Provide a curated index of documentation, playbooks, and templates designed specifically for LLM context windows.
-3. **`ai.txt`**: Document clear permissions, attribution requirements, and machine catalog endpoints.
+For Waitlyze's current discovery resources, see the [human-readable site map](/site-map), [LLMs index](/llms.txt), and [API documentation](/docs/api/reference).
 
-To see this in action, explore Waitlyze's machine-readable catalog at [`/api/md/_catalog`](/api/md/_catalog) or check out our developer guide on [Next.js waitlist SEO architecture](/blog/nextjs-waitlist-seo-guide).
+## Sources
+
+- [Google Search: AI features and your website](https://developers.google.com/search/docs/appearance/ai-features)
+- [Google's common crawlers and user agents](https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers)
+- [Google-Extended](https://developers.google.com/crawling/docs/google-extended)
+- [OpenAI crawlers](https://developers.openai.com/api/docs/bots)
+- [Anthropic crawlers](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler)
+- [Perplexity crawlers](https://docs.perplexity.ai/docs/resources/perplexity-crawlers)
