@@ -1,12 +1,13 @@
 ---
 title: "Best Waitlist Software for Startup Founders (2026)"
-description: "An honest comparison of the best waitlist software for startup founders, including free tiers, tools under $20/month, referral mechanics, anti-bot protection, and APIs."
+description: "Compare pre-launch waitlist software for SaaS, AI, and creator launches: free plans, published prices, referrals, APIs, and honest trade-offs."
 date: 2026-11-22T09:00:00Z
+updated: 2026-12-07T00:00:00Z
 author: Waitlyze Team
 tags:
   - Waitlist basics
 featured: true
-tldr: "For most startup founders launching a SaaS, AI tool, or creator product, Waitlyze ($0 Free / $15/mo or $119/yr Pro) and Waitlister ($19/mo) are the strongest all-in-one options under $20/month. LaunchList ($9/mo) fits tight budgets with a simple referral setup, GetWaitlist ($15/mo) suits API-first embeds, Prefinery ($49/mo) fits gated B2B beta rollouts, and KickoffLabs ($19/mo) fits contest-heavy launches."
+tldr: "For pre-launch signup lists—not in-person queues—compare tools by list size, page setup, referrals, and integrations. Waitlyze Pro is $15/month, LaunchList starts at $9/month for 500 contacts, GetWaitlist at $15/month, Waitlister at $19/month, and KickoffLabs Starter at $49/month or $34/month billed annually."
 faqs:
   - question: What is the best waitlist software for startup founders?
     answer: "Waitlyze is the best fit if you want an open-source, flat-priced platform ($0 Free with the first 500 signups visible, $15/mo or $119/yr Pro with access to every signup) with a page builder, verified referrals, Cloudflare Turnstile bot protection, analytics, and an official MCP server. Waitlister ($19/mo) is a strong alternative for no-code landing pages, while Prefinery ($49/mo) fits complex gated betas."
@@ -18,21 +19,23 @@ faqs:
     answer: "Waitlyze provides an official Streamable HTTP Model Context Protocol (MCP) server at waitlyze.com/mcp along with a public Signup API, OpenAPI 3.1.0 spec, and signed webhooks so founders can inspect waitlists, subscribers, and analytics from Claude Code, Cursor, Codex, or VS Code."
 ---
 
-Choosing waitlist software as a startup founder comes down to four practical questions: can you launch quickly without writing boilerplate, do referrals actually verify real people instead of bots, what happens to your bill when a launch post takes off, and can you export or wire the list into your stack?
+This guide compares tools for collecting pre-launch signups for SaaS, AI, and creator products. It does not compare restaurant or venue queue-management software.
 
-Below is a direct comparison of the seven dedicated waitlist platforms founders evaluate most often in 2026.
+Choosing a tool comes down to four practical questions: can you launch quickly without writing boilerplate, do referrals verify real people, what happens to your bill when a launch post takes off, and can you export or connect the list to your stack?
+
+We compare published entry prices, signup limits, hosted pages versus embeds, referral features, and developer access. Prices below were checked on December 7, 2026 against the linked vendor pages; limits and annual discounts can change. This comparison is published by Waitlyze, so use each vendor's own page to confirm current terms.
 
 ## Quick comparison: 7 waitlist tools side by side
 
-| Tool | Free plan | Lowest paid plan | Pricing model | Best for |
+| Tool | Free access | Lowest published monthly price | Pricing model | Best for |
 | --- | --- | --- | --- | --- |
 | **Waitlyze** | 1 workspace, 1 waitlist, first 500 signups visible | **$15/mo** or **$119/yr** | Flat per workspace | Open-source launches with an API and bot protection |
-| **LaunchList** | 1 waitlist, 100 contacts | **$9/mo** | Contact-volume tiers | Lowest entry price for simple referral waitlists |
-| **GetWaitlist** | No free plan (7-day trial) | **$15/mo** | Flat monthly | Drop-in embeddable widgets and API-only setups |
-| **Waitlister** | 1 waitlist, 100 subscribers | **$19/mo** | Tiered features | No-code standalone landing pages |
-| **KickoffLabs** | Limited free plan | **$19/mo** | Lead-volume tiers | Contests, giveaways, and multi-action sweepstakes |
-| **Prefinery** | No free plan (trial available) | **$49/mo** | Monthly tiers | Gated B2B beta rollouts and invite-code workflows |
-| **Viral Loops** | No free plan (trial available) | **$49/mo** | Subscriber-volume tiers | Marketing-led referral and milestone campaigns |
+| **LaunchList** | 100 contacts | **$9/mo at 500 contacts** | Contact-volume tiers | Lowest entry price for smaller lists and simple referral waitlists |
+| **GetWaitlist** | 7-day trial for new accounts; some older accounts retain a free tier | **$15/mo** | Flat monthly | Embeddable widgets and API-first setups |
+| **Waitlister** | 100 subscribers | **$19/mo** | Tiered features | No-code standalone landing pages |
+| **KickoffLabs** | 50 leads/month | **$49/mo** or **$34/mo billed annually** | Lead-volume tiers | Contests, giveaways, and multi-action campaigns |
+| **Prefinery** | 14-day trial | **$49/mo** | Monthly tiers | Gated B2B beta rollouts and invite-code workflows |
+| **Viral Loops** | 14-day trial | **$49/mo** or **$35/mo billed annually** | Participant-volume tiers | Marketing-led referral and milestone campaigns |
 
 ## 1. Waitlyze: Best overall for open-source, flat-priced SaaS & AI launches
 
@@ -46,55 +49,68 @@ Below is a direct comparison of the seven dedicated waitlist platforms founders 
   - **Built-in anti-fraud:** Cloudflare Turnstile, IP-velocity limits, and email verification before referrals count.
   - **Developer & AI-native:** Open-source codebase, public Signup API, signed webhooks, Slack/Discord alerts, and an official [MCP server](https://waitlyze.com/docs/api/mcp) for Claude Code, Cursor, and Codex.
 - **Honest trade-off:** Subscriber email requires connecting your own sender, and referral rewards are tracked in a ledger rather than automatically fulfilled.
+- **Pricing:** See [Waitlyze's current plans](/pricing).
 
 ## 2. LaunchList: Best for ultra-low entry cost
 
 LaunchList focuses on quick pre-launch pages and simple referral leaderboards at a low starting price.
 
-- **Pricing:** Free for up to 100 contacts; paid plans start at **$9/month** and scale by contact volume.
+- **Pricing:** Free for up to 100 contacts; the Collect plan starts at **$9/month for 500 contacts** and scales by list size.
 - **Best for:** Solo founders who want the lowest possible monthly starting price and basic referral tracking.
+
+See [LaunchList's published plans](https://getlaunchlist.com/pricing) for current contact-volume pricing.
 
 ## 3. GetWaitlist: Best for API-first and existing sites
 
 If you already have a custom frontend in Next.js, Framer, or Webflow and only want an embeddable form or API endpoint for queue positions and referrals, GetWaitlist is a lightweight option.
 
-- **Pricing:** Starts at **$15/month** (no permanent free tier; short trial).
+- **Pricing:** The Basic plan starts at **$15/month**. New accounts can try it for seven days; the free tier is limited to accounts created before June 12, 2025.
 - **Best for:** Technical teams embedding a waitlist widget into an existing marketing site.
+
+See [GetWaitlist's current plans](https://getwaitlist.com/pricing).
 
 ## 4. Waitlister: Best for no-code landing pages
 
 Waitlister offers a drag-and-drop waitlist page builder, referral leaderboards, and built-in email tools.
 
-- **Pricing:** Free up to 100 subscribers; paid plans start at **$19/month**.
+- **Pricing:** Free up to 100 subscribers; the Launch plan starts at **$19/month**.
 - **Best for:** Non-technical founders who want a hosted no-code page and are comfortable starting at $19/month.
+
+See [Waitlister's published plans](https://waitlister.me/pricing).
 
 ## 5. KickoffLabs: Best for gamified contests and giveaways
 
 KickoffLabs is built around sweepstakes, multi-action point scoring, and contest leaderboards rather than simple early-access queues.
 
-- **Pricing:** Limited free tier; paid plans start at **$19/month** and scale with lead volume.
+- **Pricing:** Free includes 50 leads per month. Starter begins at **$49/month**, or **$34/month billed annually**, for 1,000 leads per month.
 - **Best for:** Consumer launches and giveaways where social contest actions matter more than SaaS beta access.
+
+See [KickoffLabs pricing](https://kickofflabs.com/pricing/) for current lead limits and billing options.
 
 ## 6. Prefinery: Best for gated B2B beta rollouts
 
 Prefinery specializes in invite-code generation, cohort segmentation, and controlled staged rollouts for larger beta programs.
 
-- **Pricing:** Starts at **$49/month** (no permanent free tier).
+- **Pricing:** Lite starts at **$49/month** after a 14-day trial and includes 1,000 users and one campaign.
 - **Best for:** Funded B2B teams managing thousands of applicants across structured beta waves.
+
+See [Prefinery's published plans](https://www.prefinery.com/pricing).
 
 ## 7. Viral Loops: Best for dedicated referral campaigns
 
 Viral Loops is a referral-marketing platform with templates for pre-launch waitlists, milestone rewards, and ambassador programs.
 
-- **Pricing:** Starts at **$49/month** and scales by subscriber volume.
+- **Pricing:** Start-up is **$49/month** or **$35/month billed annually** for up to 1,000 participants.
 - **Best for:** Marketing teams running dedicated referral-growth campaigns with higher budgets.
+
+See [Viral Loops pricing](https://viral-loops.com/pricing).
 
 ## Best waitlist software under $20/month
 
 If you are bootstrapping and want to keep fixed costs under $20/month:
 
 1. **Waitlyze ($0 Free / $15/mo or $119/yr Pro):** Unlimited signups and team members on Pro, plus Turnstile anti-bot protection, custom domains, and MCP/API access.
-2. **LaunchList ($0 Free / $9/mo):** Lowest monthly entry price for small lists under its contact caps.
+2. **LaunchList ($0 Free / $9/mo for 500 contacts):** Lowest monthly entry price for a small list under its contact cap.
 3. **GetWaitlist ($15/mo):** Good if you already have a site and only need an embeddable widget.
 4. **Waitlister ($0 Free / $19/mo):** Solid all-in-one no-code option right under the $20 threshold.
 
