@@ -199,6 +199,55 @@ const BADGES = [
     height: 55,
     rel: "noopener noreferrer",
   },
+  {
+    href: "https://publishyoursaas.com",
+    src: "https://publishyoursaas.com/publishyoursaas-badge.svg",
+    alt: "Listed on PublishYourSaaS",
+    width: 240,
+    height: 60,
+    rel: "noopener",
+    dataPublishYourSaasBadge: "manual-submission",
+  },
+  {
+    href: "https://appalist.com/ai/waitlyze",
+    src: "https://appalist.com/assets/images/badge.png",
+    alt: "Listed on Appa List",
+    width: 210,
+    height: 54,
+    rel: "noopener",
+  },
+  {
+    href: "https://aitechviral.com/ai/waitlyze",
+    src: "https://aitechviral.com/assets/images/badge.png",
+    alt: "Listed on AI Tech Viral",
+    width: 210,
+    height: 54,
+    rel: "noopener",
+  },
+  {
+    href: "https://goodaitools.com/ai/waitlyze",
+    src: "https://goodaitools.com/assets/images/badge.png",
+    alt: "Listed on Good AI Tools",
+    width: 210,
+    height: 54,
+    rel: "noopener",
+  },
+  {
+    href: "https://acidtools.com/ai/waitlyze",
+    src: "https://acidtools.com/assets/images/badge.png",
+    alt: "Listed on Acid Tools",
+    width: 210,
+    height: 54,
+    rel: "noopener",
+  },
+  {
+    href: "https://saasbison.com",
+    src: "https://saasbison.com/badge.png",
+    alt: "Featured on SaaSBison",
+    width: 200,
+    height: 54,
+    rel: "dofollow noopener",
+  },
 ];
 
 function BadgeGroup({ clone = false }) {
@@ -217,6 +266,7 @@ function BadgeGroup({ clone = false }) {
           href={badge.href}
           target="_blank"
           rel={badge.rel}
+          data-publishyoursaas-badge={badge.dataPublishYourSaasBadge}
           tabIndex={clone ? -1 : undefined}
           className="inline-flex shrink-0 items-center"
         >
