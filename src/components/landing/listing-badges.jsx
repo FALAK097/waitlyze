@@ -175,6 +175,30 @@ const BADGES = [
     height: 29,
     rel: "noopener",
   },
+  {
+    href: "https://fazier.com",
+    src: "https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=featured&theme=light",
+    alt: "Featured on Fazier",
+    width: 215,
+    height: 51,
+    rel: "noopener noreferrer",
+  },
+  {
+    href: "https://smollaunch.com",
+    src: "https://smollaunch.com/badges/featured.svg",
+    alt: "Waitlyze — Featured on Smol Launch",
+    width: 250,
+    height: 60,
+    rel: "noopener",
+  },
+  {
+    href: "https://startupbase.io/products/waitlyze?utm_source=startupbase&utm_medium=badge&utm_campaign=launch-badge-light",
+    src: "https://statics.startupbase.io/site/badges/launched-on-sb.svg",
+    alt: "Launched on StartupBase",
+    width: 220,
+    height: 55,
+    rel: "noopener noreferrer",
+  },
 ];
 
 function BadgeGroup({ clone = false }) {
