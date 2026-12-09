@@ -296,6 +296,22 @@ const BADGES = [
     height: 54,
     rel: "noopener",
   },
+  {
+    href: "https://twelve.tools",
+    src: "https://twelve.tools/badge0-white.svg",
+    alt: "Featured on Twelve Tools",
+    width: 148,
+    height: 40,
+    rel: "noopener",
+  },
+  {
+    href: "https://mossai.org",
+    src: "https://mossai.org/badge/featured.svg",
+    alt: "Featured on MossAI",
+    width: 140,
+    height: 54,
+    rel: "noopener",
+  },
 ];
 
 function BadgeGroup({ clone = false }) {
