@@ -3,6 +3,8 @@ import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { SKILL_MARKDOWN } from "../src/lib/agent-skill.mjs";
+
 const root = fileURLToPath(new URL("../", import.meta.url));
 const readJson = async (path) => JSON.parse(await readFile(resolve(root, path), "utf8"));
 const product = await readJson("package.json");
@@ -11,6 +13,10 @@ const registry = await readJson("server.json");
 const submission = await readJson("submission-manifest.json");
 if (openai.version !== product.version || registry.version !== product.version) {
   throw new Error("Align product, OpenAI plugin, and MCP registry versions before packaging.");
+}
+const skill = await readFile(resolve(root, "SKILL.md"), "utf8");
+if (skill !== SKILL_MARKDOWN) {
+  throw new Error("Sync the served agent skill with SKILL.md before packaging.");
 }
 const output = resolve(process.argv[2] || `/tmp/waitlyze-agent-distribution-${product.version}`);
 // Refuse to merge into an old upload directory: stale files must not enter a package.
@@ -39,7 +45,6 @@ await saveJson("claude/plugins/waitlyze/.claude-plugin/plugin.json", {
 await saveJson("claude/plugins/waitlyze/.mcp.json", {
   waitlyze: { type: "http", url: submission.agent_and_mcp.mcp_endpoint },
 });
-const skill = await readFile(resolve(root, "SKILL.md"), "utf8");
 for (const dir of ["claude/plugins/waitlyze/skills/waitlyze", "skill/waitlyze"]) {
   await mkdir(resolve(output, dir), { recursive: true });
   await writeFile(resolve(output, dir, "SKILL.md"), skill);

@@ -17,6 +17,8 @@ const host = (value) => {
   }
   return url.hostname.toLowerCase().replace(/^www\./, "");
 };
+const withinDomain = (domain, owner) => domain === owner || domain.endsWith(`.${owner}`);
+const recipient = (row) => row.contact?.email?.trim().toLowerCase() || "";
 const isNumber = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
 const fresh = (value) => {
   const age = now - Date.parse(value);
@@ -40,7 +42,7 @@ const competitors = input.competitors
       isNumber(row.organicTraffic) &&
       row.organicTraffic >= thresholds.minTraffic &&
       row.relevant === true &&
-      host(row.domain) !== ownDomain,
+      !withinDomain(host(row.domain), ownDomain),
   )
   .sort((a, b) => b.commonKeywords - a.commonKeywords)
   .filter(
@@ -51,20 +53,53 @@ const competitors = input.competitors
   .map((row) => ({ ...row, domain: host(row.domain) }));
 const competitorDomains = new Set(competitors.map((row) => row.domain));
 const allCompetitorDomains = new Set(input.competitors.map((row) => host(row.domain)));
-const seen = new Set();
+// Restrictive evidence applies across every linked domain/recipient group, regardless of order.
+const blocked = Object.fromEntries(
+  ["suppressed", "contacted"].map((flag) => {
+    const domains = new Set(
+      input.prospects.filter((row) => row[flag] === true).map((row) => host(row.domain)),
+    );
+    const emails = new Set(
+      input.prospects
+        .filter((row) => row[flag] === true)
+        .map(recipient)
+        .filter(Boolean),
+    );
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const row of input.prospects) {
+        const domain = host(row.domain);
+        const email = recipient(row);
+        if (!domains.has(domain) && !(email && emails.has(email))) continue;
+        if (!domains.has(domain)) {
+          domains.add(domain);
+          changed = true;
+        }
+        if (email && !emails.has(email)) {
+          emails.add(email);
+          changed = true;
+        }
+      }
+    }
+    return [flag, { domains, emails }];
+  }),
+);
+const isBlocked = (row, flag) =>
+  blocked[flag].domains.has(host(row.domain)) || blocked[flag].emails.has(recipient(row));
 
 const prospects = input.prospects.map((row) => {
   const domain = host(row.domain);
   const reasons = [];
   const missing = [];
-  const duplicate = seen.has(domain);
-  seen.add(domain);
-  if (duplicate) reasons.push("Duplicate domain in this batch");
-  if (domain === ownDomain || allCompetitorDomains.has(domain))
+  if (
+    withinDomain(domain, ownDomain) ||
+    [...allCompetitorDomains].some((owner) => withinDomain(domain, owner))
+  )
     reasons.push("Owned or competitor domain");
   if (row.alreadyLinks === true) reasons.push("Already links to the site");
-  if (row.suppressed === true) reasons.push("Suppressed or opted out");
-  if (row.contacted === true) reasons.push("Already contacted; review reply history");
+  if (isBlocked(row, "suppressed")) reasons.push("Suppressed or opted out");
+  if (isBlocked(row, "contacted")) reasons.push("Already contacted; review reply history");
   if (row.spam === true) reasons.push("Spam or link-selling evidence");
   if (row.relevant === false) reasons.push("Not relevant to pre-launch waitlists");
   if (row.relevant !== true) missing.push("Confirm editorial relevance");
@@ -129,6 +164,17 @@ const prospects = input.prospects.map((row) => {
   };
 });
 const order = { draft_ready: 0, research: 1, exclude: 2 };
+prospects.sort((a, b) => order[a.status] - order[b.status] || b.score - a.score);
+// Select the strongest eligible page per domain; incomplete rows cannot reserve a domain.
+const selected = new Set();
+for (const row of prospects) {
+  if (row.status !== "draft_ready") continue;
+  if (selected.has(row.domain)) {
+    row.status = "exclude";
+    row.reasons.push("Duplicate domain with an eligible draft in this batch");
+    row.draft = null;
+  } else selected.add(row.domain);
+}
 prospects.sort((a, b) => order[a.status] - order[b.status] || b.score - a.score);
 console.log(
   JSON.stringify(

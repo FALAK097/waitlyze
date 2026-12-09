@@ -9,12 +9,13 @@ Use the Waitlyze MCP server when the user asks to inspect or manage a Waitlyze w
 
 ## Connect
 
-Add this remote MCP server to the coding agent's configuration:
+For Claude Code, add this remote HTTP server to its MCP configuration. For other clients, use the [client-specific connection examples](https://waitlyze.com/docs/api/mcp):
 
 ```json
 {
   "mcpServers": {
     "waitlyze": {
+      "type": "http",
       "url": "https://waitlyze.com/mcp"
     }
   }
