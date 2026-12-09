@@ -1,8 +1,9 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, Suspense } from "react";
+import { useEffect, useRef, Suspense } from "react";
 
+import { getAiSource } from "./ai-source.mjs";
 import { getPostHogInstance, initClientPostHog, isExcludedPostHogPath } from "./client";
 import { POSTHOG_EVENTS } from "./events.mjs";
 
@@ -31,6 +32,8 @@ function buildSanitizedUrl(origin, pathname, searchParams) {
 function isMarketingAcquisitionPath(pathname) {
   return (
     pathname === "/" ||
+    pathname === "/docs" ||
+    pathname.startsWith("/docs/") ||
     pathname.startsWith("/features") ||
     pathname.startsWith("/about") ||
     pathname.startsWith("/tools") ||
@@ -55,9 +58,17 @@ function safeReferrerDomain() {
 function PostHogPageViewTracker() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const documentCampaignSource = useRef("");
 
   useEffect(() => {
     if (!pathname) return;
+
+    // document.referrer survives SPA navigation. Retain an explicit campaign
+    // until another explicit source replaces it, so dropping query parameters
+    // cannot turn a newsletter campaign into an AI referral.
+    const explicitSource = searchParams?.get("utm_source") || "";
+    if (explicitSource.trim()) documentCampaignSource.current = explicitSource;
+    const attributionSource = documentCampaignSource.current;
 
     // Route policy: immediately disable recording and tracking on customer waitlist routes
     if (isExcludedPostHogPath(pathname)) {
@@ -108,22 +119,34 @@ function PostHogPageViewTracker() {
             const utmMedium = searchParams?.get("utm_medium") || undefined;
             const utmCampaign = searchParams?.get("utm_campaign") || undefined;
 
+            const referrerDomain = safeReferrerDomain();
+            const aiSource = getAiSource(attributionSource, referrerDomain);
+
             posthog.capture("$pageview", {
               $current_url: sanitizedUrl,
               page_path: pathname,
+              ai_source: aiSource,
               utm_source: utmSource,
               utm_medium: utmMedium,
               utm_campaign: utmCampaign,
             });
 
             if (isMarketingAcquisitionPath(pathname)) {
+              if (aiSource) {
+                // First observed AI touch, not a claim about the first-ever visit.
+                posthog.register_once({
+                  first_ai_source: aiSource,
+                  first_ai_landing_path: pathname,
+                });
+              }
               posthog.capture(POSTHOG_EVENTS.MARKETING_PAGE_VIEWED, {
                 page_path: pathname,
                 page_type: pathname === "/" ? "landing" : pathname.slice(1).split("/")[0],
                 utm_source: utmSource,
                 utm_medium: utmMedium,
                 utm_campaign: utmCampaign,
-                referrer_domain: safeReferrerDomain(),
+                referrer_domain: referrerDomain,
+                ai_source: aiSource,
               });
             }
           })

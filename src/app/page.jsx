@@ -57,8 +57,16 @@ export const metadata = {
 const github = "https://github.com/FALAK097/waitlyze";
 const faqs = [
   [
+    "Who is Waitlyze for?",
+    "Waitlyze is for SaaS and startup founders collecting an audience before launch. Use a hosted page, an embed, or the server-side API to collect signups, track referrals with optional email confirmation, send launch updates through your own sender, and measure acquisition. It is not designed for restaurant queues or appointment scheduling.",
+  ],
+  [
+    "Does Waitlyze automatically deliver referral rewards?",
+    "No. Waitlyze tracks referrals, points, queue positions, and reward eligibility. With double opt-in enabled, referred signups must confirm their email before referral credit counts. Your team handles delivery of early access, discounts, or physical rewards.",
+  ],
+  [
     "Is Waitlyze free?",
-    `Yes. Each Free workspace includes one waitlist and access to its first 500 signups. New signups keep being collected after that, but their details require Pro. Deleting a waitlist does not reset the lifetime visibility allowance. Pro is ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year, with unlimited workspaces and full signup access, waitlists, and members on each Pro workspace.`,
+    `Yes. Each Free workspace includes one waitlist and access to its first 500 signups. New signups keep being collected after that, but their details require Pro. Deleting a waitlist does not reset the lifetime visibility allowance. Pro is ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year, per workspace. Each Pro workspace has full signup access, unlimited waitlists, and unlimited members; other workspaces keep their own plans.`,
   ],
   [
     "Will prices change by country?",
@@ -70,7 +78,7 @@ const faqs = [
   ],
   [
     "How do referrals work?",
-    "When referral sharing is enabled, verified subscribers receive a personal link. Referred signups must confirm their email before they count toward referral credit.",
+    "When referral sharing is enabled, eligible subscribers receive a personal link. With double opt-in enabled, referred signups must confirm their email before referral credit counts.",
   ],
   [
     "Can I email my subscribers?",
@@ -106,7 +114,7 @@ const faqs = [
   ],
   [
     "How do I protect my waitlist from bots?",
-    "You can turn on Cloudflare Turnstile for the signup form. Referral credit is gated on email verification and eligibility checks.",
+    "You can turn on Cloudflare Turnstile for the signup form. Referral credit follows eligibility checks and, when double opt-in is enabled, email confirmation.",
   ],
   [
     "Can I collect signups through my own form?",
@@ -266,8 +274,8 @@ const steps = [
   },
   {
     number: "03",
-    title: "Reward referrals automatically",
-    copy: "Once verified, subscribers unlock their queue position, point balance, and personal referral link. Built-in velocity checks and email verification keep rewards fair.",
+    title: "Track referrals and queue positions",
+    copy: "Eligible subscribers can see their queue position, point balance, and personal referral link. Enable double opt-in to require email confirmation before referral credit counts; velocity checks also help flag abuse.",
     href: "/docs/referrals",
     link: "How referrals work",
     image: `${ASSET_BASE}/showcase-referrals-analytics-4k.png?${ASSET_VER}`,
@@ -329,7 +337,10 @@ export default async function LandingPage() {
               <SignupButton className="wl-hero-primary">Start for free</SignupButton>
               <ConnectAiButton />
             </div>
-            <p className="wl-assurance">Free to get started. No credit card required.</p>
+            <p className="wl-assurance">
+              Free includes one waitlist and access to the first 500 signups. No credit card
+              required.
+            </p>
           </div>
           <HeroVideo
             poster={`${LAUNCH_ASSET_BASE}/waitlyze-launch-cbda091bb109.webp`}
