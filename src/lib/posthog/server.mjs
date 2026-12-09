@@ -63,6 +63,8 @@ export async function trackServerEvent({ distinctId, event, properties = {}, gro
       properties: {
         $lib: "posthog-node",
         ...properties,
+        // Match browser events so acquisition funnels can exclude local activity.
+        environment: env.NODE_ENV,
       },
       groups: Object.keys(groups).length > 0 ? groups : undefined,
     });
