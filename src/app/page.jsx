@@ -58,11 +58,11 @@ const github = "https://github.com/FALAK097/waitlyze";
 const faqs = [
   [
     "Who is Waitlyze for?",
-    "Waitlyze is for SaaS and startup founders collecting an audience before launch. Use a hosted page, an embed, or the server-side API to collect signups, verify referrals, send launch updates through your own sender, and measure acquisition. It is not designed for restaurant queues or appointment scheduling.",
+    "Waitlyze is for SaaS and startup founders collecting an audience before launch. Use a hosted page, an embed, or the server-side API to collect signups, track referrals with optional email confirmation, send launch updates through your own sender, and measure acquisition. It is not designed for restaurant queues or appointment scheduling.",
   ],
   [
     "Does Waitlyze automatically deliver referral rewards?",
-    "No. Waitlyze tracks verified referrals, points, queue positions, and reward eligibility. Your team handles delivery of early access, discounts, or physical rewards.",
+    "No. Waitlyze tracks referrals, points, queue positions, and reward eligibility. With double opt-in enabled, referred signups must confirm their email before referral credit counts. Your team handles delivery of early access, discounts, or physical rewards.",
   ],
   [
     "Is Waitlyze free?",
@@ -78,7 +78,7 @@ const faqs = [
   ],
   [
     "How do referrals work?",
-    "When referral sharing is enabled, verified subscribers receive a personal link. Referred signups must confirm their email before they count toward referral credit.",
+    "When referral sharing is enabled, eligible subscribers receive a personal link. With double opt-in enabled, referred signups must confirm their email before referral credit counts.",
   ],
   [
     "Can I email my subscribers?",
@@ -114,7 +114,7 @@ const faqs = [
   ],
   [
     "How do I protect my waitlist from bots?",
-    "You can turn on Cloudflare Turnstile for the signup form. Referral credit is gated on email verification and eligibility checks.",
+    "You can turn on Cloudflare Turnstile for the signup form. Referral credit follows eligibility checks and, when double opt-in is enabled, email confirmation.",
   ],
   [
     "Can I collect signups through my own form?",
@@ -274,8 +274,8 @@ const steps = [
   },
   {
     number: "03",
-    title: "Track verified referrals",
-    copy: "Once verified, subscribers unlock their queue position, point balance, and personal referral link. Built-in velocity checks and email verification keep rewards fair.",
+    title: "Track referrals and queue positions",
+    copy: "Eligible subscribers can see their queue position, point balance, and personal referral link. Enable double opt-in to require email confirmation before referral credit counts; velocity checks also help flag abuse.",
     href: "/docs/referrals",
     link: "How referrals work",
     image: `${ASSET_BASE}/showcase-referrals-analytics-4k.png?${ASSET_VER}`,

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, Suspense } from "react";
+import { useEffect, useRef, Suspense } from "react";
 
 import { getAiSource } from "./ai-source.mjs";
 import { getPostHogInstance, initClientPostHog, isExcludedPostHogPath } from "./client";
@@ -58,9 +58,17 @@ function safeReferrerDomain() {
 function PostHogPageViewTracker() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const documentCampaignSource = useRef("");
 
   useEffect(() => {
     if (!pathname) return;
+
+    // document.referrer survives SPA navigation. Retain an explicit campaign
+    // until another explicit source replaces it, so dropping query parameters
+    // cannot turn a newsletter campaign into an AI referral.
+    const explicitSource = searchParams?.get("utm_source") || "";
+    if (explicitSource.trim()) documentCampaignSource.current = explicitSource;
+    const attributionSource = documentCampaignSource.current;
 
     // Route policy: immediately disable recording and tracking on customer waitlist routes
     if (isExcludedPostHogPath(pathname)) {
@@ -112,7 +120,7 @@ function PostHogPageViewTracker() {
             const utmCampaign = searchParams?.get("utm_campaign") || undefined;
 
             const referrerDomain = safeReferrerDomain();
-            const aiSource = getAiSource(utmSource, referrerDomain);
+            const aiSource = getAiSource(attributionSource, referrerDomain);
 
             posthog.capture("$pageview", {
               $current_url: sanitizedUrl,

@@ -6,8 +6,11 @@ import { TEMPLATE_IDS } from "@/lib/templates/gallery.mjs";
 import { listTools, TOOLS_UPDATED_DATE } from "@/lib/tools/registry.mjs";
 
 // Editorial update dates, not the time a crawler requests this file. Bump
-// SITE_UPDATED when marketing, template or docs pages change in a meaningful way.
+// SITE_UPDATED when shared marketing, template or docs content changes. Bump
+// HOME_UPDATED for homepage edits and MCP_DOCS_UPDATED for /docs/api/mcp edits.
 const SITE_UPDATED = "2026-11-22";
+const HOME_UPDATED = "2026-12-09";
+const MCP_DOCS_UPDATED = "2026-12-09";
 const SITE_MAP_UPDATED = "2026-11-30";
 const PRIVACY_UPDATED = "2026-11-18";
 const LEGAL_UPDATED = "2026-11-18";
@@ -22,7 +25,7 @@ export default function sitemap() {
       return !latest || modified > latest ? modified : latest;
     }, undefined) ?? SITE_UPDATED;
   return [
-    { url: SITE_URL, lastModified: "2026-12-09", priority: 1 },
+    { url: SITE_URL, lastModified: HOME_UPDATED, priority: 1 },
     { url: `${SITE_URL}/tools`, lastModified: TOOLS_UPDATED_DATE, priority: 0.9 },
     ...listTools().map((tool) => ({
       url: `${SITE_URL}${tool.path}`,
@@ -66,7 +69,7 @@ export default function sitemap() {
       })),
     ...source.getPages().map((page) => ({
       url: `${SITE_URL}${page.url}`,
-      lastModified: page.url === "/docs/api/mcp" ? "2026-12-09" : SITE_UPDATED,
+      lastModified: page.url === "/docs/api/mcp" ? MCP_DOCS_UPDATED : SITE_UPDATED,
       priority: page.slugs.length === 0 ? 0.6 : 0.5,
     })),
     { url: `${SITE_URL}/docs/changelog`, lastModified: SITE_UPDATED, priority: 0.4 },
