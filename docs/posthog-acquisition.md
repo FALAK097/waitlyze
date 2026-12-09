@@ -8,7 +8,9 @@ Use an ordered person funnel with these existing events:
 
 1. `marketing:page_viewed`, filtered to event `$host = waitlyze.com`.
 2. `marketing:signup_completed`.
-3. `waitlist:published`, optionally filtered to `is_first_publish = true` when measuring first launch.
+3. `waitlist:published`, optionally filtered to `is_first_publish = true` when measuring a first launch recorded through the UI.
+
+The publish event is emitted only by the UI server action. REST API and MCP publishes call the shared publication service without emitting this event. If the first publish happens through the API or MCP, a later UI republish has `is_first_publish = false` and is excluded by the first-publish filter. This funnel therefore measures recorded UI publishes, not all product launches or all AI-assisted launches.
 
 Keep the configured test-account exclusions enabled. State the date range, time zone and conversion window with every result. Recent visitors need the full conversion window before comparing cohorts.
 
