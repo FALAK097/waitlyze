@@ -40,7 +40,12 @@ export async function generateMetadata({ params }) {
   return {
     title: { absolute: branded.length <= 60 ? branded : title },
     description,
-    authors: [{ name: post.data.author }],
+    authors: [
+      {
+        name: post.data.author,
+        ...(post.data.author === "Waitlyze Team" ? { url: `${SITE_URL}/about` } : {}),
+      },
+    ],
     alternates: {
       canonical: post.url,
       types: { "text/markdown": [{ url: `${post.url}.md`, title: `${title} (Markdown)` }] },
@@ -94,7 +99,12 @@ export default async function BlogPostPage({ params }) {
             keywords: tags.join(", "),
             mainEntityOfPage: absoluteUrl(post.url),
             author: isTeam
-              ? { "@id": `${SITE_URL}/#organization` }
+              ? {
+                  "@type": "Organization",
+                  "@id": `${SITE_URL}/#organization`,
+                  name: "Waitlyze",
+                  url: `${SITE_URL}/about`,
+                }
               : { "@type": "Person", name: author },
             publisher: { "@id": `${SITE_URL}/#organization` },
           },
@@ -137,7 +147,16 @@ export default async function BlogPostPage({ params }) {
               {description}
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-caption text-product-text-secondary">
-              <span className="font-semibold text-product-text-primary">By {author}</span>
+              <span className="font-semibold text-product-text-primary">
+                By{" "}
+                {isTeam ? (
+                  <Link href="/about" rel="author" className="underline underline-offset-4">
+                    {author}
+                  </Link>
+                ) : (
+                  author
+                )}
+              </span>
               <PostMeta post={post} minutes={minutes} />
               {modifiedDate.getTime() > date.getTime() && (
                 <span>
@@ -146,6 +165,22 @@ export default async function BlogPostPage({ params }) {
                 </span>
               )}
             </div>
+            {isTeam && (
+              <p className="mt-4 max-w-3xl text-sm leading-relaxed text-product-text-secondary">
+                Published by the team building Waitlyze. Check product behavior in the{" "}
+                <Link href="/docs" className="underline underline-offset-4">
+                  documentation
+                </Link>{" "}
+                and{" "}
+                <a
+                  href="https://github.com/FALAK097/waitlyze"
+                  className="underline underline-offset-4"
+                >
+                  open-source code
+                </a>
+                . Examples and projections are not customer results unless identified as such.
+              </p>
+            )}
           </header>
 
           <div

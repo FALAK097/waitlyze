@@ -13,15 +13,15 @@
   "copy": {
     "tagline_40c": "Waitlists with verified referrals & MCP",
     "tagline_60c": "Waitlist builder with verified referrals, email & MCP",
-    "mcp_description_100c": "Open-source waitlist builder with verified referrals, Resend email automations, analytics, and MCP.",
+    "mcp_description_100c": "Open-source waitlist pages, referrals, email tools, analytics, and an OAuth-enabled MCP server.",
     "awesome_list_bullet": "- [Waitlyze](https://waitlyze.com) - Open-source waitlist builder with verified referrals, email automations, analytics, and a native MCP server.",
-    "description_160c": "Build a branded waitlist page or embed widget, grow signups with verified referral loops, send emails via Resend, and manage via API or MCP.",
-    "description_500c": "Waitlyze is an open-source pre-launch waitlist platform for founders, developers, and product teams. Pick from 14 launch templates or embed a signup widget into Next.js, Framer, or Webflow. Every signup supports double opt-in verification and a personal referral link with IP-velocity fraud checks, milestone rewards, and live leaderboards.\n\nConnect a custom domain and your own verified Resend sender to run welcome automations and launch broadcasts, or manage waitlists and signups from Cursor, Claude, and ChatGPT via Waitlyze's Streamable HTTP MCP server and REST API.",
+    "description_160c": "Build a waitlist page or embed, track referrals and sources, send through your own verified sender, and manage campaigns with an API or OAuth-enabled MCP.",
+    "description_500c": "Waitlyze is open-source waitlist software for founders and developers. Publish a hosted page or embed a form, track referrals and acquisition sources, and send updates through your own verified sender. Connect an AI client through its OAuth-enabled MCP server or use the API and signed webhooks. Free exposes the first 500 workspace signups while continuing collection. Pro is $15/month or $119/year. Customers fulfill their own referral rewards.",
     "key_features": [
-      "Visual waitlist builder with 14 industry templates and custom domains",
-      "Double opt-in verified referrals with IP-velocity and Turnstile fraud checks",
-      "BYO verified Resend sender for welcome, reminder, and milestone emails",
-      "Server-side REST API (/api/waitlist), signed webhooks, and Streamable HTTP MCP server (/mcp)"
+      "Hosted page builder with 14 templates and an embed; custom domains on Pro",
+      "Configurable double opt-in, referral review, and optional Turnstile checks",
+      "Email tools on Free through the customer's own verified sender",
+      "REST API, signed webhooks, and OAuth-enabled Streamable HTTP MCP"
     ]
   },
   "taxonomy": {
@@ -37,7 +37,7 @@
     ],
     "pricing_model": "Freemium",
     "starting_price_usd": 15,
-    "free_tier_details": "1 workspace, 1 waitlist, 1 member, and 100 cumulative signups free forever ($0/mo); Pro is $15/mo or $119/yr flat per workspace."
+    "free_tier_details": "1 workspace, 1 waitlist, 1 member; view/export the first 500 signups while collection continues. Email tools and analytics included. Pro is $15/month or $119/year flat per workspace."
   },
   "assets": {
     "favicon_64": "https://waitlyze.com/icon.svg",
@@ -53,6 +53,10 @@
     "mcp_endpoint": "https://waitlyze.com/mcp",
     "openapi_spec": "https://waitlyze.com/openapi.json",
     "llms_txt": "https://waitlyze.com/llms.txt",
-    "github_repo": "https://github.com/FALAK097/waitlyze"
+    "github_repo": "https://github.com/FALAK097/waitlyze",
+    "oauth_protected_resource": "https://waitlyze.com/.well-known/oauth-protected-resource",
+    "oauth_authorization_server": "https://waitlyze.com/.well-known/oauth-authorization-server",
+    "auth_methods": ["oauth", "scoped_api_key"],
+    "connection_guide": "https://waitlyze.com/docs/api/mcp"
   }
 }

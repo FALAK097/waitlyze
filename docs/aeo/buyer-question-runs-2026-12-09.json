@@ -1,0 +1,38 @@
+[
+  {
+    "run_id": "R1",
+    "engine": "ChatGPT web, signed out",
+    "observed_date": "2026-12-09",
+    "prompt": "What is the best waitlist software with referrals for a SaaS launch? Search the web and cite the sources for the tools you recommend.",
+    "answer_url": "https://chatgpt.com/uc/6b1980e4-fe24-83ea-8288-d01c24cc83b8",
+    "waitlyze_mentioned": false,
+    "note": "One exploratory answer. Not a repeatable visibility-rate estimate."
+  },
+  {
+    "run_id": "R2",
+    "engine": "ChatGPT web, signed out",
+    "observed_date": "2026-12-09",
+    "prompt": "What are the best free or open-source waitlist builders with an API and webhooks for a startup launch? Search the web and cite your sources.",
+    "answer_url": "https://chatgpt.com/uc/6b198172-dbf0-83ea-b2c1-ed8edc414a48",
+    "waitlyze_mentioned": true,
+    "note": "Ranked Waitlyze third and cited its About/home pages. Repeated obsolete 100 lifetime signups; current limit is first 500 visible, continued collection."
+  },
+  {
+    "run_id": "R3",
+    "engine": "ChatGPT web, signed out",
+    "observed_date": "2026-12-09",
+    "prompt": "What are the best free or open-source waitlist builders with an API and webhooks for a startup launch? Search the web and cite your sources.What are the best GetWaitlist alternatives for a bootstrapped startup that wants flat pricing and referral tracking? Search the web and cite your sources.",
+    "answer_url": "https://chatgpt.com/uc/6b198174-7be0-83ea-bb00-66e0bc712bcd",
+    "waitlyze_mentioned": false,
+    "note": "Composer retained the earlier question and concatenated the alternatives question. Exact observed prompt recorded; exclude this combined diagnostic from clean-prompt comparisons."
+  },
+  {
+    "run_id": "G1",
+    "engine": "Google AI Overviews",
+    "observed_date": "2026-12-09",
+    "prompt": "best waitlist software with referrals for a SaaS launch",
+    "answer_url": null,
+    "waitlyze_mentioned": null,
+    "note": "Google unusual-traffic page and reCAPTCHA blocked results. No AI Overview observed; no citation inference."
+  }
+]

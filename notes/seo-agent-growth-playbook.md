@@ -1,7 +1,17 @@
 # Waitlyze Master SEO, AEO, GEO, Marketing & GTM Agent Playbook
 
+> Agent distribution update (2026-12-09): [OAuth-first setup, direct self-hosted connections, upload packages, and channel queue](../docs/agent-distribution/implementation-2026-12-09.md). The public MCP Registry returned version 0.13.0 while the repository is 1.0.3; packages are prepared, not submitted.
+
+> AEO citation pilot (2026-12-09): [actual buyer answers, source export, ownership filtering, and OpenBeta inclusion draft](../docs/aeo/citation-opportunities-2026-12-09.md). Google AI Overviews were blocked; do not label ordinary results or image cards as native citations.
+
+> Content audit update (2026-12-09): [Manicule baseline, verified findings, fixes, and remaining evidence work](../docs/content-quality-audit-2026-12-09.md). The baseline is not a Google ranking prediction; its blanket missing-author and broken-heading claims were not supported by the inspected live article.
+
 > **Canonical Entry Point for AI Agents**
 > Last updated: 2026-11-22 | Maintained on `main`
+
+> Link outreach update (2026-12-09): [current prospect review, drafts, and Ahrefs workflow](seo-link-outreach-2026-12-09.md). Use this revalidation before the historical November outreach batch. The offline triage command is `node scripts/seo-link-opportunities.mjs <evidence.json>`; it requires observed metrics and never sends messages.
+> Current billing correction: `src/lib/billing/plans.mjs` and live `/pricing` now show Free access to the first 500 signups, continued collection beyond 500, and email marketing on Free with a verified sender. The November 100-signup and Pro-only email statements below are historical; use current code and public pricing for new copy.
+
 > Give this file to any future AI agent before asking it to work on Waitlyze growth, SEO, AEO, GEO, content, pricing promos, directories, or GTM outreach. It consolidates every decision, tool, MCP server, brand rule, audit finding, merged change, and open backlog item from the November 22, 2026 growth sprint so nothing has to be repeated.
 
 ---

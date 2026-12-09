@@ -31,7 +31,9 @@ Once connected, ask what waitlist I want to manage or analyze. Keep new changes 
 
 // Assigned once Waitlyze plugin is published in ChatGPT plugin directory.
 const CHATGPT_PLUGIN_URL =
-  process.env.NEXT_PUBLIC_CHATGPT_PLUGIN_URL || "https://chatgpt.com/plugins";
+  process.env.NEXT_PUBLIC_CHATGPT_PLUGIN_URL || "/docs/api/mcp#chatgpt-and-claude";
+const CLAUDE_CONNECTOR_URL =
+  process.env.NEXT_PUBLIC_CLAUDE_CONNECTOR_URL || "/docs/api/mcp#chatgpt-and-claude";
 
 function highlightJsonLine(line) {
   const tokenPattern = /("(?:\\.|[^"\\])*")(\s*:)?|(-?\d+(?:\.\d+)?)|\b(true|false|null)\b/g;
@@ -141,6 +143,12 @@ export function ConnectAiButton({ className = "" }) {
   const handleCopyConfig = async () => {
     try {
       await navigator.clipboard.writeText(copyRawText);
+      trackClientEvent("mcp_config_copied", {
+        source: "connect_ai_modal",
+        client: selectedClient,
+        instance_type: "cloud",
+        auth_method: "oauth",
+      });
       setCopiedConfig(true);
       toast.success("Configuration copied to clipboard!");
       setTimeout(() => setCopiedConfig(false), 2000);
@@ -201,12 +209,12 @@ export function ConnectAiButton({ className = "" }) {
           {view === "main" ? (
             <div className="mt-4 min-w-0 space-y-3">
               {/* Top Options: ChatGPT & Coding Agents Drilldown */}
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 <a
                   href={CHATGPT_PLUGIN_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Install the Waitlyze plugin in ChatGPT (opens in new tab)"
+                  aria-label="Connect Waitlyze to ChatGPT (opens in new tab)"
                   onClick={() =>
                     trackClientEvent("mcp_chatgpt_connect_clicked", { source: "connect_ai_modal" })
                   }
@@ -223,7 +231,11 @@ export function ConnectAiButton({ className = "" }) {
                       <div className="text-xs font-semibold text-neutral-900 group-hover:text-black">
                         ChatGPT
                       </div>
-                      <div className="text-[11px] text-neutral-500">Custom MCP app / plugin</div>
+                      <div className="text-[11px] text-neutral-500">
+                        {process.env.NEXT_PUBLIC_CHATGPT_PLUGIN_URL
+                          ? "Open listing"
+                          : "Setup guide"}
+                      </div>
                     </div>
                   </div>
                   <HugeiconsIcon
@@ -232,6 +244,35 @@ export function ConnectAiButton({ className = "" }) {
                     className="text-neutral-400 transition-colors group-hover:text-neutral-900"
                     aria-hidden="true"
                   />
+                </a>
+
+                <a
+                  href={CLAUDE_CONNECTOR_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Connect Waitlyze to Claude (opens in new tab)"
+                  onClick={() =>
+                    trackClientEvent("mcp_claude_connect_clicked", { source: "connect_ai_modal" })
+                  }
+                  className="group flex cursor-pointer items-center justify-between rounded-xl border border-neutral-200/90 bg-white p-3.5 transition-all hover:border-neutral-900 hover:shadow-2xs"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <img
+                      src="/assets/icons/claude.svg"
+                      alt=""
+                      className="h-5 w-5 shrink-0 object-contain"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <div className="text-xs font-semibold text-neutral-900">Claude</div>
+                      <div className="text-[11px] text-neutral-500">
+                        {process.env.NEXT_PUBLIC_CLAUDE_CONNECTOR_URL
+                          ? "Open listing"
+                          : "Setup guide"}
+                      </div>
+                    </div>
+                  </div>
+                  <HugeiconsIcon icon={ArrowRight01Icon} size={15} aria-hidden="true" />
                 </a>
 
                 <button
