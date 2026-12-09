@@ -312,6 +312,38 @@ const BADGES = [
     height: 54,
     rel: "noopener",
   },
+  {
+    href: "https://unitelist.com/product/waitlyze",
+    src: "https://unitelist.com/assets/images/badge.png",
+    alt: "Listed on Unite List",
+    width: 210,
+    height: 54,
+    rel: "noopener",
+  },
+  {
+    href: "https://startupbenchmarks.com/product/waitlyze",
+    src: "https://startupbenchmarks.com/assets/images/badge.png",
+    alt: "Listed on Startup Benchmarks",
+    width: 210,
+    height: 54,
+    rel: "noopener",
+  },
+  {
+    href: "https://productwing.com/product/waitlyze",
+    src: "https://productwing.com/assets/images/badge.png",
+    alt: "Listed on Product Wing",
+    width: 210,
+    height: 54,
+    rel: "noopener",
+  },
+  {
+    href: "https://marketingdb.live",
+    src: "https://marketingdb.live/badge.svg",
+    alt: "Launched on MarketingDB",
+    width: 190,
+    height: 44,
+    rel: "noopener",
+  },
 ];
 
 function BadgeGroup({ clone = false }) {
