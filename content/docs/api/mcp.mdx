@@ -1,9 +1,21 @@
 ---
-title: Model Context Protocol (MCP)
+title: Manage your waitlist with an AI assistant (MCP)
 description: Connect an AI client to Waitlyze and manage your workspace and waitlists with MCP.
 ---
 
 Waitlyze's remote MCP server lets compatible AI clients inspect and manage your workspace through natural-language requests. It uses Streamable HTTP at **`https://waitlyze.com/mcp`**. Available tools and actions depend on the account, permissions, and authentication method you connect.
+
+## Can my coding assistant manage my launch audience?
+
+Yes. Connect a compatible client such as Claude Code, Cursor, or Codex to Waitlyze's remote MCP server. Start by asking it to list your workspaces and waitlists, then inspect the audience or campaign you select. The server exposes the actions your connected account is permitted to use; the client can inspect the live tool definitions before acting.
+
+Try these requests after connecting:
+
+- "List my waitlists and summarize the signup and referral activity for the one I select."
+- "Inspect my waitlist's publication settings and tell me what needs attention before launch."
+- "Help me prepare a launch broadcast. Explain the audience and sender requirements before changing anything."
+
+MCP connects the assistant to your existing Waitlyze account. It does not make an AI recommendation an approval to publish a page, send email, or change subscribers. Review the proposed action and scope first. Subscriber email still requires your verified sender and eligible opted-in recipients; connecting an assistant does not bypass those requirements.
 
 ## Connect
 

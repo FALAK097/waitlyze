@@ -57,8 +57,16 @@ export const metadata = {
 const github = "https://github.com/FALAK097/waitlyze";
 const faqs = [
   [
+    "Who is Waitlyze for?",
+    "Waitlyze is for SaaS and startup founders collecting an audience before launch. Use a hosted page, an embed, or the server-side API to collect signups, verify referrals, send launch updates through your own sender, and measure acquisition. It is not designed for restaurant queues or appointment scheduling.",
+  ],
+  [
+    "Does Waitlyze automatically deliver referral rewards?",
+    "No. Waitlyze tracks verified referrals, points, queue positions, and reward eligibility. Your team handles delivery of early access, discounts, or physical rewards.",
+  ],
+  [
     "Is Waitlyze free?",
-    `Yes. Each Free workspace includes one waitlist and access to its first 500 signups. New signups keep being collected after that, but their details require Pro. Deleting a waitlist does not reset the lifetime visibility allowance. Pro is ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year, with unlimited workspaces and full signup access, waitlists, and members on each Pro workspace.`,
+    `Yes. Each Free workspace includes one waitlist and access to its first 500 signups. New signups keep being collected after that, but their details require Pro. Deleting a waitlist does not reset the lifetime visibility allowance. Pro is ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year, per workspace. Each Pro workspace has full signup access, unlimited waitlists, and unlimited members; other workspaces keep their own plans.`,
   ],
   [
     "Will prices change by country?",
@@ -266,7 +274,7 @@ const steps = [
   },
   {
     number: "03",
-    title: "Reward referrals automatically",
+    title: "Track verified referrals",
     copy: "Once verified, subscribers unlock their queue position, point balance, and personal referral link. Built-in velocity checks and email verification keep rewards fair.",
     href: "/docs/referrals",
     link: "How referrals work",
@@ -329,7 +337,10 @@ export default async function LandingPage() {
               <SignupButton className="wl-hero-primary">Start for free</SignupButton>
               <ConnectAiButton />
             </div>
-            <p className="wl-assurance">Free to get started. No credit card required.</p>
+            <p className="wl-assurance">
+              Free includes one waitlist and access to the first 500 signups. No credit card
+              required.
+            </p>
           </div>
           <HeroVideo
             poster={`${LAUNCH_ASSET_BASE}/waitlyze-launch-cbda091bb109.webp`}

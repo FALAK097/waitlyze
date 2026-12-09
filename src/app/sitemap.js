@@ -22,7 +22,7 @@ export default function sitemap() {
       return !latest || modified > latest ? modified : latest;
     }, undefined) ?? SITE_UPDATED;
   return [
-    { url: SITE_URL, lastModified: SITE_UPDATED, priority: 1 },
+    { url: SITE_URL, lastModified: "2026-12-09", priority: 1 },
     { url: `${SITE_URL}/tools`, lastModified: TOOLS_UPDATED_DATE, priority: 0.9 },
     ...listTools().map((tool) => ({
       url: `${SITE_URL}${tool.path}`,
@@ -66,7 +66,7 @@ export default function sitemap() {
       })),
     ...source.getPages().map((page) => ({
       url: `${SITE_URL}${page.url}`,
-      lastModified: SITE_UPDATED,
+      lastModified: page.url === "/docs/api/mcp" ? "2026-12-09" : SITE_UPDATED,
       priority: page.slugs.length === 0 ? 0.6 : 0.5,
     })),
     { url: `${SITE_URL}/docs/changelog`, lastModified: SITE_UPDATED, priority: 0.4 },

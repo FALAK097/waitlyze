@@ -77,7 +77,7 @@ ${tools}
 
 ## AI Agents & Developers
 
-- [MCP Server](${SITE_URL}/mcp): Streamable HTTP Model Context Protocol (MCP) server (68 tools, OAuth 2.0 via \`/.well-known/oauth-protected-resource\` or \`wl2_\` API key)
+- [MCP Server](${SITE_URL}/mcp): Streamable HTTP Model Context Protocol (MCP) server (available tools depend on permissions; OAuth 2.0 via \`/.well-known/oauth-protected-resource\` or \`wl2_\` API key)
 - [MCP Documentation](${SITE_URL}/docs/api/mcp): Complete agent connection instructions, tool references, and schemas
 - [API Overview & Reference](${SITE_URL}/docs/api/reference): Full REST API v1 and public signup/lookup endpoints
 - [API Keys & Scopes](${SITE_URL}/docs/api-keys): Workspace-scoped and waitlist-scoped \`wl2_\` API keys
