@@ -1,0 +1,128 @@
+{
+  "reviewedAt": "2026-12-09",
+  "source": "User-supplied Nevo David article, https://x.com/wickedguro/status/2130655146447376745?a=4ON0okJN3gqWFQhlswo&s=19",
+  "submissionsMade": 0,
+  "channels": [
+    {
+      "channel": "ChatGPT",
+      "priority": 1,
+      "artifact": "openai-plugin/",
+      "state": "package_prepared_public_listing_unverified",
+      "publicListingUrl": null,
+      "nextAction": "Complete the existing portal review, reviewer access, and domain verification; set NEXT_PUBLIC_CHATGPT_PLUGIN_URL only after a real listing exists."
+    },
+    {
+      "channel": "Claude connector",
+      "priority": 1,
+      "artifact": "https://waitlyze.com/mcp",
+      "state": "configured_directory_link_approval_not_independently_verified",
+      "publicListingUrl": null,
+      "nextAction": "The local app exposes a configured Claude connector deep link. Verify its public availability and the production OAuth flow rather than creating a duplicate submission.",
+      "configuredListingUrl": "https://claude.ai/customize/connectors/id/919b8d6d-d534-42e1-addc-6628c2531ff5"
+    },
+    {
+      "channel": "Claude Code plugin and skill",
+      "priority": 1,
+      "artifact": "generated Claude and skill ZIPs",
+      "state": "local_packages_prepared_not_submitted",
+      "publicListingUrl": null,
+      "nextAction": "Review the generated package locally, then submit to an actively maintained marketplace using its current rules."
+    },
+    {
+      "channel": "Official MCP Registry",
+      "priority": 1,
+      "artifact": "server.json",
+      "state": "live_version_drift",
+      "publicListingUrl": "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.FALAK097%2Fwaitlyze/versions/latest",
+      "nextAction": "Registry read on 2026-12-09 returned 0.13.0; repo and prepared descriptor are 1.0.3. Review and publish the current descriptor using the existing verified identity."
+    },
+    {
+      "channel": "Glama / mcpservers.org / MCP Collection / mcptry",
+      "priority": 2,
+      "artifact": "submissions-log.json",
+      "state": "recorded_live_in_existing_log",
+      "publicListingUrl": null,
+      "nextAction": "Refresh stale copy and versions on existing listings; do not create duplicates. Existing log records approval dates; this pass did not re-verify each listing."
+    },
+    {
+      "channel": "Perplexity",
+      "priority": 2,
+      "artifact": "submission-manifest.json",
+      "state": "submission_path_and_eligibility_unverified",
+      "publicListingUrl": null,
+      "nextAction": "Verify the current developer/partner intake; prepare the OAuth endpoint, scopes, workflows, and reviewer evidence before applying."
+    },
+    {
+      "channel": "Grok",
+      "priority": 2,
+      "artifact": "submission-manifest.json",
+      "state": "submission_path_and_eligibility_unverified",
+      "publicListingUrl": null,
+      "nextAction": "Verify that an applicable public app intake exists; do not infer access from another founder's acceptance."
+    },
+    {
+      "channel": "Gemini connected apps",
+      "priority": 2,
+      "artifact": "submission-manifest.json",
+      "state": "article_preview_claim_unverified",
+      "publicListingUrl": null,
+      "nextAction": "Check current Google platform eligibility and official preview intake before treating it as available."
+    },
+    {
+      "channel": "Composio",
+      "priority": 2,
+      "artifact": "submission-manifest.json",
+      "state": "toolkit_listing_unverified",
+      "publicListingUrl": null,
+      "nextAction": "Waitlyze uses Composio for outbound integrations; that is separate from publishing a Waitlyze toolkit. Verify the toolkit contribution route."
+    },
+    {
+      "channel": "GitHub awesome MCP and skills lists",
+      "priority": 2,
+      "artifact": "submission-manifest.json copy.awesome_list_bullet",
+      "state": "contribution_candidates_to_verify",
+      "publicListingUrl": null,
+      "nextAction": "Check maintenance, recent merged submissions, contribution rules, and duplicate entries before preparing a focused PR."
+    },
+    {
+      "channel": "ClawHub",
+      "priority": 3,
+      "artifact": "generated standalone skill ZIP",
+      "state": "eligibility_and_publishing_route_unverified",
+      "publicListingUrl": null,
+      "nextAction": "Confirm the current skill format and publisher identity requirements before uploading."
+    },
+    {
+      "channel": "Treg / OpenBot / Rakazo / Manus / Muse",
+      "priority": 3,
+      "artifact": "submission-manifest.json",
+      "state": "article_named_services_identity_unverified",
+      "publicListingUrl": null,
+      "nextAction": "Verify exact service identity, actual integration requirements, and current intake. No domain or submission URL was guessed from the name."
+    },
+    {
+      "channel": "HubSpot marketplace",
+      "priority": 3,
+      "artifact": "existing HubSpot integration docs",
+      "state": "outbound_integration_exists_marketplace_listing_unverified",
+      "publicListingUrl": null,
+      "nextAction": "Establish a concrete HubSpot user workflow and current marketplace review/install requirements; an existing Waitlyze-to-HubSpot action is not marketplace approval."
+    },
+    {
+      "channel": "Canva apps",
+      "priority": 3,
+      "artifact": null,
+      "state": "workflow_fit_not_established",
+      "publicListingUrl": null,
+      "nextAction": "Validate a real design-to-waitlist publishing workflow before building a provider-specific app. MCP availability alone does not establish compatibility."
+    },
+    {
+      "channel": "mcptop",
+      "priority": 3,
+      "artifact": null,
+      "state": "article_ranking_claim_unverified",
+      "publicListingUrl": null,
+      "nextAction": "Verify service identity, Waitlyze entry, ranking definition, and data source before tracking a number. Do not treat config copies or test connections as installs."
+    }
+  ]
+}

@@ -19,9 +19,21 @@ MCP connects the assistant to your existing Waitlyze account. It does not make a
 
 ## Connect
 
-Choose your AI client and copy its setup command or configuration. The JSON examples are for API key authentication; clients that support OAuth can sign in to Waitlyze in a browser instead.
+Choose your AI client and copy its setup command or configuration. Examples default to OAuth sign-in. For JSON clients, select the API key fallback only when needed. The generator never asks for a real key.
+
+### ChatGPT and Claude
+
+If Waitlyze is available in your client's app or connector directory, open that listing and follow its connection flow. Otherwise, use the client's custom remote MCP connection option, where your plan and workspace policy allow it, and enter `https://waitlyze.com/mcp`.
+
+Complete the Waitlyze browser sign-in, review the requested scopes, and return to your assistant. Creating a custom connection is separate from a provider approving a public directory listing. A directory link should lead to Waitlyze's actual listing; if it is not available, use these setup instructions.
 
 <McpClientSetup />
+
+### Connect a self-hosted instance
+
+Select **Self-hosted** in the generator and enter your instance origin, such as `https://waitlist.example.com`. It generates your instance's `/mcp` URL and the selected client's configuration locally. Use HTTPS for a remote instance; HTTP is accepted only for local development addresses.
+
+The assistant connects directly to your server. Waitlyze Cloud does not relay these requests or store your instance's API key. Your deployment must run a compatible version with the MCP endpoint and have its public authentication URL configured correctly. Complete OAuth against your instance, or use a scoped key created there when the client needs a key. A Cloud account's key does not authorize a different installation.
 
 ### Sign in with OAuth
 
@@ -67,7 +79,7 @@ Keep new waitlists in draft until you are ready to publish. Confirm before publi
 
 ## Troubleshooting
 
-- **The server is not listed:** check that the URL is exactly `https://waitlyze.com/mcp`, then reload the client or reopen its MCP settings.
+- **The server is not listed:** compare the URL with the endpoint in the Connect section, then reload the client or reopen its MCP settings.
 - **The client asks you to authenticate again:** complete the Waitlyze browser sign-in. For an API key connection, check that the key has not expired or been revoked.
 - **A tool is missing or access is denied:** check that you connected the intended account and workspace, and that the API key includes the required MCP scope. Workspace-wide operations require a workspace-scoped key.
 - **A request fails after changing configuration:** reconnect the server so the client reloads its authorization and current tool list.
