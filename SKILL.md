@@ -9,13 +9,13 @@ Use the Waitlyze MCP server when the user asks to inspect or manage a Waitlyze w
 
 ## Connect
 
-Add this remote MCP server to the coding agent's configuration:
+For Claude Code, add this remote HTTP server to its MCP configuration. For other clients, use the [client-specific connection examples](https://waitlyze.com/docs/api/mcp):
 
 ```json
 {
   "mcpServers": {
     "waitlyze": {
-      "type": "streamable-http",
+      "type": "http",
       "url": "https://waitlyze.com/mcp"
     }
   }
@@ -23,6 +23,8 @@ Add this remote MCP server to the coding agent's configuration:
 ```
 
 The server supports OAuth sign-in and Waitlyze API keys. Follow the MCP client's sign-in flow; never ask the user to paste a token into chat. Unauthenticated clients can inspect server capabilities, but tool execution requires authentication and the appropriate account permissions.
+
+For a self-hosted installation, replace `https://waitlyze.com/mcp` with that installation's HTTPS `/mcp` endpoint. Connect directly and authorize against the instance; a Cloud account or Cloud API key does not grant access to another installation. Do not route requests or credentials through an unrequested proxy. The connection generator in the documentation supports custom instance URLs without collecting a real API key.
 
 ## Use safely
 

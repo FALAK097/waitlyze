@@ -1,5 +1,7 @@
 # Backlink outreach batch (2026-11-22)
 
+> Historical batch. See [the December 9 revalidation](seo-link-outreach-2026-12-09.md) before using these drafts. The `SEND` labels below do not establish current traffic, domain quality, verified contacts, or permission to send. Some contacts and product/pricing premises needed further review.
+
 **Product:** Waitlyze (`https://waitlyze.com`)
 **Prospects evaluated:** 5 (`4 SEND` / `1 CUT`)
 

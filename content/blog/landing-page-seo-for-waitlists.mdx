@@ -2,6 +2,7 @@
 title: "Landing Page SEO for Waitlists: A Practical Guide"
 description: "How to make a waitlist landing page rank without sacrificing conversions, from keywords and structure to technical SEO and AI search."
 date: 2026-11-04T09:00:00Z
+updated: 2026-12-09T00:00:00Z
 author: Waitlyze Team
 tags:
   - SEO & AEO
@@ -13,20 +14,20 @@ faqs:
   - question: Does SEO hurt waitlist conversions?
     answer: It can if you bloat the page with keyword-stuffed copy. Keep the promise and form prominent, and put supporting detail below the fold.
   - question: How do I optimize a waitlist page for AI search?
-    answer: Use clear headings, direct answers, structured data where appropriate, and a robots.txt that allows AI crawlers. Our guide on robots.txt for AI SEO covers the specifics.
+    answer: Publish useful, crawlable HTML with clear headings and accurate answers. Choose crawler access by purpose; search and training controls differ. Structured data and crawler access do not guarantee citations.
 ---
 
 Most founders treat SEO and conversion as enemies. They are not; they are just different jobs for the same page. Here is how to make a waitlist page rank without turning it into a wall of text.
 
 ## Pick one query
 
-A landing page should target one primary query and a handful of close variants. "Waitlist for a habit-tracking app" is a target. "Best productivity tools 2026" is not. The narrower the target, the easier it is to rank and the better the traffic converts.
+A landing page should target one primary query and a handful of close variants. "Waitlist for a habit-tracking app" is a target. "Best productivity tools 2026" is not. Choose the query because it matches the intended audience, not because a narrow phrase guarantees rankings or conversion.
 
 Write the query into the page naturally: in the title tag, the H1, the first paragraph, and one or two subheadings. Do not repeat it artificially.
 
 ## Answer the query above the fold
 
-Searchers and AI systems both reward pages that answer the question quickly. State what the product is, who it is for, and what happens next in the first two sentences. The form should be visible without scrolling on a phone.
+Help visitors decide whether the page answers their question. State what the product is, who it is for, and what happens next in the first two sentences. The form should be visible without scrolling on a phone.
 
 ## Structure the page for scanning
 
@@ -34,7 +35,7 @@ Use a clear hierarchy: one H1, a few H2s, and short paragraphs. Bullet lists for
 
 ## Keep it fast
 
-Core Web Vitals affect both ranking and conversion. Compress images, avoid heavy scripts above the fold, and test on a real phone. A page that takes four seconds to load loses both the visitor and the ranking.
+Test loading, responsiveness, and layout stability on a real phone. Google uses Core Web Vitals in its ranking systems, but good scores do not guarantee top rankings. There is no universal four-second threshold that determines whether a page ranks. Use the [Core Web Vitals guidance](https://web.dev/articles/vitals) and [Google page-experience documentation](https://developers.google.com/search/docs/appearance/page-experience) to interpret field data.
 
 ## Earn a few real links
 
@@ -46,8 +47,16 @@ Answer engines extract direct answers. Help them by:
 
 - Using question-style headings where natural.
 - Providing concise, factual answers in the first sentence after a heading.
-- Adding structured data where it fits, such as FAQ schema from your FAQ section.
+- Adding structured data only when it matches visible content and a supported use case. Google no longer shows FAQ rich results in Search; do not add FAQ markup expecting that feature.
 - Keeping a clear, crawlable robots.txt. See [how to set up robots.txt for AI SEO](/blog/how-to-set-up-robots-txt-for-ai-seo).
+
+For Google AI features, [standard Search eligibility and people-first content](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) remain relevant; there is no special AI schema requirement. See [Google’s FAQ rich-result removal notice](https://developers.google.com/search/updates#removing-faq-rich-result) before adding it solely for a search feature.
+
+## A worked pre-publish check
+
+For an illustrative invoice-tool waitlist, use a title such as “Overdue invoice alerts for freelance designers,” repeat the actual promise in a visible H1, and explain that signup requests a prototype invitation. This is sample copy, not a measured conversion winner.
+
+Publish the page, inspect its returned HTML for the title and H1, verify its canonical URL and whether indexing is allowed, then complete the form on phone and desktop. Record the traffic source and submitted and confirmed counts before changing the copy. For a Waitlyze page, use the [page builder](/docs/page-builder), [custom-domain setup](/docs/domains), and [analytics](/docs/analytics) documentation rather than assuming every host exposes the same SEO controls.
 
 ## Do not let SEO eat the conversion
 

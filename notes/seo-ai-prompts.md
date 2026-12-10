@@ -1,7 +1,9 @@
 # Waitlyze AI Search Prompt Portfolio (v1.0)
 
 Created: 2026-11-22
-Engines to test monthly (3-5 fresh runs per prompt per engine): ChatGPT (Bing index + OAI-SearchBot), Claude (Brave index + Claude-SearchBot), Perplexity (PerplexityBot), Microsoft Copilot (Bing index), Google AI Overviews / Gemini (Google index).
+Suggested follow-up: 3–5 fresh sessions per question and engine. Record the actual search product, visible model, locale, date, and citations rather than assuming a fixed underlying index. Google AI Overviews and Gemini are separate surfaces. This document does not schedule recurring runs.
+
+December 9 pilot: [observed buyer answers, source CSV, and OpenBeta inclusion request](../docs/aeo/citation-opportunities-2026-12-09.md).
 
 ## Cohort 1: Stable Core (20 buying prompts)
 
@@ -39,8 +41,8 @@ Engines to test monthly (3-5 fresh runs per prompt per engine): ChatGPT (Bing in
 
 ## Cohort 2: Diagnostic Controls
 
-21. Waitlyze waitlist software (should always cite `waitlyze.com`)
-22. What is Waitlyze? (should match `brand-ssot.md`: `$0` Free / `$15/mo` or `$119/yr` Pro)
+21. Waitlyze waitlist software (diagnostic: record whether it identifies the correct product and cites an owned source; citation is not guaranteed)
+22. What is Waitlyze? (check against current plan code and public pricing: Free exposes the first 500 signups while continuing collection; Pro is $15/month or $119/year)
 
 ## Monthly Log Template
 

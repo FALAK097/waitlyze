@@ -5,17 +5,38 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { MCP_CLIENT_CONFIGS } from "@/lib/mcp/client-configs";
+import { getMcpClientConfigs, normalizeMcpEndpoint } from "@/lib/mcp/client-configs";
+import { trackClientEvent } from "@/lib/posthog/client";
 
 export function McpClientSetup() {
   const [selectedClient, setSelectedClient] = useState("cursor");
   const [copied, setCopied] = useState(false);
-  const activeConfig = MCP_CLIENT_CONFIGS.find((client) => client.id === selectedClient);
-  const code = activeConfig.command || activeConfig.snippet;
+  const [selfHosted, setSelfHosted] = useState(false);
+  const [instanceUrl, setInstanceUrl] = useState("");
+  const [auth, setAuth] = useState("oauth");
+  let endpoint = "https://waitlyze.com/mcp";
+  let error = "";
+  if (selfHosted) {
+    try {
+      endpoint = normalizeMcpEndpoint(instanceUrl);
+    } catch (cause) {
+      error = instanceUrl ? cause.message : "Enter the URL of your Waitlyze instance.";
+    }
+  }
+  const configs = getMcpClientConfigs({ endpoint, auth });
+  const activeConfig = configs.find((client) => client.id === selectedClient);
+  const code = error ? "" : activeConfig.command || activeConfig.snippet;
 
   async function copyConfig() {
+    if (!code) return;
     try {
       await navigator.clipboard.writeText(code);
+      trackClientEvent("mcp_config_copied", {
+        source: "mcp_docs",
+        client: selectedClient,
+        instance_type: selfHosted ? "self_hosted" : "cloud",
+        auth_method: activeConfig.type === "cli" ? "oauth" : auth,
+      });
       setCopied(true);
       toast.success("Configuration copied to clipboard");
       setTimeout(() => setCopied(false), 2000);
@@ -25,14 +46,60 @@ export function McpClientSetup() {
   }
 
   return (
-    <div className="my-6 space-y-3 rounded-2xl border border-fd-border bg-fd-card p-4 sm:p-5">
+    <div
+      data-ph-mask
+      className="my-6 space-y-3 rounded-2xl border border-fd-border bg-fd-card p-4 sm:p-5"
+    >
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-semibold">Where is your Waitlyze account?</legend>
+        <div className="flex flex-wrap gap-3 text-sm">
+          {[false, true].map((self) => (
+            <label key={String(self)} className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="waitlyze-instance"
+                checked={selfHosted === self}
+                onChange={() => {
+                  setSelfHosted(self);
+                  setCopied(false);
+                }}
+              />
+              {self ? "Self-hosted" : "Waitlyze Cloud"}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {selfHosted && (
+        <div className="space-y-2">
+          <label htmlFor="waitlyze-instance-url" className="text-sm font-medium">
+            Your instance URL
+          </label>
+          <input
+            id="waitlyze-instance-url"
+            type="url"
+            value={instanceUrl}
+            placeholder="https://waitlist.example.com"
+            aria-describedby="waitlyze-instance-help"
+            aria-invalid={Boolean(error)}
+            onChange={(event) => {
+              setInstanceUrl(event.target.value);
+              setCopied(false);
+            }}
+            className="w-full rounded-lg border border-fd-border bg-fd-background px-3 py-2 text-sm"
+          />
+          <p id="waitlyze-instance-help" className="m-0 text-xs text-fd-muted-foreground">
+            Connect directly to your instance. Enter a URL without a key or token. The URL only
+            generates the example below; it is not saved or sent to Waitlyze.
+          </p>
+        </div>
+      )}
       <p className="m-0 text-sm font-semibold">Choose your AI client</p>
       <div
         role="group"
         aria-label="AI client configuration"
         className="grid grid-cols-2 gap-1 rounded-xl border border-fd-border bg-fd-secondary p-1 sm:grid-cols-5"
       >
-        {MCP_CLIENT_CONFIGS.map((client) => (
+        {configs.map((client) => (
           <button
             key={client.id}
             type="button"
@@ -52,6 +119,27 @@ export function McpClientSetup() {
           </button>
         ))}
       </div>
+      {activeConfig.type === "json" && (
+        <label className="flex flex-wrap items-center gap-2 text-sm">
+          Authentication
+          <select
+            value={auth}
+            onChange={(event) => {
+              setAuth(event.target.value);
+              setCopied(false);
+            }}
+            className="rounded-lg border border-fd-border bg-fd-background px-3 py-2"
+          >
+            <option value="oauth">OAuth sign-in</option>
+            <option value="api-key">API key fallback</option>
+          </select>
+        </label>
+      )}
+      {error && (
+        <p role="alert" className="m-0 text-sm text-red-700">
+          {error}
+        </p>
+      )}
       <div className="overflow-hidden rounded-xl border border-fd-border bg-fd-secondary">
         <pre className="m-0 max-h-72 overflow-auto p-4 text-xs leading-relaxed">
           <code>{code}</code>
@@ -60,15 +148,16 @@ export function McpClientSetup() {
       <button
         type="button"
         onClick={copyConfig}
+        disabled={!code}
         className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-black"
       >
         <HugeiconsIcon icon={copied ? Tick01Icon : Copy01Icon} size={16} aria-hidden="true" />
         {copied ? "Copied configuration" : "Copy configuration"}
       </button>
       <p className="m-0 text-xs leading-relaxed text-fd-muted-foreground">
-        The JSON examples use a Waitlyze API key. If your client offers OAuth sign-in for remote MCP
-        servers, choose that option instead; you can approve access in your browser without putting
-        a key in a config file.
+        {activeConfig.type === "cli" || auth === "oauth"
+          ? "Complete sign-in and review permissions in your browser when the client prompts you. OAuth support depends on your client and instance version."
+          : "Replace the placeholder in your client's secret settings. Never paste a real API key into this page, a chat, or source control."}
       </p>
     </div>
   );
