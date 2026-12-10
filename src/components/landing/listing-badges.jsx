@@ -352,6 +352,14 @@ const BADGES = [
     height: 54,
     rel: "noopener",
   },
+  {
+    href: "https://deeplaunch.io",
+    src: "https://deeplaunch.io/badge/badge_dark.svg",
+    alt: "Featured on DeepLaunch.io",
+    width: 200,
+    height: 54,
+    rel: "noopener",
+  },
 ];
 
 function BadgeGroup({ clone = false }) {
