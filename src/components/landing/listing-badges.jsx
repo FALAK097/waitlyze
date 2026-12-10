@@ -344,6 +344,14 @@ const BADGES = [
     height: 44,
     rel: "noopener",
   },
+  {
+    href: "https://tooldisk.com",
+    src: "https://tooldisk.com/badge/badge_dark.svg",
+    alt: "Featured on ToolDisk.com",
+    width: 200,
+    height: 54,
+    rel: "noopener",
+  },
 ];
 
 function BadgeGroup({ clone = false }) {
