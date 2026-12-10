@@ -400,6 +400,14 @@ const BADGES = [
     height: 46,
     rel: "noopener",
   },
+  {
+    href: "https://theaitoolsdir.com/product/waitlyze?ref=badge",
+    src: "https://theaitoolsdir.com/badge/waitlyze.svg",
+    alt: "Featured on TheAIToolsDir",
+    width: 182,
+    height: 46,
+    rel: "noopener",
+  },
 ];
 
 function BadgeGroup({ clone = false }) {
