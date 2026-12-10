@@ -128,7 +128,7 @@ export async function checkRateLimit(db, userId, limit = 10, windowMs = 60 * 60 
     return rows.length > 0;
   } catch (error) {
     console.error("Rate limit storage unavailable", error?.code || error?.name || "unknown error");
-    throw Object.assign(new Error("Rate limiting is temporarily unavailable."), {
+    throw Object.assign(new Error("Rate limiting is temporarily unavailable.", { cause: error }), {
       code: "RATE_LIMIT_UNAVAILABLE",
     });
   }
