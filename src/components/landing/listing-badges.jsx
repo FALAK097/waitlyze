@@ -368,6 +368,38 @@ const BADGES = [
     height: 46,
     rel: "noopener",
   },
+  {
+    href: "https://thesaasdir.com/product/waitlyze?ref=badge",
+    src: "https://thesaasdir.com/badge/waitlyze.svg",
+    alt: "Featured on TheSaaSDir",
+    width: 182,
+    height: 46,
+    rel: "noopener",
+  },
+  {
+    href: "https://thedevtoolsdir.com/product/waitlyze?ref=badge",
+    src: "https://thedevtoolsdir.com/badge/waitlyze.svg",
+    alt: "Featured on TheDevToolsDir",
+    width: 182,
+    height: 46,
+    rel: "noopener",
+  },
+  {
+    href: "https://thedevtoolsindex.com/product/waitlyze?ref=badge",
+    src: "https://thedevtoolsindex.com/badge/waitlyze.svg",
+    alt: "Featured on TheDevToolsIndex",
+    width: 182,
+    height: 46,
+    rel: "noopener",
+  },
+  {
+    href: "https://thedevtoolslist.com/product/waitlyze?ref=badge",
+    src: "https://thedevtoolslist.com/badge/waitlyze.svg",
+    alt: "Featured on TheDevToolsList",
+    width: 182,
+    height: 46,
+    rel: "noopener",
+  },
 ];
 
 function BadgeGroup({ clone = false }) {
