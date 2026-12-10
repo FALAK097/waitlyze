@@ -360,6 +360,14 @@ const BADGES = [
     height: 54,
     rel: "noopener",
   },
+  {
+    href: "https://themicrosaasdir.com/product/waitlyze?ref=badge",
+    src: "https://themicrosaasdir.com/badge/waitlyze.svg",
+    alt: "Featured on TheMicroSaaSDir",
+    width: 182,
+    height: 46,
+    rel: "noopener",
+  },
 ];
 
 function BadgeGroup({ clone = false }) {

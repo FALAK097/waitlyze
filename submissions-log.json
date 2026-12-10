@@ -558,5 +558,15 @@
     "liveOrPrUrl": null,
     "submittedAt": null,
     "notes": "Policy/institutional AI observatory directory; Waitlyze is pre-launch waitlist infrastructure rather than an institutional AI policy tool."
+  },
+  {
+    "name": "TheMicroSaaSDir",
+    "url": "https://themicrosaasdir.com",
+    "submissionUrl": "https://themicrosaasdir.com/submit/",
+    "wave": "December evergreen directories",
+    "status": "submitted_pending_review",
+    "liveOrPrUrl": null,
+    "submittedAt": "2026-12-10T11:50:00Z",
+    "notes": "Free dofollow submission accepted with support@waitlyze.com. The directory saved the listing and will publish it at /product/waitlyze/ after it verifies its footer badge."
   }
 ]
