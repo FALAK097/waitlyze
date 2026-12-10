@@ -408,6 +408,22 @@ const BADGES = [
     height: 46,
     rel: "noopener",
   },
+  {
+    href: "https://dododirectory.com",
+    src: "https://dododirectory.com/badge-light.png",
+    alt: "Featured on DodoDirectory",
+    width: 200,
+    height: 54,
+    rel: "noopener",
+  },
+  {
+    href: "https://web-review.com/go/waitlyze.com",
+    src: "https://web-review.com/badge.png",
+    alt: "Featured on Web Review",
+    width: 200,
+    height: 54,
+    rel: "dofollow noopener",
+  },
 ];
 
 function BadgeGroup({ clone = false }) {
