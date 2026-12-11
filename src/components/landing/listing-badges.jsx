@@ -456,6 +456,22 @@ const BADGES = [
     height: 48,
     rel: "noopener",
   },
+  {
+    href: "https://freesaasdirectories.com/tools/waitlyze",
+    src: "https://freesaasdirectories.com/badges/featured-on-fsds.svg",
+    alt: "Featured on FreeSaaSDirectories",
+    width: 220,
+    height: 54,
+    rel: "noopener",
+  },
+  {
+    href: "https://romanlaunch.com/products/waitlyze",
+    src: "https://romanlaunch.com/badges/v1/day-3-light.svg",
+    alt: "#3 Product of the Day on Roman Launch",
+    width: 250,
+    height: 54,
+    rel: "noopener",
+  },
 ];
 
 function BadgeGroup({ clone = false }) {
