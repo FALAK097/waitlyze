@@ -5,35 +5,37 @@ import PublicShell from "@/components/landing/public-shell";
 import SignupButton from "@/components/landing/signup-button";
 import TemplatePreview from "@/components/landing/template-preview";
 import { JsonLd } from "@/components/seo/json-ld";
+import { TemplatesFilterShell } from "@/components/templates/templates-filter-shell";
 import { UseTemplateButton } from "@/components/templates/use-template-button";
 import { TemplateFinderWidget } from "@/components/tools/widgets/template-finder-widget";
+import { Badge } from "@/components/ui/badge";
 import { absoluteUrl, breadcrumbNode } from "@/lib/seo-helpers";
 import { listTemplates } from "@/lib/templates/catalog.mjs";
-import { getGalleryMeta } from "@/lib/templates/gallery.mjs";
+import { getGalleryMeta, isFormTemplateId } from "@/lib/templates/gallery.mjs";
 
 export const metadata = {
-  title: { absolute: "Free Waitlist Templates (14 Previews) | Waitlyze" },
+  title: { absolute: "Free Waitlist & Form Templates (20 Previews) | Waitlyze" },
   description:
-    "Browse 14 free waitlist landing page templates for SaaS betas, AI launches, mobile apps, newsletters, events, and pre-orders. Customize and publish in minutes.",
+    "Browse 20 free templates—14 launch waitlists and 6 conversational forms for beta applications, NPS surveys, lead qualification, events, and job intake. Customize and publish free.",
   alternates: {
     canonical: "/templates",
     types: {
-      "text/markdown": [{ url: "/templates.md", title: "Waitlist Templates (Markdown)" }],
+      "text/markdown": [{ url: "/templates.md", title: "Waitlist & Form Templates (Markdown)" }],
     },
   },
   openGraph: {
     type: "website",
     url: "/templates",
-    title: "Free Waitlist Templates (14 Previews) | Waitlyze",
+    title: "Free Waitlist & Form Templates (20 Previews) | Waitlyze",
     description:
-      "Fourteen free waitlist templates for every kind of launch. Pick one and make it yours.",
+      "Twenty free waitlist and form templates for every launch, survey, and intake workflow.",
     images: ["/opengraph-image"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Free Waitlist Templates (14 Previews) | Waitlyze",
+    title: "Free Waitlist & Form Templates (20 Previews) | Waitlyze",
     description:
-      "Fourteen free waitlist templates for every kind of launch. Pick one and make it yours.",
+      "Twenty free waitlist and form templates for every launch, survey, and intake workflow.",
     images: ["/opengraph-image"],
   },
 };
@@ -45,6 +47,12 @@ const eyebrowClasses =
 function TemplateCard({ template }) {
   const meta = getGalleryMeta(template.id);
   const blockCount = template.snapshot.sections.filter((section) => section.visible).length;
+  const isForm = template.kind === "FORM" || isFormTemplateId(template.id);
+  const kind = isForm ? "FORM" : "WAITLIST";
+  const questionCount = Array.isArray(template.snapshot.form?.customFields)
+    ? template.snapshot.form.customFields.length
+    : 0;
+
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-product-border-subtle bg-product-bg-surface">
       <Link
@@ -56,9 +64,12 @@ function TemplateCard({ template }) {
         <TemplatePreview template={template} />
       </Link>
       <div className="flex flex-1 flex-col gap-1 p-4 pt-3">
-        <p className="text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
-          {template.category}
-        </p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="m-0 text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
+            {template.category}
+          </p>
+          <Badge variant="outline">{isForm ? "Form" : "Waitlist"}</Badge>
+        </div>
         <h2 className="font-product-display text-section leading-snug font-semibold tracking-tight">
           <Link
             prefetch={false}
@@ -72,14 +83,19 @@ function TemplateCard({ template }) {
         {meta && (
           <p className="text-sm text-product-text-secondary">Best for: {meta.bestFor.join(", ")}</p>
         )}
-        <p className="text-micro text-product-text-secondary">{blockCount} sections</p>
+        <p className="text-micro text-product-text-secondary">
+          {isForm
+            ? `${questionCount} questions · ${template.snapshot.form?.presentationMode || "classic"} mode`
+            : `${blockCount} sections`}
+        </p>
         <div className="mt-auto flex flex-wrap gap-2 pt-3">
           <UseTemplateButton
             templateId={template.id}
             templateName={template.name}
+            kind={kind}
             className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-md bg-product-text-primary px-4 py-2 text-caption font-semibold text-product-bg-page focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
           >
-            Use this template
+            Use this template free
           </UseTemplateButton>
           <Link
             prefetch={false}
@@ -96,6 +112,8 @@ function TemplateCard({ template }) {
 
 export default function TemplatesPage() {
   const templates = listTemplates();
+  const formTemplates = templates.filter((t) => t.kind === "FORM" || isFormTemplateId(t.id));
+  const waitlistTemplates = templates.filter((t) => !(t.kind === "FORM" || isFormTemplateId(t.id)));
   return (
     <PublicShell>
       <JsonLd
@@ -136,9 +154,8 @@ export default function TemplatesPage() {
             Start from a page that already works.
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-normal text-product-text-secondary">
-            Fourteen templates for every kind of launch, including SaaS betas, AI previews,
-            newsletters, events, pre-orders, and more. Pick one, make it yours, and publish when
-            ready.
+            Twenty ready-to-launch templates: fourteen referral waitlists and six conversational,
+            multi-step, and classic forms across SaaS, NPS surveys, lead intake, events, and hiring.
           </p>
           <div className="mt-8">
             <SignupButton>Browse templates, then create free</SignupButton>
@@ -150,11 +167,35 @@ export default function TemplatesPage() {
             mode="compact"
             entrySurface="templates_gallery"
           />
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {templates.map((template) => (
-              <TemplateCard key={template.id} template={template} />
-            ))}
-          </div>
+          <TemplatesFilterShell
+            totalCount={templates.length}
+            waitlistCount={waitlistTemplates.length}
+            formCount={formTemplates.length}
+            waitlistSection={
+              <div className="grid gap-4">
+                <h2 className="m-0 font-product-display text-2xl font-semibold tracking-tight">
+                  Waitlist Templates ({waitlistTemplates.length})
+                </h2>
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {waitlistTemplates.map((template) => (
+                    <TemplateCard key={template.id} template={template} />
+                  ))}
+                </div>
+              </div>
+            }
+            formSection={
+              <div className="grid gap-4">
+                <h2 className="m-0 font-product-display text-2xl font-semibold tracking-tight">
+                  Form & Survey Templates ({formTemplates.length})
+                </h2>
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {formTemplates.map((template) => (
+                    <TemplateCard key={template.id} template={template} />
+                  ))}
+                </div>
+              </div>
+            }
+          />
         </section>
         <div className={`${containerClasses} pb-18`}>
           <FinalCta />

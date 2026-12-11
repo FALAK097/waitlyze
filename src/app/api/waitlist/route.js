@@ -8,6 +8,7 @@ import { pickCustomFields } from "@/lib/campaigns/form-rules.mjs";
 import { findSignupByEmail } from "@/lib/campaigns/signup-lookup.mjs";
 import {
   DuplicateSignupError,
+  FormClosedError,
   FraudLimitError,
   InvalidCampaignError,
 } from "@/lib/campaigns/signups.mjs";
@@ -108,6 +109,10 @@ async function signupData(waitlistId, signUp, { idempotentReplay = false } = {})
     marketing_consent: Boolean(signUp.marketingConsentAt && !signUp.marketingUnsubscribedAt),
     phone: signUp.phone ?? null,
     custom_fields: signUp.customFields ?? [],
+    submission_status: signUp.submissionStatus || "COMPLETED",
+    qualification_score: signUp.qualificationScore ?? 0,
+    tags: Array.isArray(signUp.tags) ? signUp.tags : [],
+    ending_id: signUp.endingId || null,
     created_at: signUp.createdAt ? new Date(signUp.createdAt).toISOString() : null,
     ...(idempotentReplay ? { idempotentReplay: true } : {}),
   };
@@ -161,6 +166,11 @@ export async function GET(request) {
       },
     );
   } catch (error) {
+    if (error instanceof FormClosedError)
+      return NextResponse.json(
+        { success: false, error: error.body, code: error.code, heading: error.heading },
+        { status: error.status },
+      );
     if (error instanceof WorkspacePlanError)
       return NextResponse.json(
         { success: false, error: error.message, code: error.code, feature: error.feature },
@@ -455,6 +465,11 @@ export async function POST(request) {
       },
     );
   } catch (error) {
+    if (error instanceof FormClosedError)
+      return NextResponse.json(
+        { success: false, error: error.body, code: error.code, heading: error.heading },
+        { status: error.status },
+      );
     if (error instanceof WorkspacePlanError)
       return NextResponse.json(
         { success: false, error: error.message, code: error.code, feature: error.feature },

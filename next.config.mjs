@@ -173,4 +173,6 @@ export default process.env.POSTHOG_API_KEY
     })
   : configured;
 
-initOpenNextCloudflareForDev();
+if (process.env.DISABLE_OPENNEXT_CF_DEV !== "1") {
+  initOpenNextCloudflareForDev();
+}

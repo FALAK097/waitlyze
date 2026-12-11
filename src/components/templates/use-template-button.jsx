@@ -9,11 +9,13 @@ import { useOpenAuthModal } from "@/components/auth/auth-modal-provider";
  * Navigates to template creation when signed in or opens the sign-in modal
  * with the template callback preserved, avoiding static links to /waitlists.
  */
-export function UseTemplateButton({ templateId, templateName, className, children }) {
+export function UseTemplateButton({ templateId, templateName, kind, className, children }) {
   const router = useRouter();
   const openAuthModal = useOpenAuthModal();
   const [checking, setChecking] = useState(false);
-  const target = `/waitlists/new?template=${encodeURIComponent(templateId)}`;
+  const target = kind
+    ? `/waitlists/new?template=${encodeURIComponent(templateId)}&kind=${encodeURIComponent(kind)}`
+    : `/waitlists/new?template=${encodeURIComponent(templateId)}`;
 
   async function handleClick() {
     if (checking) return;

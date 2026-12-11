@@ -26,13 +26,13 @@ export default function Header() {
     return () => window.removeEventListener("keydown", handleEscape);
   }, [open]);
   const links = [
-    ["Features", "/#features"],
-    ["How it works", "/#steps"],
-    ["Compare", "/compare"],
+    ["Forms", "/form-builder"],
+    ["Waitlists", "/waitlist-software"],
+    ["Demo", "/demo"],
     ["Templates", "/templates"],
+    ["Compare", "/compare"],
+    ["Pricing", "/pricing"],
     ["Tools", "/tools"],
-    ["Pricing", "/#pricing"],
-    ["Blog", "/blog"],
     ["Docs", "/docs"],
   ];
   return (

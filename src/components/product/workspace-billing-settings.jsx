@@ -76,6 +76,8 @@ function CurrentPlanCard({
   canManageBilling,
   hasBillingCustomer,
   waitlistCount,
+  formCount = 0,
+  monthlyVisibleCount = 0,
   signupCount,
   memberCount,
   portalPending,
@@ -118,15 +120,21 @@ function CurrentPlanCard({
         )}
       </div>
 
-      <div className="mt-5 grid grid-cols-3 gap-2 border-t border-product-border-subtle pt-4 sm:gap-4">
+      <div className="mt-5 grid grid-cols-2 gap-2 border-t border-product-border-subtle pt-4 sm:grid-cols-4 sm:gap-4">
         <Usage label="Waitlists" value={waitlistCount} limit={pro ? null : 1} />
-        <Usage label="Lifetime signups" value={signupCount} limit={null} />
+        <Usage label="Forms" value={formCount} limit={pro ? null : 3} />
+        <Usage
+          label={pro ? "Total responses" : "Visible this month"}
+          value={pro ? signupCount : monthlyVisibleCount}
+          limit={pro ? null : 500}
+        />
         <Usage label="Members" value={memberCount} limit={pro ? null : 1} />
       </div>
       {!pro && (
         <p className="mt-3 text-xs text-product-text-secondary">
-          Free shows and exports the first 500 signups. Later signups remain saved until you
-          upgrade.
+          Free includes 1 waitlist, 3 forms, and up to 500 visible responses per month. Extra
+          responses are still collected and saved—upgrade to Pro anytime to view and export them
+          all.
         </p>
       )}
       {!canManageBilling && (
@@ -194,6 +202,8 @@ export function WorkspaceBillingSettings({
   cancelAtPeriodEnd,
   canManageBilling,
   waitlistCount,
+  formCount = 0,
+  monthlyVisibleCount = 0,
   signupCount,
   memberCount,
   hasBillingCustomer,
@@ -291,6 +301,8 @@ export function WorkspaceBillingSettings({
         canManageBilling={canManageBilling}
         hasBillingCustomer={hasBillingCustomer}
         waitlistCount={waitlistCount}
+        formCount={formCount}
+        monthlyVisibleCount={monthlyVisibleCount}
         signupCount={signupCount}
         memberCount={memberCount}
         portalPending={portalPending}

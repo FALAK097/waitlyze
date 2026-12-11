@@ -23,6 +23,7 @@ export default async function AnalyticsPage({ params }) {
       <WaitlistAnalytics
         key={waitlist.id}
         waitListId={waitlist.id}
+        kind={waitlist.kind}
         emailsEnabled={waitlist.sendEmailsToSubscribers}
       />
     </>

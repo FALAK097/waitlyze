@@ -5,7 +5,15 @@ import prisma from "@/lib/prisma";
 import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "@/lib/templates/catalog.mjs";
 import { requireCampaignPage } from "@/lib/workspaces/authorize";
 
-export const metadata = { title: "Signups" };
+export const metadata = { title: "Responses" };
+
+function extractFieldDefs(parsed) {
+  if (!parsed?.success) return [];
+  const list = Array.isArray(parsed.data.form?.customFields) ? parsed.data.form.customFields : [];
+  return list
+    .filter((f) => f.type !== "statement" && f.type !== "hidden")
+    .map((f) => ({ id: f.id, label: f.label, type: f.type }));
+}
 
 export default async function SubscribersPage({ params }) {
   const { id } = await params;
@@ -37,11 +45,16 @@ export default async function SubscribersPage({ params }) {
   // capture selected, while keeping historical numbers visible until publish.
   const collectPhone =
     snapshotCollectsPhone(draftSnapshot) || snapshotCollectsPhone(publishedSnapshot);
+  const defsMap = new Map();
+  for (const def of [...extractFieldDefs(publishedSnapshot), ...extractFieldDefs(draftSnapshot)]) {
+    if (!defsMap.has(def.id)) defsMap.set(def.id, def);
+  }
+  const formFieldDefs = Array.from(defsMap.values());
   const canManage = ["OWNER", "ADMIN"].includes(role);
   return (
     <div className="mt-6">
       <AudienceTable
-        waitlist={{ ...waitlist, collectPhone }}
+        waitlist={{ ...waitlist, collectPhone, formFieldDefs }}
         initialReviews={reviewData.reviews}
         initialReviewsFailed={reviewData.failed}
         canManage={canManage}

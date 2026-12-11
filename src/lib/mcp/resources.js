@@ -6,7 +6,6 @@ import {
   listAutomationRecipesOp,
   listSubscribersOp,
   parseTemplateSnapshotOrDefault,
-  publicBaseUrl,
   waitlistPublicUrl,
 } from "@/lib/api/platform-ops.mjs";
 import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
@@ -125,6 +124,7 @@ export function registerWaitlyzeResources(server, authContext) {
           workspaceId: true,
           name: true,
           publicSlug: true,
+          kind: true,
           status: true,
           showReferrals: true,
           customDomain: { select: { hostname: true, status: true } },
@@ -141,7 +141,7 @@ export function registerWaitlyzeResources(server, authContext) {
             workspaceId: w.workspaceId,
             name: w.name,
             publicSlug: w.publicSlug,
-            publicUrl: waitlistPublicUrl(w.publicSlug, host),
+            publicUrl: waitlistPublicUrl(w.publicSlug, host, w.kind),
             status: w.status,
             showReferrals: w.showReferrals,
             totalSignups: w._count.signUps,
@@ -219,6 +219,7 @@ export function registerWaitlyzeResources(server, authContext) {
         description: true,
         websiteUrl: true,
         publicSlug: true,
+        kind: true,
         status: true,
         showReferrals: true,
         sendEmailsToSubscribers: true,
@@ -247,9 +248,9 @@ export function registerWaitlyzeResources(server, authContext) {
         ...waitlist,
         totalSignups: waitlist._count.signUps,
         verifiedSignups,
-        publicUrl: waitlistPublicUrl(waitlist.publicSlug, activeHost),
+        publicUrl: waitlistPublicUrl(waitlist.publicSlug, activeHost, waitlist.kind),
         fallbackPublicUrl: waitlist.publicSlug
-          ? `${publicBaseUrl()}/w/${encodeURIComponent(waitlist.publicSlug)}`
+          ? waitlistPublicUrl(waitlist.publicSlug, null, waitlist.kind)
           : null,
         customDomain: formatSafeDomain(waitlist.customDomain),
       });

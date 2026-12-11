@@ -31,6 +31,7 @@ import { Label } from "@/components/ui/label";
 import { TableHead } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import {
+  WAITLIST_KIND_FILTERS,
   WAITLIST_SEARCH_LIMIT,
   WAITLIST_STATUS_FILTERS,
   waitlistsHref,
@@ -102,18 +103,18 @@ function useSearch() {
   return useContext(SearchContext);
 }
 
-export function WaitlistSearch({ status, sort }) {
+export function WaitlistSearch({ status, kind, sort }) {
   const [replace, isPending] = useReplaceParams();
   const { value, update, schedule, cancelPending } = useSearch();
   function clear() {
     cancelPending();
     update("");
-    replace({ query: "", status, sort });
+    replace({ query: "", status, kind, sort });
   }
   return (
     <search className="w-full min-w-0 lg:max-w-80" aria-busy={isPending}>
       <Label className="sr-only" htmlFor="waitlist-search">
-        Search waitlists by name
+        Search projects by name
       </Label>
       <InputGroup className="h-10">
         <InputGroupAddon>
@@ -125,9 +126,9 @@ export function WaitlistSearch({ status, sort }) {
           maxLength={WAITLIST_SEARCH_LIMIT}
           value={value}
           onChange={(event) =>
-            schedule(event.target.value, (query) => replace({ query, status, sort }))
+            schedule(event.target.value, (query) => replace({ query, status, kind, sort }))
           }
-          placeholder="Search by name"
+          placeholder="Search projects"
           autoComplete="off"
         />
         {value && (
@@ -142,13 +143,40 @@ export function WaitlistSearch({ status, sort }) {
   );
 }
 
-export function StatusTabs({ query, status, sort }) {
+export function KindTabs({ query, status, kind, sort }) {
+  const [replace, isPending] = useReplaceParams();
+  const search = useSearch();
+  return (
+    <fieldset
+      className="inline-flex min-w-0 items-center gap-4 rounded-lg border border-product-border-subtle bg-product-bg-inset px-3 py-0.5"
+      aria-label="Filter projects by type"
+      aria-busy={isPending}
+    >
+      {WAITLIST_KIND_FILTERS.map((filter) => (
+        <Button
+          key={filter.value || "all-types"}
+          type="button"
+          variant="filter"
+          size="filter"
+          onClick={() =>
+            replace({ query: search?.currentQuery() ?? query, status, kind: filter.value, sort })
+          }
+          aria-pressed={kind === filter.value}
+        >
+          {filter.label}
+        </Button>
+      ))}
+    </fieldset>
+  );
+}
+
+export function StatusTabs({ query, status, kind, sort }) {
   const [replace, isPending] = useReplaceParams();
   const search = useSearch();
   return (
     <fieldset
       className="grid min-w-0 grid-cols-4 items-center gap-1"
-      aria-label="Filter waitlists by status"
+      aria-label="Filter projects by status"
       aria-busy={isPending}
     >
       {WAITLIST_STATUS_FILTERS.map((filter) => (
@@ -158,7 +186,7 @@ export function StatusTabs({ query, status, sort }) {
           variant="filter"
           size="filter"
           onClick={() =>
-            replace({ query: search?.currentQuery() ?? query, status: filter.value, sort })
+            replace({ query: search?.currentQuery() ?? query, status: filter.value, kind, sort })
           }
           aria-pressed={status === filter.value}
         >
@@ -169,7 +197,7 @@ export function StatusTabs({ query, status, sort }) {
   );
 }
 
-export function MobileWaitlistSort({ query, status, sort }) {
+export function MobileWaitlistSort({ query, status, kind, sort }) {
   const [replace, isPending] = useReplaceParams();
   const search = useSearch();
   return (
@@ -180,20 +208,25 @@ export function MobileWaitlistSort({ query, status, sort }) {
         value={sort}
         disabled={isPending}
         onChange={(event) =>
-          replace({ query: search?.currentQuery() ?? query, status, sort: event.target.value })
+          replace({
+            query: search?.currentQuery() ?? query,
+            status,
+            kind,
+            sort: event.target.value,
+          })
         }
         className="min-h-11 rounded-md border border-product-border-subtle bg-product-bg-surface px-3 text-sm text-product-text-primary"
       >
         <option value="name-asc">Name A–Z</option>
         <option value="name-desc">Name Z–A</option>
-        <option value="subscribers-desc">Most subscribers</option>
-        <option value="subscribers-asc">Fewest subscribers</option>
+        <option value="subscribers-desc">Most responses</option>
+        <option value="subscribers-asc">Fewest responses</option>
       </select>
     </div>
   );
 }
 
-export function SortableHeading({ column, label, query, status, sort }) {
+export function SortableHeading({ column, label, query, status, kind, sort }) {
   const [replace] = useReplaceParams();
   const search = useSearch();
   const [activeColumn, direction] = sort.split("-");
@@ -202,14 +235,16 @@ export function SortableHeading({ column, label, query, status, sort }) {
   const initialDirection = column === "subscribers" ? "desc" : "asc";
   const nextSort = `${column}-${active ? nextDirection : initialDirection}`;
   const sortLabel = direction === "asc" ? "ascending" : "descending";
-  const accessibleColumn = column === "subscribers" ? "subscriber count" : "name";
+  const accessibleColumn = column === "subscribers" ? "response count" : "name";
   return (
     <TableHead scope="col" aria-sort={active ? sortLabel : undefined}>
       <Button
         type="button"
         variant="table-sort"
         size="table-sort"
-        onClick={() => replace({ query: search?.currentQuery() ?? query, status, sort: nextSort })}
+        onClick={() =>
+          replace({ query: search?.currentQuery() ?? query, status, kind, sort: nextSort })
+        }
         aria-label={`Sort by ${accessibleColumn}${active ? `, currently ${sortLabel}` : ""}`}
       >
         <span>{label}</span>

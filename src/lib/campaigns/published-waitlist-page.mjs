@@ -29,5 +29,6 @@ export async function resolvePublishedWaitlistPage(waitList) {
     snapshot: parsed.data,
     canRemoveBranding: entitlements.removeBranding,
     canUseCustomDomain: entitlements.customDomains,
+    canPartialSubmissions: entitlements.partialSubmissions,
   };
 }

@@ -27,6 +27,7 @@ const currentWorkspaceCampaign = cache(async (id) => {
         id: true,
         workspaceId: true,
         name: true,
+        kind: true,
         publicSlug: true,
         status: true,
         showReferrals: true,

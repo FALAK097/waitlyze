@@ -51,6 +51,21 @@ export function Breadcrumbs({ items }) {
 }
 
 export function ToolLogo({ tool, size = 40, className = "" }) {
+  if (!tool?.logo) {
+    const initial = String(tool?.name || "?")
+      .trim()
+      .slice(0, 2)
+      .toUpperCase();
+    return (
+      <span
+        className={`compare-logo inline-flex items-center justify-center rounded-lg border border-product-border-subtle bg-product-bg-inset font-product-display text-xs font-bold text-product-text-primary ${className}`}
+        style={{ "--logo-size": `${size}px` }}
+        aria-hidden="true"
+      >
+        {initial}
+      </span>
+    );
+  }
   return (
     <span className={`compare-logo ${className}`} style={{ "--logo-size": `${size}px` }}>
       <Image src={tool.logo} alt="" width={size} height={size} />

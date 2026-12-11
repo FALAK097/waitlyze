@@ -26,6 +26,7 @@ export async function GET(request) {
 
     const params = request.nextUrl.searchParams;
     const status = params.get("status") || "ALL";
+    const kind = params.get("kind") || "ALL";
     const search = (params.get("search") || "").trim();
     const limitParam = params.get("limit");
     const offsetParam = params.get("offset");
@@ -44,6 +45,7 @@ export async function GET(request) {
       ...campaignScope(authContext.userId, "viewCampaign", workspaceId || undefined),
       ...(authContext.waitlistId ? { id: authContext.waitlistId } : {}),
       ...(status !== "ALL" && ["DRAFT", "PUBLISHED", "PAUSED"].includes(status) ? { status } : {}),
+      ...(kind !== "ALL" && ["WAITLIST", "FORM"].includes(kind) ? { kind } : {}),
       ...(search
         ? {
             OR: [
@@ -64,6 +66,8 @@ export async function GET(request) {
           name: true,
           description: true,
           status: true,
+          kind: true,
+          presentationMode: true,
           publicSlug: true,
           websiteUrl: true,
           showReferrals: true,
@@ -88,8 +92,10 @@ export async function GET(request) {
         name: w.name,
         description: w.description,
         status: w.status,
+        kind: w.kind || "WAITLIST",
+        presentationMode: w.presentationMode || "LANDING_PAGE",
         publicSlug: w.publicSlug,
-        publicUrl: waitlistPublicUrl(w.publicSlug, activeHost),
+        publicUrl: waitlistPublicUrl(w.publicSlug, activeHost, w.kind || "WAITLIST"),
         customDomain: w.customDomain?.hostname || null,
         customDomainStatus: w.customDomain?.status || null,
         websiteUrl: w.websiteUrl,
@@ -138,6 +144,16 @@ export async function POST(request) {
       return v1Error(400, "invalid_name", "Waitlist name is required.");
     }
 
+    const kind = body.kind === "FORM" ? "FORM" : body.kind === "WAITLIST" ? "WAITLIST" : undefined;
+    const presentationMode = [
+      "LANDING_PAGE",
+      "CLASSIC_FORM",
+      "MULTI_STEP",
+      "CONVERSATIONAL",
+    ].includes(body.presentationMode)
+      ? body.presentationMode
+      : undefined;
+
     const draft = await createDraftWaitlistOp({
       userId: authContext.userId,
       workspaceId: ws.workspaceId,
@@ -145,8 +161,15 @@ export async function POST(request) {
       description: typeof body.description === "string" ? body.description : "",
       websiteUrl: typeof body.websiteUrl === "string" ? body.websiteUrl : null,
       publicSlug: typeof body.publicSlug === "string" ? body.publicSlug : undefined,
-      templateId: typeof body.templateId === "string" ? body.templateId : "simple",
-      showReferrals: typeof body.showReferrals === "boolean" ? body.showReferrals : true,
+      templateId:
+        typeof body.templateId === "string"
+          ? body.templateId
+          : kind === "FORM"
+            ? "form-contact"
+            : "simple",
+      ...(kind ? { kind } : {}),
+      ...(presentationMode ? { presentationMode } : {}),
+      ...(typeof body.showReferrals === "boolean" ? { showReferrals: body.showReferrals } : {}),
       sendEmailsToSubscribers:
         typeof body.sendEmailsToSubscribers === "boolean" ? body.sendEmailsToSubscribers : true,
       creationKey: typeof body.creationKey === "string" ? body.creationKey : undefined,
@@ -158,8 +181,10 @@ export async function POST(request) {
         name: draft.name,
         description: draft.description,
         status: draft.status,
+        kind: draft.kind || "WAITLIST",
+        presentationMode: draft.presentationMode || "LANDING_PAGE",
         publicSlug: draft.publicSlug,
-        publicUrl: waitlistPublicUrl(draft.publicSlug),
+        publicUrl: waitlistPublicUrl(draft.publicSlug, null, draft.kind || "WAITLIST"),
         workspaceId: draft.workspaceId,
         templateRevision: draft.templateRevision,
         createdAt: draft.createdAt,

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { PublishedWaitlistPage } from "@/components/product/published-waitlist-page";
+import { checkFormLifecycle } from "@/lib/campaigns/form-rules.mjs";
 import { resolvePublishedWaitlistPage } from "@/lib/campaigns/published-waitlist-page.mjs";
 import { normalizeDomain } from "@/lib/domains/provider.mjs";
 import { env } from "@/lib/env.mjs";
@@ -29,12 +30,13 @@ const loadPage = cache(async function loadPage() {
         select: {
           id: true,
           workspaceId: true,
+          kind: true,
           name: true,
           publicSlug: true,
           status: true,
           publishedRevision: true,
           showReferrals: true,
-          _count: { select: { signUps: true } },
+          _count: { select: { signUps: { where: { submissionStatus: { not: "PARTIAL" } } } } },
         },
       },
     },
@@ -83,20 +85,23 @@ export default async function CustomDomainPage() {
             This custom domain is unavailable
           </h1>
           <p className="mt-3 text-product-text-secondary">
-            This waitlist is still available on its hosted Waitlyze page.
+            This project is still available on its hosted Waitlyze page.
           </p>
           {page.waitList.publicSlug && (
             <Link
               className="mt-5 inline-block underline underline-offset-4"
-              href={`${(process.env.BETTER_AUTH_URL || SITE_URL).replace(/\/$/, "")}/w/${encodeURIComponent(page.waitList.publicSlug)}`}
+              href={`${(process.env.BETTER_AUTH_URL || SITE_URL).replace(/\/$/, "")}/${page.waitList.kind === "FORM" ? "f" : "w"}/${encodeURIComponent(page.waitList.publicSlug)}`}
             >
-              Open the hosted waitlist
+              Open the hosted page
             </Link>
           )}
         </section>
       </main>
     );
   }
+  const lifecycle = page.paused
+    ? null
+    : checkFormLifecycle(page.snapshot.form, page.waitList._count?.signUps ?? 0);
   return (
     <PublishedWaitlistPage
       page={page}
@@ -104,9 +109,17 @@ export default async function CustomDomainPage() {
       renderSignupForm={(_section, snapshot) => (
         <SignupForm
           waitListId={page.waitList.id}
+          kind={page.waitList.kind || "WAITLIST"}
           showReferrals={page.waitList.showReferrals}
-          formConfig={snapshot.form}
+          formConfig={{
+            ...snapshot.form,
+            enablePartialSubmissions: Boolean(
+              snapshot.form.enablePartialSubmissions && page.canPartialSubmissions,
+            ),
+          }}
           statusPage={snapshot.statusPage}
+          brand={snapshot.brand}
+          lifecycle={lifecycle}
           turnstileSiteKey={
             snapshot.form.requireTurnstile ? env.TURNSTILE_SITE_KEY?.trim() || "" : ""
           }

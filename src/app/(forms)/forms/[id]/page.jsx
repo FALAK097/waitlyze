@@ -3,6 +3,7 @@ import { cache } from "react";
 
 import { WaitlistPageContent } from "@/components/product/waitlist-page-content";
 import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
+import { checkFormLifecycle } from "@/lib/campaigns/form-rules.mjs";
 import { env } from "@/lib/env.mjs";
 import prisma from "@/lib/prisma";
 import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "@/lib/templates/catalog.mjs";
@@ -85,11 +86,13 @@ export default async function WaitListsPreviewPage(props) {
     select: {
       id: true,
       workspaceId: true,
+      kind: true,
       name: true,
       publicSlug: true,
       status: true,
       showReferrals: true,
       publishedRevision: true,
+      _count: { select: { signUps: { where: { submissionStatus: { not: "PARTIAL" } } } } },
     },
   });
   if (structured?.status === "PAUSED")
@@ -115,6 +118,7 @@ export default async function WaitListsPreviewPage(props) {
     );
     if (parsed.success) {
       const entitlements = await getWorkspaceEntitlements(prisma, structured.workspaceId);
+      const lifecycle = checkFormLifecycle(parsed.data.form, structured._count?.signUps ?? 0);
       const embedSnapshot = {
         ...parsed.data,
         sections: [
@@ -141,9 +145,17 @@ export default async function WaitListsPreviewPage(props) {
               <SignupForm
                 slug={structured.publicSlug || undefined}
                 waitListId={id}
+                kind={structured.kind || "WAITLIST"}
                 showReferrals={structured.showReferrals}
-                formConfig={snapshot.form}
+                formConfig={{
+                  ...snapshot.form,
+                  enablePartialSubmissions: Boolean(
+                    snapshot.form.enablePartialSubmissions && entitlements.partialSubmissions,
+                  ),
+                }}
                 statusPage={snapshot.statusPage}
+                brand={snapshot.brand}
+                lifecycle={lifecycle}
                 embedTheme={embedTheme}
                 compact={compact}
                 turnstileSiteKey={

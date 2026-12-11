@@ -1,6 +1,6 @@
 import * as z from "zod/v4";
 
-import { getWaitlistAnalytics } from "@/lib/analytics/waitlist-analytics.mjs";
+import { getFormInsights, getWaitlistAnalytics } from "@/lib/analytics/waitlist-analytics.mjs";
 import {
   configureNotificationChannelOp,
   connectCustomDomainOp,
@@ -77,6 +77,8 @@ export function registerWaitlistMcpTools(server, authContext) {
             websiteUrl: true,
             publicSlug: true,
             status: true,
+            kind: true,
+            presentationMode: true,
             showReferrals: true,
             sendEmailsToSubscribers: true,
             templateRevision: true,
@@ -97,8 +99,10 @@ export function registerWaitlistMcpTools(server, authContext) {
               description: w.description,
               websiteUrl: w.websiteUrl,
               publicSlug: w.publicSlug,
-              publicUrl: waitlistPublicUrl(w.publicSlug, host),
+              publicUrl: waitlistPublicUrl(w.publicSlug, host, w.kind || "WAITLIST"),
               status: w.status,
+              kind: w.kind || "WAITLIST",
+              presentationMode: w.presentationMode || "LANDING_PAGE",
               showReferrals: w.showReferrals,
               sendEmailsToSubscribers: w.sendEmailsToSubscribers,
               templateRevision: w.templateRevision,
@@ -137,6 +141,9 @@ export function registerWaitlistMcpTools(server, authContext) {
             websiteUrl: true,
             publicSlug: true,
             status: true,
+            kind: true,
+            presentationMode: true,
+            submissionPolicy: true,
             showReferrals: true,
             sendEmailsToSubscribers: true,
             templateRevision: true,
@@ -171,11 +178,14 @@ export function registerWaitlistMcpTools(server, authContext) {
           description: waitlist.description,
           websiteUrl: waitlist.websiteUrl,
           publicSlug: waitlist.publicSlug,
-          publicUrl: waitlistPublicUrl(waitlist.publicSlug, host),
+          publicUrl: waitlistPublicUrl(waitlist.publicSlug, host, waitlist.kind || "WAITLIST"),
           fallbackPublicUrl: waitlist.publicSlug
-            ? `${publicBaseUrl()}/w/${encodeURIComponent(waitlist.publicSlug)}`
+            ? `${publicBaseUrl()}/${waitlist.kind === "FORM" ? "f" : "w"}/${encodeURIComponent(waitlist.publicSlug)}`
             : null,
           status: waitlist.status,
+          kind: waitlist.kind || "WAITLIST",
+          presentationMode: waitlist.presentationMode || "LANDING_PAGE",
+          submissionPolicy: waitlist.submissionPolicy || "UNIQUE_EMAIL",
           showReferrals: waitlist.showReferrals,
           sendEmailsToSubscribers: waitlist.sendEmailsToSubscribers,
           templateRevision: waitlist.templateRevision,
@@ -195,8 +205,9 @@ export function registerWaitlistMcpTools(server, authContext) {
   server.registerTool(
     "waitlyze_create_waitlist",
     {
-      title: "Create Waitlist",
-      description: "Creates a new draft waitlist inside an accessible workspace.",
+      title: "Create Waitlist or Form Project",
+      description:
+        "Creates a new draft waitlist or interactive form inside an accessible workspace.",
       inputSchema: {
         workspaceId: z.string().optional(),
         name: z.string().min(1).max(120),
@@ -204,7 +215,11 @@ export function registerWaitlistMcpTools(server, authContext) {
         websiteUrl: z.string().optional(),
         publicSlug: z.string().optional(),
         templateId: z.string().optional(),
-        showReferrals: z.boolean().optional().default(true),
+        kind: z.enum(["WAITLIST", "FORM"]).optional().default("WAITLIST"),
+        presentationMode: z
+          .enum(["LANDING_PAGE", "CLASSIC_FORM", "MULTI_STEP", "CONVERSATIONAL"])
+          .optional(),
+        showReferrals: z.boolean().optional(),
         sendEmailsToSubscribers: z.boolean().optional().default(true),
       },
       annotations: { readOnlyHint: false, destructiveHint: false },
@@ -225,9 +240,85 @@ export function registerWaitlistMcpTools(server, authContext) {
           websiteUrl: args.websiteUrl,
           publicSlug: args.publicSlug,
           templateId: args.templateId,
+          kind: args.kind,
+          presentationMode: args.presentationMode,
           showReferrals: args.showReferrals,
           sendEmailsToSubscribers: args.sendEmailsToSubscribers,
         });
+      }),
+  );
+
+  server.registerTool(
+    "waitlyze_create_form",
+    {
+      title: "Create Interactive Form",
+      description:
+        "Creates a new draft form (conversational 1-by-1, multi-step, or classic) inside an accessible workspace.",
+      inputSchema: {
+        workspaceId: z.string().optional(),
+        name: z.string().min(1).max(120),
+        description: z.string().max(1000).optional(),
+        publicSlug: z.string().optional(),
+        templateId: z
+          .string()
+          .optional()
+          .default("form-contact")
+          .describe(
+            "Starter template: form-beta-application, form-lead-qualification, form-nps-feedback, form-contact, form-event-registration, form-job-application",
+          ),
+        presentationMode: z
+          .enum(["CLASSIC_FORM", "MULTI_STEP", "CONVERSATIONAL", "LANDING_PAGE"])
+          .optional()
+          .default("CONVERSATIONAL"),
+        showReferrals: z.boolean().optional().default(false),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    (args) =>
+      runTool(async () => {
+        const ws = await requireWorkspaceAccess(
+          authContext,
+          args.workspaceId,
+          "waitlist:manage",
+          "editCampaign",
+        );
+        return createDraftWaitlistOp({
+          userId: authContext.userId,
+          workspaceId: ws.workspaceId,
+          name: args.name,
+          description: args.description,
+          publicSlug: args.publicSlug,
+          templateId: args.templateId,
+          kind: "FORM",
+          presentationMode: args.presentationMode,
+          showReferrals: args.showReferrals,
+        });
+      }),
+  );
+
+  server.registerTool(
+    "waitlyze_get_form_insights",
+    {
+      title: "Get Form & Survey Insights",
+      description:
+        "Returns response distribution counts, rating averages, NPS breakdown, tag counts, and completion funnel metrics for a form or waitlist.",
+      inputSchema: {
+        waitlistId: z.string().min(1),
+        days: z.number().int().min(1).max(90).optional().default(30),
+        timeZone: z.string().optional().default("UTC"),
+      },
+      annotations: { readOnlyHint: true, idempotentHint: true },
+    },
+    ({ waitlistId, days, timeZone }) =>
+      runTool(async () => {
+        const { waitlist } = await requireWaitlistAccess(
+          authContext,
+          waitlistId,
+          "waitlist:read",
+          "viewCampaign",
+          { id: true, workspaceId: true },
+        );
+        return getFormInsights(prisma, { waitListId: waitlist.id, days, timeZone });
       }),
   );
 
@@ -263,6 +354,7 @@ export function registerWaitlistMcpTools(server, authContext) {
             description: true,
             websiteUrl: true,
             publicSlug: true,
+            kind: true,
             templateRevision: true,
             templateSnapshot: true,
             showReferrals: true,
@@ -500,6 +592,7 @@ export function registerWaitlistMcpTools(server, authContext) {
             id: true,
             workspaceId: true,
             publicSlug: true,
+            kind: true,
             templateRevision: true,
             customDomain: { select: { hostname: true, status: true } },
           },
@@ -515,7 +608,7 @@ export function registerWaitlistMcpTools(server, authContext) {
           waitlist.customDomain?.status === "ACTIVE" ? waitlist.customDomain.hostname : null;
         return {
           ...result,
-          publicUrl: waitlistPublicUrl(waitlist.publicSlug, host),
+          publicUrl: waitlistPublicUrl(waitlist.publicSlug, host, waitlist.kind),
         };
       }),
   );

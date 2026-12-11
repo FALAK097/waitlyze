@@ -387,13 +387,17 @@ export function AppShell({ children, headerControls }) {
             <Link
               className={cn(
                 navLinkClass,
-                pathname.startsWith("/waitlists") &&
+                (pathname.startsWith("/waitlists") || pathname.startsWith("/projects")) &&
                   "font-semibold text-product-text-primary underline decoration-product-accent-solid underline-offset-6",
               )}
               href="/waitlists"
-              aria-current={pathname.startsWith("/waitlists") ? "page" : undefined}
+              aria-current={
+                pathname.startsWith("/waitlists") || pathname.startsWith("/projects")
+                  ? "page"
+                  : undefined
+              }
             >
-              Overview
+              Projects
             </Link>
             <Link
               className={cn(

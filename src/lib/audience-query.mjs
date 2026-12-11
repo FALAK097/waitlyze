@@ -28,7 +28,7 @@ export function parseAudienceFilters(searchParams) {
   const utm = (searchParams.get("utm") ?? "").trim();
   const device = (searchParams.get("device") ?? "").trim();
   if (query.length > 120) return { error: "Search must be 120 characters or fewer." };
-  if (!["all", "verified", "pending"].includes(status))
+  if (!["all", "verified", "pending", "partial", "qualified", "disqualified"].includes(status))
     return { error: "Invalid subscriber status." };
   if (!AUDIENCE_SORTS.includes(sort)) return { error: "Invalid sort order." };
   if (!["all", "failed"].includes(delivery)) return { error: "Invalid email filter." };
@@ -68,6 +68,9 @@ export function audienceWhere(waitListId, scope, filters) {
     ...(filters.visibleOnly ? { freeAudienceVisible: true } : {}),
     ...(filters.status === "verified" ? { verifiedAt: { not: null } } : {}),
     ...(filters.status === "pending" ? { verifiedAt: null } : {}),
+    ...(filters.status === "partial" ? { submissionStatus: "PARTIAL" } : {}),
+    ...(filters.status === "qualified" ? { submissionStatus: "QUALIFIED" } : {}),
+    ...(filters.status === "disqualified" ? { submissionStatus: "DISQUALIFIED" } : {}),
     ...(filters.query ? { email: contains(filters.query) } : {}),
     ...(filters.country ? { country: contains(filters.country) } : {}),
     ...(filters.city ? { city: contains(filters.city) } : {}),
@@ -119,6 +122,9 @@ export const EXPORT_COLUMNS = [
   { key: "email", label: "Email" },
   { key: "phone", label: "Phone" },
   { key: "status", label: "Status" },
+  { key: "submission_status", label: "Submission state" },
+  { key: "qualification_score", label: "Score" },
+  { key: "tags", label: "Tags" },
   { key: "joined", label: "Joined at" },
   { key: "country", label: "Country" },
   { key: "city", label: "City" },
@@ -141,31 +147,53 @@ export const EXPORT_COLUMNS = [
 
 const EXPORT_DEFAULTS = ["email", "phone", "status", "joined"];
 
-// Parses the `columns` export parameter into a validated key list.
-export function parseExportColumns(value) {
+export function formatCustomAnswerForExport(value) {
+  if (value == null) return "";
+  if (Array.isArray(value)) return value.join("; ");
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "object") return value.url || value.name || "";
+  return String(value);
+}
+
+// Parses the `columns` export parameter into a validated key list (supporting `cf:<fieldId>`).
+export function parseExportColumns(value, extraFieldIds = []) {
   if (value == null || value === "") return EXPORT_DEFAULTS;
+  const extraSet = new Set(extraFieldIds.map((id) => `cf:${id}`));
   const keys = String(value)
     .split(",")
     .map((key) => key.trim())
     .filter(Boolean);
-  const valid = [...new Set(keys)].filter((key) =>
-    EXPORT_COLUMNS.some((column) => column.key === key),
+  const valid = [...new Set(keys)].filter(
+    (key) => EXPORT_COLUMNS.some((column) => column.key === key) || extraSet.has(key),
   );
-  return valid.length ? valid.slice(0, EXPORT_COLUMNS.length) : null;
+  return valid.length ? valid.slice(0, EXPORT_COLUMNS.length + 60) : null;
 }
 
-export function exportHeaderRow(columns) {
+export function exportHeaderRow(columns, customFieldMap = new Map()) {
   return columns
-    .map((key) => EXPORT_COLUMNS.find((column) => column.key === key).label)
+    .map((key) => {
+      if (key.startsWith("cf:")) {
+        return customFieldMap.get(key.slice(3)) || key.slice(3);
+      }
+      return EXPORT_COLUMNS.find((column) => column.key === key)?.label || key;
+    })
     .map(csvCell)
     .join(",");
 }
 
 export function buildExportRow(subscriber, columns, extra = {}) {
+  const customAnswers = new Map(
+    (Array.isArray(subscriber.customFields) ? subscriber.customFields : [])
+      .filter((entry) => entry && typeof entry.id === "string")
+      .map((entry) => [entry.id, entry.value]),
+  );
   const values = {
-    email: subscriber.email,
+    email: subscriber.email || "Anonymous",
     phone: subscriber.phone ?? "",
     status: subscriber.verifiedAt ? "Verified" : "Needs confirmation",
+    submission_status: subscriber.submissionStatus ?? "COMPLETED",
+    qualification_score: subscriber.qualificationScore ?? 0,
+    tags: Array.isArray(subscriber.tags) ? subscriber.tags.join("; ") : "",
     joined: subscriber.createdAt,
     country: subscriber.country,
     city: subscriber.city,
@@ -185,5 +213,11 @@ export function buildExportRow(subscriber, columns, extra = {}) {
     referred_by: subscriber.referredBy?.[0]?.referredBy?.email ?? "",
     position: extra.position ?? "",
   };
-  return columns.map((key) => csvCell(values[key])).join(",");
+  return columns
+    .map((key) =>
+      key.startsWith("cf:")
+        ? csvCell(formatCustomAnswerForExport(customAnswers.get(key.slice(3))))
+        : csvCell(values[key]),
+    )
+    .join(",");
 }

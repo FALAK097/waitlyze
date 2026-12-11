@@ -10,6 +10,7 @@ import { useMemo, useState } from "react";
 
 import { AnalyticsSkeleton } from "@/components/product/analytics-skeleton";
 import { EvilBarRows } from "@/components/product/evil-bar-chart";
+import { FormInsightsPanel } from "@/components/product/form-insights-panel";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -418,7 +419,8 @@ function addDaysSafe(date, days) {
 }
 
 /** Overview dashboard with KPI metrics, benchmark badges, and range-scoped activity charts. */
-export function WaitlistAnalytics({ waitListId, emailsEnabled = false }) {
+export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "WAITLIST" }) {
+  const isForm = kind === "FORM";
   const [{ range, from, to }, setRangeState] = useQueryStates(rangeQueryOptions, {
     history: "push",
   });
@@ -556,7 +558,7 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false }) {
   const referralShareLabel =
     referrals?.share == null ? "No signups yet" : `${referrals.share}% of signups`;
   const summarySentence =
-    currentAnalytics && !noActivity && summary?.conversionRate != null
+    !isForm && currentAnalytics && !noActivity && summary?.conversionRate != null
       ? `${number.format(summary.signups)} signups from ${number.format(summary.visitors)} visitors - ${summary.conversionRate}% conversion vs a ~${CONVERSION_MEDIAN_PCT}% typical median.`
       : null;
   const funnelSteps = summary
@@ -587,9 +589,11 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false }) {
     >
       <header className="flex items-end justify-between gap-5 pb-1 max-[600px]:flex-col max-[600px]:items-stretch">
         <div>
-          <h2 id="waitlist-analytics-title">Analytics</h2>
+          <h2 id="waitlist-analytics-title">{isForm ? "Insights" : "Analytics"}</h2>
           <p className="pt-1.25 text-caption text-product-text-secondary">
-            Understand how people discover, join, and share this waitlist.
+            {isForm
+              ? "Review responses, question breakdowns, and form completion."
+              : "Understand how people discover, join, and share this waitlist."}
           </p>
           {summarySentence ? (
             <p className="pt-1 text-caption font-medium text-product-text-primary">
@@ -646,6 +650,7 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false }) {
               Updating analytics…
             </p>
           ) : null}
+          {isForm ? <FormInsightsPanel insights={currentAnalytics.formInsights} /> : null}
           <section
             className="@container min-w-0 overflow-hidden rounded-xl border border-product-border-subtle bg-product-bg-surface shadow-xs"
             aria-labelledby="waitlist-trend-title"
@@ -983,6 +988,8 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false }) {
               </div>
             </section>
           ) : null}
+
+          {!isForm ? <FormInsightsPanel insights={currentAnalytics.formInsights} /> : null}
 
           {emailsEnabled ? (
             <section className={`${DATA_PANEL} pb-4`} aria-labelledby="waitlist-emails-title">

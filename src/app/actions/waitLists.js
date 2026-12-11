@@ -29,6 +29,8 @@ export async function createWaitlistDraft({
   templateId,
   blueprintId = null,
   showReferrals,
+  kind,
+  presentationMode,
 }) {
   try {
     await requireAuth();
@@ -159,6 +161,8 @@ export async function createWaitlistDraft({
         description: description?.trim() || "",
         publicSlug,
         templateId: effectiveTemplateId,
+        ...(kind ? { kind } : {}),
+        ...(presentationMode ? { presentationMode } : {}),
         creationKey,
         ...(claimedWaitListId && !existingDraft ? { id: claimedWaitListId } : {}),
         ...(typeof effectiveShowReferrals === "boolean"

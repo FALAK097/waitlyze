@@ -127,6 +127,13 @@ model WaitList {
   // STRICT tightens IP/device velocity caps and widens silent-mode coverage.
   // Validated in code; unknown values fail open to STANDARD.
   fraudMode              String                        @default("STANDARD")
+  kind                   String                        @default("WAITLIST")
+  presentationMode       String                        @default("LANDING_PAGE")
+  submissionPolicy       String                        @default("UNIQUE_EMAIL")
+  maxSubmissions         Int?
+  opensAt                DateTime?
+  closesAt               DateTime?
+  overflowMode           String                        @default("CLOSE")
   impressions            Impression[]
   shareEvents            ShareEvent[]
   launchRehearsals       LaunchRehearsal[]
@@ -144,6 +151,7 @@ model WaitList {
 
   @@unique([workspaceId, creationKey])
   @@index([workspaceId, status])
+  @@index([workspaceId, kind, status])
   @@index([workspaceId, id])
   @@index([userId, workspaceId])
   @@map("wait_lists")
@@ -182,6 +190,13 @@ model SignUp {
   referralCode            String                  @unique @default(uuid())
   email                   String
   emailNormalized         String?
+  dedupeKey               String?
+  submissionStatus        String                  @default("COMPLETED")
+  qualificationScore      Int                     @default(0)
+  tags                    Json?
+  hiddenFields            Json?
+  endingId                String?
+  resumeTokenHash         String?                 @unique
   device                  String?
   deviceType              String?
   city                    String?
@@ -223,10 +238,12 @@ model SignUp {
   marketingConsentEvents  MarketingConsentEvent[]
   automationRuns          AutomationRun[]
 
-  @@unique([waitListId, emailNormalized])
+  @@unique([waitListId, dedupeKey])
+  @@index([waitListId, emailNormalized])
   @@index([waitListId, uniqueUserId])
   @@index([waitListId, createdAt, id])
   @@index([waitListId, freeAudienceVisible, createdAt, id])
+  @@index([waitListId, submissionStatus, createdAt])
   @@index([waitListId, verifiedAt])
   @@index([waitListId, points, id])
   @@index([ipAddress, createdAt])
@@ -908,11 +925,13 @@ model OauthClientAssertion {
 
 // Additive tenancy: personalOwnerId provides an idempotent legacy mapping.
 model Workspace {
-  id                String                 @id @default(cuid())
-  name              String
-  personalOwnerId   String?                @unique
-  signupUsageCount  Int                    @default(0)
-  personalOwner     User?                  @relation("PersonalWorkspace", fields: [personalOwnerId], references: [id], onDelete: Restrict)
+  id                      String                 @id @default(cuid())
+  name                    String
+  personalOwnerId         String?                @unique
+  signupUsageCount        Int                    @default(0)
+  monthlySignupUsageCount Int                    @default(0)
+  signupUsageMonth        String?
+  personalOwner           User?                  @relation("PersonalWorkspace", fields: [personalOwnerId], references: [id], onDelete: Restrict)
   createdAt         DateTime               @default(now())
   updatedAt         DateTime               @updatedAt
   members           WorkspaceMember[]

@@ -120,6 +120,7 @@ export async function maybeNotifyFreeAudienceLimit(
   workspaceId,
   total,
   threshold = Math.floor(FREE_VISIBLE_SIGNUPS * 0.9),
+  month = new Date().toISOString().slice(0, 7),
 ) {
   try {
     const entitlements = await getWorkspaceEntitlements(db, workspaceId);
@@ -127,16 +128,16 @@ export async function maybeNotifyFreeAudienceLimit(
     const url = `${String(env.BETTER_AUTH_URL || "").replace(/\/$/, "")}/settings?section=billing`;
     const reached = threshold >= FREE_VISIBLE_SIGNUPS || total >= FREE_VISIBLE_SIGNUPS;
     const lead = reached
-      ? `Your Free workspace has reached its first ${FREE_VISIBLE_SIGNUPS} signups.`
-      : `Your Free workspace is approaching ${FREE_VISIBLE_SIGNUPS} signups.`;
+      ? `Your Free workspace has reached ${FREE_VISIBLE_SIGNUPS} visible responses this month.`
+      : `Your Free workspace is approaching ${FREE_VISIBLE_SIGNUPS} visible responses this month.`;
     await notifyOwners(db, workspaceId, {
       kind: "free-audience-limit",
       subject: reached
-        ? `Your first ${FREE_VISIBLE_SIGNUPS} signups are ready`
-        : `Your first ${FREE_VISIBLE_SIGNUPS} signups are nearly here`,
-      html: `<p>${lead} New signups will continue to be collected after ${FREE_VISIBLE_SIGNUPS}, but you can view and export only the first ${FREE_VISIBLE_SIGNUPS} until you upgrade to Pro.</p><p><a href="${url}">View Pro plans</a></p>`,
-      text: `${lead} New signups will continue to be collected after ${FREE_VISIBLE_SIGNUPS}, but you can view and export only the first ${FREE_VISIBLE_SIGNUPS} until you upgrade to Pro.\n\nView Pro plans: ${url}`,
-      idempotencyKey: `free-audience-limit:${workspaceId}:${threshold}`,
+        ? `You’ve reached ${FREE_VISIBLE_SIGNUPS} visible responses this month`
+        : `You’re nearly at ${FREE_VISIBLE_SIGNUPS} visible responses this month`,
+      html: `<p>${lead} Waitlyze keeps collecting every response after ${FREE_VISIBLE_SIGNUPS}. Free shows and exports up to ${FREE_VISIBLE_SIGNUPS} responses per month—upgrade to Pro anytime to view and export all saved responses.</p><p><a href="${url}">View Pro plans</a></p>`,
+      text: `${lead} Waitlyze keeps collecting every response after ${FREE_VISIBLE_SIGNUPS}. Free shows and exports up to ${FREE_VISIBLE_SIGNUPS} responses per month—upgrade to Pro anytime to view and export all saved responses.\n\nView Pro plans: ${url}`,
+      idempotencyKey: `free-audience-limit:${workspaceId}:${month}:${threshold}`,
     });
   } catch (error) {
     console.error("Free audience limit notice failed", error?.message || "unknown error");
@@ -316,6 +317,91 @@ export async function notifyWaitlistPublished(db, waitListId) {
     return queued > 0;
   } catch (error) {
     console.error("Published notice failed", error?.message || "unknown error");
+    return false;
+  }
+}
+
+function escapeNoticeHtml(value) {
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch],
+  );
+}
+
+function formatAnswerText(val) {
+  if (Array.isArray(val)) return val.join(", ");
+  if (val && typeof val === "object") return val.name || val.url || "Attachment";
+  return String(val ?? "-");
+}
+
+export async function maybeNotifyNewSubmission(db, waitListId, signUpId) {
+  try {
+    if (!waitListId || !signUpId) return false;
+    const [waitList, signUp] = await Promise.all([
+      db.waitList.findUnique({
+        where: { id: waitListId },
+        select: { id: true, name: true, kind: true, status: true, workspaceId: true },
+      }),
+      db.signUp.findUnique({
+        where: { id: signUpId },
+        select: {
+          id: true,
+          email: true,
+          phone: true,
+          customFields: true,
+          tags: true,
+          qualificationScore: true,
+          submissionStatus: true,
+          freeAudienceVisible: true,
+        },
+      }),
+    ]);
+    if (
+      !waitList ||
+      !signUp ||
+      waitList.status !== "PUBLISHED" ||
+      signUp.submissionStatus === "PARTIAL"
+    )
+      return false;
+    if (!signUp.freeAudienceVisible) {
+      const entitlements = await getWorkspaceEntitlements(db, waitList.workspaceId);
+      if (entitlements.plan !== "PRO") return false;
+    }
+
+    const answers = Array.isArray(signUp.customFields) ? signUp.customFields : [];
+    const formName = clean(waitList.name || "Your form");
+    const respondentLabel = signUp.email ? clean(signUp.email) : "Anonymous respondent";
+    const base = String(env.BETTER_AUTH_URL || "").replace(/\/$/, "");
+    const viewUrl = `${base}/waitlists/${encodeURIComponent(waitListId)}/subscribers`;
+
+    const answerRowsHtml = answers
+      .slice(0, 15)
+      .map(
+        (item) =>
+          `<tr><td style="padding:6px 12px 6px 0;font-weight:600;vertical-align:top;color:#182018">${escapeNoticeHtml(item.label || item.id)}</td><td style="padding:6px 0;color:#4a554a">${escapeNoticeHtml(formatAnswerText(item.value))}</td></tr>`,
+      )
+      .join("");
+    const answerLines = answers
+      .slice(0, 15)
+      .map((item) => `- ${item.label || item.id}: ${formatAnswerText(item.value)}`)
+      .join("\n");
+
+    const tags = Array.isArray(signUp.tags) && signUp.tags.length ? signUp.tags.join(", ") : "";
+    const subject = `New response on ${formName}${signUp.email ? ` from ${respondentLabel}` : ""}`;
+    const html = `<p><strong>${escapeNoticeHtml(respondentLabel)}</strong> submitted a response on <strong>${escapeNoticeHtml(formName)}</strong>.</p>${tags ? `<p><strong>Tags:</strong> ${escapeNoticeHtml(tags)}</p>` : ""}${answerRowsHtml ? `<table style="border-collapse:collapse;margin:16px 0">${answerRowsHtml}</table>` : ""}<p><a href="${viewUrl}">View full response in Waitlyze</a></p>`;
+    const text = `New response on ${formName} (${respondentLabel}).${tags ? `\nTags: ${tags}` : ""}${answerLines ? `\n\n${answerLines}` : ""}\n\nView response: ${viewUrl}`;
+
+    const { queued } = await notifyOwners(db, waitList.workspaceId, {
+      kind: "form-submission",
+      waitListId,
+      subject,
+      html,
+      text,
+      idempotencyKey: `form-submission:${signUpId}`,
+    });
+    return queued > 0;
+  } catch (error) {
+    console.error("Form submission notice failed", error?.message || "unknown error");
     return false;
   }
 }

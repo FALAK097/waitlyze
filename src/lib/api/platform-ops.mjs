@@ -79,14 +79,20 @@ export function publicBaseUrl() {
   return String(process.env.BETTER_AUTH_URL || "https://waitlyze.com").replace(/\/$/, "");
 }
 
-export function waitlistPublicUrl(publicSlug, customDomainHostname = null) {
+export function waitlistPublicUrl(publicSlug, customDomainHostname = null, kind = "WAITLIST") {
   if (customDomainHostname) return `https://${customDomainHostname}`;
   if (!publicSlug) return null;
-  return `${publicBaseUrl()}/w/${encodeURIComponent(publicSlug)}`;
+  const prefix = kind === "FORM" ? "f" : "w";
+  return `${publicBaseUrl()}/${prefix}/${encodeURIComponent(publicSlug)}`;
 }
 
-export function subscriberReferralUrl(publicSlug, referralCode, customDomainHostname = null) {
-  const base = waitlistPublicUrl(publicSlug, customDomainHostname);
+export function subscriberReferralUrl(
+  publicSlug,
+  referralCode,
+  customDomainHostname = null,
+  kind = "WAITLIST",
+) {
+  const base = waitlistPublicUrl(publicSlug, customDomainHostname, kind);
   if (!base || !referralCode) return null;
   return `${base}?r=${encodeURIComponent(referralCode)}`;
 }
@@ -111,26 +117,30 @@ export async function createDraftWaitlistOp({
   websiteUrl = null,
   publicSlug,
   templateId = "simple",
-  showReferrals = true,
+  kind,
+  presentationMode,
+  showReferrals,
   sendEmailsToSubscribers = true,
   creationKey,
 }) {
   const slug =
     publicSlug ||
     `${
-      String(name || "waitlist")
+      String(name || (kind === "FORM" ? "form" : "waitlist"))
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)/g, "")
-        .slice(0, 36) || "waitlist"
+        .slice(0, 36) || (kind === "FORM" ? "form" : "waitlist")
     }-${randomBytes(2).toString("hex")}`;
 
   const draft = await createDraft(prisma, userId, workspaceId, {
     name,
     description: description || "",
     publicSlug: slug,
-    templateId: templateId || "simple",
-    showReferrals,
+    templateId: templateId || (kind === "FORM" ? "form-contact" : "simple"),
+    ...(kind ? { kind } : {}),
+    ...(presentationMode ? { presentationMode } : {}),
+    ...(typeof showReferrals === "boolean" ? { showReferrals } : {}),
     sendEmailsToSubscribers,
     creationKey: creationKey || randomUUID(),
   });
@@ -390,6 +400,7 @@ export async function addSubscriberDirectOp({
       uniqueUserId: `api_${randomUUID()}`,
       email: email.trim(),
       emailNormalized: normalizedEmail,
+      dedupeKey: normalizedEmail,
       freeAudienceVisible,
       points: 0,
       verifiedAt: autoVerify ? now : null,

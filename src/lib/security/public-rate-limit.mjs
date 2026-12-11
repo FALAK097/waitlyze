@@ -29,12 +29,14 @@ const policies = {
     campaign: [100000, DAY],
     client: [60, HOUR],
     recipient: [5, DAY],
+    optionalRecipient: true,
   },
   apiSignup: {
     global: [250000, DAY],
     campaign: [100000, DAY],
     client: [10000, HOUR],
     recipient: [5, DAY],
+    optionalRecipient: true,
     authenticated: true,
   },
   impression: { global: [500000, HOUR], campaign: [100000, HOUR], client: [240, HOUR] },
@@ -92,16 +94,27 @@ export async function consumePublicBudget(
   if (policy.authenticated && (typeof actorId !== "string" || !actorId || actorId.length > 128)) {
     throw new PublicRateLimitError(503);
   }
-  if (policy.recipient && (typeof email !== "string" || email.length > 320)) {
-    throw new PublicRateLimitError(503);
+  const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+  if (policy.recipient) {
+    if (policy.optionalRecipient) {
+      if (
+        email !== undefined &&
+        email !== null &&
+        (typeof email !== "string" || email.length > 320)
+      ) {
+        throw new PublicRateLimitError(503);
+      }
+    } else if (typeof email !== "string" || !normalizedEmail || email.length > 320) {
+      throw new PublicRateLimitError(503);
+    }
   }
 
   const hash = (value) => createHmac("sha256", secret).update(value).digest("hex");
   // Check/consume narrowest buckets first (recipient -> client -> campaign -> global)
   // so a single abusive recipient/client cannot exhaust campaign or global budgets.
   const buckets = [
-    ...(policy.recipient
-      ? [[`public:${kind}:recipient:${hash(email.trim().toLowerCase())}`, ...policy.recipient]]
+    ...(policy.recipient && normalizedEmail
+      ? [[`public:${kind}:recipient:${hash(normalizedEmail)}`, ...policy.recipient]]
       : []),
     [
       `public:${kind}:client:${hash(policy.authenticated ? `actor:${actorId}` : publicClientIdentity(headers))}`,

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { PublishedWaitlistPage } from "@/components/product/published-waitlist-page";
+import { checkFormLifecycle } from "@/lib/campaigns/form-rules.mjs";
 import { resolvePublishedWaitlistPage } from "@/lib/campaigns/published-waitlist-page.mjs";
 import { env } from "@/lib/env.mjs";
 import prisma from "@/lib/prisma";
@@ -18,11 +19,12 @@ const publishedPage = cache(async function publishedPage(slug) {
     select: {
       id: true,
       workspaceId: true,
+      kind: true,
       name: true,
       status: true,
       publishedRevision: true,
       showReferrals: true,
-      _count: { select: { signUps: true } },
+      _count: { select: { signUps: { where: { submissionStatus: { not: "PARTIAL" } } } } },
     },
   });
   return resolvePublishedWaitlistPage(waitList);
@@ -75,6 +77,7 @@ export default async function PublicWaitlistPage({ params }) {
   if (!page) return notFound();
   // A paused list has no resolved snapshot, and the shared component owns its paused UI.
   if (page.paused) return <PublishedWaitlistPage page={page} />;
+  const lifecycle = checkFormLifecycle(page.snapshot.form, page.waitList._count?.signUps ?? 0);
   return (
     <PublishedWaitlistPage
       page={page}
@@ -84,10 +87,17 @@ export default async function PublicWaitlistPage({ params }) {
         <SignupForm
           slug={slug}
           waitListId={page.waitList.id}
+          kind={page.waitList.kind || "WAITLIST"}
           showReferrals={page.waitList.showReferrals}
-          formConfig={snapshot.form}
+          formConfig={{
+            ...snapshot.form,
+            enablePartialSubmissions: Boolean(
+              snapshot.form.enablePartialSubmissions && page.canPartialSubmissions,
+            ),
+          }}
           statusPage={snapshot.statusPage}
           brand={snapshot.brand}
+          lifecycle={lifecycle}
           turnstileSiteKey={
             snapshot.form.requireTurnstile ? env.TURNSTILE_SITE_KEY?.trim() || "" : ""
           }

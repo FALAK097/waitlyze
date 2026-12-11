@@ -4,21 +4,22 @@ import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 
-export function WaitlistNav({ id, canSendEmail }) {
+export function WaitlistNav({ id, canSendEmail, kind = "WAITLIST" }) {
   const pathname = usePathname();
   const root = `/waitlists/${id}`;
+  const isForm = kind === "FORM";
   const tabs = [
     [root, "Builder"],
-    [`${root}/subscribers`, "Signups"],
+    [`${root}/subscribers`, isForm ? "Responses" : "Signups"],
     ...(canSendEmail ? [[`${root}/emails`, "Emails"]] : []),
-    [`${root}/analytics`, "Analytics"],
+    [`${root}/analytics`, isForm ? "Insights" : "Analytics"],
     [`${root}/settings`, "Settings"],
   ];
   const isCurrent = (href) =>
     href === root ? pathname === root : pathname === href || pathname.startsWith(`${href}/`);
   return (
     <nav
-      aria-label="Waitlist sections"
+      aria-label="Project sections"
       className="no-scrollbar -me-2.5 flex gap-5 overflow-x-auto pb-0 motion-reduce:snap-none max-[480px]:snap-x max-sm:me-0 max-sm:w-full max-sm:px-4"
     >
       {tabs.map(([href, label]) => (

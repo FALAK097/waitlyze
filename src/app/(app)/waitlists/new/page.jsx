@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { CreateWaitlistDialog } from "@/components/product/create-waitlist-dialog";
 import prisma from "@/lib/prisma";
-import { isTemplateId } from "@/lib/templates/gallery.mjs";
+import { isTemplateId, templateKind } from "@/lib/templates/gallery.mjs";
 import {
   BLUEPRINT_COOKIE_NAME,
   getActiveToolBlueprint,
@@ -12,7 +12,7 @@ import {
 import { getToolBySlug } from "@/lib/tools/registry.mjs";
 import { currentWorkspace } from "@/lib/workspaces/current";
 
-export const metadata = { title: "New waitlist" };
+export const metadata = { title: "New project" };
 
 export default async function NewWaitlistPage({ searchParams }) {
   const [resolved, { user, workspace }, cookieStore] = await Promise.all([
@@ -21,6 +21,7 @@ export default async function NewWaitlistPage({ searchParams }) {
     cookies(),
   ]);
   const template = Array.isArray(resolved?.template) ? resolved.template[0] : resolved?.template;
+  const requestedKind = Array.isArray(resolved?.kind) ? resolved.kind[0] : resolved?.kind;
   const queryBlueprintId = Array.isArray(resolved?.blueprint)
     ? resolved.blueprint[0]
     : resolved?.blueprint;
@@ -35,7 +36,14 @@ export default async function NewWaitlistPage({ searchParams }) {
     ? blueprintRecord.payload.templateId
     : isTemplateId(template)
       ? template
-      : "simple";
+      : requestedKind === "FORM"
+        ? "form-beta-application"
+        : "simple";
+
+  const initialKind =
+    requestedKind === "FORM" || requestedKind === "WAITLIST"
+      ? requestedKind
+      : templateKind(initialTemplateId);
 
   const toolMeta = blueprintRecord ? getToolBySlug(blueprintRecord.toolSlug) : null;
   const initialBlueprint = blueprintRecord
@@ -59,12 +67,12 @@ export default async function NewWaitlistPage({ searchParams }) {
       aria-labelledby="new-waitlist-title"
     >
       <h1 id="new-waitlist-title" className="mb-2! text-title">
-        {initialBlueprint ? "Review and create your waitlist" : "Create a waitlist"}
+        {initialBlueprint ? "Review and create your project" : "Create a project"}
       </h1>
       <p className="text-sm text-product-text-secondary">
         {initialBlueprint
           ? `Prefilled from ${initialBlueprint.toolTitle}. Review your draft settings below. Nothing is published automatically.`
-          : "Name the launch, then shape the page in Builder."}
+          : "Choose a waitlist or form, then customize it in Builder."}
       </p>
       {blueprintExpired && (
         <p
@@ -72,13 +80,14 @@ export default async function NewWaitlistPage({ searchParams }) {
           className="mx-auto mt-4 max-w-md rounded-lg border border-product-border-subtle bg-product-bg-inset px-4 py-2.5 text-caption text-product-text-secondary"
         >
           That Launch Lab blueprint has expired or was already claimed. You can still create a fresh
-          waitlist below.
+          project below.
         </p>
       )}
       <div className="mt-5">
         <CreateWaitlistDialog
           initialOpen
           initialTemplateId={initialTemplateId}
+          initialKind={initialKind}
           initialBlueprint={initialBlueprint}
           workspaceId={workspace.id}
           canManageBilling={workspace.members?.[0]?.role === "OWNER"}
@@ -89,7 +98,7 @@ export default async function NewWaitlistPage({ searchParams }) {
         href={initialBlueprint ? "/waitlists?dismissBlueprint=1" : "/waitlists"}
         className="mt-5 inline-block"
       >
-        Back to waitlists
+        Back to projects
       </Link>
     </section>
   );

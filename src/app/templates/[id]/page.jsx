@@ -8,7 +8,12 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { UseTemplateButton } from "@/components/templates/use-template-button";
 import { absoluteUrl, breadcrumbNode } from "@/lib/seo-helpers";
 import { listTemplates } from "@/lib/templates/catalog.mjs";
-import { TEMPLATE_IDS, getGalleryMeta, isTemplateId } from "@/lib/templates/gallery.mjs";
+import {
+  TEMPLATE_IDS,
+  getGalleryMeta,
+  isFormTemplateId,
+  isTemplateId,
+} from "@/lib/templates/gallery.mjs";
 
 export function generateStaticParams() {
   return TEMPLATE_IDS.map((id) => ({ id }));
@@ -54,6 +59,11 @@ export default async function TemplateDetailPage({ params }) {
   const template = listTemplates().find((entry) => entry.id === id);
   if (!template) notFound();
   const meta = getGalleryMeta(id);
+  const isForm = template.kind === "FORM" || isFormTemplateId(id);
+  const projectKind = isForm ? "FORM" : "WAITLIST";
+  const customQuestions = Array.isArray(template.snapshot.form?.customFields)
+    ? template.snapshot.form.customFields
+    : [];
   const visibleSections = template.snapshot.sections.filter((section) => section.visible);
   const heroSection = visibleSections.find((section) => section.type === "hero");
   const currentIndex = TEMPLATE_IDS.indexOf(id);
@@ -110,12 +120,13 @@ export default async function TemplateDetailPage({ params }) {
             <UseTemplateButton
               templateId={template.id}
               templateName={template.name}
+              kind={projectKind}
               className="inline-flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-md bg-product-text-primary px-6 py-3 text-body font-semibold text-product-bg-page focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
             >
-              Use the {template.name} template
+              Use this template free
             </UseTemplateButton>
             <span className="text-micro text-product-text-secondary">
-              Free to use. No credit card needed.
+              Free to use. Includes 500 visible responses/month (unlimited collection).
             </span>
           </div>
         </section>
@@ -154,23 +165,49 @@ export default async function TemplateDetailPage({ params }) {
               ))}
             </ul>
             <p className="mt-5 text-sm leading-relaxed text-product-text-secondary">
-              Every Waitlyze waitlist template includes verified email confirmation, personal
-              referral links, queue-position status pages, UTM source attribution, and custom domain
-              publishing. Read our{" "}
-              <Link
-                href="/blog/waitlist-landing-page-checklist"
-                className="font-medium text-product-text-primary underline underline-offset-4 hover:text-product-success-text"
-              >
-                waitlist landing page checklist
-              </Link>{" "}
-              and{" "}
-              <Link
-                href="/blog/referral-waitlist-guide"
-                className="font-medium text-product-text-primary underline underline-offset-4 hover:text-product-success-text"
-              >
-                referral waitlist guide
-              </Link>{" "}
-              to customize your copy before launch.
+              {isForm ? (
+                <>
+                  Includes {customQuestions.length} pre-built questions in{" "}
+                  <strong className="text-product-text-primary">
+                    {template.snapshot.form?.presentationMode || "classic"}
+                  </strong>{" "}
+                  mode, conditional logic support, UTM tracking, and clean CSV export. Explore more{" "}
+                  <Link
+                    href="/form-builder"
+                    className="font-medium text-product-text-primary underline underline-offset-4 hover:text-product-success-text"
+                  >
+                    conversational form features
+                  </Link>{" "}
+                  or compare alternatives on{" "}
+                  <Link
+                    href="/compare/forms"
+                    className="font-medium text-product-text-primary underline underline-offset-4 hover:text-product-success-text"
+                  >
+                    our form builder comparison
+                  </Link>
+                  .
+                </>
+              ) : (
+                <>
+                  Every Waitlyze waitlist template includes verified email confirmation, personal
+                  referral links, queue-position status pages, UTM source attribution, and custom
+                  domain publishing. Read our{" "}
+                  <Link
+                    href="/blog/waitlist-landing-page-checklist"
+                    className="font-medium text-product-text-primary underline underline-offset-4 hover:text-product-success-text"
+                  >
+                    waitlist landing page checklist
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    href="/blog/referral-waitlist-guide"
+                    className="font-medium text-product-text-primary underline underline-offset-4 hover:text-product-success-text"
+                  >
+                    referral waitlist guide
+                  </Link>{" "}
+                  to customize your copy before launch.
+                </>
+              )}
             </p>
           </div>
           <div>
@@ -233,7 +270,7 @@ export default async function TemplateDetailPage({ params }) {
             id="related-templates-heading"
             className="font-product-display text-section leading-snug font-semibold tracking-tight"
           >
-            Related waitlist templates
+            Related templates
           </h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {relatedTemplateIds.map((relatedId) => {

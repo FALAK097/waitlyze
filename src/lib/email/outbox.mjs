@@ -860,6 +860,123 @@ export async function dispatchPendingOutboxEvents(
       await dispatchOffboard(db, event, send, now, attempt, result);
       return;
     }
+    if (event.type === "FORM_SUBMISSION_RECEIPT_REQUESTED" && payload) {
+      const [signup, waitList] = await Promise.all([
+        db.signUp.findUnique({
+          where: { id: payload.signUpId },
+          select: { id: true, email: true, emailNormalized: true, customFields: true },
+        }),
+        db.waitList.findUnique({
+          where: { id: event.waitListId || payload.waitListId },
+          select: { id: true, name: true, status: true, workspaceId: true },
+        }),
+      ]);
+      const recipientEmail = signup?.email?.trim();
+      if (!signup || !recipientEmail || !waitList || waitList.status !== "PUBLISHED") {
+        await db.outboxEvent.update({
+          where: { id: event.id },
+          data: {
+            status: "FAILED",
+            processedAt: now,
+            lockedAt: null,
+            payload: { signUpId: payload.signUpId, waitListId: waitList?.id || event.waitListId },
+            lastErrorCode: "SIGNUP_NOT_SENDABLE",
+          },
+        });
+        result.skipped++;
+        return;
+      }
+      const suppressed =
+        waitList.workspaceId &&
+        (await db.emailSuppression.findUnique({
+          where: {
+            workspaceId_emailNormalized: {
+              workspaceId: waitList.workspaceId,
+              emailNormalized: normalizeEmail(signup.emailNormalized || recipientEmail),
+            },
+          },
+        }));
+      if (suppressed) {
+        await db.outboxEvent.update({
+          where: { id: event.id },
+          data: {
+            status: "FAILED",
+            processedAt: now,
+            lockedAt: null,
+            payload: { signUpId: payload.signUpId, waitListId: waitList.id },
+            lastErrorCode: "RECIPIENT_SUPPRESSED",
+          },
+        });
+        result.skipped++;
+        return;
+      }
+      try {
+        const answers = Array.isArray(signup.customFields) ? signup.customFields : [];
+        const listHtml = answers
+          .map((item) => {
+            const val = Array.isArray(item.value)
+              ? item.value.join(", ")
+              : item.value && typeof item.value === "object"
+                ? item.value.name || item.value.url || "Attachment"
+                : String(item.value ?? "-");
+            return `<tr><td style="padding:8px 12px 8px 0;font-weight:600;border-bottom:1px solid #eceee9">${escapeHtml(item.label || item.id)}</td><td style="padding:8px 0;border-bottom:1px solid #eceee9">${escapeHtml(val)}</td></tr>`;
+          })
+          .join("");
+        const listText = answers
+          .map((item) => {
+            const val = Array.isArray(item.value)
+              ? item.value.join(", ")
+              : item.value && typeof item.value === "object"
+                ? item.value.name || item.value.url || "Attachment"
+                : String(item.value ?? "-");
+            return `${item.label || item.id}: ${val}`;
+          })
+          .join("\n");
+        const title = waitList.name || "Form submission";
+        const html = `<!doctype html><html lang="en"><meta charset="utf-8"><body style="margin:0;background:#f7f8f2;color:#182018;font:15px/1.6 Arial,sans-serif"><main style="max-width:560px;margin:28px auto;padding:28px;background:#fff;border:1px solid #e5e7eb;border-radius:14px"><h1 style="margin:0 0 8px;font-size:20px">Thanks for submitting ${escapeHtml(title)}</h1><p style="margin:0 0 18px;color:#5a655a">Here is a copy of your responses for your records.</p>${listHtml ? `<table style="width:100%;border-collapse:collapse">${listHtml}</table>` : ""}</main></body></html>`;
+        const text = `Thanks for submitting ${title}.\n\n${listText}`;
+        const response = await send({
+          to: recipientEmail,
+          subject: `Copy of your submission: ${title}`,
+          html,
+          text,
+          idempotencyKey: event.eventKey,
+          workspaceId: waitList.workspaceId,
+          waitListId: waitList.id,
+        });
+        if (response?.error) throw response.error;
+        const providerMessageId = response?.data?.id || response?.id || "receipt-sent";
+        await db.outboxEvent.update({
+          where: { id: event.id },
+          data: {
+            status: "DELIVERED",
+            providerMessageId,
+            processedAt: now,
+            lockedAt: null,
+            payload: { signUpId: payload.signUpId, waitListId: waitList.id },
+            lastErrorCode: null,
+          },
+        });
+        result.accepted++;
+      } catch (error) {
+        const canRetry = attempt < MAX_ATTEMPTS && transient(error);
+        const delay = Math.min(RETRY_BASE_MS * 2 ** Math.min(attempt - 1, 6), 60 * 60 * 1000);
+        await db.outboxEvent.update({
+          where: { id: event.id },
+          data: {
+            status: canRetry ? "PENDING" : "FAILED",
+            availableAt: canRetry ? new Date(now.getTime() + delay) : now,
+            processedAt: canRetry ? null : now,
+            lockedAt: null,
+            payload: canRetry ? payload : { signUpId: payload.signUpId, waitListId: waitList.id },
+            lastErrorCode: String(error?.code || "RECEIPT_SEND_FAILED").slice(0, 80),
+          },
+        });
+        if (canRetry) result.retried++;
+        else result.failed++;
+      }
+      return;
+    }
     if (event.type !== "SIGNUP_VERIFICATION_REQUESTED" || !payload) {
       await db.outboxEvent.update({
         where: { id: event.id },

@@ -144,6 +144,54 @@ const TEMPLATE_PROFILES = Object.freeze({
     aesthetics: ["clean_editorial", "bold_contrast"],
     hasMedia: false,
   },
+  "form-beta-application": {
+    name: "Beta Application Form",
+    categories: ["saas", "ai", "developer"],
+    assets: ["text_only", "screenshots"],
+    motions: ["beta_application", "email_only"],
+    aesthetics: ["clean_editorial", "bold_contrast"],
+    hasMedia: false,
+  },
+  "form-lead-qualification": {
+    name: "Lead Qualification Form",
+    categories: ["saas", "other", "developer"],
+    assets: ["text_only", "screenshots"],
+    motions: ["beta_application", "email_only"],
+    aesthetics: ["clean_editorial", "bold_contrast"],
+    hasMedia: false,
+  },
+  "form-nps-feedback": {
+    name: "NPS Feedback Survey",
+    categories: ["saas", "mobile", "community"],
+    assets: ["text_only"],
+    motions: ["email_only"],
+    aesthetics: ["clean_editorial", "warm_consumer"],
+    hasMedia: false,
+  },
+  "form-contact": {
+    name: "Contact & Intake Form",
+    categories: ["other", "saas", "creator"],
+    assets: ["text_only"],
+    motions: ["email_only"],
+    aesthetics: ["clean_editorial"],
+    hasMedia: false,
+  },
+  "form-event-registration": {
+    name: "Event Registration Form",
+    categories: ["event", "community"],
+    assets: ["text_only", "screenshots"],
+    motions: ["email_only", "beta_application"],
+    aesthetics: ["bold_contrast", "clean_editorial"],
+    hasMedia: false,
+  },
+  "form-job-application": {
+    name: "Job Application Form",
+    categories: ["other", "saas", "developer"],
+    assets: ["text_only"],
+    motions: ["beta_application", "email_only"],
+    aesthetics: ["clean_editorial"],
+    hasMedia: false,
+  },
 });
 
 export function recommendTemplates({
@@ -153,8 +201,15 @@ export function recommendTemplates({
   aesthetic = "clean_editorial",
 } = {}) {
   const scored = TEMPLATE_IDS.map((templateId) => {
-    const profile = TEMPLATE_PROFILES[templateId];
     const galleryMeta = getGalleryMeta(templateId);
+    const profile = TEMPLATE_PROFILES[templateId] ?? {
+      name: galleryMeta?.seoTitle || templateId,
+      categories: ["other"],
+      assets: ["text_only"],
+      motions: ["email_only"],
+      aesthetics: ["clean_editorial"],
+      hasMedia: false,
+    };
 
     // 1. Category fit (40 pts)
     let categoryScore = 10;

@@ -19,6 +19,7 @@ export async function POST(request, { params }) {
     id: true,
     workspaceId: true,
     publicSlug: true,
+    kind: true,
     templateRevision: true,
     customDomain: { select: { hostname: true, status: true } },
   });
@@ -44,7 +45,7 @@ export async function POST(request, { params }) {
       {
         ...result,
         publicSlug: check.waitlist.publicSlug,
-        publicUrl: waitlistPublicUrl(check.waitlist.publicSlug, activeHost),
+        publicUrl: waitlistPublicUrl(check.waitlist.publicSlug, activeHost, check.waitlist.kind),
       },
       { budget },
     );

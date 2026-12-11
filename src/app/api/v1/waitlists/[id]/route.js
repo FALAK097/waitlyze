@@ -1,11 +1,7 @@
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 
 import { formatSafeDomain } from "@/lib/api/infra-ops.mjs";
-import {
-  publicBaseUrl,
-  updateWaitlistFieldsOp,
-  waitlistPublicUrl,
-} from "@/lib/api/platform-ops.mjs";
+import { updateWaitlistFieldsOp, waitlistPublicUrl } from "@/lib/api/platform-ops.mjs";
 import {
   authenticateV1,
   requireV1Waitlist,
@@ -38,6 +34,7 @@ export async function GET(request, { params }) {
     description: true,
     websiteUrl: true,
     publicSlug: true,
+    kind: true,
     status: true,
     showReferrals: true,
     sendEmailsToSubscribers: true,
@@ -78,9 +75,9 @@ export async function GET(request, { params }) {
       description: waitlist.description,
       websiteUrl: waitlist.websiteUrl,
       publicSlug: waitlist.publicSlug,
-      publicUrl: waitlistPublicUrl(waitlist.publicSlug, activeHost),
+      publicUrl: waitlistPublicUrl(waitlist.publicSlug, activeHost, waitlist.kind),
       fallbackPublicUrl: waitlist.publicSlug
-        ? `${publicBaseUrl()}/w/${encodeURIComponent(waitlist.publicSlug)}`
+        ? waitlistPublicUrl(waitlist.publicSlug, null, waitlist.kind)
         : null,
       showReferrals: waitlist.showReferrals,
       sendEmailsToSubscribers: waitlist.sendEmailsToSubscribers,
@@ -118,6 +115,7 @@ export async function PATCH(request, { params }) {
     description: true,
     websiteUrl: true,
     publicSlug: true,
+    kind: true,
     templateRevision: true,
     templateSnapshot: true,
     showReferrals: true,

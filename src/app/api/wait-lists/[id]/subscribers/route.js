@@ -24,6 +24,7 @@ import {
 } from "@/lib/campaigns/referral-position.mjs";
 import { toSqliteIso } from "@/lib/db/sqlite-helpers.mjs";
 import prisma from "@/lib/prisma";
+import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "@/lib/templates/catalog.mjs";
 import { campaignRouteAccess } from "@/lib/workspaces/campaign-route-access.mjs";
 
 function parseSqliteDate(value) {
@@ -54,14 +55,49 @@ async function getAccess(request, id) {
     select: {
       id: true,
       workspaceId: true,
+      kind: true,
       showReferrals: true,
       sendEmailsToSubscribers: true,
       publicSlug: true,
+      publishedRevision: true,
+      templateSnapshot: true,
     },
   });
   if (access.response) return access;
-  const visibility = await audienceVisibility(prisma, access.waitlist.workspaceId);
-  return { scope: access.scope, visibility, ...access.waitlist };
+  const [visibility, publication] = await Promise.all([
+    audienceVisibility(prisma, access.waitlist.workspaceId),
+    access.waitlist.publishedRevision
+      ? prisma.waitListPublicationRevision.findUnique({
+          where: {
+            waitListId_revision: {
+              waitListId: access.waitlist.id,
+              revision: access.waitlist.publishedRevision,
+            },
+          },
+          select: { snapshot: true },
+        })
+      : null,
+  ]);
+  const defsMap = new Map();
+  for (const snap of [publication?.snapshot, access.waitlist.templateSnapshot]) {
+    if (!snap) continue;
+    const parsed = templateSnapshotSchema.safeParse(sanitizeLegacySnapshotForRead(snap));
+    if (!parsed.success) continue;
+    const fields = Array.isArray(parsed.data.form?.customFields)
+      ? parsed.data.form.customFields
+      : [];
+    for (const f of fields) {
+      if (f.type !== "statement" && f.type !== "hidden" && !defsMap.has(f.id)) {
+        defsMap.set(f.id, { id: f.id, label: f.label, type: f.type });
+      }
+    }
+  }
+  return {
+    scope: access.scope,
+    visibility,
+    ...access.waitlist,
+    formFieldDefs: Array.from(defsMap.values()),
+  };
 }
 
 async function verificationDelivery(waitListId, signupIds) {
@@ -111,7 +147,10 @@ function failedVerificationWhere(waitListId, filters) {
     AND (${filters.visibleOnly === false} OR "signup"."freeAudienceVisible" = 1)
     AND (${filters.status} = 'all'
       OR (${filters.status} = 'verified' AND "signup"."verifiedAt" IS NOT NULL)
-      OR (${filters.status} = 'pending' AND "signup"."verifiedAt" IS NULL))
+      OR (${filters.status} = 'pending' AND "signup"."verifiedAt" IS NULL)
+      OR (${filters.status} = 'partial' AND "signup"."submissionStatus" = 'PARTIAL')
+      OR (${filters.status} = 'qualified' AND "signup"."submissionStatus" = 'QUALIFIED')
+      OR (${filters.status} = 'disqualified' AND "signup"."submissionStatus" = 'DISQUALIFIED'))
     AND (${filters.query} = '' OR LOWER("signup"."email") LIKE LOWER(${`%${escapeLike(filters.query)}%`}) ESCAPE '\\')
     AND (${filters.country} = '' OR LOWER("signup"."country") LIKE LOWER(${`%${escapeLike(filters.country)}%`}) ESCAPE '\\')
     AND (${filters.city} = '' OR LOWER("signup"."city") LIKE LOWER(${`%${escapeLike(filters.city)}%`}) ESCAPE '\\')
@@ -264,7 +303,10 @@ function positionAudienceWhere(waitListId, filters) {
     AND (${filters.visibleOnly === false} OR "signup"."freeAudienceVisible" = 1)
     AND (${filters.status} = 'all'
       OR (${filters.status} = 'verified' AND "signup"."verifiedAt" IS NOT NULL)
-      OR (${filters.status} = 'pending' AND "signup"."verifiedAt" IS NULL))
+      OR (${filters.status} = 'pending' AND "signup"."verifiedAt" IS NULL)
+      OR (${filters.status} = 'partial' AND "signup"."submissionStatus" = 'PARTIAL')
+      OR (${filters.status} = 'qualified' AND "signup"."submissionStatus" = 'QUALIFIED')
+      OR (${filters.status} = 'disqualified' AND "signup"."submissionStatus" = 'DISQUALIFIED'))
     AND (${filters.query} = '' OR LOWER("signup"."email") LIKE LOWER(${`%${escapeLike(filters.query)}%`}) ESCAPE '\\')
     AND (${filters.country} = '' OR LOWER("signup"."country") LIKE LOWER(${`%${escapeLike(filters.country)}%`}) ESCAPE '\\')
     AND (${filters.city} = '' OR LOWER("signup"."city") LIKE LOWER(${`%${escapeLike(filters.city)}%`}) ESCAPE '\\')
@@ -497,6 +539,12 @@ const ROW_SELECT = {
   utmTerm: true,
   utmContent: true,
   points: true,
+  customFields: true,
+  submissionStatus: true,
+  qualificationScore: true,
+  tags: true,
+  hiddenFields: true,
+  endingId: true,
   referredBy: {
     select: {
       referredBy: {
@@ -696,6 +744,8 @@ export async function GET(request, { params }) {
       position: pagePositions.get(row.id) ?? null,
     }));
     const flags = {
+      projectKind: access.kind || "WAITLIST",
+      formFieldDefs: access.formFieldDefs || [],
       showReferrals: access.showReferrals,
       sendEmailsToSubscribers: access.sendEmailsToSubscribers,
       publicSlug: access.publicSlug,
@@ -730,7 +780,12 @@ export async function POST(request, { params }) {
     // normalize the same way here: a hand-crafted ?sort=position_desc export
     // must still match the rows and order shown in the table.
     if (isPositionSort(filters.sort) && !access.showReferrals) filters.sort = "joined_asc";
-    const columns = parseExportColumns(url.searchParams.get("columns"));
+    const formFieldDefs = Array.isArray(access.formFieldDefs) ? access.formFieldDefs : [];
+    const customFieldMap = new Map(formFieldDefs.map((field) => [field.id, field.label]));
+    const columns = parseExportColumns(
+      url.searchParams.get("columns"),
+      formFieldDefs.map((field) => field.id),
+    );
     if (!columns)
       return NextResponse.json({ error: "Select at least one export column." }, { status: 400 });
     const direction = filters.sort === "joined_asc" ? "asc" : "desc";
@@ -739,6 +794,10 @@ export async function POST(request, { params }) {
     const needReferrals = columns.includes("referrals");
     const needPosition = columns.includes("position") && access.showReferrals;
     const select = { id: true, email: true, createdAt: true, verifiedAt: true };
+    if (columns.includes("submission_status")) select.submissionStatus = true;
+    if (columns.includes("qualification_score")) select.qualificationScore = true;
+    if (columns.includes("tags")) select.tags = true;
+    if (columns.some((col) => col.startsWith("cf:"))) select.customFields = true;
     if (columns.includes("phone")) select.phone = true;
     if (columns.includes("country")) select.country = true;
     if (columns.includes("city")) select.city = true;
@@ -762,7 +821,7 @@ export async function POST(request, { params }) {
     const positionSort = isPositionSort(filters.sort);
     const encoder = new TextEncoder();
     async function* generateCsv() {
-      yield `${exportHeaderRow(columns)}\r\n`;
+      yield `${exportHeaderRow(columns, customFieldMap)}\r\n`;
 
       // Position-sort rows carry their rank from the cursor below, so the global
       // positions map is only needed when the position column is exported under
@@ -776,7 +835,7 @@ export async function POST(request, { params }) {
           if (filters.visibleOnly && row.referredBy?.[0]?.referredBy?.freeAudienceVisible === false)
             row.referredBy = [];
           const position = row.position ?? positions.get(row.id) ?? "";
-          yield `${buildExportRow(row, columns, { referralCount: counts.get(row.id) ?? 0, position })}\r\n`;
+          yield `${buildExportRow(row, columns, { referralCount: counts.get(row.id) ?? 0, position, customFieldMap })}\r\n`;
         }
       };
 

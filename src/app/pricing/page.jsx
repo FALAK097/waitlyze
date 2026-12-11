@@ -11,7 +11,7 @@ export const revalidate = 3600;
 
 export const metadata = {
   title: { absolute: "Waitlyze Pricing: Free & Pro Plans | Waitlyze" },
-  description: `Start free with one waitlist, email tools using your own sender, and access to your first 500 signups. Waitlyze keeps collecting after 500. Pro adds unlimited waitlists, signup visibility, members, and custom domains.`,
+  description: `Start free with 1 waitlist, 3 forms, all 15 field types, conditional logic, and 500 visible responses per month (unlimited collection). Pro unlocks unlimited projects, responses, members, partial saves, and custom domains for $15/mo.`,
   alternates: {
     canonical: "/pricing",
     types: { "text/markdown": [{ url: "/pricing.md", title: "Waitlyze pricing in Markdown" }] },
@@ -19,14 +19,16 @@ export const metadata = {
   openGraph: {
     type: "website",
     url: "/pricing",
-    title: "Waitlyze pricing: Free and Pro plans",
-    description: "Clear waitlist software pricing with no per-subscriber charge on Pro.",
+    title: "Waitlyze Pricing: Two Clean Plans for Waitlists & Forms",
+    description:
+      "Free (1 waitlist, 3 forms, 500 visible responses/mo) and Pro ($15/mo or $119/yr unlimited). No per-response overage charges.",
     images: ["/opengraph-image"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Waitlyze pricing: Free and Pro plans",
-    description: "Clear waitlist software pricing with no per-subscriber charge on Pro.",
+    title: "Waitlyze Pricing: Two Clean Plans for Waitlists & Forms",
+    description:
+      "Free (1 waitlist, 3 forms, 500 visible responses/mo) and Pro ($15/mo or $119/yr unlimited). No per-response overage charges.",
     images: ["/opengraph-image"],
   },
 };
@@ -34,38 +36,38 @@ export const metadata = {
 const pricingFaqs = [
   [
     "How much does Waitlyze cost?",
-    `Free costs $0 and includes one workspace, one waitlist, and access to the first 500 signups in that workspace. New signups are still collected after 500, but their details require Pro. Pro costs ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year in USD before any applicable tax. Country-adjusted pricing may be available at checkout.`,
+    `Waitlyze has two clear plans. Free costs $0 forever and includes 1 workspace, 1 waitlist, 3 forms, all 15 field types, conditional logic, and 500 visible responses per calendar month (UTC) with unlimited response collection. Pro costs ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year in USD (flat per workspace) and unlocks unlimited waitlists, forms, visible & exportable responses, team members, 50 MB R2 uploads, partial submission capture, custom domains, and branding removal.`,
   ],
   [
-    "What happens after 500 signups on Free?",
-    "Your waitlist keeps collecting signups. Free lets you view and export the first 500 signups in the workspace. Later signup details are saved and become available when you upgrade to Pro. Deleting a waitlist does not reset the lifetime visibility allowance.",
+    "What happens after 500 responses in a month on Free?",
+    "Your form or waitlist NEVER shuts off or drops a submission. Free displays and exports your first 500 responses each UTC calendar month. Response #501 and beyond stay saved and unlock when you upgrade to Pro. At the start of the next UTC month, a fresh allowance applies to new responses; previously hidden responses remain locked on Free.",
+  ],
+  [
+    "Does Waitlyze charge per response or per seat like Typeform or Jotform?",
+    "No. Pro is $15/month or $119/year flat per workspace. There are zero per-response overage penalties and zero per-seat charges — invite unlimited team members and collect unlimited submissions.",
   ],
   [
     "Do I need a separate email provider?",
-    "Yes. Connect and verify your own email sender in Settings → Integrations. Waitlyze's email tools are available on Free and send through your provider account.",
+    "Only if you want to send subscriber emails (verification links, receipts, broadcasts, or automations) from Waitlyze. Connect and verify your own Resend domain in Settings -> Integrations on Free or Pro.",
   ],
   [
-    "Does Waitlyze automatically deliver referral rewards?",
-    "No. Waitlyze tracks verified referrals, points, milestones, and reward eligibility. The waitlist owner is responsible for fulfilling any promised reward.",
-  ],
-  [
-    "Can I cancel Pro?",
+    "Can I cancel Pro anytime?",
     "Yes. Cancel renewal from workspace Billing and keep Pro through the current paid period. Payments are non-refundable except where applicable law requires otherwise.",
   ],
 ];
 
 const planFit = [
   {
-    title: "Choose Free for a first launch",
-    copy: "Best when you are validating one idea, need access to its first 500 signups, and do not need a custom domain or team access. Analytics, referral rewards, and email tools with your own sender are included.",
+    title: "Choose Free to launch & collect",
+    copy: "Start with 1 referral waitlist and 3 conversational or classic forms, all 15 question types, logic rules, embeds, and 500 visible responses every month—without ever losing extra entries.",
   },
   {
-    title: "Choose Pro for active growth",
-    copy: "Best when you need multiple launches, access to every signup, unlimited teammates, custom domains, or unbranded pages.",
+    title: "Choose Pro to scale without metering",
+    copy: "Built for teams running multiple launches, customer surveys, and intake flows who want unlimited projects, full response history, partial draft capture, custom domains, and unbranded embeds for $15/mo flat.",
   },
   {
-    title: "Look elsewhere for reward fulfillment",
-    copy: "Waitlyze records referral progress but does not ship products, issue gift cards, or automatically fulfill rewards. Use a fulfillment tool if that is central to your campaign.",
+    title: "No per-response surprises",
+    copy: "If a Product Hunt launch or viral survey brings 10,000 responses overnight, your bill stays $15/mo (or $119/yr)—never a forced jump to a $99+ enterprise tier.",
   },
 ];
 
@@ -76,17 +78,17 @@ export default function PricingPage() {
       <main id="main-content" className="wl-landing wl-root">
         <section className="px-[18px] pt-10 pb-2 md:pt-14" aria-labelledby="pricing-page-title">
           <div className="wl-hero-copy">
-            <p className="wl-eyebrow">WAITLIST SOFTWARE PRICING</p>
+            <p className="wl-eyebrow">PRICING FOR WAITLISTS & FORMS</p>
             <h1
               id="pricing-page-title"
-              className="max-w-3xl font-product-display text-4xl leading-[1.06] tracking-tight text-balance sm:text-5xl"
+              className="max-w-3xl font-product-display text-4xl leading-tight tracking-tight text-balance sm:text-5xl"
             >
-              Simple pricing for the whole pre-launch journey.
+              Two transparent plans. Zero per-response taxes.
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-relaxed text-product-text-secondary sm:text-lg">
-              Start free and see your first 500 signups. Your waitlist keeps collecting after that.
-              Upgrade for access to every signup, multiple launches, teammates, or your own
-              domain—with no per-subscriber bill.
+              Start free with 1 waitlist, 3 forms, and 500 visible responses every month (unlimited
+              collection). Upgrade to Pro at $15/mo or $119/yr for unlimited projects, visible
+              responses, members, partial saves, and custom domains.
             </p>
           </div>
         </section>
@@ -111,6 +113,51 @@ export default function PricingPage() {
                 </p>
               </article>
             ))}
+          </div>
+        </section>
+
+        <section className="wl-section pt-0" aria-labelledby="cost-anchor-title">
+          <div className="wl-section-heading">
+            <p className="wl-eyebrow">SIDE-BY-SIDE COST ANCHOR</p>
+            <h2 id="cost-anchor-title">Flat workspace pricing vs. per-response tiers.</h2>
+          </div>
+          <div className="mt-8 overflow-x-auto rounded-2xl border border-product-border-subtle bg-product-bg-surface">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-product-border-subtle text-xs text-product-text-secondary uppercase">
+                  <th className="px-5 py-3.5 font-semibold">Platform</th>
+                  <th className="px-5 py-3.5 font-semibold">Free plan cap</th>
+                  <th className="px-5 py-3.5 font-semibold">10,000 responses / mo</th>
+                  <th className="px-5 py-3.5 font-semibold">Waitlists + Referrals</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-product-border-subtle">
+                <tr className="bg-product-accent-solid/15 font-medium">
+                  <td className="px-5 py-3.5 font-semibold">Waitlyze Pro</td>
+                  <td className="px-5 py-3.5">500 visible / mo (unlimited collected)</td>
+                  <td className="px-5 py-3.5 font-semibold">$15 / mo (or $119 / yr)</td>
+                  <td className="px-5 py-3.5">Built-in</td>
+                </tr>
+                <tr>
+                  <td className="px-5 py-3.5">Typeform</td>
+                  <td className="px-5 py-3.5">10 responses / mo total</td>
+                  <td className="px-5 py-3.5">$99 / mo Business plan</td>
+                  <td className="px-5 py-3.5">No native waitlist referrals</td>
+                </tr>
+                <tr>
+                  <td className="px-5 py-3.5">Jotform</td>
+                  <td className="px-5 py-3.5">100 submissions / mo</td>
+                  <td className="px-5 py-3.5">$49–$129 / mo Silver / Gold</td>
+                  <td className="px-5 py-3.5">No native waitlist referrals</td>
+                </tr>
+                <tr>
+                  <td className="px-5 py-3.5">Fillout</td>
+                  <td className="px-5 py-3.5">1,000 responses / mo</td>
+                  <td className="px-5 py-3.5">$19–$89 / mo tier upgrade</td>
+                  <td className="px-5 py-3.5">No referral leaderboard</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </section>
 

@@ -76,7 +76,16 @@ export function assessPublishReadiness(snapshot, options = {}) {
       id: "customer-email-sender-not-connected",
       title: "Connect your email sender",
       detail:
-        "Email confirmations are sent through your connected email sender. Waitlyze does not send subscriber email through its own account.",
+        "Double opt-in confirmations are sent through your connected email sender. Waitlyze does not send subscriber email through its own account.",
+      fix: { surface: "email-sender", label: "Connect your email sender" },
+    });
+
+  if (snapshot.form?.sendRespondentReceipt && !customerEmailSenderConnected)
+    warnings.push({
+      id: "receipt-sender-not-connected",
+      title: "Email receipts need a connected sender",
+      detail:
+        "Respondent submission receipt emails are turned on, but no email sender is connected yet.",
       fix: { surface: "email-sender", label: "Connect your email sender" },
     });
 

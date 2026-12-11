@@ -1,3 +1,13 @@
+## Unreleased
+
+### Waitlists and forms in one workspace
+
+- **Projects for waitlists and forms.** Create and manage waitlists, contact forms, applications, and surveys together, with templates and separate response views.
+- **Flexible forms.** Choose classic, multi-step, or conversational layouts with richer questions, conditional visibility, lead scoring, custom endings, and opening dates or response caps.
+- **Response details and insights.** Read question answers in respondent profiles, export answer columns, and review rating, choice, and NPS distributions.
+- **Free and Pro.** Free includes one waitlist, three forms, and 500 visible responses per UTC calendar month. Collection continues beyond the limit; Pro unlocks all saved responses.
+- **Publish and share.** Share hosted forms, use popup and drawer embeds, and explore the interactive demo, form templates, and guides.
+
 ## v1.0.3 · Dec 05, 2026
 
 ### Safer MCP actions and consistent release versions

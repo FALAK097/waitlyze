@@ -4,10 +4,13 @@ import PublicShell from "@/components/landing/public-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getPosts, getTags, MIN_INDEXABLE_TAG_POSTS } from "@/lib/blog-source";
 import { competitors } from "@/lib/comparison-data";
+import { FEATURES_LIST } from "@/lib/features-data";
+import { GLOSSARY_TERMS } from "@/lib/glossary-data";
 import { SITE_URL } from "@/lib/site-metadata";
 import { source } from "@/lib/source";
 import { TEMPLATE_IDS } from "@/lib/templates/gallery.mjs";
 import { listTools } from "@/lib/tools/registry.mjs";
+import { USE_CASES } from "@/lib/use-cases-data";
 
 import "../landing.css";
 
@@ -20,18 +23,27 @@ export const metadata = {
 
 const mainPages = [
   ["Home", "/"],
+  ["Form builder", "/form-builder"],
+  ["Waitlist software", "/waitlist-software"],
+  ["Interactive demo", "/demo"],
   ["Features", "/features"],
   ["Pricing", "/pricing"],
   ["About", "/about"],
   ["Templates", "/templates"],
   ["Free tools", "/tools"],
+  ["Use cases", "/use-cases"],
+  ["Glossary", "/glossary"],
   ["Blog", "/blog"],
   ["Developer docs", "/docs"],
   ["Alternatives", "/alternatives"],
-  ["Compare tools", "/compare"],
+  ["Compare waitlist tools", "/compare"],
+  ["Compare form builders", "/compare/forms"],
 ];
 
 const companyPages = [
+  ["Security", "/security"],
+  ["DPA overview", "/dpa"],
+  ["Subprocessors", "/subprocessors"],
   ["Support", "/support"],
   ["Privacy policy", "/privacy"],
   ["Terms of service", "/terms"],
@@ -78,11 +90,11 @@ function LinkGroup({ title, items }) {
 export default function SiteMapPage() {
   const groups = [
     ["Main pages", mainPages],
+    ["Feature deep-dives", FEATURES_LIST.map((f) => [f.title, `/features/${f.slug}`])],
+    ["Use cases", USE_CASES.map((u) => [u.title, `/use-cases/${u.slug}`])],
+    ["Glossary", GLOSSARY_TERMS.map((g) => [g.term, `/glossary/${g.slug}`])],
     ["Free tools", listTools().map((tool) => [tool.shortTitle || tool.title, tool.path])],
-    [
-      "Templates",
-      TEMPLATE_IDS.map((id) => [`${titleFromSlug(id)} waitlist template`, `/templates/${id}`]),
-    ],
+    ["Templates", TEMPLATE_IDS.map((id) => [`${titleFromSlug(id)} template`, `/templates/${id}`])],
     [
       "Alternatives",
       competitors.map(({ name, slug }) => [`Waitlyze vs ${name}`, `/alternatives/${slug}`]),

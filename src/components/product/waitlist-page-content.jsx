@@ -866,12 +866,19 @@ function SignupPreviewPhoneField({ requirePhone }) {
 }
 
 function SignupPreviewFieldControl({ field }) {
-  if (field.type === "checkbox") {
+  if (field.type === "checkbox" || field.type === "consent") {
     return (
-      <span className="flex min-h-11 items-center gap-2 font-normal text-wl-muted">
-        <span className="size-4 rounded border border-wl-input-border bg-wl-input" />
-        {field.label || "Yes"}
-        {field.required ? " *" : ""}
+      <span className="flex min-h-11 items-start gap-2 font-normal text-wl-muted">
+        <span className="mt-0.5 size-4 shrink-0 rounded border border-wl-input-border bg-wl-input" />
+        <span>
+          {field.label || "Yes"}
+          {field.required ? " *" : ""}
+          {field.type === "consent" && field.consentUrl ? (
+            <span className="ml-1 underline underline-offset-4">
+              {field.consentLinkLabel || "Learn more"}
+            </span>
+          ) : null}
+        </span>
       </span>
     );
   }
@@ -895,6 +902,94 @@ function SignupPreviewFieldControl({ field }) {
       </span>
     );
   }
+  if (field.type === "multiselect") {
+    const options =
+      Array.isArray(field.options) && field.options.length > 0
+        ? field.options
+        : ["Option 1", "Option 2"];
+    return (
+      <div className="flex flex-wrap gap-2 font-normal">
+        {options.slice(0, 6).map((opt) => (
+          <span
+            key={opt}
+            className="inline-flex items-center rounded-wl border border-wl-input-border bg-wl-input px-3 py-1.5 text-caption text-wl-text"
+          >
+            {opt}
+          </span>
+        ))}
+      </div>
+    );
+  }
+  if (field.type === "rating") {
+    const max = Math.min(Math.max(Number(field.max || 5), 3), 10);
+    return (
+      <div className="flex flex-wrap gap-1.5 font-normal">
+        {Array.from({ length: max }, (_, idx) => (
+          <span
+            key={idx + 1}
+            className="inline-flex size-9 items-center justify-center rounded-wl border border-wl-input-border bg-wl-input text-caption text-wl-text"
+          >
+            {idx + 1}
+          </span>
+        ))}
+      </div>
+    );
+  }
+  if (field.type === "nps") {
+    return (
+      <div className="grid gap-1.5 font-normal">
+        <div className="grid grid-cols-11 gap-1">
+          {Array.from({ length: 11 }, (_, score) => (
+            <span
+              key={score}
+              className="flex h-9 items-center justify-center rounded-md border border-wl-input-border bg-wl-input text-micro text-wl-text"
+            >
+              {score}
+            </span>
+          ))}
+        </div>
+        <div className="flex justify-between text-micro text-wl-muted">
+          <span>Not likely</span>
+          <span>Extremely likely</span>
+        </div>
+      </div>
+    );
+  }
+  if (field.type === "file") {
+    return (
+      <span className="flex min-h-16 items-center justify-center rounded-wl border border-dashed border-wl-input-border bg-wl-input px-4 py-3 text-center text-caption font-normal text-wl-muted">
+        Drop a file or click to upload (max {field.maxFileSizeMb ?? 10} MB)
+      </span>
+    );
+  }
+  if (field.type === "statement") {
+    return (
+      <div className="rounded-wl border border-wl-input-border bg-wl-input/50 px-4 py-3 font-normal text-wl-muted">
+        {field.description || "Statement note shown to respondents."}
+      </div>
+    );
+  }
+  if (field.type === "date") {
+    return (
+      <span className="flex h-12 items-center rounded-wl border border-wl-input-border bg-wl-input px-4 font-normal text-wl-muted">
+        {field.placeholder || "YYYY-MM-DD"}
+      </span>
+    );
+  }
+  if (field.type === "url") {
+    return (
+      <span className="flex h-12 items-center rounded-wl border border-wl-input-border bg-wl-input px-4 font-normal text-wl-muted">
+        {field.placeholder || "https://example.com"}
+      </span>
+    );
+  }
+  if (field.type === "phone") {
+    return (
+      <span className="flex h-12 items-center rounded-wl border border-wl-input-border bg-wl-input px-4 font-normal text-wl-muted">
+        {field.placeholder || "+1 415 555 2671"}
+      </span>
+    );
+  }
   const fallback = field.type === "number" ? "0" : "Your answer";
   return (
     <span className="flex h-12 items-center rounded-wl border border-wl-input-border bg-wl-input px-4 font-normal text-wl-muted">
@@ -904,13 +999,17 @@ function SignupPreviewFieldControl({ field }) {
 }
 
 function SignupPreviewCustomField({ field }) {
+  if (field.type === "hidden") return null;
   const title =
-    field.type === "checkbox"
+    field.type === "checkbox" || field.type === "consent"
       ? null
       : `${field.label || "Custom field"}${field.required ? " *" : ""}`;
   return (
     <div className="grid gap-1 text-caption font-semibold">
-      {title}
+      {title ? <span>{title}</span> : null}
+      {field.description && field.type !== "statement" ? (
+        <span className="text-micro font-normal text-wl-muted">{field.description}</span>
+      ) : null}
       <SignupPreviewFieldControl field={field} />
     </div>
   );
@@ -918,8 +1017,14 @@ function SignupPreviewCustomField({ field }) {
 
 export function WaitlistSignupPreview({ form, brand }) {
   const fontStylesheet = brand ? googleFontsStylesheet([brand.headingFont, brand.bodyFont]) : null;
-  const customFields = Array.isArray(form.customFields) ? form.customFields : [];
+  const customFields = (Array.isArray(form.customFields) ? form.customFields : []).filter(
+    (field) => field.type !== "hidden",
+  );
   const showPhone = Boolean(form.collectPhone || form.requirePhone);
+  const collectEmail = form.submissionPolicy !== "anonymous" && form.collectEmail !== false;
+  const presentationMode = form.presentationMode || "classic";
+  const isStepFlow = presentationMode === "conversational" || presentationMode === "multistep";
+
   return (
     <div
       className={cn("w-full text-wl-text", brand && "rounded-wl bg-wl-page p-8 font-wl-body")}
@@ -944,12 +1049,30 @@ export function WaitlistSignupPreview({ form, brand }) {
       {fontStylesheet ? (
         <link href={fontStylesheet} rel="stylesheet" precedence="waitlyze-fonts" />
       ) : null}
+      {isStepFlow && form.showProgressBar !== false ? (
+        <div className="mb-4 grid gap-1.5">
+          <div className="flex items-center justify-between text-micro text-wl-muted">
+            <span>
+              {presentationMode === "conversational" ? "Conversational mode" : "Multi-step flow"}
+            </span>
+            <span>Step 1</span>
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-wl-input-border">
+            <div className="h-full w-1/3 rounded-full bg-wl-button" />
+          </div>
+        </div>
+      ) : null}
       <div className="grid gap-3">
-        <SignupPreviewEmailRow form={form} />
+        {collectEmail ? <SignupPreviewEmailRow form={form} /> : null}
         {showPhone ? <SignupPreviewPhoneField requirePhone={form.requirePhone} /> : null}
         {customFields.map((field) => (
           <SignupPreviewCustomField key={field.id} field={field} />
         ))}
+        {!collectEmail ? (
+          <span className="mt-1 inline-flex h-12 items-center justify-center rounded-wl bg-wl-button px-5 font-bold text-wl-button-text">
+            {form.buttonText || "Submit"}
+          </span>
+        ) : null}
       </div>
       {form.requireConsent ? (
         <div className="mt-3 flex items-start gap-2.5 text-caption leading-relaxed font-normal text-wl-muted">

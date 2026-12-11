@@ -25,8 +25,13 @@ import { toast } from "sonner";
 
 import { importSignups } from "@/app/actions/audience-import";
 import { retryFailedVerification } from "@/app/actions/verification-delivery";
+import {
+  FormResponsesDrawerSection,
+  formatCellPreview,
+} from "@/components/dashboard/form-responses-drawer";
 import { ReferralReview } from "@/components/dashboard/referral-review";
 import { UpgradeButton } from "@/components/shared/upgrade-button";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -45,6 +50,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -75,9 +81,12 @@ import { formatProductDate } from "@/lib/product-date.mjs";
 const PAGE_SIZE = 25;
 const EMPTY_RESULT = { data: [], total: 0, nextCursor: null, flags: null };
 const FILTER_OPTIONS = [
-  { value: "all", label: "All signups" },
+  { value: "all", label: "All entries" },
   { value: "verified", label: "Verified" },
   { value: "pending", label: "Needs confirmation" },
+  { value: "partial", label: "Partial drafts" },
+  { value: "qualified", label: "Qualified" },
+  { value: "disqualified", label: "Disqualified" },
   { value: "failed", label: "Email failed" },
 ];
 
@@ -223,6 +232,11 @@ export function AudienceTable({
   const [exportColumns, setExportColumns] = useState(() =>
     EXPORT_COLUMNS.map((column) => column.key),
   );
+  const [visibleCustomIds, setVisibleCustomIds] = useState(() =>
+    waitlist.kind === "FORM" && Array.isArray(waitlist.formFieldDefs)
+      ? waitlist.formFieldDefs.slice(0, 2).map((def) => def.id)
+      : [],
+  );
   const [importing, setImporting] = useState(false);
   const [importPlanError, setImportPlanError] = useState("");
   const [copiedId, setCopiedId] = useState(null);
@@ -234,10 +248,36 @@ export function AudienceTable({
   }, []);
 
   const flags = result.flags || {
+    projectKind: waitlist.kind,
+    formFieldDefs: waitlist.formFieldDefs,
     showReferrals: waitlist.showReferrals,
     sendEmailsToSubscribers: waitlist.sendEmailsToSubscribers,
     publicSlug: waitlist.publicSlug,
   };
+  const isForm = (flags.projectKind || waitlist.kind) === "FORM";
+  const formFieldDefs = useMemo(
+    () =>
+      Array.isArray(flags.formFieldDefs)
+        ? flags.formFieldDefs
+        : Array.isArray(waitlist.formFieldDefs)
+          ? waitlist.formFieldDefs
+          : [],
+    [flags.formFieldDefs, waitlist.formFieldDefs],
+  );
+  const allExportColumns = useMemo(
+    () => [
+      ...EXPORT_COLUMNS,
+      ...formFieldDefs.map((def) => ({
+        key: `cf:${def.id}`,
+        label: `Question: ${def.label}`,
+      })),
+    ],
+    [formFieldDefs],
+  );
+  const activeCustomFieldDefs = useMemo(
+    () => formFieldDefs.filter((def) => visibleCustomIds.includes(def.id)),
+    [formFieldDefs, visibleCustomIds],
+  );
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -547,16 +587,22 @@ export function AudienceTable({
     deliveryFilter === "failed"
       ? "No failed confirmation emails"
       : search
-        ? "No signups match these filters"
+        ? `No ${isForm ? "responses" : "signups"} match these filters`
         : status === "verified"
-          ? "No verified signups yet"
+          ? "No verified entries yet"
           : status === "pending"
-            ? "No signups need confirmation"
-            : "No signups yet";
+            ? "No entries need confirmation"
+            : status === "partial"
+              ? "No partial drafts yet"
+              : status === "qualified"
+                ? "No qualified responses yet"
+                : status === "disqualified"
+                  ? "No disqualified responses"
+                  : `No ${isForm ? "responses" : "signups"} yet`;
   const emptyDescription =
     search || status !== "all" || deliveryFilter !== "all"
       ? "Try a different search or filter."
-      : "Publish and share your waitlist page to invite the first signups.";
+      : `Publish and share your ${isForm ? "form" : "waitlist page"} to collect the first responses.`;
 
   const columnHelper = useMemo(() => createColumnHelper(), []);
   const columns = useMemo(
@@ -595,39 +641,45 @@ export function AudienceTable({
         ),
       }),
       columnHelper.accessor("email", {
-        header: "Email",
+        header: isForm ? "Respondent" : "Email",
         meta: { className: "w-21/50 px-4 py-3 sm:w-auto" },
-        cell: ({ row }) => (
-          <span className="group inline-flex max-w-full items-center gap-1">
-            <Button
-              type="button"
-              className="min-w-0 px-1 font-medium break-all underline-offset-4 focus-visible:underline sm:break-normal"
-              variant="ghost"
-              onClick={() => {
-                setCopiedId(null);
-                setSheet({ type: "profile", row: row.original });
-              }}
-            >
-              {row.original.email}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-              aria-label={`Copy ${row.original.email}`}
-              onClick={(event) => {
-                event.stopPropagation();
-                copyText(row.original.email, row.original.id);
-              }}
-            >
-              <HugeiconsIcon
-                icon={copiedId === row.original.id ? Tick01Icon : CopyIcon}
-                aria-hidden="true"
-              />
-            </Button>
-          </span>
-        ),
+        cell: ({ row }) => {
+          const email = row.original.email;
+          const displayLabel = email || "Anonymous respondent";
+          return (
+            <span className="group inline-flex max-w-full items-center gap-1">
+              <Button
+                type="button"
+                className="min-w-0 px-1 font-medium break-all underline-offset-4 focus-visible:underline sm:break-normal"
+                variant="ghost"
+                onClick={() => {
+                  setCopiedId(null);
+                  setSheet({ type: "profile", row: row.original });
+                }}
+              >
+                {displayLabel}
+              </Button>
+              {email ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                  aria-label={`Copy ${email}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    copyText(email, row.original.id);
+                  }}
+                >
+                  <HugeiconsIcon
+                    icon={copiedId === row.original.id ? Tick01Icon : CopyIcon}
+                    aria-hidden="true"
+                  />
+                </Button>
+              ) : null}
+            </span>
+          );
+        },
       }),
       ...(waitlist.collectPhone
         ? [
@@ -777,6 +829,45 @@ export function AudienceTable({
           </span>
         ),
       }),
+      ...activeCustomFieldDefs.map((fieldDef) =>
+        columnHelper.display({
+          id: `cf:${fieldDef.id}`,
+          header: () => (
+            <span className="block max-w-44 truncate" title={fieldDef.label}>
+              {fieldDef.label}
+            </span>
+          ),
+          meta: { className: "hidden max-w-48 px-4 py-3 md:table-cell" },
+          cell: ({ row }) => {
+            const list = Array.isArray(row.original.customFields) ? row.original.customFields : [];
+            const match = list.find(
+              (item) => String(item?.id || "").toLowerCase() === fieldDef.id.toLowerCase(),
+            );
+            const text = formatCellPreview(match?.value);
+            return (
+              <span
+                className="block max-w-44 truncate text-sm text-product-text-primary"
+                title={text}
+              >
+                {text}
+              </span>
+            );
+          },
+        }),
+      ),
+      ...(isForm
+        ? [
+            columnHelper.accessor("submissionStatus", {
+              header: "State",
+              meta: { className: "hidden px-4 py-3 lg:table-cell" },
+              cell: ({ row }) => {
+                const subStatus = row.original.submissionStatus || "COMPLETED";
+                const variant = subStatus === "DISQUALIFIED" ? "destructive" : "outline";
+                return <Badge variant={variant}>{subStatus}</Badge>;
+              },
+            }),
+          ]
+        : []),
       columnHelper.accessor("createdAt", {
         header: () => (
           <Button
@@ -846,6 +937,8 @@ export function AudienceTable({
     ],
     [
       columnHelper,
+      isForm,
+      activeCustomFieldDefs,
       flags.showReferrals,
       flags.sendEmailsToSubscribers,
       waitlist.collectPhone,
@@ -871,10 +964,12 @@ export function AudienceTable({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="grid gap-2">
             <h2 id="audience-title" className="text-2xl!">
-              Signups
+              {isForm ? "Responses" : "Signups"}
             </h2>
             <p className="product-description">
-              People who joined {waitlist.name || "this waitlist"}.
+              {isForm
+                ? `Submissions collected for ${waitlist.name || "this form"}.`
+                : `People who joined ${waitlist.name || "this waitlist"}.`}
             </p>
           </div>
           {view === "subscribers" && (
@@ -897,14 +992,14 @@ export function AudienceTable({
         <div
           className="mt-6 flex flex-wrap gap-2 [&_button[aria-pressed=true]]:bg-product-bg-inset [&_button[aria-pressed=true]]:text-product-text-primary"
           role="group"
-          aria-label="Signup views"
+          aria-label={isForm ? "Response views" : "Signup views"}
         >
           <Button
             variant="ghost"
             aria-pressed={view === "subscribers"}
             onClick={() => setView("subscribers")}
           >
-            Signups
+            {isForm ? "Responses" : "Signups"}
           </Button>
           <Button
             variant="ghost"
@@ -926,13 +1021,14 @@ export function AudienceTable({
           <p className="m-0 text-sm text-product-text-primary">
             <strong>
               {flags.hiddenSignups.toLocaleString()} more{" "}
-              {flags.hiddenSignups === 1 ? "signup is" : "signups are"} saved.
+              {flags.hiddenSignups === 1 ? "response is" : "responses are"} saved.
             </strong>{" "}
-            Free shows and exports only your first 500 signups. Upgrade to Pro to view the rest.
+            Free shows and exports up to 500 responses per month (all extra responses are still
+            collected and saved). Upgrade to Pro to unlock your full history.
           </p>
           <UpgradeButton
             label={canManageBilling ? "View Pro plans" : "See Pro plans"}
-            feature="All signups"
+            feature="Unlimited responses"
             canManageBilling={canManageBilling}
             workspaceId={waitlist.workspaceId}
           />
@@ -952,7 +1048,7 @@ export function AudienceTable({
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4 max-[640px]:items-stretch">
               <search className="w-full sm:max-w-sm">
                 <Label className="sr-only" htmlFor="audience-search">
-                  Search signups by email
+                  {isForm ? "Search responses by email" : "Search signups by email"}
                 </Label>
                 <InputGroup className="h-10">
                   <InputGroupAddon>
@@ -984,20 +1080,60 @@ export function AudienceTable({
                   )}
                 </InputGroup>
               </search>
-              <Select value={filter} onValueChange={changeFilter}>
-                <SelectTrigger className="w-52 max-[640px]:w-full" aria-label="Filter signups">
-                  <SelectValue>
-                    {FILTER_OPTIONS.find((option) => option.value === filter)?.label ?? filter}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {FILTER_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="flex flex-wrap items-center gap-2 max-[640px]:w-full">
+                {formFieldDefs.length > 0 && (
+                  <Popover>
+                    <PopoverTrigger
+                      render={
+                        <Button variant="outline" size="default" type="button">
+                          Columns ({activeCustomFieldDefs.length})
+                        </Button>
+                      }
+                    />
+                    <PopoverContent align="end" className="w-64 p-3">
+                      <p className="mt-0 mb-2 text-xs font-semibold text-product-text-secondary">
+                        Question columns (max 4)
+                      </p>
+                      <div className="grid max-h-60 gap-1.5 overflow-y-auto">
+                        {formFieldDefs.map((def) => {
+                          const checked = visibleCustomIds.includes(def.id);
+                          const disabled = !checked && visibleCustomIds.length >= 4;
+                          return (
+                            <Label key={def.id} className="flex items-center gap-2 text-xs">
+                              <Checkbox
+                                checked={checked}
+                                disabled={disabled}
+                                onCheckedChange={(val) =>
+                                  setVisibleCustomIds((prev) =>
+                                    val
+                                      ? [...prev.slice(0, 3), def.id]
+                                      : prev.filter((item) => item !== def.id),
+                                  )
+                                }
+                              />
+                              <span className="truncate">{def.label}</span>
+                            </Label>
+                          );
+                        })}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                )}
+                <Select value={filter} onValueChange={changeFilter}>
+                  <SelectTrigger className="w-52 max-[640px]:w-full" aria-label="Filter responses">
+                    <SelectValue>
+                      {FILTER_OPTIONS.find((option) => option.value === filter)?.label ?? filter}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {FILTER_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             {selectedIds.length > 0 && (
               <div
@@ -1258,14 +1394,20 @@ export function AudienceTable({
               {sheet?.type === "profile" && profile && (
                 <>
                   <SheetHeader>
-                    <SheetTitle>Signup details</SheetTitle>
-                    <SheetDescription>Everything recorded for this signup.</SheetDescription>
+                    <SheetTitle>{isForm ? "Response details" : "Signup details"}</SheetTitle>
+                    <SheetDescription>
+                      {isForm
+                        ? "Everything recorded for this response."
+                        : "Everything recorded for this signup."}
+                    </SheetDescription>
                   </SheetHeader>
                   <div className="px-4 pb-4">
                     <dl className="grid gap-5 text-sm">
                       <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
                         <dt className="text-product-text-secondary">Email</dt>
-                        <dd className="font-medium break-all">{profile.email}</dd>
+                        <dd className="font-medium break-all">
+                          {profile.email || "Anonymous respondent"}
+                        </dd>
                       </div>
                       {profile.phone ? (
                         <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
@@ -1432,6 +1574,7 @@ export function AudienceTable({
                         </div>
                       )}
                     </dl>
+                    <FormResponsesDrawerSection profile={profile} fieldDefs={formFieldDefs} />
                   </div>
                 </>
               )}
@@ -1448,7 +1591,9 @@ export function AudienceTable({
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => setExportColumns(EXPORT_COLUMNS.map((column) => column.key))}
+                        onClick={() =>
+                          setExportColumns(allExportColumns.map((column) => column.key))
+                        }
                       >
                         Select all
                       </Button>
@@ -1456,7 +1601,7 @@ export function AudienceTable({
                         Clear
                       </Button>
                     </div>
-                    {EXPORT_COLUMNS.map((column) => (
+                    {allExportColumns.map((column) => (
                       <Label key={column.key} className="flex items-center gap-3 py-1.5">
                         <Checkbox
                           checked={exportColumns.includes(column.key)}
@@ -1467,9 +1612,9 @@ export function AudienceTable({
                                   ? [...current, column.key]
                                   : current.filter((key) => key !== column.key),
                               );
-                              return EXPORT_COLUMNS.map((item) => item.key).filter((key) =>
-                                next.has(key),
-                              );
+                              return allExportColumns
+                                .map((item) => item.key)
+                                .filter((key) => next.has(key));
                             })
                           }
                         />

@@ -5,12 +5,18 @@ export const WAITLIST_STATUS_FILTERS = [
   { value: "PUBLISHED", label: "Published" },
   { value: "PAUSED", label: "Paused" },
 ];
+export const WAITLIST_KIND_FILTERS = [
+  { value: "", label: "All types" },
+  { value: "WAITLIST", label: "Waitlists" },
+  { value: "FORM", label: "Forms" },
+];
 export const WAITLIST_DEFAULT_SORT = "name-asc";
 
-export function waitlistsHref({ query, status, sort, page = 1, includeQuery = true }) {
+export function waitlistsHref({ query, status, kind, sort, page = 1, includeQuery = true }) {
   const search = new URLSearchParams();
   if (includeQuery && query) search.set("q", query);
   if (status) search.set("status", status);
+  if (kind) search.set("kind", kind);
   if (sort !== WAITLIST_DEFAULT_SORT) search.set("sort", sort);
   if (page > 1) search.set("page", String(page));
   const serialized = search.toString();
@@ -35,6 +41,16 @@ export function normalizeWaitlistStatus(value) {
 
 export function waitlistStatusWhere(status) {
   return status ? { status } : {};
+}
+
+export function normalizeWaitlistKind(value) {
+  return typeof value === "string" && WAITLIST_KIND_FILTERS.some((filter) => filter.value === value)
+    ? value
+    : "";
+}
+
+export function waitlistKindWhere(kind) {
+  return kind ? { kind } : {};
 }
 
 export function normalizeWaitlistSort(value) {

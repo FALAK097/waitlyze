@@ -828,7 +828,7 @@ export function SnapshotPageBuilder({
           {waitList.status !== "DRAFT" && waitList.publicSlug && (
             <Link
               className={buttonVariants({ variant: "outline", size: "sm" })}
-              href={`/w/${waitList.publicSlug}`}
+              href={`/${waitList.kind === "FORM" ? "f" : "w"}/${waitList.publicSlug}`}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -1184,6 +1184,9 @@ export function SnapshotPageBuilder({
                 section={selected}
                 update={updateSection}
                 form={snapshot.form}
+                kind={waitList.kind || "WAITLIST"}
+                canPartialSubmissions={Boolean(waitList.canPartialSubmissions)}
+                maxUploadMb={waitList.maxUploadMb ?? 10}
                 updateForm={(value) => updateRoot("form", value)}
               />
             ) : (

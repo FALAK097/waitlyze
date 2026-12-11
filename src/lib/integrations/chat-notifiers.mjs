@@ -231,21 +231,39 @@ export async function deliverChatNotification(db, event) {
     return { sent: 0, eligible: 0 };
   const waitList = await db.waitList.findUnique({
     where: { id: event.waitListId },
-    select: { name: true, status: true },
+    select: { name: true, status: true, kind: true },
   });
   if (!waitList || waitList.status !== "PUBLISHED") return { sent: 0, eligible: 0 };
-  const name = String(waitList.name || "Your waitlist")
+  const name = String(waitList.name || "Your project")
     .replace(/[\r\n]+/g, " ")
     .slice(0, 100);
   let text;
   if (trigger === "MILESTONE_COUNTS" && [1, 10, 100, 1000].includes(count))
-    text = `${name} just hit ${count} signup${count === 1 ? "" : "s"}.`;
+    text = `${name} just hit ${count} ${waitList.kind === "FORM" ? "response" : "signup"}${count === 1 ? "" : "s"}.`;
   if (trigger === "VERIFIED_SIGNUP" && typeof signUpId === "string") {
     const signup = await db.signUp.findFirst({
       where: { id: signUpId, waitListId: event.waitListId, verifiedAt: { not: null } },
-      select: { id: true },
+      select: { id: true, email: true, customFields: true, tags: true, qualificationScore: true },
     });
-    if (signup) text = `A subscriber confirmed their spot on ${name}.`;
+    if (signup) {
+      if (waitList.kind === "FORM") {
+        const answers = Array.isArray(signup.customFields) ? signup.customFields.slice(0, 4) : [];
+        const preview = answers
+          .map((a) => {
+            const raw = Array.isArray(a?.value)
+              ? a.value.join(", ")
+              : a?.value && typeof a.value === "object"
+                ? a.value.name || "File"
+                : String(a?.value ?? "");
+            return `${a?.label || a?.id}: ${raw.replace(/[\r\n]+/g, " ").slice(0, 80)}`;
+          })
+          .join(" | ");
+        const who = signup.email || "Anonymous";
+        text = `New response on ${name} (${who})${preview ? ` — ${preview}` : ""}.`;
+      } else {
+        text = `A subscriber confirmed their spot on ${name}.`;
+      }
+    }
   }
   if (
     trigger === "REWARD_TIER_UNLOCKED" &&

@@ -71,6 +71,7 @@ export default async function WaitListsEditPage(props) {
       <SnapshotPageBuilder
         waitList={{
           id: waitList.id,
+          kind: waitList.kind,
           name: waitList.name,
           publicSlug: waitList.publicSlug,
           status: waitList.status,
@@ -83,6 +84,8 @@ export default async function WaitListsEditPage(props) {
           publishedSnapshot: parsedPublished.success ? parsedPublished.data : null,
           customDomain: domain,
           canRemoveBranding: entitlements.removeBranding,
+          canPartialSubmissions: entitlements.partialSubmissions,
+          maxUploadMb: entitlements.maxUploadMb,
         }}
         saveDraftPage={saveDraftPage}
         replaceInvalidDraftPage={replaceInvalidDraftPage}
