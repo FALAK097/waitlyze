@@ -263,14 +263,16 @@ export default function PublicShell({ children }) {
               </a>
             </nav>
           </div>
-          <div className="relative mt-12 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 pt-6 text-micro text-product-text-secondary sm:grid-cols-[1fr_auto_1fr]">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <span className="whitespace-nowrap">
+          <div className="relative mt-12 grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 pt-6 text-micro text-product-text-secondary md:grid-cols-[1fr_auto_1fr] md:gap-x-4 md:gap-y-2">
+            <div className="contents md:flex md:flex-wrap md:items-center md:gap-x-4 md:gap-y-1">
+              <span className="whitespace-nowrap max-md:order-3">
                 © <CopyrightYear initialYear={new Date().getFullYear()} /> Waitlyze
               </span>
-              <SystemStatusLink />
+              <div className="max-md:order-1 max-md:col-span-2">
+                <SystemStatusLink />
+              </div>
             </div>
-            <div className="flex items-center gap-1 max-sm:justify-self-end">
+            <div className="flex items-center gap-1 max-md:order-2 max-md:-mr-2.5 max-md:justify-self-end">
               <a
                 href="https://github.com/FALAK097/waitlyze"
                 target="_blank"
@@ -302,7 +304,7 @@ export default function PublicShell({ children }) {
               href="https://falakgala.dev"
               target="_blank"
               rel="noopener noreferrer"
-              className="col-span-2 inline-flex items-center gap-1.5 whitespace-nowrap hover:text-product-text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900 sm:col-span-1 sm:justify-self-end"
+              className="inline-flex items-center gap-1.5 justify-self-end whitespace-nowrap hover:text-product-text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900 max-md:order-4 max-md:col-span-2"
             >
               Made by Falak Gala
               <HugeiconsIcon icon={ArrowUpRight01Icon} size={14} aria-hidden="true" />
