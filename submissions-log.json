@@ -1346,11 +1346,12 @@
     "url": "https://freesaasdirectories.com/",
     "submissionUrl": "https://freesaasdirectories.com/submit-tool",
     "wave": "Free directories from Mindcase dataset",
-    "status": "submitted_pending_review",
-    "liveOrPrUrl": null,
+    "status": "live",
+    "liveOrPrUrl": "https://freesaasdirectories.com/tools/waitlyze",
     "submittedAt": "2026-12-05T09:31:07Z",
-    "notes": "Email-verified account and free listing submitted. The 8 Dec email says the listing is still under review.",
-    "updatedAt": "2026-12-11T07:09:48.530Z"
+    "notes": "Approved and live 11 Dec 2026. Confirmed HTTP 200, indexable, with a dofollow waitlyze.com link. The approval email also provides an optional Featured-on badge.",
+    "updatedAt": "2026-12-11T09:13:40.455Z",
+    "listingUrl": "https://freesaasdirectories.com/tools/waitlyze"
   },
   {
     "name": "LaunchFree.io",
@@ -2337,9 +2338,12 @@
     "url": "https://www.curatedmcp.com/",
     "submissionUrl": "https://www.curatedmcp.com/dashboard/servers/new",
     "wave": "MCP directory expansion - Dec 2026",
-    "status": "submitted_pending_review",
+    "status": "live",
     "submittedAt": "2026-12-05T20:13:59+00:00",
-    "notes": "Created account via GitHub OAuth requesting read-only email/profile access, completed required profile with a factual Waitlyze founder bio and product website, then submitted Waitlyze MCP. Dashboard says 1 server published, PENDING REVIEW, and submission received; free review selected. Verified Review ($99) and Maintainer Pro ($9/mo) not selected."
+    "notes": "MCP server approved and live 11 Dec 2026 at /marketplace/waitlyze, with install pages for Claude Desktop, Claude Code and Cursor. Confirmed HTTP 200, indexable, dofollow link to waitlyze.com/docs/api/mcp.",
+    "liveOrPrUrl": "https://www.curatedmcp.com/marketplace/waitlyze",
+    "listingUrl": "https://www.curatedmcp.com/marketplace/waitlyze",
+    "updatedAt": "2026-12-11T09:13:40.455Z"
   },
   {
     "name": "MCPBundles",
@@ -2466,10 +2470,12 @@
     "url": "https://romanlaunch.com/",
     "submissionUrl": "https://romanlaunch.com/submit",
     "wave": "Free software directory expansion - Dec 2026",
-    "status": "submitted_pending_review",
-    "liveOrPrUrl": "https://romanlaunch.com/submit",
+    "status": "live",
+    "liveOrPrUrl": "https://romanlaunch.com/products/waitlyze",
     "submittedAt": "2026-12-06",
-    "notes": "Created account via user-authorized Google sign-in and submitted Waitlyze for the free launch after confirming the official $0 plan requires no badge or backlink. Review confirmation says the team will set the launch date after approval. Optional X handle left blank; no votes requested."
+    "notes": "Approved and live. Waitlyze earned #3 Product of the Day for 10 Dec 2026. Confirmed HTTP 200 with a dofollow waitlyze.com link. Optional #3 badge code was provided by email.",
+    "listingUrl": "https://romanlaunch.com/products/waitlyze",
+    "updatedAt": "2026-12-11T09:13:40.455Z"
   },
   {
     "name": "ProductsFarm",
@@ -2519,10 +2525,11 @@
     "url": "https://www.launch-list.org/",
     "submissionUrl": "https://www.launch-list.org/my-products/launch/waitlyze",
     "wave": "Free software directory expansion - Dec 2026",
-    "status": "needs_user_input",
+    "status": "submitted_pending_review",
     "liveOrPrUrl": null,
     "submittedAt": null,
-    "notes": "Created and saved the $0 community listing draft with Waitlyze details, official logo, OG cover, and Marketing/SaaS/Early Access/Web categories. Selected the free community queue for Dec 14–21 and $0/no spotlight. Final Submit remains disabled at 0/3; the free plan says community support is required. Did not cast votes for unrelated products or choose the paid plans."
+    "notes": "Passed review but is not scheduled yet; a launch week must be picked (Anton, Launch List, 11 Dec 2026). Free weeks are capped, so earlier weeks fill first.",
+    "updatedAt": "2026-12-11T09:13:40.455Z"
   },
   {
     "name": "SemiLaunch",
@@ -4572,11 +4579,12 @@
   {
     "directory": "purshology.com",
     "url": "https://purshology.com",
-    "status": "needs_user_input",
-    "listingUrl": "https://www.purshology.com/sign-in/?guest_listing_submitted=1",
-    "notes": "Guest listing was received ([purshoLOGY] Listing \"Waitlyze\" Received), but the account password was never set and the 10 Dec reminder is still open. Set the password to manage or edit the listing.",
+    "status": "live",
+    "listingUrl": "https://www.purshology.com/directory/waitlyze/",
+    "notes": "Listing was published (email 11 Dec 2026) before the account password was set. Confirmed HTTP 200 and indexable, but the outbound waitlyze.com link is nofollow, so it is referral traffic only.",
     "submittedAt": "2026-12-08T10:13:14.326Z",
-    "updatedAt": "2026-12-11T07:09:54.415Z"
+    "updatedAt": "2026-12-11T09:13:40.455Z",
+    "liveOrPrUrl": "https://www.purshology.com/directory/waitlyze/"
   },
   {
     "directory": "forpressrelease.com",
