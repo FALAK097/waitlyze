@@ -424,6 +424,30 @@ const BADGES = [
     height: 54,
     rel: "dofollow noopener",
   },
+  {
+    href: "https://showmebest.ai",
+    src: "https://showmebest.ai/badge/feature-badge-white.webp",
+    alt: "Featured on ShowMeBestAI",
+    width: 220,
+    height: 60,
+    rel: "noopener",
+  },
+  {
+    href: "https://saascubes.com",
+    src: "https://saascubes.com/images/badges/badge-light.png",
+    alt: "Featured on SaaS Cubes",
+    width: 210,
+    height: 54,
+    rel: "noopener",
+  },
+  {
+    href: "https://buythissquare.com/product/waitlyze",
+    src: "https://buythissquare.com/assets/images/badge.png",
+    alt: "Listed on Buy This Square",
+    width: 210,
+    height: 54,
+    rel: "noopener",
+  },
 ];
 
 function BadgeGroup({ clone = false }) {
