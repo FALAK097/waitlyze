@@ -144,7 +144,7 @@ const BADGES = [
     rel: "noopener noreferrer",
   },
   {
-    href: "https://www.weekhack.com/launches/waitlyze",
+    href: "https://www.weekhack.com/",
     src: "https://www.weekhack.com/api/badge/waitlyze",
     alt: "Waitlyze on WeekHack",
     width: 250,
@@ -160,7 +160,7 @@ const BADGES = [
     rel: "noopener",
   },
   {
-    href: "https://tools.launchllama.co/products/waitlyze",
+    href: "https://tools.launchllama.co/",
     src: "https://tools.launchllama.co/featured-badge-white.jpg?v=5",
     alt: "Launch Llama Tools",
     width: 200,
@@ -441,7 +441,7 @@ const BADGES = [
     rel: "noopener",
   },
   {
-    href: "https://buythissquare.com/product/waitlyze",
+    href: "https://buythissquare.com/",
     src: "https://buythissquare.com/assets/images/badge.png",
     alt: "Listed on Buy This Square",
     width: 210,
