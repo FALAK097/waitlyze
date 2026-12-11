@@ -1110,7 +1110,7 @@ body {
   display: flex;
   width: max-content;
   align-items: center;
-  animation: footer-badge-marquee 28s linear infinite;
+  animation: footer-badge-marquee 600s linear infinite;
 }
 
 .footer-badge-marquee:hover .footer-badge-marquee__track,
