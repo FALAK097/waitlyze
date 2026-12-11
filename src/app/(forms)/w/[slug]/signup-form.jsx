@@ -67,8 +67,11 @@ function TurnstileWidget({ siteKey, onToken }) {
 function TurnstileAttempt({ siteKey, onToken, onRetry }) {
   const containerRef = useRef(null);
   const onTokenRef = useRef(onToken);
-  onTokenRef.current = onToken;
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    onTokenRef.current = onToken;
+  }, [onToken]);
 
   useEffect(() => {
     let widgetId = null;
