@@ -448,6 +448,14 @@ const BADGES = [
     height: 54,
     rel: "noopener",
   },
+  {
+    href: "https://productsfarm.com/product/waitlyze",
+    src: "https://productsfarm.com/api/badge/waitlyze",
+    alt: "Waitlyze on ProductsFarm",
+    width: 220,
+    height: 48,
+    rel: "noopener",
+  },
 ];
 
 function BadgeGroup({ clone = false }) {
