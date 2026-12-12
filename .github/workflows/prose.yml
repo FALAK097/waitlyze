@@ -7,6 +7,7 @@ on:
       - ".vale.ini"
       - "styles/**"
       - "README.md"
+      - ".github/workflows/prose.yml"
 
 concurrency:
   group: prose-${{ github.ref }}
@@ -25,7 +26,7 @@ jobs:
         with:
           files: "content"
           vale_flags: "--minAlertLevel=error"
-          onlyAnnotateModifiedLines: false
+          # Report in the job log without requesting GitHub's size-limited PR diff.
+          reporter: local
+          filter_mode: nofilter
           fail_on_error: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
