@@ -2,7 +2,7 @@
 
 import { Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -36,7 +36,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  COMPOSIO_ALLOWED_TOKEN_SET,
+  isComposioToken,
   COMPOSIO_TEMPLATE_TOKENS,
   FEATURED_COMPOSIO_BY_SLUG,
   VISIBLE_COMPOSIO_TOOLKITS,
@@ -44,9 +44,16 @@ import {
 } from "@/lib/integrations/composio-presets.mjs";
 
 import { IntegrationGridCard } from "./integration-grid-card";
+import {
+  deliveryAdvice,
+  DeliveryLog,
+  ResponseMapping,
+  SheetDestination,
+  testDescription,
+} from "./response-sync";
 
 const TRIGGERS = [
-  ["VERIFIED_SIGNUP", "Subscriber confirms email"],
+  ["VERIFIED_SIGNUP", "Response or signup is verified"],
   ["MILESTONE_COUNTS", "Signup milestone reached"],
   ["REWARD_TIER_UNLOCKED", "Referral reward unlocked"],
 ];
@@ -100,7 +107,7 @@ function validateArgumentsJson(argumentsText) {
       if (typeof value === "string") {
         for (const match of value.matchAll(TOKEN_SCAN_RE)) {
           const token = match[1].trim();
-          if (!COMPOSIO_ALLOWED_TOKEN_SET.has(token)) {
+          if (!isComposioToken(token)) {
             unknownTokens.add(token);
           }
         }
@@ -134,9 +141,12 @@ export function ComposioIntegrationsPanel({
   canManage,
   search = "",
   returnContext = null,
-  accountEmail = "",
 }) {
   const router = useRouter();
+  const requestedId = useSearchParams().get("projectId");
+  const projectId = waitlists.find((item) => item.id === requestedId)?.id || "";
+  const [advanced, setAdvanced] = useState(false);
+  const [mapped, setMapped] = useState(false);
   const [toolkits, setToolkits] = useState(INITIAL_TOOLKITS);
   const [actions, setActions] = useState([]);
   const [workspaceConnections, setWorkspaceConnections] = useState([]);
@@ -158,7 +168,12 @@ export function ComposioIntegrationsPanel({
 
   const [selectedConnectionId, setSelectedConnectionId] = useState("");
   const [editingActionId, setEditingActionId] = useState("");
-  const [appliesToWaitlistId, setAppliesToWaitlistId] = useState("");
+  const [appliesToWaitlistId, setAppliesToWaitlistId] = useState(projectId);
+  const formSelected = waitlists.some(
+    (item) => item.id === appliesToWaitlistId && item.kind === "FORM",
+  );
+  const hasMapping = ["googlesheets", "notion"].includes(openToolkit);
+  const guided = hasMapping && Boolean(appliesToWaitlistId) && !advanced;
   const [trigger, setTrigger] = useState(TRIGGERS[0][0]);
   const [requiresMarketingConsent, setRequiresMarketingConsent] = useState(false);
   const [toolSearch, setToolSearch] = useState("");
@@ -200,7 +215,13 @@ export function ComposioIntegrationsPanel({
   }, [toolSearch]);
 
   const waitlistNameById = useMemo(
-    () => new Map(waitlists.map((item) => [item.id, item.name || "Untitled waitlist"])),
+    () =>
+      new Map(
+        waitlists.map((item) => [
+          item.id,
+          (item.name || "Untitled project") + (item.kind === "FORM" ? " · Form" : " · Waitlist"),
+        ]),
+      ),
     [waitlists],
   );
 
@@ -366,8 +387,13 @@ export function ComposioIntegrationsPanel({
     [selectedConnections],
   );
   const activeToolkitActions = useMemo(
-    () => actions.filter((action) => selectedConnectionIds.has(action.connectionId)),
-    [actions, selectedConnectionIds],
+    () =>
+      actions.filter(
+        (action) =>
+          selectedConnectionIds.has(action.connectionId) &&
+          (!projectId || !action.waitListId || projectId === action.waitListId),
+      ),
+    [actions, selectedConnectionIds, projectId],
   );
   const effectiveConnectionId = useMemo(() => {
     if (selectedConnectionId && selectedConnectionIds.has(selectedConnectionId)) {
@@ -405,8 +431,9 @@ export function ComposioIntegrationsPanel({
   );
 
   const cleanSettingsUrl = useCallback(
-    () => `/settings?section=integrations&workspaceId=${encodeURIComponent(workspaceId)}`,
-    [workspaceId],
+    () =>
+      `/settings?section=integrations&workspaceId=${encodeURIComponent(workspaceId)}${projectId ? "&projectId=" + encodeURIComponent(projectId) : ""}`,
+    [workspaceId, projectId],
   );
 
   const submitCompletion = useCallback(
@@ -601,7 +628,9 @@ export function ComposioIntegrationsPanel({
   function resetAutomationForm(nextConnectionId = "", { restoreFirstTool = false } = {}) {
     setSelectedConnectionId(nextConnectionId);
     setEditingActionId("");
-    setAppliesToWaitlistId("");
+    setAppliesToWaitlistId(projectId);
+    setAdvanced(false);
+    setMapped(false);
     setTrigger(TRIGGERS[0][0]);
     setRequiresMarketingConsent(false);
     setArgumentsDirty(false);
@@ -703,7 +732,7 @@ export function ComposioIntegrationsPanel({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ toolkitSlug: toolkit.slug }),
+          body: JSON.stringify({ toolkitSlug: toolkit.slug, projectId }),
         },
       );
       const data = await response.json();
@@ -743,6 +772,12 @@ export function ComposioIntegrationsPanel({
   function startEditAction(action) {
     drawerSessionRef.current += 1;
     setEditingActionId(action.id);
+    setAdvanced(
+      !["GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND", "NOTION_INSERT_ROW_DATABASE"].includes(
+        action.toolSlug,
+      ) || action.trigger !== "VERIFIED_SIGNUP",
+    );
+    setMapped(false);
     setSelectedConnectionId(action.connectionId);
     setAppliesToWaitlistId(action.waitListId || "");
     setTrigger(action.trigger);
@@ -755,6 +790,7 @@ export function ComposioIntegrationsPanel({
   }
 
   function selectTool(nextSlug) {
+    setMapped(false);
     setToolSlug(nextSlug);
     const matched = tools.find((item) => item.slug === nextSlug) || null;
     setSelectedToolMeta(matched);
@@ -775,7 +811,7 @@ export function ComposioIntegrationsPanel({
 
   async function saveAction(event) {
     event.preventDefault();
-    if (!effectiveConnectionId || !toolSlug) return;
+    if (!effectiveConnectionId || !toolSlug || (guided && !mapped)) return;
     if (!argumentsValidation.valid || !argumentsValidation.parsed) {
       setActionError(argumentsValidation.error || "Enter valid JSON inputs.");
       return;
@@ -1000,8 +1036,8 @@ export function ComposioIntegrationsPanel({
             logo={toolkit.logo}
             description={
               connected
-                ? `${connectedCount} account${connectedCount === 1 ? "" : "s"} connected · ${toolkit.description || "Automate waitlist events across your waitlists."}`
-                : toolkit.description || "Connect this app to automate waitlist events."
+                ? `${connectedCount} account${connectedCount === 1 ? "" : "s"} connected · ${toolkit.description || "Automate project events."}`
+                : toolkit.description || "Connect this app to automate project events."
             }
             status={
               isPendingVerification
@@ -1061,10 +1097,7 @@ export function ComposioIntegrationsPanel({
         <SheetContent className="sm:max-w-lg">
           <SheetHeader>
             <SheetTitle>{activeToolkit?.name || "Integration"}</SheetTitle>
-            <SheetDescription>
-              Manage connected accounts and configure automations that run across all waitlists or a
-              specific waitlist.
-            </SheetDescription>
+            <SheetDescription>Choose an account and a project.</SheetDescription>
           </SheetHeader>
           <div className="grid gap-5 overflow-y-auto px-6 pb-6">
             {activeToolkit?.description ? (
@@ -1187,8 +1220,8 @@ export function ComposioIntegrationsPanel({
                   <ul className="m-0 grid list-none gap-2 p-0">
                     {activeToolkitActions.map((action) => {
                       const scopeLabel = action.waitListId
-                        ? waitlistNameById.get(action.waitListId) || "Selected waitlist"
-                        : "All waitlists";
+                        ? waitlistNameById.get(action.waitListId) || "Selected project"
+                        : "All projects";
                       return (
                         <li
                           key={action.id}
@@ -1197,17 +1230,26 @@ export function ComposioIntegrationsPanel({
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
                               <p className="m-0 text-sm font-medium text-product-text-primary capitalize">
-                                {prettyTool(action.toolSlug)}
+                                {action.toolSlug === "GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND"
+                                  ? "Add a row to Google Sheets"
+                                  : action.toolSlug === "NOTION_INSERT_ROW_DATABASE"
+                                    ? "Add a page to Notion"
+                                    : prettyTool(action.toolSlug)}
                               </p>
                               <p className="mt-0.5 mb-0 text-xs text-product-text-secondary">
-                                {scopeLabel} · {formatTrigger(action.trigger)}
+                                {scopeLabel} ·{" "}
+                                {waitlists.some(
+                                  (p) => p.id === action.waitListId && p.kind === "FORM",
+                                )
+                                  ? "Response verified"
+                                  : formatTrigger(action.trigger)}
                                 {action.lastRunAt
                                   ? ` · Last run ${new Date(action.lastRunAt).toLocaleString()}`
                                   : ""}
                                 {action.lastErrorCode === "SKIPPED_NO_MARKETING_CONSENT"
                                   ? " · Skipped: no marketing consent"
                                   : action.lastErrorCode
-                                    ? ` · ${action.lastErrorCode}`
+                                    ? ` · ${deliveryAdvice(action.lastErrorCode)}`
                                     : ""}
                               </p>
                             </div>
@@ -1215,6 +1257,12 @@ export function ComposioIntegrationsPanel({
                               {action.enabled ? "Enabled" : "Paused"}
                             </Badge>
                           </div>
+                          {canManage && (
+                            <>
+                              <SheetDestination action={action} />
+                              <DeliveryLog workspaceId={workspaceId} actionId={action.id} />
+                            </>
+                          )}
                           {canManage ? (
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
@@ -1335,23 +1383,27 @@ export function ComposioIntegrationsPanel({
                     <Label htmlFor="integration-waitlist">Applies to</Label>
                     <Select
                       value={appliesToWaitlistId || ALL_WAITLISTS_VALUE}
-                      onValueChange={(value) =>
-                        setAppliesToWaitlistId(!value || value === ALL_WAITLISTS_VALUE ? "" : value)
-                      }
+                      onValueChange={(value) => {
+                        if (!value) return;
+                        setAppliesToWaitlistId(value === ALL_WAITLISTS_VALUE ? "" : value);
+                        if (waitlists.find((item) => item.id === value)?.kind === "FORM")
+                          setTrigger("VERIFIED_SIGNUP");
+                        setMapped(false);
+                      }}
                       disabled={savingAction}
                     >
                       <SelectTrigger id="integration-waitlist" className="w-full">
-                        <SelectValue placeholder="All waitlists">
+                        <SelectValue placeholder="All projects">
                           {appliesToWaitlistId
-                            ? waitlistNameById.get(appliesToWaitlistId) || "Selected waitlist"
-                            : "All waitlists"}
+                            ? waitlistNameById.get(appliesToWaitlistId) || "Selected project"
+                            : "All projects"}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent align="start">
-                        <SelectItem value={ALL_WAITLISTS_VALUE}>All waitlists</SelectItem>
+                        <SelectItem value={ALL_WAITLISTS_VALUE}>All projects</SelectItem>
                         {waitlists.map((waitlist) => (
                           <SelectItem key={waitlist.id} value={waitlist.id}>
-                            {waitlist.name || "Untitled waitlist"}
+                            {waitlistNameById.get(waitlist.id)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -1361,8 +1413,8 @@ export function ComposioIntegrationsPanel({
                         <AlertDescription>
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span>
-                              Couldn’t load your workspace waitlists. Reload to target a specific
-                              waitlist.
+                              Couldn’t load your workspace projects. Reload to target a specific
+                              project.
                             </span>
                             <Button
                               type="button"
@@ -1378,29 +1430,96 @@ export function ComposioIntegrationsPanel({
                     ) : null}
                   </div>
 
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="integration-trigger">When this happens</Label>
-                    <Select
-                      value={trigger}
-                      onValueChange={(value) => {
-                        if (!value) return;
-                        setTrigger(value);
-                        if (value === "MILESTONE_COUNTS") setRequiresMarketingConsent(false);
+                  {appliesToWaitlistId && (
+                    <ResponseMapping
+                      key={appliesToWaitlistId + ":" + editingActionId}
+                      workspaceId={workspaceId}
+                      projectId={appliesToWaitlistId}
+                      mapping={argumentsDirty ? argumentsText : ""}
+                      isForm={formSelected}
+                      onDirty={() => setMapped(false)}
+                      notion={openToolkit === "notion"}
+                      sheets={openToolkit === "googlesheets"}
+                      advanced={advanced}
+                      onCopy={copyToken}
+                      onApply={(args) => {
+                        const next = JSON.stringify(args, null, 2);
+                        if (
+                          argumentsDirty &&
+                          next !== argumentsText &&
+                          !window.confirm("Replace your current action inputs with these columns?")
+                        )
+                          return;
+                        setMapped(true);
+                        const slug =
+                          openToolkit === "notion"
+                            ? "NOTION_INSERT_ROW_DATABASE"
+                            : "GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND";
+                        setTrigger("VERIFIED_SIGNUP");
+                        setToolSlug(slug);
+                        setSelectedToolMeta(
+                          tools.find((item) => item.slug === slug) || {
+                            slug,
+                            name:
+                              openToolkit === "notion"
+                                ? "Add a page to Notion"
+                                : "Append values to spreadsheet",
+                          },
+                        );
+                        setArgumentsDirty(true);
+                        setArgumentsText(JSON.stringify(args, null, 2));
+                        setActionError("");
+                        toast.success("Columns mapped. Save the automation below.");
                       }}
-                      disabled={savingAction}
+                    />
+                  )}
+                  {!appliesToWaitlistId && hasMapping && (
+                    <p className="m-0 text-xs text-product-text-secondary">
+                      Choose a project above to map its questions to columns.
+                    </p>
+                  )}
+
+                  {hasMapping && appliesToWaitlistId && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setAdvanced(!advanced)}
                     >
-                      <SelectTrigger id="integration-trigger" className="w-full">
-                        <SelectValue>{formatTrigger(trigger)}</SelectValue>
-                      </SelectTrigger>
-                      <SelectContent align="start">
-                        {TRIGGERS.map(([value, label]) => (
-                          <SelectItem key={value} value={value}>
-                            {label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                      {advanced ? "Guided setup" : "Advanced settings"}
+                    </Button>
+                  )}
+                  {!guided && (
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="integration-trigger">When this happens</Label>
+                      <Select
+                        value={trigger}
+                        onValueChange={(value) => {
+                          if (!value) return;
+                          setMapped(false);
+                          setTrigger(value);
+                          if (value === "MILESTONE_COUNTS") setRequiresMarketingConsent(false);
+                        }}
+                        disabled={savingAction}
+                      >
+                        <SelectTrigger id="integration-trigger" className="w-full">
+                          <SelectValue>
+                            {formSelected ? "Response verified" : formatTrigger(trigger)}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent align="start">
+                          {(formSelected
+                            ? [["VERIFIED_SIGNUP", "Response verified"]]
+                            : TRIGGERS
+                          ).map(([value, label]) => (
+                            <SelectItem key={value} value={value}>
+                              {label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
 
                   <div className="flex items-start justify-between gap-4 rounded-md border border-product-border-subtle p-3">
                     <div className="grid gap-1">
@@ -1408,9 +1527,7 @@ export function ComposioIntegrationsPanel({
                         Require current marketing consent
                       </Label>
                       <p className="m-0 text-xs leading-relaxed text-product-text-secondary">
-                        Skip this action unless the subscriber has opted in and has not
-                        unsubscribed. Consent is unavailable on milestone events, so this option is
-                        disabled there.
+                        Only send data from people currently opted in.
                       </p>
                     </div>
                     <Switch
@@ -1422,140 +1539,166 @@ export function ComposioIntegrationsPanel({
                     />
                   </div>
 
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="integration-tool-search">Filter actions</Label>
-                    <InputGroup>
-                      <InputGroupAddon align="inline-start">
-                        <HugeiconsIcon icon={Search01Icon} size={15} aria-hidden="true" />
-                      </InputGroupAddon>
-                      <InputGroupInput
-                        id="integration-tool-search"
-                        name="integration-tool-search"
-                        type="search"
-                        value={toolSearch}
-                        onChange={(event) => setToolSearch(event.target.value)}
-                        placeholder="Search app actions…"
-                        disabled={savingAction}
-                      />
-                      {toolSearch ? (
-                        <InputGroupAddon align="inline-end">
-                          <InputGroupButton
-                            size="icon-xs"
-                            aria-label="Clear action search"
-                            onClick={() => setToolSearch("")}
-                          >
-                            <HugeiconsIcon icon={Cancel01Icon} size={14} aria-hidden="true" />
-                          </InputGroupButton>
-                        </InputGroupAddon>
-                      ) : null}
-                    </InputGroup>
-                  </div>
+                  {!guided && (
+                    <>
+                      <div className="grid gap-1.5">
+                        <Label htmlFor="integration-tool-search">Filter actions</Label>
+                        <InputGroup>
+                          <InputGroupAddon align="inline-start">
+                            <HugeiconsIcon icon={Search01Icon} size={15} aria-hidden="true" />
+                          </InputGroupAddon>
+                          <InputGroupInput
+                            id="integration-tool-search"
+                            name="integration-tool-search"
+                            type="search"
+                            value={toolSearch}
+                            onChange={(event) => setToolSearch(event.target.value)}
+                            placeholder="Search app actions…"
+                            disabled={savingAction}
+                          />
+                          {toolSearch ? (
+                            <InputGroupAddon align="inline-end">
+                              <InputGroupButton
+                                size="icon-xs"
+                                aria-label="Clear action search"
+                                onClick={() => setToolSearch("")}
+                              >
+                                <HugeiconsIcon icon={Cancel01Icon} size={14} aria-hidden="true" />
+                              </InputGroupButton>
+                            </InputGroupAddon>
+                          ) : null}
+                        </InputGroup>
+                      </div>
 
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="integration-tool">Do this</Label>
-                    <Select
-                      value={toolSlug || null}
-                      onValueChange={(value) => {
-                        if (value) selectTool(value);
-                      }}
-                      disabled={savingAction || loadingTools || (tools.length === 0 && !toolSlug)}
-                    >
-                      <SelectTrigger id="integration-tool" className="w-full">
-                        <SelectValue placeholder="Choose an action">
-                          <span className="capitalize">{selectedToolLabel}</span>
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent align="start">
-                        {missingSelectedInList ? (
-                          <SelectItem value={toolSlug}>
-                            <span className="capitalize">
-                              {selectedTool?.name || prettyTool(toolSlug)}
-                              {missingEditingTool ? " (unavailable)" : ""}
-                            </span>
-                          </SelectItem>
-                        ) : null}
-                        {tools.map((tool) => (
-                          <SelectItem key={tool.slug} value={tool.slug}>
-                            <span className="capitalize">{tool.name}</span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {loadingTools ? (
-                    <p
-                      className="m-0 flex items-center gap-2 text-sm text-product-text-secondary"
-                      role="status"
-                    >
-                      <Spinner />
-                      Loading available actions…
-                    </p>
-                  ) : null}
-
-                  {selectedTool?.description ? (
-                    <p className="m-0 text-xs leading-relaxed text-product-text-secondary">
-                      {selectedTool.description}
-                    </p>
-                  ) : null}
-
-                  <div className="grid gap-1.5 [&_textarea]:font-mono [&_textarea]:text-xs [&_textarea]:leading-relaxed">
-                    <Label htmlFor="integration-arguments">Action inputs (JSON)</Label>
-                    <Textarea
-                      id="integration-arguments"
-                      name="integration-arguments"
-                      className="min-h-36 resize-y"
-                      value={argumentsText}
-                      onChange={(event) => {
-                        setArgumentsText(event.target.value);
-                        setArgumentsDirty(true);
-                      }}
-                      spellCheck={false}
-                      aria-invalid={!argumentsValidation.valid || undefined}
-                      disabled={savingAction}
-                      aria-describedby={`integration-argument-help${!argumentsValidation.valid ? " integration-arguments-error" : ""}`}
-                    />
-                    {!argumentsValidation.valid ? (
-                      <p
-                        id="integration-arguments-error"
-                        className="m-0 text-xs text-product-danger-text"
-                      >
-                        {argumentsValidation.error}
-                      </p>
-                    ) : null}
-                  </div>
-
-                  <div id="integration-argument-help" className="grid gap-2">
-                    <p className="m-0 text-xs text-product-text-secondary">
-                      Required action fields:{" "}
-                      {(selectedTool?.inputParameters?.required || []).join(", ") || "none"}
-                    </p>
-                    <p className="m-0 text-xs text-product-text-secondary">
-                      Click a Waitlyze variable to copy:
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {COMPOSIO_TEMPLATE_TOKENS.map(([token, label]) => (
-                        <Button
-                          key={token}
-                          type="button"
-                          variant="outline"
-                          size="xs"
-                          title={label}
-                          onClick={() => copyToken(token)}
+                      <div className="grid gap-1.5">
+                        <Label htmlFor="integration-tool">Do this</Label>
+                        <Select
+                          value={toolSlug || null}
+                          onValueChange={(value) => {
+                            if (value) selectTool(value);
+                          }}
+                          disabled={
+                            savingAction || loadingTools || (tools.length === 0 && !toolSlug)
+                          }
                         >
-                          <code className="font-mono font-normal">{`{{${token}}}`}</code>
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
+                          <SelectTrigger id="integration-tool" className="w-full">
+                            <SelectValue placeholder="Choose an action">
+                              <span className="capitalize">{selectedToolLabel}</span>
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent align="start">
+                            {missingSelectedInList ? (
+                              <SelectItem value={toolSlug}>
+                                <span className="capitalize">
+                                  {selectedTool?.name || prettyTool(toolSlug)}
+                                  {missingEditingTool ? " (unavailable)" : ""}
+                                </span>
+                              </SelectItem>
+                            ) : null}
+                            {tools.map((tool) => (
+                              <SelectItem key={tool.slug} value={tool.slug}>
+                                <span className="capitalize">{tool.name}</span>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
 
+                      {loadingTools ? (
+                        <p
+                          className="m-0 flex items-center gap-2 text-sm text-product-text-secondary"
+                          role="status"
+                        >
+                          <Spinner />
+                          Loading available actions…
+                        </p>
+                      ) : null}
+
+                      {selectedTool?.description ? (
+                        <p className="m-0 text-xs leading-relaxed text-product-text-secondary">
+                          {selectedTool.description}
+                        </p>
+                      ) : null}
+
+                      <div className="grid gap-1.5 [&_textarea]:font-mono [&_textarea]:text-xs [&_textarea]:leading-relaxed">
+                        <Label htmlFor="integration-arguments">Action inputs (JSON)</Label>
+                        <Textarea
+                          id="integration-arguments"
+                          name="integration-arguments"
+                          className="min-h-36 resize-y"
+                          value={argumentsText}
+                          onChange={(event) => {
+                            setMapped(false);
+                            setArgumentsText(event.target.value);
+                            setArgumentsDirty(true);
+                          }}
+                          spellCheck={false}
+                          aria-invalid={!argumentsValidation.valid || undefined}
+                          disabled={savingAction}
+                          aria-describedby={`integration-argument-help${!argumentsValidation.valid ? " integration-arguments-error" : ""}`}
+                        />
+                        {!argumentsValidation.valid ? (
+                          <p
+                            id="integration-arguments-error"
+                            className="m-0 text-xs text-product-danger-text"
+                          >
+                            {argumentsValidation.error}
+                          </p>
+                        ) : null}
+                      </div>
+
+                      <div id="integration-argument-help" className="grid gap-2">
+                        <p className="m-0 text-xs text-product-text-secondary">
+                          Required action fields:{" "}
+                          {(selectedTool?.inputParameters?.required || []).join(", ") || "none"}
+                        </p>
+                        <p className="m-0 text-xs text-product-text-secondary">
+                          Click a Waitlyze variable to copy:
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {COMPOSIO_TEMPLATE_TOKENS.filter(
+                            ([token]) =>
+                              !formSelected ||
+                              ![
+                                "subscriber.rank",
+                                "subscriber.points",
+                                "subscriber.referralCode",
+                                "event.count",
+                                "event.reward",
+                              ].includes(token),
+                          ).map(([token, label]) => (
+                            <Button
+                              key={token}
+                              type="button"
+                              variant="outline"
+                              size="xs"
+                              title={label}
+                              onClick={() => copyToken(token)}
+                            >
+                              <code className="font-mono font-normal">{`{{${token}}}`}</code>
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
                   <Button
                     type="submit"
                     disabled={
-                      savingAction || loadingTools || !toolSlug || !argumentsValidation.valid
+                      (guided && !mapped) ||
+                      savingAction ||
+                      loadingTools ||
+                      !toolSlug ||
+                      !argumentsValidation.valid
                     }
                   >
-                    {savingAction ? "Saving…" : existingAction ? "Save changes" : "Save automation"}
+                    {savingAction
+                      ? "Saving…"
+                      : existingAction
+                        ? "Save changes"
+                        : guided
+                          ? "Save paused automation"
+                          : "Save automation"}
                   </Button>
                 </form>
               </>
@@ -1582,9 +1725,9 @@ export function ComposioIntegrationsPanel({
           confirmDialog?.kind === "disconnect"
             ? "Disconnecting removes access and any automations using this account."
             : confirmDialog?.kind === "enable"
-              ? "This action will run automatically for every matching waitlist event until you pause or remove it."
+              ? "This action will run automatically for every matching event until you pause or remove it."
               : confirmDialog?.kind === "test"
-                ? `Runs ${confirmDialog?.action ? prettyTool(confirmDialog.action.toolSlug) : "this action"} once now using sample subscriber data (${accountEmail || "alex@example.com"}).`
+                ? testDescription(confirmDialog.action)
                 : "Waitlyze stops triggering this action immediately. Your connected account stays active."
         }
         confirmLabel={

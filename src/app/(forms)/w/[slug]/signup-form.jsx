@@ -1,12 +1,19 @@
 "use client";
 
-import { Select as SelectPrimitive } from "@base-ui/react/select";
-import { ArrowDown01Icon, Tick01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useId, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { ConversationalForm } from "@/components/forms/conversational-form";
+import {
+  PrivateResponse,
+  PrivateLink,
+  DraftControls,
+  requestResponse,
+  clearLocal,
+} from "@/components/forms/private-response";
+import { RichFieldInput } from "@/components/forms/rich-field-inputs";
+import { useFormVisit } from "@/components/forms/use-form-visit";
 import { ReferralCockpitExtras } from "@/components/product/referral-cockpit";
 import { ShareButtons } from "@/components/product/share-buttons";
 import { StatusBadge } from "@/components/product/waitlist-page-content";
@@ -14,20 +21,57 @@ import { PhoneInput } from "@/components/reui/phone-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import {
+  evaluateFormLogic,
+  makeFormSteps,
+  pickHiddenFields,
+  sanitizeCustomFieldAnswers,
+} from "@/lib/campaigns/form-rules.mjs";
+import { describeRule } from "@/lib/campaigns/logic-review.mjs";
+import { focusField } from "@/lib/forms/focus-field.js";
 import { cn } from "@/lib/utils";
 import { collectAttribution } from "@/utils/attribution";
 
 const control =
   "h-12 min-h-12 min-w-0 flex-1 rounded-wl border border-wl-input-border bg-wl-input px-4 text-wl-input-text focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent";
 const checkboxControl =
-  "mt-px size-4 rounded-[4px] border-wl-input-border bg-wl-input text-wl-button-text data-checked:border-wl-accent data-checked:bg-wl-accent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent";
+  "mt-px size-4 rounded-sm border-wl-input-border bg-wl-input text-wl-button-text data-checked:border-wl-accent data-checked:bg-wl-accent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent";
 
-/** Waitlist signup form: validates input, submits the signup, and shows the referral result. */
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function safeCtaHref(raw) {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  return /^(\/(?!\/)|https:\/\/\S+\.\S+)/i.test(trimmed) ? trimmed : null;
+}
+
+function hasAnswerValue(field, value) {
+  if (field.type === "statement" || field.type === "hidden") return true;
+  if (field.type === "checkbox" || field.type === "consent") return value === true;
+  if (field.type === "multiselect") return Array.isArray(value) && value.length > 0;
+  if (field.type === "rating") return typeof value === "number" && value >= 1;
+  if (field.type === "nps") return value !== "" && value != null && Number.isFinite(Number(value));
+  if (field.type === "file") return Boolean(value && typeof value === "object" && value.key);
+  if (field.type === "address")
+    return Boolean(value && typeof value === "object" && (value.line1 || value.city));
+  if (field.type === "daterange")
+    return Boolean(value && typeof value === "object" && (value.start || value.end));
+  return typeof value === "string"
+    ? value.trim().length > 0
+    : value != null && String(value).trim().length > 0;
+}
+
+/** Public waitlist and form runtime: validates input, submits responses, and renders confirmations or branching endings. */
 export function SignupForm(props) {
   return (
-    <Suspense fallback={<div className="w-full text-wl-text" aria-label="Loading signup form" />}>
-      <SignupFormInner {...props} />
+    <Suspense fallback={<div className="w-full text-wl-text" aria-label="Loading form" />}>
+      {props.kind === "FORM" && !props.preview ? (
+        <PrivateResponse {...props}>
+          {(initialDraft) => <SignupFormInner {...props} initialDraft={initialDraft} />}
+        </PrivateResponse>
+      ) : (
+        <SignupFormInner {...props} />
+      )}
     </Suspense>
   );
 }
@@ -50,62 +94,57 @@ function TurnstileWidget({ siteKey, onToken }) {
 function TurnstileAttempt({ siteKey, onToken, onRetry }) {
   const containerRef = useRef(null);
   const onTokenRef = useRef(onToken);
+  const [failed, setFailed] = useState(false);
+
   useEffect(() => {
     onTokenRef.current = onToken;
-  });
-  const [failed, setFailed] = useState(false);
+  }, [onToken]);
+
   useEffect(() => {
-    if (!siteKey) return;
-    let widgetId;
-    let script;
+    let widgetId = null;
     let cancelled = false;
-    const removeWidget = () => {
-      try {
-        if (widgetId !== undefined) window.turnstile?.remove(widgetId);
-      } catch {
-        // Widget teardown is best-effort.
-      }
-      widgetId = undefined;
+
+    const handleScriptError = () => {
+      if (!cancelled) setFailed(true);
     };
-    const fail = ({ removeScript = false } = {}) => {
-      if (cancelled) return;
-      removeWidget();
-      if (removeScript) script?.remove();
-      onTokenRef.current("");
-      setFailed(true);
-    };
-    const handleScriptError = () => fail({ removeScript: true });
     const render = () => {
-      if (cancelled || !containerRef.current) return;
-      if (typeof window === "undefined" || !window.turnstile) {
-        fail({ removeScript: true });
-        return;
-      }
+      if (cancelled || !containerRef.current || !window.turnstile || widgetId !== null) return;
       try {
         widgetId = window.turnstile.render(containerRef.current, {
           sitekey: siteKey,
-          action: "signup",
-          callback: (token) => {
-            setFailed(false);
-            onTokenRef.current(token);
-          },
+          callback: (token) => onTokenRef.current(token),
           "expired-callback": () => onTokenRef.current(""),
-          "error-callback": () => fail(),
+          "error-callback": () => {
+            onTokenRef.current("");
+            if (!cancelled) setFailed(true);
+          },
         });
       } catch {
-        fail();
+        if (!cancelled) setFailed(true);
       }
     };
-    if (typeof window !== "undefined" && window.turnstile) {
+
+    const removeWidget = () => {
+      if (widgetId !== null && window.turnstile?.remove) {
+        try {
+          window.turnstile.remove(widgetId);
+        } catch {
+          // Widget may already have been torn down.
+        }
+      }
+      widgetId = null;
+    };
+
+    if (window.turnstile) {
       render();
-    } else if (typeof document !== "undefined") {
-      script = document.querySelector("script[data-turnstile]");
+    } else {
+      let script = document.querySelector('script[data-waitlyze-turnstile="1"]');
       if (!script) {
         script = document.createElement("script");
         script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
         script.async = true;
         script.defer = true;
-        script.dataset.turnstile = "true";
+        script.dataset.waitlyzeTurnstile = "1";
       }
       script.addEventListener("load", render);
       script.addEventListener("error", handleScriptError, { once: true });
@@ -146,142 +185,6 @@ function TurnstileAttempt({ siteKey, onToken, onRetry }) {
   return <div ref={containerRef} className="mt-3" />;
 }
 
-function CustomSelectField({ id, name, label, field, brand }) {
-  const [selected, setSelected] = useState("");
-  const options = Array.isArray(field.options) ? field.options : [];
-  const placeholder = field.placeholder || "Choose an option";
-  return (
-    <div className="mt-3">
-      {label}
-      <input type="hidden" name={name} value={selected} />
-      <SelectPrimitive.Root value={selected} onValueChange={(value) => setSelected(value ?? "")}>
-        <SelectPrimitive.Trigger
-          id={id}
-          aria-required={field.required === true}
-          className={cn(
-            control,
-            "flex w-full cursor-pointer items-center justify-between gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent data-popup-open:[&_svg]:rotate-180",
-            !selected && "text-wl-muted",
-          )}
-        >
-          <span className="min-w-0 flex-1 truncate">{selected || placeholder}</span>
-          <SelectPrimitive.Icon
-            render={
-              <HugeiconsIcon
-                icon={ArrowDown01Icon}
-                size={14}
-                aria-hidden="true"
-                className="shrink-0 text-wl-muted transition-transform duration-150"
-              />
-            }
-          />
-        </SelectPrimitive.Trigger>
-        <SelectPrimitive.Portal>
-          <SelectPrimitive.Positioner
-            side="bottom"
-            sideOffset={6}
-            align="start"
-            alignItemWithTrigger={false}
-            className="isolate z-50"
-          >
-            <SelectPrimitive.Popup
-              className="max-h-60 w-(--anchor-width) overflow-y-auto rounded-wl border border-wl-input-border bg-wl-input p-1.5 text-wl-input-text shadow-md"
-              style={
-                brand
-                  ? {
-                      "--wl-surface": brand.surfaceColor,
-                      "--wl-text": brand.textColor,
-                      "--wl-input": brand.inputBackground,
-                      "--wl-input-border": brand.inputBorder,
-                      "--wl-input-text": brand.inputTextColor,
-                      "--wl-accent": brand.accentColor,
-                    }
-                  : undefined
-              }
-            >
-              <SelectPrimitive.List>
-                {options.map((option) => (
-                  <SelectPrimitive.Item
-                    key={option}
-                    value={option}
-                    className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-sm text-wl-input-text outline-none select-none data-highlighted:bg-wl-text/10 data-selected:bg-wl-text/10 data-selected:font-semibold"
-                  >
-                    <SelectPrimitive.ItemText className="min-w-0 flex-1 truncate">
-                      {option}
-                    </SelectPrimitive.ItemText>
-                    <SelectPrimitive.ItemIndicator
-                      render={<HugeiconsIcon icon={Tick01Icon} size={14} aria-hidden="true" />}
-                    />
-                  </SelectPrimitive.Item>
-                ))}
-              </SelectPrimitive.List>
-            </SelectPrimitive.Popup>
-          </SelectPrimitive.Positioner>
-        </SelectPrimitive.Portal>
-      </SelectPrimitive.Root>
-    </div>
-  );
-}
-
-function CustomFieldInput({ field, brand, controlClass = control }) {
-  const id = useId();
-  const name = `custom-${field.id}`;
-  const label = (
-    <label className="mb-2 block text-caption font-bold" htmlFor={id}>
-      {field.label}
-      {field.required ? " *" : ""}
-    </label>
-  );
-  if (field.type === "textarea") {
-    return (
-      <div className="mt-3">
-        {label}
-        <Textarea
-          className={cn(controlClass, "min-h-24 py-3")}
-          id={id}
-          name={name}
-          placeholder={field.placeholder || ""}
-          required={field.required === true}
-          maxLength={2000}
-        />
-      </div>
-    );
-  }
-  if (field.type === "select") {
-    return <CustomSelectField id={id} name={name} label={label} field={field} brand={brand} />;
-  }
-  if (field.type === "checkbox") {
-    return (
-      <label className="mt-3 flex items-start gap-2.5 text-caption leading-relaxed font-normal text-wl-muted">
-        <Checkbox
-          className={checkboxControl}
-          id={id}
-          name={name}
-          value="on"
-          required={field.required === true}
-        />
-        <span>{field.label}</span>
-      </label>
-    );
-  }
-  return (
-    <div className="mt-3">
-      {label}
-      <Input
-        className={cn(controlClass, "w-full")}
-        id={id}
-        name={name}
-        type="text"
-        inputMode={field.type === "number" ? "numeric" : undefined}
-        pattern={field.type === "number" ? "-?[0-9]+(\\.[0-9]+)?" : undefined}
-        placeholder={field.placeholder || ""}
-        required={field.required === true}
-        maxLength={2000}
-      />
-    </div>
-  );
-}
-
 function PhoneField({ idBase, formConfig, phone, onPhoneChange }) {
   return (
     <div className="mt-3">
@@ -303,17 +206,21 @@ function PhoneField({ idBase, formConfig, phone, onPhoneChange }) {
           "max-w-32 flex-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",
         )}
       />
-      <p className="mt-1 text-micro leading-relaxed text-wl-muted">
-        We only use this for launch updates.
-      </p>
+      <p className="mt-1 text-micro leading-relaxed text-wl-muted">We only use this for updates.</p>
     </div>
   );
 }
 
-function ConsentField({ formConfig }) {
+function ConsentField({ formConfig, checked, onCheckedChange }) {
   return (
     <label className="mt-3 flex items-start gap-2.5 text-caption leading-relaxed font-normal text-wl-muted">
-      <Checkbox className={checkboxControl} name="marketingConsent" value="on" />
+      <Checkbox
+        className={checkboxControl}
+        name="marketingConsent"
+        value="on"
+        checked={checked}
+        onCheckedChange={(val) => onCheckedChange?.(val === true)}
+      />
       <span>{formConfig.consentLabel}</span>
     </label>
   );
@@ -395,8 +302,12 @@ function ResultHeader({ result, statusPage, brand, resultTitleId }) {
       >
         {result.heading}
       </h2>
-      {result.notice ? <p className="leading-relaxed text-wl-muted">{result.notice}</p> : null}
-      {result.body ? <p className="leading-relaxed text-wl-muted">{result.body}</p> : null}
+      {result.body ? <p className="mb-5 max-w-md text-wl-muted">{result.body}</p> : null}
+      {result.notice ? (
+        <p className="mb-4 max-w-md text-sm font-medium text-wl-text" role="status">
+          {result.notice}
+        </p>
+      ) : null}
     </>
   );
 }
@@ -412,8 +323,16 @@ function SignupResult({
   onCopyReferralLink,
   onTrackShare,
   waitListId,
+  kind,
 }) {
   const bodyPx = typeof brand?.bodySize === "number" ? brand.bodySize : null;
+  const allowReferralBlock =
+    result.endingShowReferralCard != null
+      ? result.endingShowReferralCard && Boolean(result.referralLink)
+      : showReferrals && statusPage.showReferralLink && Boolean(result.referralLink);
+  const safeCta = safeCtaHref(result.buttonUrl);
+  const showWaitlistStats = kind !== "FORM" || result.endingShowReferralCard === true;
+
   return (
     <section
       className={cn(
@@ -430,13 +349,31 @@ function SignupResult({
         brand={brand}
         resultTitleId={resultTitleId}
       />
-      {statusPage.showPosition && !result.hideCounts && result.position != null ? (
+      {safeCta && result.buttonLabel ? (
+        <div className="mb-4">
+          <a
+            referrerPolicy="no-referrer"
+            href={safeCta}
+            className="inline-flex h-12 items-center justify-center rounded-wl bg-wl-button px-6 text-sm font-bold text-wl-button-text no-underline transition hover:opacity-90"
+          >
+            {result.buttonLabel}
+          </a>
+        </div>
+      ) : null}
+      {showWaitlistStats &&
+      statusPage.showPosition &&
+      !result.hideCounts &&
+      result.position != null ? (
         <ResultStat label="Your position" value={`#${result.position}`} />
       ) : null}
-      {result.verified && !result.hideCounts && result.showPoints ? (
+      {showWaitlistStats && result.verified && !result.hideCounts && result.showPoints ? (
         <ResultStat label="Your points" value={String(result.points)} />
       ) : null}
-      {result.verified && !result.hideCounts && result.showProgress && result.nextReward != null ? (
+      {showWaitlistStats &&
+      result.verified &&
+      !result.hideCounts &&
+      result.showProgress &&
+      result.nextReward != null ? (
         <p className="m-0 w-full max-w-md text-sm leading-relaxed text-wl-muted">
           {result.nextReward.remaining} more referral
           {result.nextReward.remaining === 1 ? "" : "s"} to unlock{" "}
@@ -446,7 +383,7 @@ function SignupResult({
       {showReferrals && statusPage.showReferralCount && !result.hideCounts ? (
         <ResultStat label="Friends joined" value={String(result.referralCount)} />
       ) : null}
-      {showReferrals && statusPage.showReferralLink && result.referralLink ? (
+      {allowReferralBlock ? (
         <ReferralShareBlock
           statusPage={statusPage}
           result={result}
@@ -461,37 +398,314 @@ function SignupResult({
   );
 }
 
+function ClosedBanner({ heading, body, embedStyle }) {
+  return (
+    <div
+      className="grid w-full gap-2 rounded-wl border border-wl-input-border bg-wl-surface p-6 text-center text-wl-text"
+      style={embedStyle}
+    >
+      <h3 className="m-0 font-wl-heading text-xl font-bold">
+        {heading || "Submissions are closed"}
+      </h3>
+      {body ? <p className="m-0 text-sm text-wl-muted">{body}</p> : null}
+    </div>
+  );
+}
+
 function SignupFormInner({
+  revision,
+  initialDraft,
   slug,
   waitListId,
+  kind = "WAITLIST",
   showReferrals,
-  formConfig,
+  formConfig: originalForm,
   statusPage,
   brand,
   turnstileSiteKey = "",
+  pageHeading = "",
   embedTheme = "light",
   compact = false,
+  lifecycle = null,
+  preview = false,
 }) {
+  const [full, setFull] = useState({});
+  const refreshChoices = useCallback(
+    async (signal) => {
+      if (
+        preview ||
+        kind !== "FORM" ||
+        !originalForm.customFields?.some((f) => Object.keys(f.capacities || {}).length)
+      )
+        return;
+      const r = await fetch("/api/v1/forms/availability?id=" + encodeURIComponent(waitListId), {
+        signal,
+      });
+      if (r.ok) {
+        const data = await r.json();
+        if (!signal?.aborted) setFull(data);
+      }
+    },
+    [preview, kind, originalForm, waitListId],
+  );
+  useEffect(() => {
+    const controller = new AbortController();
+    refreshChoices(controller.signal).catch(() => {});
+    return () => controller.abort();
+  }, [refreshChoices]);
+  const formConfig = useMemo(
+    () => ({
+      ...originalForm,
+      customFields: originalForm.customFields?.map((f) => ({ ...f, fullKeys: full[f.id] || [] })),
+    }),
+    [originalForm, full],
+  );
+  const [activeStep, setActiveStep] = useState(null);
   const emailId = useId();
   const referralId = useId();
   const resultTitleId = useId();
   const searchParams = useSearchParams();
   const referralCode = searchParams.get("r");
+
   const [busy, setBusy] = useState(false);
+  const [fieldError, setFieldError] = useState({ id: "", message: "" });
+  const [emailError, setEmailError] = useState("");
   const [result, setResult] = useState(null);
   const [copied, setCopied] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState(initialDraft?.email || "");
+  const [phone, setPhone] = useState(initialDraft?.phone || "");
+  const [marketingConsent, setMarketingConsent] = useState(false);
+  const [answers, setAnswers] = useState(initialDraft?.answers || {});
+  const [step, setStep] = useState(initialDraft?.step ?? 0);
+  const pendingSave = useRef(null);
   const [resetKey, setResetKey] = useState(0);
+  const [hydratedDraft, setHydratedDraft] = useState(false);
 
+  const submissionPolicy = formConfig.submissionPolicy || "unique_email";
+  const collectEmail = submissionPolicy !== "anonymous" && formConfig.collectEmail !== false;
+  const requireEmail = collectEmail && formConfig.requireEmail !== false;
   const collectPhone = formConfig.collectPhone === true || formConfig.requirePhone === true;
-  const customFields = Array.isArray(formConfig.customFields) ? formConfig.customFields : [];
-  // Bot protection is opt-in per form. Prefer the deployment's public key so
-  // old drafts cannot pin the widget to a stale environment-specific value.
+  const customFields = useMemo(
+    () => (Array.isArray(formConfig.customFields) ? formConfig.customFields : []),
+    [formConfig.customFields],
+  );
+  const presentationMode = formConfig.presentationMode || "classic";
+  const isStepFlow =
+    !compact && (presentationMode === "conversational" || presentationMode === "multistep");
+
+  const hiddenFieldsMap = useMemo(() => {
+    const map = { ...initialDraft?.hiddenFields };
+    const declared = Array.isArray(formConfig.hiddenFields) ? formConfig.hiddenFields : [];
+    for (const item of declared) {
+      if (!item?.paramName) continue;
+      const fromUrl = searchParams.get(item.paramName);
+      const val = fromUrl != null ? fromUrl : item.defaultValue || "";
+      if (val && !initialDraft) map[item.paramName] = val.slice(0, 500);
+    }
+    for (const field of customFields) {
+      if (field.type === "hidden") {
+        const key = field.paramName || field.id;
+        const fromUrl = searchParams.get(key);
+        if (fromUrl) map[key] = fromUrl.slice(0, 500);
+      }
+    }
+    return pickHiddenFields({ hiddenFields: map }, formConfig);
+  }, [formConfig, customFields, searchParams, initialDraft]);
+
+  // Restore local draft and URL query prefill once after mount
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (preview) return;
+    if (initialDraft) {
+      setHydratedDraft(true);
+      return;
+    }
+    let restoredAnswers = {};
+    let restoredEmail = "";
+    let restoredPhone = "";
+    let restoredConsent = false;
+    try {
+      const raw = localStorage.getItem(`waitlyze:draft:${waitListId}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.updatedAt < Date.now() - 604800000) clearLocal(waitListId);
+        else if (parsed && typeof parsed === "object") {
+          if (Number.isInteger(parsed.step) && parsed.step >= 0) setStep(parsed.step);
+          if (parsed.answers && typeof parsed.answers === "object")
+            restoredAnswers = parsed.answers;
+          if (typeof parsed.email === "string") restoredEmail = parsed.email;
+          if (typeof parsed.phone === "string") restoredPhone = parsed.phone;
+          if (typeof parsed.marketingConsent === "boolean") {
+            restoredConsent = parsed.marketingConsent;
+          }
+        }
+      }
+    } catch {
+      // Ignore invalid stored draft
+    }
+
+    const urlEmail = searchParams.get("email");
+    const urlPhone = searchParams.get("phone");
+    if (urlEmail) restoredEmail = urlEmail.slice(0, 320);
+    if (urlPhone) restoredPhone = urlPhone.slice(0, 40);
+
+    for (const field of customFields) {
+      if (
+        field.type === "consent" ||
+        field.type === "file" ||
+        field.type === "statement" ||
+        field.type === "hidden"
+      )
+        continue;
+      const rawParam =
+        (field.paramName ? searchParams.get(field.paramName) : null) ?? searchParams.get(field.id);
+      if (rawParam == null || rawParam === "") continue;
+      if (field.type === "checkbox" || field.type === "consent") {
+        restoredAnswers[field.id] = ["1", "true", "yes", "on"].includes(rawParam.toLowerCase());
+      } else if (field.type === "multiselect") {
+        const allowed = new Set(Array.isArray(field.options) ? field.options : []);
+        const picked = rawParam
+          .split(",")
+          .map((item) => item.trim())
+          .filter((item) => item && allowed.has(item));
+        if (picked.length > 0) restoredAnswers[field.id] = picked;
+      } else if (field.type === "rating" || field.type === "nps") {
+        const num = Number.parseInt(rawParam, 10);
+        if (Number.isFinite(num)) restoredAnswers[field.id] = num;
+      } else {
+        restoredAnswers[field.id] = rawParam;
+      }
+    }
+
+    setAnswers(restoredAnswers);
+    if (restoredEmail) setEmail(restoredEmail);
+    if (restoredPhone) setPhone(restoredPhone);
+    if (restoredConsent) setMarketingConsent(restoredConsent);
+    setHydratedDraft(true);
+  }, [preview, waitListId, searchParams, customFields, initialDraft]);
+
+  const logic = useMemo(
+    () => evaluateFormLogic(formConfig, answers, hiddenFieldsMap),
+    [formConfig, answers, hiddenFieldsMap],
+  );
+  const visibleCustomFields = useMemo(
+    () =>
+      customFields.filter(
+        (field) => field.type !== "hidden" && !logic.hiddenFieldIds.has(field.id),
+      ),
+    [customFields, logic.hiddenFieldIds],
+  );
+
+  // Restore before writing, including on step-by-step forms.
+  const sessionRef = useRef(null);
+  const session = useCallback(() => {
+    if (sessionRef.current) return sessionRef.current;
+    const tokenKey = `waitlyze:draft:${waitListId}:token`;
+    let hypeSession = crypto.randomUUID();
+    let visitId = initialDraft?.visitId || crypto.randomUUID();
+    let resumeToken = initialDraft?.token || crypto.randomUUID();
+    try {
+      hypeSession = localStorage.getItem("hypeSession") || hypeSession;
+      resumeToken = initialDraft?.token || localStorage.getItem(tokenKey) || resumeToken;
+      localStorage.setItem("hypeSession", hypeSession);
+      localStorage.setItem(tokenKey, resumeToken);
+      if (kind === "FORM") {
+        visitId = initialDraft?.visitId || localStorage.getItem(tokenKey + ":visit") || visitId;
+        localStorage.setItem(tokenKey + ":visit", visitId);
+      }
+    } catch {
+      // Third-party embeds may have no storage access.
+    }
+    sessionRef.current = { hypeSession, resumeToken, visitId };
+    return sessionRef.current;
+  }, [waitListId, initialDraft, kind]);
+  const reach = useFormVisit({
+    waitListId,
+    revision,
+    session,
+    enabled:
+      kind === "FORM" &&
+      !preview &&
+      !result &&
+      hydratedDraft &&
+      !searchParams.has("test") &&
+      !searchParams.has("preview"),
+    step: isStepFlow ? activeStep : "page",
+  });
+
+  useEffect(() => {
+    if (!hydratedDraft || busy || result || compact || typeof window === "undefined")
+      return undefined;
+    const draftKey = `waitlyze:draft:${waitListId}`;
+    try {
+      localStorage.setItem(
+        draftKey,
+        JSON.stringify({ step, answers, email, phone, marketingConsent, updatedAt: Date.now() }),
+      );
+    } catch {
+      // Ignore quota errors
+    }
+    if (!formConfig.enablePartialSubmissions) return undefined;
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      await pendingSave.current;
+      if (cancelled) return;
+      const { hypeSession, resumeToken, visitId } = session();
+      const hasAnyAnswer = Object.keys(answers).length > 0 || email.trim().length > 0;
+      if (!hasAnyAnswer) return;
+      const serialized = visibleCustomFields
+        .filter((field) => field.type !== "hidden" && field.type !== "statement")
+        .map((field) => ({ id: field.id, value: answers[field.id] }));
+
+      pendingSave.current = fetch("/api/v1/sign_up/partial", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          waitListId,
+          hypeSession,
+          resumeToken,
+          visitId,
+          phone,
+          step,
+          email: email.trim(),
+          customFields: serialized,
+          hiddenFields: hiddenFieldsMap,
+        }),
+      })
+        .catch(() => {})
+        .finally(() => {
+          pendingSave.current = null;
+        });
+    }, 1200);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [
+    session,
+    step,
+    hydratedDraft,
+    busy,
+    result,
+    compact,
+    answers,
+    email,
+    phone,
+    marketingConsent,
+    waitListId,
+    formConfig.enablePartialSubmissions,
+    visibleCustomFields,
+    hiddenFieldsMap,
+  ]);
+
   const turnstileSiteKeyResolved =
     turnstileSiteKey.trim() ||
     (typeof formConfig.turnstileSiteKey === "string" ? formConfig.turnstileSiteKey.trim() : "");
-  const turnstileOn = formConfig.requireTurnstile === true && turnstileSiteKeyResolved !== "";
+  const turnstileOn =
+    !preview && formConfig.requireTurnstile === true && turnstileSiteKeyResolved !== "";
   const embedStyle =
     embedTheme === "dark"
       ? {
@@ -508,52 +722,79 @@ function SignupFormInner({
         ? { padding: "4px" }
         : undefined;
 
-  async function submit(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const formData = new FormData(form);
-    const email = formData.get("email");
-    const marketingConsent = formData.get("marketingConsent") === "on";
-    const phoneValue = collectPhone ? String(formData.get("phone") ?? "").trim() : "";
-    const answers = customFields.map((field) => ({
-      id: field.id,
-      value:
-        field.type === "checkbox"
-          ? formData.get(`custom-${field.id}`) === "on"
-          : (formData.get(`custom-${field.id}`) ?? ""),
-    }));
-    const missingRequiredSelect = customFields.find(
-      (field) =>
-        field.type === "select" &&
-        field.required === true &&
-        !String(formData.get(`custom-${field.id}`) ?? "").trim(),
-    );
-    if (missingRequiredSelect) {
-      toast.error(`Please select an option for “${missingRequiredSelect.label}”.`);
+  const setAnswer = (fieldId, nextVal) => {
+    setAnswers((prev) => ({ ...prev, [fieldId]: nextVal }));
+    setFieldError((prev) => (prev.id === fieldId ? { id: "", message: "" } : prev));
+  };
+
+  async function submitPayload(formElement = null) {
+    const emailValue = email.trim();
+    if (
+      collectEmail &&
+      ((requireEmail && !emailValue) || (emailValue && !EMAIL_PATTERN.test(emailValue)))
+    ) {
+      setEmailError(
+        emailValue ? "Enter a valid email address." : "Please enter your email address.",
+      );
+      document.getElementById(emailId)?.focus();
       return;
     }
-    // Opt-in protection requires a completed challenge before we even start.
+    setEmailError("");
+    for (const field of visibleCustomFields) {
+      if (field.required && !hasAnswerValue(field, answers[field.id])) {
+        setFieldError({ id: field.id, message: `Please complete “${field.label}”.` });
+        focusField(field.id);
+        return;
+      }
+    }
+    const checked = sanitizeCustomFieldAnswers(
+      formConfig,
+      visibleCustomFields.map((field) => ({ id: field.id, value: answers[field.id] })),
+      { hiddenFields: hiddenFieldsMap },
+    );
+    if (checked.error) {
+      setFieldError({ id: checked.errorFieldId || "", message: checked.error });
+      if (checked.errorFieldId) focusField(checked.errorFieldId);
+      else toast.error(checked.error);
+      return;
+    }
+    setFieldError({ id: "", message: "" });
+    if (preview) {
+      const ending = formConfig.endingScreens?.find((item) => item.id === logic.endingId);
+      setResult({
+        heading: ending?.title || statusPage.heading,
+        body: ending?.body ?? statusPage.body,
+        notice: "Preview complete. No response was saved.",
+      });
+      return;
+    }
     if (turnstileOn && !turnstileToken) {
       toast.error("Complete the security check and try again.");
       return;
     }
+
     setBusy(true);
     try {
-      let hypeSession = localStorage.getItem("hypeSession");
-      if (!hypeSession) {
-        hypeSession = crypto.randomUUID();
-        localStorage.setItem("hypeSession", hypeSession);
-      }
+      const draftKey = `waitlyze:draft:${waitListId}`;
+      const { hypeSession, resumeToken, visitId } = session();
+      const serializedAnswers = visibleCustomFields
+        .filter((field) => field.type !== "statement")
+        .map((field) => ({ id: field.id, value: answers[field.id] }));
+
+      await pendingSave.current;
       const response = await fetch("/api/v1/sign_up", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email,
+          ...(collectEmail && email.trim() ? { email: email.trim() } : {}),
           marketingConsent,
+          visitId,
           waitListId,
           hypeSession,
-          ...(phoneValue ? { phone: phoneValue } : {}),
-          ...(answers.length > 0 ? { customFields: answers } : {}),
+          ...(collectPhone && phone.trim() ? { phone: phone.trim() } : {}),
+          ...(serializedAnswers.length > 0 ? { customFields: serializedAnswers } : {}),
+          ...(Object.keys(hiddenFieldsMap).length > 0 ? { hiddenFields: hiddenFieldsMap } : {}),
+          ...(resumeToken ? { resumeToken } : {}),
           ...(turnstileOn && turnstileToken ? { turnstileToken } : {}),
           ...collectAttribution(waitListId),
           ...(showReferrals && referralCode && /^[A-Za-z0-9_-]{8,256}$/.test(referralCode)
@@ -563,49 +804,90 @@ function SignupFormInner({
       });
       const data = await response.json();
       if (!response.ok) {
+        if (data.code === "CHOICE_FULL") await refreshChoices().catch(() => {});
         if (typeof window !== "undefined" && window.turnstile) {
           try {
             window.turnstile.reset();
           } catch {
-            // Reset is best-effort; the token simply expires.
+            // Reset is best-effort
           }
           setTurnstileToken("");
         }
-        throw new Error(data.message || "Couldn't join the waitlist. Try again.");
+        throw new Error(data.message || "Couldn't submit your response. Try again.");
       }
-      if (statusPage.postSignupBehavior === "no-change") {
-        form.reset();
+
+      try {
+        sessionRef.current = null;
+        localStorage.removeItem(draftKey);
+        localStorage.removeItem(`${draftKey}:token`);
+        localStorage.removeItem(draftKey + ":token:visit");
+      } catch {
+        // Ignore cleanup errors
+      }
+
+      if (
+        !data.signUp?.endingScreen?.bookingOnly &&
+        !data.editToken &&
+        statusPage.postSignupBehavior === "no-change"
+      ) {
+        if (formElement) formElement.reset();
+        setEmail("");
         setPhone("");
+        setAnswers({});
+        setMarketingConsent(false);
         setResetKey((current) => current + 1);
-        toast.success("You're on the waitlist.");
+        toast.success(kind === "FORM" ? "Response submitted." : "You're on the waitlist.");
         return;
       }
 
-      // Server-vetted redirect only: the API echoes a redirect URL solely when
-      // the founder configured one that passes the allowlist. Never navigate
-      // to founder config or user input directly.
-      if (typeof data.signUp?.redirectUrl === "string" && data.signUp.redirectUrl) {
+      if (
+        !data.signUp?.endingScreen?.bookingOnly &&
+        !data.editToken &&
+        typeof data.signUp?.redirectUrl === "string" &&
+        data.signUp.redirectUrl
+      ) {
         window.location.assign(data.signUp.redirectUrl);
         return;
       }
+
       const rank = data.signUp?.rank;
       const code = data.signUp?.referralCode;
+      const shareBase = kind === "FORM" ? `/f/${slug}` : `/w/${slug}`;
       const referralLink =
         showReferrals && code
-          ? `${window.location.origin}${slug ? `/w/${slug}` : "/"}?r=${encodeURIComponent(code)}`
+          ? `${window.location.origin}${slug ? shareBase : "/"}?r=${encodeURIComponent(code)}`
           : null;
       const verified = data.signUp?.verified === true;
       const returning = data.signUp?.outcome === "returning";
       const summary = data.signUp ?? {};
+      const matchedEnding = summary.endingScreen || null;
+
       setResult({
-        heading: verified ? statusPage.heading : statusPage.pendingHeading,
-        body: verified ? statusPage.body : statusPage.pendingBody,
-        pending: !verified && !returning,
+        editToken: data.editToken,
+        editUntil: data.editUntil,
+        redirectUrl: data.signUp?.redirectUrl,
+        heading: matchedEnding
+          ? matchedEnding.title
+          : verified
+            ? statusPage.heading
+            : statusPage.pendingHeading,
+        body: matchedEnding
+          ? matchedEnding.body
+          : verified
+            ? statusPage.body
+            : statusPage.pendingBody,
+        buttonLabel: matchedEnding?.buttonLabel || "",
+        buttonUrl: matchedEnding?.buttonUrl || "",
+        endingShowReferralCard:
+          matchedEnding && typeof matchedEnding.showReferralCard === "boolean"
+            ? matchedEnding.showReferralCard
+            : null,
+        pending: !matchedEnding && !verified && !returning,
         notice: returning
           ? "You're already on this waitlist. Here are your current details."
-          : verified
+          : verified || !email.trim()
             ? null
-            : `We sent a confirmation link to ${email}.`,
+            : `We sent a confirmation link to ${email.trim()}.`,
         position:
           typeof summary.displayRank === "number"
             ? summary.displayRank
@@ -623,16 +905,18 @@ function SignupFormInner({
         verified,
       });
       setCopied(false);
-      form.reset();
+      if (formElement) formElement.reset();
+      setEmail("");
       setPhone("");
+      setAnswers({});
+      setMarketingConsent(false);
     } catch (error) {
-      toast.error(error.message || "Couldn't join the waitlist. Try again.");
+      toast.error(error.message || "Couldn't submit your response. Try again.");
     } finally {
       setBusy(false);
     }
   }
 
-  /** Copies the personal referral link and records a share event only after the clipboard write succeeds. */
   async function copyReferralLink() {
     if (!result?.referralLink) return;
     try {
@@ -656,9 +940,79 @@ function SignupFormInner({
     }).catch(() => {});
   }
 
+  if (lifecycle && lifecycle.open === false) {
+    return (
+      <ClosedBanner
+        heading={lifecycle.closedHeading}
+        body={lifecycle.closedBody}
+        embedStyle={embedStyle}
+      />
+    );
+  }
+
+  const trace = preview && (
+    <div className="mb-3">
+      <details className="mb-4 rounded-lg border border-wl-input-border p-3 text-left text-sm text-wl-text">
+        <summary className="cursor-pointer font-semibold">
+          Preview path · {logic.bonusPoints} points
+        </summary>
+        <ol className="my-3 list-decimal space-y-1 pl-5">
+          {(isStepFlow
+            ? makeFormSteps({
+                customFields: visibleCustomFields,
+                presentationMode,
+                collectEmail,
+                collectPhone,
+                requireConsent: formConfig.requireConsent,
+              })
+            : [{ id: "form", fields: visibleCustomFields }]
+          ).map((step) => (
+            <li key={step.id}>
+              {step.fields.map((field) => field.label).join(" · ") || "Contact details"}
+            </li>
+          ))}
+        </ol>
+        {(formConfig.logicRules || [])
+          .filter((rule) => logic.matchedIds.includes(rule.id))
+          .map((rule) => (
+            <p key={rule.id}>{describeRule(formConfig, rule)}</p>
+          ))}
+        <p>Tags · {logic.tags.join(", ") || "None"}</p>
+        <p>
+          Ending ·{" "}
+          {formConfig.endingScreens?.find((item) => item.id === logic.endingId)?.title ||
+            statusPage.heading}
+          {logic.disqualified ? " · Disqualified" : ""}
+        </p>
+      </details>
+      <div className="flex justify-end gap-2">
+        {result && (
+          <Button variant="outline" type="button" size="sm" onClick={() => setResult(null)}>
+            Back
+          </Button>
+        )}
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            setResult(null);
+            setAnswers({});
+            setPhone("");
+            setEmail("");
+            setMarketingConsent(false);
+            setResetKey((key) => key + 1);
+          }}
+        >
+          Reset
+        </Button>
+      </div>
+    </div>
+  );
   if (result) {
     return (
       <div className="rounded-lg p-2" style={embedStyle}>
+        {trace}
         <SignupResult
           result={result}
           statusPage={statusPage}
@@ -670,69 +1024,242 @@ function SignupFormInner({
           onCopyReferralLink={copyReferralLink}
           onTrackShare={trackShare}
           waitListId={waitListId}
+          kind={kind}
         />
+        {result.editToken && (
+          <>
+            <PrivateLink slug={slug} token={result.editToken} expires={result.editUntil} />
+            {result.redirectUrl && (
+              <a className="underline" href={result.redirectUrl}>
+                Continue
+              </a>
+            )}
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const overflowNotice = lifecycle?.overflowWaitlist ? (
+    <div className="mb-4 rounded-wl border border-wl-input-border bg-wl-surface px-4 py-3 text-left text-sm text-wl-text">
+      <p className="m-0 font-bold">{lifecycle.closedHeading || "Overflow waitlist open"}</p>
+      {lifecycle.closedBody ? (
+        <p className="mt-1 mb-0 text-xs text-wl-muted">{lifecycle.closedBody}</p>
+      ) : null}
+    </div>
+  ) : null;
+
+  const turnstileNode = turnstileOn ? (
+    <TurnstileWidget siteKey={turnstileSiteKeyResolved} onToken={setTurnstileToken} />
+  ) : null;
+
+  const draftControls =
+    kind === "FORM" && !preview && !compact && formConfig.enablePartialSubmissions ? (
+      <DraftControls
+        waitListId={waitListId}
+        slug={slug}
+        collectEmail={collectEmail}
+        busy={busy}
+        initialDraft={initialDraft}
+        onSave={async (options) => {
+          setBusy(true);
+          try {
+            await pendingSave.current;
+            const saved = await requestResponse("partial", {
+              waitListId,
+              ...session(),
+              ...options,
+              step,
+              email,
+              phone,
+              hiddenFields: hiddenFieldsMap,
+              customFields: visibleCustomFields
+                .filter((f) => f.type !== "statement")
+                .map((f) => ({ id: f.id, value: answers[f.id] })),
+              share: true,
+            });
+            if (saved.discarded) {
+              clearLocal(waitListId);
+              location.reload();
+              return null;
+            }
+            if (!saved.token) throw new Error("Private links are unavailable for this form.");
+            sessionRef.current.resumeToken = saved.token;
+            try {
+              localStorage.setItem("waitlyze:draft:" + waitListId + ":token", saved.token);
+            } catch {
+              /* Storage unavailable */
+            }
+            return saved;
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
+    ) : null;
+  if (isStepFlow) {
+    return (
+      <div className="w-full">
+        {trace}
+        {overflowNotice}
+        <ConversationalForm
+          pageHeading={pageHeading}
+          onReach={reach}
+          onActiveStep={setActiveStep}
+          initialStep={step}
+          resumed={!!initialDraft}
+          onStepChange={setStep}
+          key={resetKey + ":" + hydratedDraft}
+          waitListId={waitListId}
+          formConfig={formConfig}
+          brand={brand}
+          answers={answers}
+          onAnswerChange={setAnswer}
+          hiddenFieldsMap={hiddenFieldsMap}
+          email={email}
+          onEmailChange={setEmail}
+          phone={phone}
+          onPhoneChange={setPhone}
+          marketingConsent={marketingConsent}
+          onMarketingConsentChange={setMarketingConsent}
+          turnstileNode={turnstileNode}
+          turnstileRequired={turnstileOn}
+          turnstileReady={Boolean(turnstileToken)}
+          busy={busy}
+          onSubmitFinal={() => void submitPayload(null)}
+          PhoneFieldComponent={PhoneField}
+          ConsentFieldComponent={ConsentField}
+          embedStyle={embedStyle}
+        />
+        {draftControls}
       </div>
     );
   }
 
   return (
     <form
+      noValidate
+      onInputCapture={reach}
+      onClickCapture={reach}
       className={cn("w-full text-wl-text", compact && "flex items-end gap-2")}
       style={embedStyle}
-      onSubmit={submit}
+      onSubmit={(event) => {
+        event.preventDefault();
+        reach();
+        void submitPayload(event.currentTarget);
+      }}
     >
-      <label
-        className={cn("mb-2 block text-caption font-bold", compact && "sr-only")}
-        htmlFor={emailId}
-      >
-        {formConfig.label}
-      </label>
-      <div
-        className={
-          compact
-            ? "flex min-w-0 flex-1 flex-row gap-2"
-            : cn("flex gap-2 max-sm:flex-col", formConfig.layout === "stacked" && "flex-col gap-3")
-        }
-      >
-        <Input
-          className={cn(control, compact && "h-11 min-h-11 px-3")}
-          id={emailId}
-          name="email"
-          type="email"
-          autoComplete="email"
-          placeholder={formConfig.placeholder}
-          required
-          maxLength={320}
-        />
-        <Button
-          type="submit"
-          variant="public-action"
-          size="public-action"
-          disabled={busy || (turnstileOn && !turnstileToken)}
-        >
-          {busy ? "Joining…" : formConfig.buttonText}
-        </Button>
-      </div>
-      {collectPhone && (
+      {trace}
+      {overflowNotice}
+      {collectEmail ? (
+        <>
+          <label
+            className={cn("mb-2 block text-caption font-bold", compact && "sr-only")}
+            htmlFor={emailId}
+          >
+            {formConfig.label}
+            {!requireEmail && !compact ? " (optional)" : ""}
+          </label>
+          <div
+            className={
+              compact
+                ? "flex min-w-0 flex-1 flex-row gap-2"
+                : cn(
+                    "flex gap-2 max-sm:flex-col",
+                    formConfig.layout === "stacked" && "flex-col gap-3",
+                  )
+            }
+          >
+            <Input
+              className={cn(control, compact && "h-11 min-h-11 px-3")}
+              id={emailId}
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder={formConfig.placeholder}
+              required={requireEmail}
+              aria-invalid={emailError ? true : undefined}
+              aria-describedby={emailError ? `${emailId}-error` : undefined}
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                setEmailError("");
+              }}
+              maxLength={320}
+            />
+            {visibleCustomFields.length === 0 || compact ? (
+              <Button
+                type="submit"
+                variant="public-action"
+                size="public-action"
+                disabled={busy || (turnstileOn && !turnstileToken)}
+              >
+                {busy ? "Submitting…" : formConfig.buttonText}
+              </Button>
+            ) : null}
+          </div>
+          {emailError ? (
+            <p
+              id={`${emailId}-error`}
+              role="alert"
+              className="mt-2 mb-0 text-left text-sm font-medium text-red-600"
+            >
+              {emailError}
+            </p>
+          ) : null}
+        </>
+      ) : null}
+
+      {collectPhone ? (
         <PhoneField
           idBase={emailId}
           formConfig={formConfig}
           phone={phone}
           onPhoneChange={setPhone}
         />
-      )}
-      {customFields.map((field) => (
-        <CustomFieldInput
-          field={field}
-          brand={brand}
-          controlClass={control}
-          key={`${field.id}:${resetKey}`}
+      ) : null}
+
+      {!compact && visibleCustomFields.length > 0 ? (
+        <div className="mt-4 grid gap-4">
+          {visibleCustomFields.map((field) => (
+            <RichFieldInput
+              key={`${field.id}:${resetKey}`}
+              field={field}
+              value={answers[field.id]}
+              onChange={(val) => setAnswer(field.id, val)}
+              error={fieldError.id === field.id ? fieldError.message : undefined}
+              waitListId={waitListId}
+              brand={brand}
+              controlClass={control}
+            />
+          ))}
+        </div>
+      ) : null}
+
+      {formConfig.requireConsent ? (
+        <ConsentField
+          formConfig={formConfig}
+          checked={marketingConsent}
+          onCheckedChange={setMarketingConsent}
         />
-      ))}
-      {formConfig.requireConsent && <ConsentField formConfig={formConfig} />}
-      {turnstileOn && (
-        <TurnstileWidget siteKey={turnstileSiteKeyResolved} onToken={setTurnstileToken} />
-      )}
+      ) : null}
+
+      {turnstileNode}
+
+      {!collectEmail || (!compact && visibleCustomFields.length > 0) ? (
+        <div className="mt-4">
+          <Button
+            type="submit"
+            variant="public-action"
+            size="public-action"
+            className="w-full sm:w-auto"
+            disabled={busy || (turnstileOn && !turnstileToken)}
+          >
+            {busy ? "Submitting…" : formConfig.buttonText || "Submit"}
+          </Button>
+        </div>
+      ) : null}
+      {draftControls}
     </form>
   );
 }

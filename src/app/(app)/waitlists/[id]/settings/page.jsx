@@ -16,7 +16,7 @@ import { getClaimedBlueprintForWaitlist } from "@/lib/tools/blueprint.mjs";
 import { getToolBySlug } from "@/lib/tools/registry.mjs";
 import { requireCampaignPage } from "@/lib/workspaces/authorize";
 
-export const metadata = { title: "Waitlist settings" };
+export const metadata = { title: "Project settings" };
 
 const VALID_SECTIONS = new Set(["referral", "domain", "delete"]);
 const REDIRECT_TO_GLOBAL_INTEGRATIONS = new Set([
@@ -92,17 +92,23 @@ function SelectedWaitlistSettings({
       <section className="max-w-190 min-w-0 flex-1" aria-labelledby="settings-panel-heading">
         <header className="mb-9 max-[760px]:mb-6">
           <h2 id="settings-panel-heading" className="mb-1.5!">
-            Delete waitlist
+            Delete {waitlist.kind === "FORM" ? "form" : "waitlist"}
           </h2>
           <p className="text-product-text-secondary">
-            Permanently remove this waitlist and its data.
+            Permanently remove this {waitlist.kind === "FORM" ? "form" : "waitlist"} and its data.
           </p>
         </header>
         {canManage ? (
-          <DeleteWaitlist id={waitlist.id} name={waitlist.name || "Untitled waitlist"} />
+          <DeleteWaitlist
+            isForm={waitlist.kind === "FORM"}
+            id={waitlist.id}
+            name={
+              waitlist.name || (waitlist.kind === "FORM" ? "Untitled form" : "Untitled waitlist")
+            }
+          />
         ) : (
           <p className="mb-5! max-w-prose text-sm leading-relaxed text-product-text-secondary">
-            An owner or admin can delete this waitlist.
+            An owner or admin can delete this {waitlist.kind === "FORM" ? "form" : "waitlist"}.
           </p>
         )}
       </section>
@@ -128,11 +134,17 @@ export default async function WaitlistSettings({ params, searchParams }) {
   const { campaign: waitlist, role } = await requireCampaignPage(id, "viewCampaign");
   if (REDIRECT_TO_GLOBAL_INTEGRATIONS.has(requestedSection)) {
     redirect(
-      `/settings?section=integrations&workspaceId=${encodeURIComponent(waitlist.workspaceId)}`,
+      `/settings?section=integrations&workspaceId=${encodeURIComponent(waitlist.workspaceId)}&projectId=${encodeURIComponent(waitlist.id)}`,
     );
   }
 
-  const section = VALID_SECTIONS.has(requestedSection) ? requestedSection : "referral";
+  const isForm = waitlist.kind === "FORM";
+  const section =
+    isForm && requestedSection !== "delete"
+      ? "domain"
+      : VALID_SECTIONS.has(requestedSection)
+        ? requestedSection
+        : "referral";
   const canManage = ["OWNER", "ADMIN"].includes(role);
 
   const [entitlements, claimedBlueprint, initialSectionData] = await Promise.all([
@@ -161,7 +173,7 @@ export default async function WaitlistSettings({ params, searchParams }) {
       ) : null}
       <div className="flex items-start gap-8 max-[760px]:flex-col max-[760px]:gap-8 lg:gap-12 xl:gap-18">
         <aside className="sticky top-6 w-52.5 min-w-0 shrink-0 max-[760px]:static max-[760px]:w-full">
-          <WaitlistSettingsNavigation waitlistId={waitlist.id} section={section} />
+          <WaitlistSettingsNavigation isForm={isForm} waitlistId={waitlist.id} section={section} />
         </aside>
         <SelectedWaitlistSettings
           section={section}

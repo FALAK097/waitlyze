@@ -25,8 +25,13 @@ import { toast } from "sonner";
 
 import { importSignups } from "@/app/actions/audience-import";
 import { retryFailedVerification } from "@/app/actions/verification-delivery";
+import {
+  FormResponsesDrawerSection,
+  formatCellPreview,
+} from "@/components/dashboard/form-responses-drawer";
 import { ReferralReview } from "@/components/dashboard/referral-review";
 import { UpgradeButton } from "@/components/shared/upgrade-button";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -45,6 +50,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -72,12 +78,26 @@ import { EXPORT_COLUMNS, IMPORT_TEMPLATE_CSV } from "@/lib/audience-query.mjs";
 import { dashboardQueryKeys } from "@/lib/dashboard-query-keys";
 import { formatProductDate } from "@/lib/product-date.mjs";
 
+import { ApplicationReview } from "./application-review";
+import { ResponseViews } from "./response-views";
+
 const PAGE_SIZE = 25;
 const EMPTY_RESULT = { data: [], total: 0, nextCursor: null, flags: null };
+function projectColumns(kind) {
+  return EXPORT_COLUMNS.filter((column) =>
+    kind === "FORM"
+      ? !["points", "referrals", "referral_code", "referred_by", "position"].includes(column.key)
+      : !["submission_status", "qualification_score", "tags"].includes(column.key),
+  );
+}
 const FILTER_OPTIONS = [
-  { value: "all", label: "All signups" },
+  { value: "all", label: "All entries" },
   { value: "verified", label: "Verified" },
   { value: "pending", label: "Needs confirmation" },
+  { value: "completed", label: "Completed" },
+  { value: "partial", label: "Partial drafts" },
+  { value: "qualified", label: "Qualified" },
+  { value: "disqualified", label: "Disqualified" },
   { value: "failed", label: "Email failed" },
 ];
 
@@ -161,14 +181,16 @@ function SortHeaderButton({ label, active, direction, onToggle, actionLabel }) {
 
 export function AudienceTable({
   waitlist,
+  responseId = "",
+  initialQuestion = "",
   initialReviews = [],
   initialReviewsFailed = false,
   canManage = false,
   canManageBilling = false,
 }) {
   const [view, setView] = useState("subscribers");
-  const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState(responseId);
+  const [search, setSearch] = useState(responseId);
   const [filter, setFilter] = useState("all");
   // Single source of truth for the table filter. status/delivery are derived
   // together so the dropdown selection can never disagree with the query.
@@ -188,21 +210,27 @@ export function AudienceTable({
   const queryClient = useQueryClient();
   const isJoinedSort = sort === "joined_asc" || sort === "joined_desc";
   const cursor = isJoinedSort ? (cursors[pageIndex] ?? null) : null;
-  const criteria = `${status}\u0000${search}\u0000${sort}\u0000${deliveryFilter}`;
+  const [extra, setExtra] = useState(initialQuestion ? { question: initialQuestion } : {});
+  const extraQuery = new URLSearchParams(extra).toString();
+  const criteria = `${status}\u0000${search}\u0000${sort}\u0000${deliveryFilter}\u0000${extraQuery}`;
   const { data, error, isFetching, isPending, refetch } = useQuery({
-    queryKey: dashboardQueryKeys.subscriberPage(
-      waitlist.id,
-      status,
-      deliveryFilter,
-      search,
-      sort,
-      pageIndex,
-      cursor,
-    ),
+    queryKey: [
+      ...dashboardQueryKeys.subscriberPage(
+        waitlist.id,
+        status,
+        deliveryFilter,
+        search,
+        sort,
+        pageIndex,
+        cursor,
+      ),
+      extraQuery,
+    ],
     staleTime: 15_000,
     retry: false,
     queryFn: async ({ signal }) => {
       const params = new URLSearchParams({ status, sort, delivery: deliveryFilter });
+      for (const [key, value] of Object.entries(extra)) if (value) params.set(key, value);
       if (search) params.set("q", search);
       params.set("page", String(pageIndex));
       if (cursor) params.set("cursor", cursor);
@@ -221,7 +249,12 @@ export function AudienceTable({
   const [sheet, setSheet] = useState(null);
   const [exporting, setExporting] = useState(false);
   const [exportColumns, setExportColumns] = useState(() =>
-    EXPORT_COLUMNS.map((column) => column.key),
+    projectColumns(waitlist.kind).map((column) => column.key),
+  );
+  const [visibleCustomIds, setVisibleCustomIds] = useState(() =>
+    waitlist.kind === "FORM" && Array.isArray(waitlist.formFieldDefs)
+      ? waitlist.formFieldDefs.slice(0, 2).map((def) => def.id)
+      : [],
   );
   const [importing, setImporting] = useState(false);
   const [importPlanError, setImportPlanError] = useState("");
@@ -234,10 +267,36 @@ export function AudienceTable({
   }, []);
 
   const flags = result.flags || {
+    projectKind: waitlist.kind,
+    formFieldDefs: waitlist.formFieldDefs,
     showReferrals: waitlist.showReferrals,
     sendEmailsToSubscribers: waitlist.sendEmailsToSubscribers,
     publicSlug: waitlist.publicSlug,
   };
+  const isForm = (flags.projectKind || waitlist.kind) === "FORM";
+  const formFieldDefs = useMemo(
+    () =>
+      Array.isArray(flags.formFieldDefs)
+        ? flags.formFieldDefs
+        : Array.isArray(waitlist.formFieldDefs)
+          ? waitlist.formFieldDefs
+          : [],
+    [flags.formFieldDefs, waitlist.formFieldDefs],
+  );
+  const allExportColumns = useMemo(
+    () => [
+      ...projectColumns(waitlist.kind),
+      ...formFieldDefs.map((def) => ({
+        key: `cf:${def.id}`,
+        label: `Question: ${def.label}`,
+      })),
+    ],
+    [formFieldDefs, waitlist.kind],
+  );
+  const activeCustomFieldDefs = useMemo(
+    () => visibleCustomIds.map((id) => formFieldDefs.find((f) => f.id === id)).filter(Boolean),
+    [formFieldDefs, visibleCustomIds],
+  );
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -286,15 +345,17 @@ export function AudienceTable({
     void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.analytics(waitlist.id) });
   }
 
-  async function exportCsv() {
+  async function exportCsv(groups = false) {
     setExporting(true);
     try {
       const params = new URLSearchParams({
+        ...(groups === true ? { rows: "groups" } : {}),
         status,
         sort,
         delivery: deliveryFilter,
         columns: exportColumns.join(","),
       });
+      for (const [key, value] of Object.entries(extra)) if (value) params.set(key, value);
       if (search) params.set("q", search);
       const response = await fetch(
         `/api/wait-lists/${encodeURIComponent(waitlist.id)}/subscribers?${params}`,
@@ -305,7 +366,10 @@ export function AudienceTable({
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `${waitlist.name || "waitlist"}-signups.csv`;
+      anchor.download =
+        groups === true
+          ? "entries.csv"
+          : `${waitlist.name || "project"}-${isForm ? "responses" : "signups"}.csv`;
       anchor.click();
       URL.revokeObjectURL(url);
       setSheet(null);
@@ -469,6 +533,7 @@ export function AudienceTable({
     setSelecting(true);
     try {
       const params = new URLSearchParams({ status, sort, delivery: deliveryFilter });
+      for (const [key, value] of Object.entries(extra)) if (value) params.set(key, value);
       if (search) params.set("q", search);
       params.set("select", "ids");
       const response = await fetch(
@@ -528,7 +593,7 @@ export function AudienceTable({
     [profile],
   );
   const profileLink =
-    origin && profile?.referralCode && flags.publicSlug && flags.showReferrals
+    !isForm && origin && profile?.referralCode && flags.publicSlug && flags.showReferrals
       ? `${origin}/w/${flags.publicSlug}?r=${profile.referralCode}`
       : null;
   const requestedSearch = query.trim();
@@ -546,17 +611,23 @@ export function AudienceTable({
   const emptyTitle =
     deliveryFilter === "failed"
       ? "No failed confirmation emails"
-      : search
-        ? "No signups match these filters"
+      : search || Object.values(extra).some(Boolean)
+        ? `No ${isForm ? "responses" : "signups"} match these filters`
         : status === "verified"
-          ? "No verified signups yet"
+          ? "No verified entries yet"
           : status === "pending"
-            ? "No signups need confirmation"
-            : "No signups yet";
+            ? "No entries need confirmation"
+            : status === "partial"
+              ? "No partial drafts yet"
+              : status === "qualified"
+                ? "No qualified responses yet"
+                : status === "disqualified"
+                  ? "No disqualified responses"
+                  : `No ${isForm ? "responses" : "signups"} yet`;
   const emptyDescription =
-    search || status !== "all" || deliveryFilter !== "all"
+    search || Object.values(extra).some(Boolean) || status !== "all" || deliveryFilter !== "all"
       ? "Try a different search or filter."
-      : "Publish and share your waitlist page to invite the first signups.";
+      : `Publish and share your ${isForm ? "form" : "waitlist page"} to collect the first responses.`;
 
   const columnHelper = useMemo(() => createColumnHelper(), []);
   const columns = useMemo(
@@ -565,7 +636,7 @@ export function AudienceTable({
         id: "selection",
         header: () => (
           <Checkbox
-            aria-label="Select all signups on this page"
+            aria-label="Select all rows on this page"
             checked={
               result.data.length > 0 && result.data.every((row) => selectedIds.includes(row.id))
             }
@@ -595,39 +666,62 @@ export function AudienceTable({
         ),
       }),
       columnHelper.accessor("email", {
-        header: "Email",
+        header: isForm ? "Respondent" : "Email",
         meta: { className: "w-21/50 px-4 py-3 sm:w-auto" },
-        cell: ({ row }) => (
-          <span className="group inline-flex max-w-full items-center gap-1">
-            <Button
-              type="button"
-              className="min-w-0 px-1 font-medium break-all underline-offset-4 focus-visible:underline sm:break-normal"
-              variant="ghost"
-              onClick={() => {
-                setCopiedId(null);
-                setSheet({ type: "profile", row: row.original });
-              }}
-            >
-              {row.original.email}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-              aria-label={`Copy ${row.original.email}`}
-              onClick={(event) => {
-                event.stopPropagation();
-                copyText(row.original.email, row.original.id);
-              }}
-            >
-              <HugeiconsIcon
-                icon={copiedId === row.original.id ? Tick01Icon : CopyIcon}
-                aria-hidden="true"
-              />
-            </Button>
-          </span>
-        ),
+        cell: ({ row }) => {
+          const email = row.original.email;
+          const displayLabel = email || "Anonymous respondent";
+          return (
+            <span className="group inline-flex max-w-full flex-wrap items-center gap-1">
+              <Button
+                type="button"
+                className="min-w-0 px-1 font-medium break-all underline-offset-4 focus-visible:underline sm:break-normal"
+                variant="ghost"
+                onClick={() => {
+                  setCopiedId(null);
+                  setSheet({ type: "profile", row: row.original });
+                }}
+              >
+                {displayLabel}
+              </Button>
+              {row.original.reviewState && (
+                <span className="text-caption text-product-text-secondary">
+                  {row.original.reviewState}
+                </span>
+              )}
+              {isForm && (
+                <span className="order-last grid w-full gap-1 px-1 text-xs text-product-text-secondary sm:hidden">
+                  {row.original.customFields
+                    ?.filter((e) => e.value && e.value.length !== 0)
+                    .slice(0, 2)
+                    .map((e) => (
+                      <span className="truncate" key={e.id}>
+                        {e.label || e.id} · {formatCellPreview(e.value)}
+                      </span>
+                    ))}
+                </span>
+              )}
+              {email ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                  aria-label={`Copy ${email}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    copyText(email, row.original.id);
+                  }}
+                >
+                  <HugeiconsIcon
+                    icon={copiedId === row.original.id ? Tick01Icon : CopyIcon}
+                    aria-hidden="true"
+                  />
+                </Button>
+              ) : null}
+            </span>
+          );
+        },
       }),
       ...(waitlist.collectPhone
         ? [
@@ -709,7 +803,7 @@ export function AudienceTable({
           </span>
         ),
       }),
-      ...(flags.showReferrals
+      ...(!isForm && flags.showReferrals
         ? [
             columnHelper.accessor("position", {
               header: () => (
@@ -734,49 +828,98 @@ export function AudienceTable({
             }),
           ]
         : []),
-      columnHelper.accessor("points", {
-        header: () => (
-          <span className="inline-flex items-center gap-1">
-            <SortHeaderButton
-              label="Points"
-              active={sort === "points_desc" || sort === "points_asc"}
-              direction={sort === "points_asc" ? "asc" : "desc"}
-              actionLabel={
-                sort === "points_desc" ? "Sort by fewest points first" : "Sort by most points first"
-              }
-              onToggle={() => toggleColumnSort("points")}
-            />
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      type="button"
-                      className="cursor-help rounded-full text-product-text-secondary"
-                      aria-label="How points work"
-                      size="icon-touch"
-                      variant="product-option"
-                    />
-                  }
-                >
-                  <HugeiconsIcon icon={CircleQuestionMarkIcon} size={14} aria-hidden="true" />
-                </TooltipTrigger>
-                <TooltipContent side="bottom" className="max-w-64">
-                  Verifying an email earns 50 points. When someone they referred verifies, the
-                  referrer earns 30 points. Referrals only count while marked clear or approved, and
-                  signups from one IP over the velocity limit earn nothing.
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </span>
-        ),
-        meta: { className: "hidden px-4 py-3 text-right tabular-nums sm:table-cell" },
-        cell: ({ getValue }) => (
-          <span className="text-product-text-secondary tabular-nums">
-            {(getValue() ?? 0).toLocaleString()}
-          </span>
-        ),
-      }),
+      ...(!isForm
+        ? [
+            columnHelper.accessor("points", {
+              header: () => (
+                <span className="inline-flex items-center gap-1">
+                  <SortHeaderButton
+                    label="Points"
+                    active={sort === "points_desc" || sort === "points_asc"}
+                    direction={sort === "points_asc" ? "asc" : "desc"}
+                    actionLabel={
+                      sort === "points_desc"
+                        ? "Sort by fewest points first"
+                        : "Sort by most points first"
+                    }
+                    onToggle={() => toggleColumnSort("points")}
+                  />
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            type="button"
+                            className="cursor-help rounded-full text-product-text-secondary"
+                            aria-label="How points work"
+                            size="icon-touch"
+                            variant="product-option"
+                          />
+                        }
+                      >
+                        <HugeiconsIcon icon={CircleQuestionMarkIcon} size={14} aria-hidden="true" />
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-64">
+                        Verifying an email earns 50 points. When someone they referred verifies, the
+                        referrer earns 30 points. Referrals only count while marked clear or
+                        approved, and signups from one IP over the velocity limit earn nothing.
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </span>
+              ),
+              meta: { className: "hidden px-4 py-3 text-right tabular-nums sm:table-cell" },
+              cell: ({ getValue }) => (
+                <span className="text-product-text-secondary tabular-nums">
+                  {(getValue() ?? 0).toLocaleString()}
+                </span>
+              ),
+            }),
+          ]
+        : []),
+      ...activeCustomFieldDefs.map((fieldDef) =>
+        columnHelper.display({
+          id: `cf:${fieldDef.id}`,
+          header: () => (
+            <span className="block max-w-44 truncate" title={fieldDef.label}>
+              {fieldDef.label}
+            </span>
+          ),
+          meta: { className: "hidden max-w-48 px-4 py-3 md:table-cell" },
+          cell: ({ row }) => {
+            const list = Array.isArray(row.original.customFields) ? row.original.customFields : [];
+            const match = list.find(
+              (item) => String(item?.id || "").toLowerCase() === fieldDef.id.toLowerCase(),
+            );
+            const text = formatCellPreview(match?.value);
+            return (
+              <span
+                className="block max-w-44 truncate text-sm text-product-text-primary"
+                title={text}
+              >
+                {text}
+              </span>
+            );
+          },
+        }),
+      ),
+      ...(isForm
+        ? [
+            columnHelper.accessor("submissionStatus", {
+              header: "State",
+              meta: { className: "hidden px-4 py-3 lg:table-cell" },
+              cell: ({ row }) => {
+                const subStatus = row.original.submissionStatus || "COMPLETED";
+                const variant = subStatus === "DISQUALIFIED" ? "destructive" : "outline";
+                return (
+                  <Badge variant={variant}>
+                    {subStatus.charAt(0) + subStatus.slice(1).toLowerCase()}
+                  </Badge>
+                );
+              },
+            }),
+          ]
+        : []),
       columnHelper.accessor("createdAt", {
         header: () => (
           <Button
@@ -787,7 +930,8 @@ export function AudienceTable({
             onClick={toggleSort}
             aria-label={sort === "joined_asc" ? "Sort by newest first" : "Sort by oldest first"}
           >
-            Joined <span aria-hidden="true">{sort === "joined_asc" ? "↑" : "↓"}</span>
+            {isForm ? "Submitted" : "Joined"}{" "}
+            <span aria-hidden="true">{sort === "joined_asc" ? "↑" : "↓"}</span>
           </Button>
         ),
         meta: { className: "hidden px-4 py-3 sm:table-cell" },
@@ -846,6 +990,8 @@ export function AudienceTable({
     ],
     [
       columnHelper,
+      isForm,
+      activeCustomFieldDefs,
       flags.showReferrals,
       flags.sendEmailsToSubscribers,
       waitlist.collectPhone,
@@ -871,15 +1017,12 @@ export function AudienceTable({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="grid gap-2">
             <h2 id="audience-title" className="text-2xl!">
-              Signups
+              {isForm ? "Responses" : "Signups"}
             </h2>
-            <p className="product-description">
-              People who joined {waitlist.name || "this waitlist"}.
-            </p>
           </div>
           {view === "subscribers" && (
             <div className="flex flex-wrap gap-2">
-              {canManage && (
+              {!isForm && canManage && (
                 <Button variant="outline" onClick={() => setSheet({ type: "import" })}>
                   <HugeiconsIcon icon={Upload01Icon} aria-hidden="true" /> Import
                 </Button>
@@ -894,28 +1037,31 @@ export function AudienceTable({
             </div>
           )}
         </div>
-        <div
-          className="mt-6 flex flex-wrap gap-2 [&_button[aria-pressed=true]]:bg-product-bg-inset [&_button[aria-pressed=true]]:text-product-text-primary"
-          role="group"
-          aria-label="Signup views"
-        >
-          <Button
-            variant="ghost"
-            aria-pressed={view === "subscribers"}
-            onClick={() => setView("subscribers")}
+        {!isForm && (
+          <div
+            className="mt-6 flex flex-wrap gap-2 [&_button[aria-pressed=true]]:bg-product-bg-inset [&_button[aria-pressed=true]]:text-product-text-primary"
+            role="group"
+            aria-label={isForm ? "Response views" : "Signup views"}
           >
-            Signups
-          </Button>
-          <Button
-            variant="ghost"
-            aria-pressed={view === "referrals"}
-            onClick={() => setView("referrals")}
-          >
-            Referral review
-            {initialReviews.filter((review) => review.reviewStatus === "NEEDS_REVIEW").length > 0 &&
-              ` · ${initialReviews.filter((review) => review.reviewStatus === "NEEDS_REVIEW").length}`}
-          </Button>
-        </div>
+            <Button
+              variant="ghost"
+              aria-pressed={view === "subscribers"}
+              onClick={() => setView("subscribers")}
+            >
+              {isForm ? "Responses" : "Signups"}
+            </Button>
+            <Button
+              variant="ghost"
+              aria-pressed={view === "referrals"}
+              onClick={() => setView("referrals")}
+            >
+              Referral review
+              {initialReviews.filter((review) => review.reviewStatus === "NEEDS_REVIEW").length >
+                0 &&
+                ` · ${initialReviews.filter((review) => review.reviewStatus === "NEEDS_REVIEW").length}`}
+            </Button>
+          </div>
+        )}{" "}
       </header>
 
       {flags.hiddenSignups > 0 && (
@@ -926,13 +1072,14 @@ export function AudienceTable({
           <p className="m-0 text-sm text-product-text-primary">
             <strong>
               {flags.hiddenSignups.toLocaleString()} more{" "}
-              {flags.hiddenSignups === 1 ? "signup is" : "signups are"} saved.
+              {flags.hiddenSignups === 1 ? "response is" : "responses are"} saved.
             </strong>{" "}
-            Free shows and exports only your first 500 signups. Upgrade to Pro to view the rest.
+            Free shows and exports up to 500 responses per month (all extra responses are still
+            collected and saved). Upgrade to Pro to unlock your full history.
           </p>
           <UpgradeButton
             label={canManageBilling ? "View Pro plans" : "See Pro plans"}
-            feature="All signups"
+            feature="Unlimited responses"
             canManageBilling={canManageBilling}
             workspaceId={waitlist.workspaceId}
           />
@@ -948,11 +1095,27 @@ export function AudienceTable({
         />
       ) : (
         <>
+          {isForm && (
+            <ResponseViews
+              reviewsEnabled={canManage && flags.reviewsEnabled}
+              id={waitlist.id}
+              fields={formFieldDefs}
+              config={{ query, filter, columns: visibleCustomIds, extra }}
+              onApply={(next) => {
+                setQuery(next.query);
+                setSearch(next.query.trim());
+                setFilter(next.filter);
+                setExtra(next.extra);
+                setVisibleCustomIds(next.columns);
+                resetList();
+              }}
+            />
+          )}
           <div className="min-w-0" aria-busy={isUpdating}>
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4 max-[640px]:items-stretch">
               <search className="w-full sm:max-w-sm">
                 <Label className="sr-only" htmlFor="audience-search">
-                  Search signups by email
+                  {isForm ? "Search by email or response ID" : "Search signups by email"}
                 </Label>
                 <InputGroup className="h-10">
                   <InputGroupAddon>
@@ -984,30 +1147,74 @@ export function AudienceTable({
                   )}
                 </InputGroup>
               </search>
-              <Select value={filter} onValueChange={changeFilter}>
-                <SelectTrigger className="w-52 max-[640px]:w-full" aria-label="Filter signups">
-                  <SelectValue>
-                    {FILTER_OPTIONS.find((option) => option.value === filter)?.label ?? filter}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {FILTER_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="flex flex-wrap items-center gap-2 max-[640px]:w-full">
+                {formFieldDefs.length > 0 && (
+                  <Popover>
+                    <PopoverTrigger
+                      render={
+                        <Button variant="outline" size="default" type="button">
+                          Columns ({activeCustomFieldDefs.length})
+                        </Button>
+                      }
+                    />
+                    <PopoverContent align="end" className="w-64 p-3">
+                      <p className="mt-0 mb-2 text-xs font-semibold text-product-text-secondary">
+                        Question columns (max 4)
+                      </p>
+                      <div className="grid max-h-60 gap-1.5 overflow-y-auto">
+                        {formFieldDefs.map((def) => {
+                          const checked = visibleCustomIds.includes(def.id);
+                          const disabled = !checked && visibleCustomIds.length >= 4;
+                          return (
+                            <Label key={def.id} className="flex items-center gap-2 text-xs">
+                              <Checkbox
+                                checked={checked}
+                                disabled={disabled}
+                                onCheckedChange={(val) =>
+                                  setVisibleCustomIds((prev) =>
+                                    val
+                                      ? [...prev.slice(0, 3), def.id]
+                                      : prev.filter((item) => item !== def.id),
+                                  )
+                                }
+                              />
+                              <span className="truncate">{def.label}</span>
+                            </Label>
+                          );
+                        })}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                )}
+                <Select value={filter} onValueChange={changeFilter}>
+                  <SelectTrigger className="w-52 max-[640px]:w-full" aria-label="Filter responses">
+                    <SelectValue>
+                      {FILTER_OPTIONS.find((option) => option.value === filter)?.label ?? filter}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {FILTER_OPTIONS.filter(
+                      (o) =>
+                        isForm ||
+                        !["completed", "partial", "qualified", "disqualified"].includes(o.value),
+                    ).map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             {selectedIds.length > 0 && (
               <div
                 className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm"
                 role="group"
-                aria-label="Selected signups"
+                aria-label="Selected rows"
               >
                 <span>
                   {selectAll
-                    ? `All ${selectedIds.length.toLocaleString()} signups selected`
+                    ? `All ${selectedIds.length.toLocaleString()} ${isForm ? "responses" : "signups"} selected`
                     : `${selectedIds.length} selected on this page`}
                   {selectTruncated ? " (first 2,000)" : ""}
                 </span>
@@ -1022,7 +1229,7 @@ export function AudienceTable({
                     >
                       {selecting
                         ? "Selecting…"
-                        : `Select all ${result.total.toLocaleString()} signups`}
+                        : `Select all ${result.total.toLocaleString()} ${isForm ? "responses" : "signups"}`}
                     </Button>
                   )}
                 <Button
@@ -1050,25 +1257,27 @@ export function AudienceTable({
                 )}
                 {canManage && (
                   <>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <Button
-                              variant="outline"
-                              disabled={bulkPending || selectedIds.length > 1000}
-                              onClick={() => setBulkConfirm("offboard")}
-                            />
-                          }
-                        >
-                          Offboard
-                        </TooltipTrigger>
-                        <TooltipContent side="bottom" className="max-w-64">
-                          Stops marketing and broadcast emails while keeping their signup row,
-                          position, points, and referral history intact.
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
+                    {!isForm && (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                variant="outline"
+                                disabled={bulkPending || selectedIds.length > 1000}
+                                onClick={() => setBulkConfirm("offboard")}
+                              />
+                            }
+                          >
+                            Offboard
+                          </TooltipTrigger>
+                          <TooltipContent side="bottom" className="max-w-64">
+                            Stops marketing and broadcast emails while keeping their signup row,
+                            position, points, and referral history intact.
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    )}
                     <Button
                       variant="outline-destructive"
                       disabled={bulkPending || selectedIds.length > 1000}
@@ -1258,14 +1467,20 @@ export function AudienceTable({
               {sheet?.type === "profile" && profile && (
                 <>
                   <SheetHeader>
-                    <SheetTitle>Signup details</SheetTitle>
-                    <SheetDescription>Everything recorded for this signup.</SheetDescription>
+                    <SheetTitle>{isForm ? "Response details" : "Signup details"}</SheetTitle>
+                    <SheetDescription>
+                      {isForm
+                        ? "Everything recorded for this response."
+                        : "Everything recorded for this signup."}
+                    </SheetDescription>
                   </SheetHeader>
                   <div className="px-4 pb-4">
                     <dl className="grid gap-5 text-sm">
                       <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
                         <dt className="text-product-text-secondary">Email</dt>
-                        <dd className="font-medium break-all">{profile.email}</dd>
+                        <dd className="font-medium break-all">
+                          {profile.email || "Anonymous respondent"}
+                        </dd>
                       </div>
                       {profile.phone ? (
                         <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
@@ -1303,7 +1518,7 @@ export function AudienceTable({
                           )}
                         </dd>
                       </div>
-                      {flags.showReferrals && (
+                      {!isForm && flags.showReferrals && (
                         <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
                           <dt className="text-product-text-secondary">Position</dt>
                           <dd className="tabular-nums">
@@ -1329,16 +1544,18 @@ export function AudienceTable({
                           {deviceLabel(profile.deviceType, profile.device)}
                         </dd>
                       </div>
-                      {flags.showReferrals && (
+                      {!isForm && flags.showReferrals && (
                         <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
                           <dt className="text-product-text-secondary">Referrals</dt>
                           <dd className="tabular-nums">{profile.referralCount ?? "-"}</dd>
                         </div>
                       )}
-                      <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
-                        <dt className="text-product-text-secondary">Points</dt>
-                        <dd className="tabular-nums">{(profile.points ?? 0).toLocaleString()}</dd>
-                      </div>
+                      {!isForm && (
+                        <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
+                          <dt className="text-product-text-secondary">Points</dt>
+                          <dd className="tabular-nums">{(profile.points ?? 0).toLocaleString()}</dd>
+                        </div>
+                      )}
                       <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
                         <dt className="text-product-text-secondary">Source</dt>
                         <dd>{profile.utmSource || "Direct"}</dd>
@@ -1387,7 +1604,7 @@ export function AudienceTable({
                           <dd>{profile.timezone}</dd>
                         </div>
                       )}
-                      {flags.showReferrals && (
+                      {!isForm && flags.showReferrals && (
                         <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
                           <dt className="text-product-text-secondary">Referred by</dt>
                           <dd className="min-w-0">
@@ -1432,13 +1649,53 @@ export function AudienceTable({
                         </div>
                       )}
                     </dl>
+                    {isForm && canManage && profile.submissionStatus !== "PARTIAL" && (
+                      <ApplicationReview
+                        key={profile.id}
+                        id={waitlist.id}
+                        response={profile.id}
+                        onSaved={invalidateDashboardData}
+                      />
+                    )}
+                    {isForm && profile.editRevision > 0 && (
+                      <details className="my-3 text-sm">
+                        <summary>
+                          Revision {profile.editRevision} · Review connected records
+                        </summary>
+                        {profile.editHistory?.map((item) => (
+                          <p key={item.revision}>
+                            {formatDate(item.at)} · {item.fields.join(", ")}
+                          </p>
+                        ))}
+                      </details>
+                    )}
+                    {isForm && canManage && profile.editUntil && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={async () => {
+                          const res = await fetch("/api/wait-lists/" + waitlist.id + "/views", {
+                            method: "POST",
+                            body: JSON.stringify({ revoke: profile.id }),
+                          });
+                          if (res.ok) {
+                            setSheet(null);
+                            void refetch();
+                            toast.success("Edit link revoked.");
+                          } else toast.error("Could not revoke access.");
+                        }}
+                      >
+                        Revoke edit link
+                      </Button>
+                    )}
+                    <FormResponsesDrawerSection profile={profile} fieldDefs={formFieldDefs} />
                   </div>
                 </>
               )}
               {sheet?.type === "export" && (
                 <>
                   <SheetHeader>
-                    <SheetTitle>Export signups</SheetTitle>
+                    <SheetTitle>Export {isForm ? "responses" : "signups"}</SheetTitle>
                     <SheetDescription>
                       Choose columns. Exports the current search and filters.
                     </SheetDescription>
@@ -1448,7 +1705,9 @@ export function AudienceTable({
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => setExportColumns(EXPORT_COLUMNS.map((column) => column.key))}
+                        onClick={() =>
+                          setExportColumns(allExportColumns.map((column) => column.key))
+                        }
                       >
                         Select all
                       </Button>
@@ -1456,7 +1715,16 @@ export function AudienceTable({
                         Clear
                       </Button>
                     </div>
-                    {EXPORT_COLUMNS.map((column) => (
+                    {isForm && formFieldDefs.some((f) => f.type === "group") && (
+                      <Button
+                        variant="outline"
+                        disabled={exporting}
+                        onClick={() => exportCsv(true)}
+                      >
+                        Download group entries
+                      </Button>
+                    )}
+                    {allExportColumns.map((column) => (
                       <Label key={column.key} className="flex items-center gap-3 py-1.5">
                         <Checkbox
                           checked={exportColumns.includes(column.key)}
@@ -1467,9 +1735,9 @@ export function AudienceTable({
                                   ? [...current, column.key]
                                   : current.filter((key) => key !== column.key),
                               );
-                              return EXPORT_COLUMNS.map((item) => item.key).filter((key) =>
-                                next.has(key),
-                              );
+                              return allExportColumns
+                                .map((item) => item.key)
+                                .filter((key) => next.has(key));
                             })
                           }
                         />
@@ -1567,26 +1835,28 @@ export function AudienceTable({
           >
             <DialogContent className="sm:max-w-md">
               <DialogTitle>
-                Delete {selectedIds.length.toLocaleString()} signup
+                Delete {selectedIds.length.toLocaleString()} {isForm ? "response" : "signup"}
                 {selectedIds.length === 1 ? "" : "s"}?
               </DialogTitle>
               <DialogDescription>
                 This permanently removes the selected rows. There is no undo.
               </DialogDescription>
-              <ul className="list-disc space-y-1.5 pl-5 text-sm text-product-text-secondary">
-                <li>
-                  Verification history, broadcast records, and automation runs for these signups are
-                  removed with them.
-                </li>
-                <li>
-                  Referral edges vanish with the rows: signups referred by deleted members lose
-                  their “referred by” link and count as direct joins.
-                </li>
-                <li>
-                  Referrers keep points they already earned; the append-only points ledger retains
-                  its entries without pointing at anyone.
-                </li>
-              </ul>
+              {!isForm && (
+                <ul className="list-disc space-y-1.5 pl-5 text-sm text-product-text-secondary">
+                  <li>
+                    Verification history, broadcast records, and automation runs for these signups
+                    are removed with them.
+                  </li>
+                  <li>
+                    Referral edges vanish with the rows: signups referred by deleted members lose
+                    their “referred by” link and count as direct joins.
+                  </li>
+                  <li>
+                    Referrers keep points they already earned; the append-only points ledger retains
+                    its entries without pointing at anyone.
+                  </li>
+                </ul>
+              )}
               <Label className="grid gap-2">
                 <span>
                   Type <strong className="tabular-nums">{selectedIds.length}</strong> to confirm
@@ -1611,7 +1881,7 @@ export function AudienceTable({
                 >
                   {bulkPending
                     ? "Deleting…"
-                    : `Delete ${selectedIds.length.toLocaleString()} signup${selectedIds.length === 1 ? "" : "s"}`}
+                    : `Delete ${selectedIds.length.toLocaleString()} ${isForm ? "response" : "signup"}${selectedIds.length === 1 ? "" : "s"}`}
                 </Button>
               </div>
             </DialogContent>

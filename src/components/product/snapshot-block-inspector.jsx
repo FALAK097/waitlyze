@@ -399,15 +399,27 @@ function FooterEditor({ section, update }) {
   );
 }
 
-function SignupFormSettings({ form, updateForm }) {
+function SignupFormSettings({
+  form,
+  updateForm,
+  kind = "WAITLIST",
+  canPartialSubmissions = false,
+  maxUploadMb = 10,
+}) {
   return (
     <div className="grid gap-4 border-t border-product-border-subtle pt-4">
       <div className="grid gap-1">
         <p className="text-micro font-bold tracking-widest text-product-text-secondary uppercase">
-          Signup form
+          {kind === "FORM" ? "Form builder" : "Signup form"}
         </p>
       </div>
-      <FormPanel form={form} update={updateForm} />
+      <FormPanel
+        form={form}
+        update={updateForm}
+        kind={kind}
+        canPartialSubmissions={canPartialSubmissions}
+        maxUploadMb={maxUploadMb}
+      />
     </div>
   );
 }
@@ -429,7 +441,15 @@ const BLOCK_EDITORS = {
   footer: FooterEditor,
 };
 
-export function BlockInspector({ section, update, form, updateForm }) {
+export function BlockInspector({
+  section,
+  update,
+  form,
+  updateForm,
+  kind = "WAITLIST",
+  canPartialSubmissions = false,
+  maxUploadMb = 10,
+}) {
   if (!section)
     return (
       <div className="px-5 py-8 text-caption leading-relaxed text-product-text-secondary">
@@ -443,7 +463,15 @@ export function BlockInspector({ section, update, form, updateForm }) {
   return (
     <div className="grid gap-4 p-5">
       {Editor ? <Editor section={section} update={update} /> : null}
-      {showFormSettings ? <SignupFormSettings form={form} updateForm={updateForm} /> : null}
+      {showFormSettings ? (
+        <SignupFormSettings
+          form={form}
+          updateForm={updateForm}
+          kind={kind}
+          canPartialSubmissions={canPartialSubmissions}
+          maxUploadMb={maxUploadMb}
+        />
+      ) : null}
     </div>
   );
 }

@@ -1,6 +1,10 @@
 import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
 import prisma from "@/lib/prisma";
-import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "@/lib/templates/catalog.mjs";
+import {
+  publicSnapshot,
+  sanitizeLegacySnapshotForRead,
+  templateSnapshotSchema,
+} from "@/lib/templates/catalog.mjs";
 
 /** Resolve the stored revision used by public waitlist routes. */
 export async function resolvePublishedWaitlistPage(waitList) {
@@ -26,8 +30,9 @@ export async function resolvePublishedWaitlistPage(waitList) {
   if (!parsed.success) return null;
   return {
     waitList,
-    snapshot: parsed.data,
+    snapshot: publicSnapshot(parsed.data),
     canRemoveBranding: entitlements.removeBranding,
     canUseCustomDomain: entitlements.customDomains,
+    canPartialSubmissions: entitlements.partialSubmissions,
   };
 }

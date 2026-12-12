@@ -1,5 +1,5 @@
 import { audienceVisibility, canExposeSignup } from "../billing/audience-visibility.mjs";
-import { COMPOSIO_ALLOWED_TOKEN_SET } from "./composio-presets.mjs";
+import { isComposioToken } from "./composio-presets.mjs";
 import { getComposio, isSafeComposioTool } from "./composio.mjs";
 import { CHAT_TRIGGERS } from "./integration-triggers.mjs";
 
@@ -51,9 +51,14 @@ export async function queueComposioActions(db, { waitListId, trigger, eventKey, 
   if (payload.signUpId && !(await canExposeSignup(db, waitListId, payload.signUpId))) return false;
   const waitList = await db.waitList.findUnique({
     where: { id: waitListId },
-    select: { workspaceId: true, status: true },
+    select: { workspaceId: true, status: true, kind: true },
   });
-  if (!waitList || waitList.status !== "PUBLISHED") return false;
+  if (
+    !waitList ||
+    waitList.status !== "PUBLISHED" ||
+    (waitList.kind === "FORM" && trigger !== "VERIFIED_SIGNUP")
+  )
+    return false;
 
   const actions = await db.waitlistComposioAction.findMany({
     where: {
@@ -99,11 +104,12 @@ function resolveTemplate(value, context) {
   if (typeof value === "string") {
     return value.replace(TOKEN_PATTERN, (_match, rawToken) => {
       const token = rawToken.trim();
-      if (!COMPOSIO_ALLOWED_TOKEN_SET.has(token)) throw domainError("ACTION_TEMPLATE_INVALID");
+      if (!isComposioToken(token)) throw domainError("ACTION_TEMPLATE_INVALID");
       const [group, key] = token.split(".");
       if (token === "subscriber.email" && !context.subscriber?.email) {
         throw domainError("ACTION_TEMPLATE_VALUE_MISSING");
       }
+      if (group === "answer") return context.answer.get(key) ?? "";
       const resolved = context[group]?.[key];
       if (resolved === undefined || resolved === null) return "";
       return String(resolved);
@@ -151,7 +157,28 @@ async function executeComposioToolForAction({ action, context }) {
     manageConnections: false,
     sandbox: { enable: false },
   });
-  const result = await session.execute(action.toolSlug, arguments_);
+  let result;
+  try {
+    result = await session.execute(action.toolSlug, arguments_);
+  } catch (error) {
+    if ([401, 403].includes(error?.status ?? error?.statusCode))
+      throw domainError("CONNECTION_INVALID");
+    // A timed-out append may already have reached the spreadsheet.
+    if (error?.status === 429 || error?.statusCode === 429) throw domainError("RATE_LIMITED");
+    throw domainError("DELIVERY_UNCERTAIN");
+  }
+  if (
+    result?.resultType === "failed" &&
+    (result.data?.statusCode === 429 || result.data?.status_code === 429)
+  ) {
+    throw domainError("RATE_LIMITED");
+  }
+  if (
+    result?.resultType === "failed" &&
+    [401, 403].includes(result.data?.statusCode ?? result.data?.status_code)
+  )
+    throw domainError("CONNECTION_INVALID");
+  if (result?.blockReason?.type === "response_blocked") throw domainError("DELIVERY_UNCERTAIN");
   if (result?.resultType !== "completed") throw domainError("ACTION_EXECUTION_NOT_COMPLETED");
   return result;
 }
@@ -220,7 +247,24 @@ export async function deliverComposioAction(db, event, now = new Date()) {
         },
       });
     }
+    if (action.trigger === "VERIFIED_SIGNUP" && !subscriber) {
+      return { ok: false, errorCode: "RESPONSE_UNAVAILABLE" };
+    }
+    const answer = new Map();
+    for (const field of Array.isArray(subscriber?.customFields) ? subscriber.customFields : []) {
+      if (!field?.id || field.type === "file" || field.type === "hidden") continue;
+      answer.set(
+        field.id,
+        field.type === "group"
+          ? JSON.stringify(field.value)
+          : Array.isArray(field.value)
+            ? field.value.join(", ")
+            : String(field.value ?? ""),
+      );
+    }
     const context = {
+      answer,
+      response: { id: payload.source?.signUpId || "", email: subscriber?.email || "" },
       subscriber: subscriber
         ? {
             email: subscriber.email,
@@ -257,7 +301,10 @@ export async function deliverComposioAction(db, event, now = new Date()) {
     }
     await executeComposioToolForAction({ action, context });
   } catch (error) {
-    const errorCode = cleanErrorCode(error?.code || error?.name);
+    const errorCode =
+      error?.status === 429 || error?.statusCode === 429
+        ? "RATE_LIMITED"
+        : cleanErrorCode(error?.code || error?.name);
     await db.waitlistComposioAction
       .updateMany({
         where: { id: action.id },
@@ -278,10 +325,7 @@ export async function deliverComposioAction(db, event, now = new Date()) {
   return { ok: true };
 }
 
-export async function testComposioAction(
-  db,
-  { workspaceId, actionId, actorEmail = "", now = new Date() },
-) {
+export async function testComposioAction(db, { workspaceId, actionId, now = new Date() }) {
   const action = await db.waitlistComposioAction.findFirst({
     where: { id: actionId, workspaceId },
     include: {
@@ -310,11 +354,16 @@ export async function testComposioAction(
     return { ok: false, status: 400, error: "This automation connection is invalid." };
   }
 
-  const sampleEmail =
-    typeof actorEmail === "string" && actorEmail.includes("@")
-      ? actorEmail.trim()
-      : "alex@example.com";
+  const sampleEmail = "sample@example.com";
+  const answer = new Map();
+  for (const [, key] of JSON.stringify(action.arguments).matchAll(
+    /\{\{\s*answer\.([\w-]+)\s*\}\}/g,
+  )) {
+    answer.set(key, "Sample " + key);
+  }
   const context = {
+    answer,
+    response: { id: "sample-" + crypto.randomUUID(), email: sampleEmail },
     subscriber: {
       email: sampleEmail,
       name: "Alex Rivera (Test)",

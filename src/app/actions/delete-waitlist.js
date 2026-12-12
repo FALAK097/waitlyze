@@ -15,8 +15,11 @@ import { requireCampaign } from "@/lib/workspaces/authorize";
 export async function deleteWaitlist(id, confirmation) {
   try {
     const { campaign, scope, user } = await requireCampaign(id, "deleteCampaign");
-    if (confirmation !== (campaign.name || "Untitled waitlist"))
-      return { error: "Enter the waitlist name exactly to confirm." };
+    if (
+      confirmation !==
+      (campaign.name || (campaign.kind === "FORM" ? "Untitled form" : "Untitled waitlist"))
+    )
+      return { error: "Enter the project name exactly to confirm." };
     const context = await prisma.waitList.findUnique({
       where: { id },
       select: { workspaceId: true, _count: { select: { signUps: true } } },
@@ -44,7 +47,7 @@ export async function deleteWaitlist(id, confirmation) {
       where: { id, name: campaign.name, ...scope },
     });
     if (!result.count)
-      return { error: "Waitlist not found or access changed. Refresh and try again." };
+      return { error: "Project not found or access changed. Refresh and try again." };
     revalidatePath("/waitlists");
     if (campaign.publicSlug) revalidatePath(`/w/${campaign.publicSlug}`);
     if (context?.workspaceId) {
@@ -55,7 +58,8 @@ export async function deleteWaitlist(id, confirmation) {
         action: AUDIT_ACTIONS.WAITLIST_DELETED,
         resourceType: "waitlist",
         resourceId: id,
-        resourceName: campaign.name || "Untitled waitlist",
+        resourceName:
+          campaign.name || (campaign.kind === "FORM" ? "Untitled form" : "Untitled waitlist"),
         detail: removed === 1 ? "1 subscriber removed" : `${removed} subscribers removed`,
       });
     }
@@ -73,6 +77,6 @@ export async function deleteWaitlist(id, confirmation) {
     return { success: true };
   } catch (error) {
     await captureServerException(error, { service: "actions", source: "delete-waitlist" });
-    return { error: "Could not delete this waitlist. Refresh and try again." };
+    return { error: "Could not delete this project. Refresh and try again." };
   }
 }

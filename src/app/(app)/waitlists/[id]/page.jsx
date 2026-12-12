@@ -21,6 +21,7 @@ export const metadata = { title: "Builder" };
 
 export default async function WaitListsEditPage(props) {
   const { id } = await props.params;
+  const { question } = await props.searchParams;
   const { campaign: waitList, role, workspace } = await requireCampaignPage(id, "editCampaign");
   const canPublish = ["OWNER", "ADMIN"].includes(role);
 
@@ -70,7 +71,9 @@ export default async function WaitListsEditPage(props) {
       ) : null}
       <SnapshotPageBuilder
         waitList={{
+          initialQuestion: typeof question === "string" ? question : null,
           id: waitList.id,
+          kind: waitList.kind,
           name: waitList.name,
           publicSlug: waitList.publicSlug,
           status: waitList.status,
@@ -83,6 +86,11 @@ export default async function WaitListsEditPage(props) {
           publishedSnapshot: parsedPublished.success ? parsedPublished.data : null,
           customDomain: domain,
           canRemoveBranding: entitlements.removeBranding,
+          canPartialSubmissions: entitlements.partialSubmissions,
+          privateUploadsAvailable: Boolean(
+            env.R2_PRIVATE_BUCKET_NAME && env.R2_PRIVATE_BUCKET_NAME !== env.R2_BUCKET_NAME,
+          ),
+          maxUploadMb: entitlements.maxUploadMb,
         }}
         saveDraftPage={saveDraftPage}
         replaceInvalidDraftPage={replaceInvalidDraftPage}

@@ -7,6 +7,7 @@ import { ProductContentSkeleton } from "@/components/product/content-skeleton";
 import { CreateWaitlistDialog } from "@/components/product/create-waitlist-dialog";
 import { WaitlistRowActions } from "@/components/product/waitlist-row-actions";
 import {
+  KindTabs,
   MobileWaitlistSort,
   SortableHeading,
   StatusTabs,
@@ -21,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { getWorkspaceUsageSummary } from "@/lib/billing/audience-visibility.mjs";
 import prisma from "@/lib/prisma";
 import {
   BLUEPRINT_COOKIE_NAME,
@@ -28,24 +30,24 @@ import {
   verifyBlueprintCookieValue,
 } from "@/lib/tools/blueprint.mjs";
 import {
+  normalizeWaitlistKind,
   normalizeWaitlistSearch,
-  normalizeWaitlistStatus,
   normalizeWaitlistSort,
+  normalizeWaitlistStatus,
+  waitlistKindWhere,
   waitlistSearchWhere,
-  waitlistStatusWhere,
   waitlistSortOrderBy,
   waitlistsHref,
+  waitlistStatusWhere,
   WAITLIST_STATUS_FILTERS,
 } from "@/lib/waitlist-search.mjs";
 import { currentWorkspace } from "@/lib/workspaces/current";
 import { campaignScope } from "@/lib/workspaces/service.mjs";
 
-export const metadata = { title: "Waitlists" };
+export const metadata = { title: "Projects" };
 
 const PAGE_SIZE = 25;
 
-/* The waitlist list table: borderless shell, fixed layout, and the column
-   rhythm that used to live in the shared experience stylesheet. */
 const waitlistTableWrap = [
   "relative w-full min-w-0 max-w-full overflow-hidden rounded-none border-0 bg-product-bg-surface",
   "[&_[data-slot=table-container]]:max-w-full [&_[data-slot=table-container]]:overflow-x-auto",
@@ -59,12 +61,12 @@ const waitlistTableWrap = [
   "[&_tbody_td]:text-product-text-secondary [&_tbody_td]:tabular-nums",
   "[&_tbody_td:nth-child(2)]:text-product-text-primary",
   "[&_tbody_tr:hover]:bg-neutral-50",
-  "[&_th:first-child]:w-6/25 [&_th:nth-child(2)]:w-11/100 [&_th:nth-child(3)]:w-1/5",
+  "[&_th:first-child]:w-7/25 [&_th:nth-child(2)]:w-11/100 [&_th:nth-child(3)]:w-9/50",
   "[&_th:nth-child(4)]:w-7/50 [&_th:nth-child(5)]:w-4/25 [&_th:nth-child(6)]:w-16",
 ].join(" ");
 
 const waitlistRowLink = [
-  "flex w-fit min-h-11 flex-wrap items-center gap-3 py-1",
+  "flex w-fit min-h-11 flex-wrap items-center gap-2 py-1",
   "text-sm text-product-text-primary hover:underline hover:underline-offset-4",
 ].join(" ");
 
@@ -77,20 +79,74 @@ const waitlistEmpty = [
 ].join(" ");
 const WAITLIST_DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
-function WaitlistsTable({ waitlists, query, status, sort }) {
+function ProjectTypeBadge({ kind }) {
+  const isForm = kind === "FORM";
+  return (
+    <span
+      className={
+        isForm
+          ? "inline-flex items-center rounded-full border border-product-border-subtle bg-product-bg-inset px-2 py-0.5 text-[11px] font-medium text-product-text-secondary"
+          : "inline-flex items-center rounded-full border border-product-border-subtle bg-white px-2 py-0.5 text-[11px] font-medium text-product-text-primary"
+      }
+    >
+      {isForm ? "Form" : "Waitlist"}
+    </span>
+  );
+}
+
+function FreeUsageStrip({ usage, workspaceId }) {
+  if (!usage || usage.plan !== "FREE") return null;
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-product-border-subtle bg-product-bg-surface px-4 py-2.5 text-xs text-product-text-secondary">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
+        <span>
+          <strong className="font-semibold text-product-text-primary">Free plan</strong>
+        </span>
+        <span>
+          Waitlists:{" "}
+          <strong className="font-medium text-product-text-primary">
+            {usage.waitlistsUsed}/{usage.waitlistsLimit}
+          </strong>
+        </span>
+        <span>
+          Forms:{" "}
+          <strong className="font-medium text-product-text-primary">
+            {usage.formsUsed}/{usage.formsLimit}
+          </strong>
+        </span>
+        <span>
+          Visible this month:{" "}
+          <strong className="font-medium text-product-text-primary">
+            {usage.monthlyVisibleUsed.toLocaleString()}/{usage.monthlyVisibleLimit.toLocaleString()}
+          </strong>{" "}
+          (keeps collecting after limit)
+        </span>
+      </div>
+      <Link
+        href={`/settings?section=billing&workspaceId=${encodeURIComponent(workspaceId)}`}
+        className="font-semibold text-product-text-primary underline underline-offset-4 hover:text-product-success-text"
+      >
+        Upgrade to Pro
+      </Link>
+    </div>
+  );
+}
+
+function WaitlistsTable({ waitlists, query, status, kind, sort }) {
   return (
     <div className={waitlistTableWrap}>
-      <Table scrollLabel="Waitlists table">
-        <caption className="sr-only">Your waitlists</caption>
+      <Table scrollLabel="Projects table">
+        <caption className="sr-only">Your waitlists and forms</caption>
         <TableHeader>
           <TableRow>
-            <TableHead scope="col">Name</TableHead>
+            <TableHead scope="col">Project</TableHead>
             <TableHead scope="col">Visitors</TableHead>
             <SortableHeading
               column="subscribers"
-              label="Subscribers"
+              label="Responses"
               query={query}
               status={status}
+              kind={kind}
               sort={sort}
             />
             <TableHead scope="col">Conversion</TableHead>
@@ -105,27 +161,29 @@ function WaitlistsTable({ waitlists, query, status, sort }) {
             const visitors = waitlist._count.impressions;
             const signups = waitlist._count.signUps;
             const conversion = visitors > 0 ? `${((signups / visitors) * 100).toFixed(1)}%` : "-";
+            const projectLabel = waitlist.kind === "FORM" ? "Untitled form" : "Untitled waitlist";
             return (
               <TableRow key={waitlist.id}>
                 <TableHead scope="row">
                   <Link
                     prefetch={false}
                     href={`/waitlists/${waitlist.id}`}
-                    aria-label={`Open ${waitlist.name || "Untitled waitlist"}`}
+                    aria-label={`Open ${waitlist.name || projectLabel}`}
                     className={waitlistRowLink}
                   >
-                    <span>{waitlist.name || "Untitled waitlist"}</span>
+                    <span>{waitlist.name || projectLabel}</span>
+                    <ProjectTypeBadge kind={waitlist.kind} />
                   </Link>
                   {waitlist.description && (
                     <p className="max-w-prose text-caption">{waitlist.description}</p>
                   )}
                 </TableHead>
                 <TableCell data-label="Visitors">{visitors.toLocaleString()}</TableCell>
-                <TableCell data-label="Subscribers">
+                <TableCell data-label="Responses">
                   <Link
                     prefetch={false}
                     href={`/waitlists/${waitlist.id}/subscribers`}
-                    aria-label={`View subscribers of ${waitlist.name || "Untitled waitlist"}`}
+                    aria-label={`View responses of ${waitlist.name || projectLabel}`}
                     className={waitlistCellLink}
                   >
                     {signups.toLocaleString()}
@@ -135,7 +193,7 @@ function WaitlistsTable({ waitlists, query, status, sort }) {
                   <Link
                     prefetch={false}
                     href={`/waitlists/${waitlist.id}/analytics`}
-                    aria-label={`View analytics of ${waitlist.name || "Untitled waitlist"}`}
+                    aria-label={`View insights of ${waitlist.name || projectLabel}`}
                     className={waitlistCellLink}
                   >
                     {conversion}
@@ -147,7 +205,7 @@ function WaitlistsTable({ waitlists, query, status, sort }) {
                   </time>
                 </TableCell>
                 <TableCell data-label="Actions">
-                  <WaitlistRowActions id={waitlist.id} name={waitlist.name} />
+                  <WaitlistRowActions kind={waitlist.kind} id={waitlist.id} name={waitlist.name} />
                 </TableCell>
               </TableRow>
             );
@@ -158,14 +216,26 @@ function WaitlistsTable({ waitlists, query, status, sort }) {
   );
 }
 
-function WaitlistsEmptyState({ query, status, sort, hasFilters, workspaceId, canManageBilling }) {
+function WaitlistsEmptyState({
+  query,
+  status,
+  kind,
+  sort,
+  hasFilters,
+  workspaceId,
+  canManageBilling,
+}) {
   if (!hasFilters) {
     return (
       <div className={waitlistEmpty}>
-        <h2 className="mb-2! text-xl">Your next launch starts here.</h2>
-        <p>Create a waitlist to collect subscribers and learn who's interested.</p>
+        <h2 className="mb-2! text-xl">Build a waitlist or an interactive form.</h2>
+        <p>
+          Launch a viral waitlist with referral queues, or publish a conversational form in minutes.
+        </p>
         <div className="mt-5">
           <CreateWaitlistDialog
+            initialKind={kind}
+            key={kind}
             first
             workspaceId={workspaceId}
             canManageBilling={canManageBilling}
@@ -177,20 +247,19 @@ function WaitlistsEmptyState({ query, status, sort, hasFilters, workspaceId, can
 
   const selectedFilter =
     WAITLIST_STATUS_FILTERS.find((filter) => filter.value === status) || WAITLIST_STATUS_FILTERS[0];
-  const title = query ? "No waitlists found" : `No ${selectedFilter.label.toLowerCase()} waitlists`;
+  const typeWord = kind === "FORM" ? "forms" : kind === "WAITLIST" ? "waitlists" : "projects";
+  const title = query
+    ? `No ${typeWord} found`
+    : `No ${selectedFilter.label.toLowerCase()} ${typeWord}`;
   const description = query
     ? status
-      ? `Try another name, or clear your search to see all ${selectedFilter.label.toLowerCase()} waitlists.`
+      ? `Try another name, or clear your search to see all ${selectedFilter.label.toLowerCase()} ${typeWord}.`
       : "Try another name or clear your search."
-    : `There aren't any ${selectedFilter.label.toLowerCase()} waitlists in this workspace yet.`;
+    : `There aren't any ${selectedFilter.label.toLowerCase()} ${typeWord} in this workspace yet.`;
   const clearHref = query
-    ? waitlistsHref({ query, status, sort, includeQuery: false })
-    : waitlistsHref({ query, status: null, sort });
-  const clearLabel = query
-    ? status
-      ? `Show ${selectedFilter.label.toLowerCase()} waitlists`
-      : "Show all waitlists"
-    : "View all waitlists";
+    ? waitlistsHref({ query, status, kind, sort, includeQuery: false })
+    : waitlistsHref({ query, status: null, kind: null, sort });
+  const clearLabel = query ? "Clear search" : "View all projects";
 
   return (
     <div className={waitlistEmpty}>
@@ -213,6 +282,7 @@ async function renderWaitlistsResults({
   canManageBilling,
   query,
   status,
+  kind,
   sort,
   requestedPage,
 }) {
@@ -225,9 +295,8 @@ async function renderWaitlistsResults({
       ...campaignScope(userId, "viewCampaign", workspaceId),
       ...waitlistSearchWhere(query),
       ...waitlistStatusWhere(status),
+      ...waitlistKindWhere(kind),
     };
-    // Count and page data are independent. Fetch them together for normal
-    // navigation, then retry only when the requested page needs clamping.
     const initialPage =
       Number.isSafeInteger(requestedPage) && requestedPage <= 1000 ? Math.max(1, requestedPage) : 1;
     const findPage = (pageNumber) =>
@@ -238,8 +307,15 @@ async function renderWaitlistsResults({
           name: true,
           description: true,
           status: true,
+          kind: true,
+          presentationMode: true,
           updatedAt: true,
-          _count: { select: { signUps: true, impressions: true } },
+          _count: {
+            select: {
+              signUps: { where: { submissionStatus: { not: "PARTIAL" } } },
+              impressions: true,
+            },
+          },
         },
         orderBy: waitlistSortOrderBy(sort),
         skip: (pageNumber - 1) * PAGE_SIZE,
@@ -254,34 +330,34 @@ async function renderWaitlistsResults({
     page = Math.min(Math.max(1, requestedPage), pageCount);
     waitlists = page === initialPage ? initialWaitlists : await findPage(page);
   } catch (error) {
-    console.error("Error loading waitlists:", error);
+    console.error("Error loading projects:", error);
     return (
       <div
         className="rounded-xl border border-product-border-subtle bg-product-bg-surface px-6 py-16 text-center"
         role="alert"
       >
-        <h2 className="mb-2! text-xl">Waitlists couldn’t load</h2>
+        <h2 className="mb-2! text-xl">Projects couldn’t load</h2>
         <p className="text-sm text-product-text-secondary">
           Your workspace is safe. Try loading this page again.
         </p>
-        <a href={waitlistsHref({ query, status, sort })} className="mt-5 inline-block">
+        <a href={waitlistsHref({ query, status, kind, sort })} className="mt-5 inline-block">
           Try again
         </a>
       </div>
     );
   }
-  const hasFilters = !!query || !!status;
-  const resultsAnnouncement = `${total} ${total === 1 ? "waitlist" : "waitlists"}${query ? ` matching “${query}”` : ""}`;
+  const hasFilters = !!query || !!status || !!kind;
+  const resultsAnnouncement = `${total} ${total === 1 ? "project" : "projects"}${query ? ` matching “${query}”` : ""}`;
   return waitlists.length ? (
     <>
       <p className="sr-only" aria-live="polite">
         {resultsAnnouncement}
       </p>
-      <WaitlistsTable waitlists={waitlists} query={query} status={status} sort={sort} />
+      <WaitlistsTable waitlists={waitlists} query={query} status={status} kind={kind} sort={sort} />
       {pageCount > 1 && (
         <nav
           className="flex items-center justify-end gap-4 py-5 text-caption text-product-text-secondary"
-          aria-label="Waitlist pages"
+          aria-label="Project pages"
         >
           {page === 1 ? (
             <span aria-disabled="true" className="inline-flex min-h-11 items-center p-2">
@@ -290,7 +366,7 @@ async function renderWaitlistsResults({
           ) : (
             <Link
               prefetch={false}
-              href={waitlistsHref({ query, status, sort, page: page - 1 })}
+              href={waitlistsHref({ query, status, kind, sort, page: page - 1 })}
               className="inline-flex min-h-11 items-center p-2 text-product-text-primary no-underline"
             >
               Previous
@@ -306,7 +382,7 @@ async function renderWaitlistsResults({
           ) : (
             <Link
               prefetch={false}
-              href={waitlistsHref({ query, status, sort, page: page + 1 })}
+              href={waitlistsHref({ query, status, kind, sort, page: page + 1 })}
               className="inline-flex min-h-11 items-center p-2 text-product-text-primary no-underline"
             >
               Next
@@ -319,6 +395,7 @@ async function renderWaitlistsResults({
     <WaitlistsEmptyState
       query={query}
       status={status}
+      kind={kind}
       sort={sort}
       hasFilters={hasFilters}
       workspaceId={workspaceId}
@@ -345,28 +422,41 @@ export default async function WaitlistsPage({ searchParams }) {
   }
   const query = normalizeWaitlistSearch(params?.q);
   const status = normalizeWaitlistStatus(params?.status);
+  const kind = normalizeWaitlistKind(params?.kind);
   const sort = normalizeWaitlistSort(params?.sort);
   const requestedPage =
     typeof params?.page === "string" && /^\d+$/.test(params.page) ? Number(params.page) : 1;
   const canManageBilling = workspace.members?.[0]?.role === "OWNER";
-  const results = renderWaitlistsResults({
-    userId: user.id,
-    workspaceId: workspace.id,
-    canManageBilling,
-    query,
-    status,
-    sort,
-    requestedPage,
-  });
+  const [usage, results] = await Promise.all([
+    getWorkspaceUsageSummary(prisma, workspace.id).catch(() => null),
+    Promise.resolve(
+      renderWaitlistsResults({
+        userId: user.id,
+        workspaceId: workspace.id,
+        canManageBilling,
+        query,
+        status,
+        kind,
+        sort,
+        requestedPage,
+      }),
+    ),
+  ]);
   return (
     <WaitlistSearchProvider query={query}>
-      <section aria-label="Waitlists">
+      <section aria-label="Projects">
+        <FreeUsageStrip usage={usage} workspaceId={workspace.id} />
         <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <StatusTabs query={query} status={status} sort={sort} />
+          <div className="flex flex-wrap items-center gap-3">
+            <KindTabs query={query} status={status} kind={kind} sort={sort} />
+            <StatusTabs query={query} status={status} kind={kind} sort={sort} />
+          </div>
           <div className="flex w-full min-w-0 items-center gap-3 lg:w-auto lg:justify-end">
-            <WaitlistSearch status={status} sort={sort} />
+            <WaitlistSearch status={status} kind={kind} sort={sort} />
             <div className="shrink-0">
               <CreateWaitlistDialog
+                initialKind={kind}
+                key={kind}
                 workspaceId={workspace.id}
                 canManageBilling={canManageBilling}
               />
@@ -374,10 +464,10 @@ export default async function WaitlistsPage({ searchParams }) {
           </div>
         </div>
         <div className="mb-4">
-          <MobileWaitlistSort query={query} status={status} sort={sort} />
+          <MobileWaitlistSort query={query} status={status} kind={kind} sort={sort} />
         </div>
         <Suspense
-          fallback={<ProductContentSkeleton label="Loading waitlists" variant="table" rows={5} />}
+          fallback={<ProductContentSkeleton label="Loading projects" variant="table" rows={5} />}
         >
           <WaitlistsResults results={results} />
         </Suspense>

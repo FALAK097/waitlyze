@@ -6,9 +6,9 @@ import { absoluteUrl, breadcrumbNode } from "@/lib/seo-helpers";
 import { listTools, TOOL_CATEGORIES } from "@/lib/tools/registry.mjs";
 
 export const metadata = {
-  title: { absolute: "14 Free Pre-Launch Waitlist Tools | Waitlyze" },
+  title: { absolute: "17 Free Form & Waitlist Tools | Waitlyze" },
   description:
-    "Fourteen free, no-account pre-launch tools for founders: grade your waitlist landing page, model viral K-factor growth, write launch copy, design referral tiers, and audit list health.",
+    "Seventeen free, no-account tools for founders and teams: calculate Typeform/Jotform cost savings, compute Net Promoter Score, grade form conversion, model K-factor, and audit launch pages.",
   alternates: {
     canonical: "/tools",
     types: {
@@ -18,16 +18,16 @@ export const metadata = {
   openGraph: {
     type: "website",
     url: "/tools",
-    title: "14 Free Pre-Launch Waitlist Tools | Waitlyze",
+    title: "17 Free Form & Waitlist Tools | Waitlyze",
     description:
-      "Audits, calculators, and copy builders for pre-launch waitlists. No account required.",
-    images: [{ url: "/og/tools", width: 1200, height: 630, alt: "Waitlyze Free Waitlist Tools" }],
+      "Audits, calculators, and copy builders for conversational forms and pre-launch waitlists. No account required.",
+    images: [{ url: "/og/tools", width: 1200, height: 630, alt: "Waitlyze Free Tools" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "14 Free Pre-Launch Waitlist Tools | Waitlyze",
+    title: "17 Free Form & Waitlist Tools | Waitlyze",
     description:
-      "14 free no-login waitlist calculators, graders, copy builders, and DNS/health diagnostics.",
+      "17 free no-login calculators, form graders, copy builders, and DNS/health diagnostics.",
     images: ["/og/tools"],
   },
 };
@@ -71,10 +71,11 @@ export default function LaunchLabHubPage() {
               id="tools-hub-title"
               className="font-product-display text-4xl leading-[1.08] font-semibold tracking-tight text-balance text-product-text-primary sm:text-5xl"
             >
-              {allTools.length} free waitlist tools.
+              {allTools.length} free form & waitlist tools.
             </h1>
             <p className="mt-3 text-base leading-relaxed text-pretty text-product-text-secondary sm:text-lg">
-              Audits, calculators, and copy builders for pre-launch waitlists. No account required.
+              Audits, cost calculators, NPS graders, and copy builders for forms and launches. No
+              account required.
             </p>
           </div>
         </section>

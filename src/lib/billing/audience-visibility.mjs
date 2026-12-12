@@ -1,6 +1,12 @@
 import { maybeNotifyFreeAudienceLimit } from "../emails/founder-notifications.mjs";
 import { FREE_VISIBLE_SIGNUPS, getWorkspaceEntitlements } from "./plans.mjs";
 
+export function currentUsageMonth(now = new Date()) {
+  const date = now instanceof Date ? now : new Date(now);
+  if (Number.isNaN(date.valueOf())) return new Date().toISOString().slice(0, 7);
+  return date.toISOString().slice(0, 7);
+}
+
 export async function audienceVisibility(db, workspaceId) {
   if (!workspaceId) return { unrestricted: true, where: {} };
   const entitlements = await getWorkspaceEntitlements(db, workspaceId);
@@ -22,25 +28,83 @@ export async function canExposeSignup(db, waitListId, signupId) {
   return visibility.unrestricted;
 }
 
-// Reserve lifetime signup slots before persistence so each SignUp row is
-// created with its final freeAudienceVisible flag in a single insert.
-// The workspace counter is incremented atomically, so concurrent signups
-// cannot both claim slot 500.
-export async function reserveSignupVisibilitySlots(db, workspaceId, count = 1) {
+// Reserve monthly visibility slots before persistence so each SignUp row is
+// created with its final freeAudienceVisible flag atomically.
+// The monthly counter rolls over automatically on UTC YYYY-MM boundaries while
+// preserving signupUsageCount as historical lifetime telemetry.
+export async function reserveSignupVisibilitySlots(db, workspaceId, count = 1, now = new Date()) {
   if (!count || count <= 0) return 0;
   if (!workspaceId) return count;
-  const workspace = await db.workspace.update({
-    where: { id: workspaceId },
-    data: { signupUsageCount: { increment: count } },
-    select: { signupUsageCount: true },
+
+  const month = currentUsageMonth(now);
+  let before = 0;
+  let after = count;
+
+  const rolledOver = await db.workspace.updateMany({
+    where: {
+      id: workspaceId,
+      OR: [{ signupUsageMonth: null }, { signupUsageMonth: { not: month } }],
+    },
+    data: {
+      signupUsageMonth: month,
+      monthlySignupUsageCount: count,
+      signupUsageCount: { increment: count },
+    },
   });
-  const after = workspace.signupUsageCount;
-  const before = after - count;
+
+  if (rolledOver.count === 1) {
+    before = 0;
+    after = count;
+  } else {
+    const workspace = await db.workspace.update({
+      where: { id: workspaceId },
+      data: {
+        monthlySignupUsageCount: { increment: count },
+        signupUsageCount: { increment: count },
+      },
+      select: { monthlySignupUsageCount: true },
+    });
+    after = workspace.monthlySignupUsageCount;
+    before = after - count;
+  }
+
   const reminderAt = Math.floor(FREE_VISIBLE_SIGNUPS * 0.9);
   if (before < FREE_VISIBLE_SIGNUPS && after >= FREE_VISIBLE_SIGNUPS) {
-    await maybeNotifyFreeAudienceLimit(db, workspaceId, after, FREE_VISIBLE_SIGNUPS);
+    await maybeNotifyFreeAudienceLimit(db, workspaceId, after, FREE_VISIBLE_SIGNUPS, month);
   } else if (before < reminderAt && after >= reminderAt) {
-    await maybeNotifyFreeAudienceLimit(db, workspaceId, after, reminderAt);
+    await maybeNotifyFreeAudienceLimit(db, workspaceId, after, reminderAt, month);
   }
   return Math.max(0, Math.min(count, FREE_VISIBLE_SIGNUPS - before));
+}
+
+export async function getWorkspaceUsageSummary(db, workspaceId, now = new Date()) {
+  const month = currentUsageMonth(now);
+  const [entitlements, workspace, waitlistsUsed, formsUsed] = await Promise.all([
+    getWorkspaceEntitlements(db, workspaceId, now),
+    db.workspace.findUnique({
+      where: { id: workspaceId },
+      select: {
+        monthlySignupUsageCount: true,
+        signupUsageMonth: true,
+        signupUsageCount: true,
+      },
+    }),
+    db.waitList.count({ where: { workspaceId, kind: "WAITLIST" } }),
+    db.waitList.count({ where: { workspaceId, kind: "FORM" } }),
+  ]);
+
+  const monthlyVisibleUsed =
+    workspace?.signupUsageMonth === month ? workspace.monthlySignupUsageCount || 0 : 0;
+
+  return {
+    plan: entitlements.plan,
+    month,
+    waitlistsUsed,
+    waitlistsLimit: entitlements.waitlists,
+    formsUsed,
+    formsLimit: entitlements.forms,
+    monthlyVisibleUsed,
+    monthlyVisibleLimit: entitlements.visibleSubscribersPerMonth,
+    lifetimeSignups: workspace?.signupUsageCount || 0,
+  };
 }

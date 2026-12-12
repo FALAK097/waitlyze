@@ -1,11 +1,11 @@
 ---
 name: waitlyze
-description: Connect an AI coding agent to Waitlyze to manage waitlists, referrals, subscribers, and launch analytics through its MCP server.
+description: Connect an AI coding agent to Waitlyze to manage forms, waitlists, referrals, responses, broadcasts, and analytics through its MCP server.
 ---
 
 # Waitlyze MCP
 
-Use the Waitlyze MCP server when the user asks to inspect or manage a Waitlyze workspace or waitlist.
+Use the Waitlyze MCP server when the user asks to inspect or manage a Waitlyze workspace, form, or waitlist.
 
 ## Connect
 
@@ -29,9 +29,9 @@ For a self-hosted installation, replace `https://waitlyze.com/mcp` with that ins
 ## Use safely
 
 - List available tools and read their input schemas before calling them.
-- Confirm the target workspace and waitlist when more than one is available.
-- Treat subscriber data as private. Return only the fields needed for the user's request.
-- Confirm before sending broadcasts, changing a published waitlist, or performing bulk subscriber changes.
-- Use analytics and referral tools for reporting; do not invent results or claim that a reward was delivered unless the server confirms it.
+- Confirm the target workspace and project (waitlist or form) when more than one is available.
+- Treat respondent and subscriber data as private. Return only the fields needed for the user's request.
+- Confirm before sending broadcasts, changing a published form or waitlist, or performing bulk response changes.
+- Use analytics, Form Insights, and referral tools for reporting; do not invent results or claim that a reward was delivered unless the server confirms it.
 
 See [MCP connection and tool documentation](https://waitlyze.com/docs/api/mcp) for the current capabilities and setup details.

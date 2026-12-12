@@ -3,7 +3,7 @@ import { PRODUCT_VERSION } from "@/lib/product-version.mjs";
 // Shared by /.well-known/ard.json and /.well-known/ai-catalog.json.
 import { SITE_URL } from "@/lib/site-metadata";
 
-const UPDATED_AT = "2026-12-05T00:00:00.000Z";
+const UPDATED_AT = "2026-12-11T00:00:00.000Z";
 
 export function buildArdManifest() {
   return {
@@ -14,23 +14,33 @@ export function buildArdManifest() {
         type: "application/mcp-server-card+json",
         url: `${SITE_URL}/mcp`,
         description:
-          "Waitlist software MCP server with 68 tools for managing waitlists, referrals, subscribers, broadcasts, and launch analytics. Streamable HTTP with OAuth 2.0 or API key auth.",
+          "Form builder & waitlist software MCP server with 70 tools for managing conversational forms, waitlists, referrals, responses, broadcasts, and insights. Streamable HTTP with OAuth 2.0 or API key auth.",
         capabilities: [
           "list-workspaces",
           "create-waitlist",
+          "create-form",
           "list-subscribers",
           "get-analytics",
+          "get-form-insights",
           "send-broadcast",
         ],
-        tags: ["waitlist", "waitlist-software", "referrals", "pre-launch", "analytics", "mcp"],
+        tags: [
+          "form-builder",
+          "conversational-forms",
+          "waitlist",
+          "waitlist-software",
+          "referrals",
+          "analytics",
+          "mcp",
+        ],
         version: PRODUCT_VERSION,
         updatedAt: UPDATED_AT,
         representativeQueries: [
-          "connect an MCP server to manage my waitlist",
-          "check my waitlist signups and referral analytics",
-          "send a launch email broadcast to my subscribers",
-          "create a new waitlist with referral rewards",
-          "export my waitlist subscribers",
+          "connect an MCP server to manage my forms and waitlists",
+          "check form insights, NPS score, and referral analytics",
+          "create a conversational intake form or waitlist with logic rules",
+          "send a launch email broadcast to subscribers",
+          "export form responses and waitlist signups",
         ],
         trustManifest: {
           identity: SITE_URL,
@@ -43,8 +53,8 @@ export function buildArdManifest() {
         type: "application/agent-skills+md",
         url: "https://github.com/FALAK097/waitlyze/blob/main/SKILL.md",
         description:
-          "Agent skill for connecting AI coding agents to Waitlyze: manage waitlists, referrals, subscribers, and launch analytics through its remote MCP server.",
-        tags: ["waitlist", "mcp", "agent-skill", "launch", "email"],
+          "Agent skill for connecting AI coding agents to Waitlyze: manage forms, waitlists, referrals, responses, and insights through its remote MCP server.",
+        tags: ["forms", "waitlist", "mcp", "agent-skill", "launch", "email"],
         version: PRODUCT_VERSION,
         updatedAt: UPDATED_AT,
         representativeQueries: [

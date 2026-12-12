@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+import { isSafePattern } from "../forms/field-validation.mjs";
+import { TEMPLATE_IDS } from "./gallery.mjs";
+
 const text = (max) => z.string().max(max);
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i, "Choose a six-digit hex color.");
 // Public pages render these URLs in <img> tags. Allow only TLS, site-relative,
@@ -74,6 +77,20 @@ export function sanitizeLegacySnapshotForRead(snapshot) {
             item.imageUrl = "";
           }
         }
+      }
+    }
+  }
+  if (Array.isArray(clone.form?.endingScreens)) {
+    for (const ending of clone.form.endingScreens) {
+      if (ending && typeof ending.buttonUrl === "string" && !isSafeHrefValue(ending.buttonUrl)) {
+        ending.buttonUrl = "";
+      }
+    }
+  }
+  if (Array.isArray(clone.form?.customFields)) {
+    for (const field of clone.form.customFields) {
+      if (field && typeof field.consentUrl === "string" && !isSafeHrefValue(field.consentUrl)) {
+        field.consentUrl = "";
       }
     }
   }
@@ -269,11 +286,125 @@ const customFieldSchema = z.strictObject({
     .min(1)
     .max(40)
     .regex(/^[a-z0-9-]+$/i, "Use letters, numbers, or hyphens."),
-  label: text(80),
-  type: z.enum(["text", "textarea", "number", "select", "checkbox"]),
+  label: text(140),
+  description: text(280).default(""),
+  type: z.enum([
+    "text",
+    "textarea",
+    "number",
+    "select",
+    "multiselect",
+    "checkbox",
+    "consent",
+    "rating",
+    "nps",
+    "date",
+    "daterange",
+    "group",
+    "address",
+    "url",
+    "phone",
+    "file",
+    "hidden",
+    "statement",
+  ]),
   required: z.boolean().default(false),
-  placeholder: text(120).default(""),
-  options: z.array(text(80)).max(20).default([]),
+  placeholder: text(140).default(""),
+  options: z.array(text(100)).max(40).default([]),
+  step: z.number().int().min(1).max(30).default(1),
+  min: z.number().int().min(0).max(100).optional(),
+  max: z.number().int().min(1).max(100).optional(),
+  maxLength: z.number().int().min(1).max(10000).optional(),
+  privateUpload: z.boolean().optional(),
+  allowedMimeTypes: z.array(z.string().max(80)).max(12).default([]),
+  maxFileSizeMb: z.number().min(1).max(50).default(10),
+  paramName: z.string().max(60).default(""),
+  consentUrl: href.default(""),
+  consentLinkLabel: text(80).default(""),
+  // Address: optional list of accepted countries (ISO 3166-1 alpha-2).
+  capacities: z
+    .record(z.string().regex(/^[a-zA-Z0-9_-]{1,60}$/), z.number().int().min(1).max(1000000))
+    .optional(),
+  optionKeys: z.array(z.string().min(1).max(60)).max(40).optional(),
+  group: z
+    .strictObject({
+      minRows: z.number().int().min(0).max(20),
+      maxRows: z.number().int().min(1).max(20),
+      columns: z
+        .array(
+          z.strictObject({
+            id: z.string().regex(/^[a-z0-9-]{1,40}$/i),
+            label: text(80),
+            type: z.enum(["text", "number", "date"]),
+          }),
+        )
+        .min(1)
+        .max(8),
+    })
+    .optional(),
+  countries: z
+    .array(
+      z
+        .string()
+        .trim()
+        .regex(/^[A-Za-z]{2}$/, "Use two-letter country codes."),
+    )
+    .max(100)
+    .optional(),
+  // Date and date range: limit picks to today or earlier / later.
+  dateLimit: z.enum(["any", "past", "future"]).optional(),
+  // Plain-language presets for length, range, format and allowed values.
+  validation: z
+    .strictObject({
+      minLength: z.number().int().min(1).max(10000).optional(),
+      minValue: z.number().min(-1e9).max(1e9).optional(),
+      maxValue: z.number().min(-1e9).max(1e9).optional(),
+      format: z.enum(["letters", "digits", "alphanumeric", "custom"]).optional(),
+      pattern: z.string().max(120).optional(),
+      allowedValues: z.array(text(100)).max(100).optional(),
+      message: text(140).optional(),
+    })
+    .optional(),
+});
+
+const hiddenFieldSchema = z.strictObject({
+  id: z
+    .string()
+    .min(1)
+    .max(40)
+    .regex(/^[a-z0-9_-]+$/i, "Use letters, numbers, underscores, or hyphens."),
+  paramName: z
+    .string()
+    .min(1)
+    .max(60)
+    .regex(/^[a-z0-9_-]+$/i, "Use letters, numbers, underscores, or hyphens."),
+  defaultValue: text(200).default(""),
+});
+
+const logicRuleSchema = z.strictObject({
+  id: z.string().min(1).max(40),
+  fieldId: z.string().min(1).max(40),
+  operator: z.enum([
+    "equals",
+    "not_equals",
+    "contains",
+    "gte",
+    "lte",
+    "is_checked",
+    "is_not_empty",
+  ]),
+  value: z.string().max(200).default(""),
+  action: z.enum([
+    "show_field",
+    "hide_field",
+    "add_points",
+    "add_tag",
+    "route_ending",
+    "disqualify",
+  ]),
+  targetId: z.string().max(40).default(""),
+  points: z.number().int().min(-10000).max(100000).default(0),
+  tag: text(40).default(""),
 });
 // Post-signup redirect target. Relative paths keep the visitor same-origin;
 // absolute URLs must be https. Host allowlisting against
@@ -296,13 +427,65 @@ const redirectUrl = z
   .refine((value) => !/[\u0000-\u0020]/.test(value), {
     message: "Redirect URLs can't contain spaces or control characters.",
   });
+const endingScreenSchema = z.strictObject({
+  id: z.string().min(1).max(40),
+  title: text(140),
+  body: text(600).default(""),
+  buttonLabel: text(40).default(""),
+  bookingOnly: z.boolean().optional(),
+  buttonUrl: redirectUrl,
+  showReferralCard: z.boolean().default(false),
+});
+
+const formLifecycleSchema = z.strictObject({
+  maxSubmissions: z.number().int().min(1).max(1000000).nullable().default(null),
+  opensAt: z.string().max(40).default(""),
+  closesAt: z.string().max(40).default(""),
+  overflowMode: z.enum(["close", "waitlist"]).default("close"),
+  closedHeading: text(140).default("Submissions are closed"),
+  closedBody: text(500).default("This form is no longer accepting new responses."),
+});
+
+// The editor stores delivery preferences in revisions. Respondents never need them.
+export function publicSnapshot(snapshot) {
+  const form = { ...snapshot.form };
+  delete form.notifyEmails;
+  delete form.notifyOwners;
+  delete form.noticeFrequency;
+  delete form.noticeQualifiedOnly;
+  delete form.noticeDetails;
+  return { ...snapshot, form };
+}
+
 export const templateFormSchema = z
   .strictObject({
-    fields: z.tuple([z.literal("email")]),
+    fields: z.tuple([z.literal("email")]).default(["email"]),
     label: text(80),
     placeholder: text(120),
     buttonText: text(40),
     layout: z.enum(["inline", "stacked"]),
+    presentationMode: z
+      .enum(["landing", "classic", "multistep", "conversational"])
+      .default("classic"),
+    submissionPolicy: z
+      .enum(["unique_email", "allow_multiple", "anonymous"])
+      .default("unique_email"),
+    collectEmail: z.boolean().default(true),
+    requireEmail: z.boolean().default(true),
+    enableReviews: z.boolean().optional(),
+    // Who hears about new responses. Owners are emailed unless this is false.
+    notifyOwners: z.boolean().optional(),
+    noticeFrequency: z.enum(["instant", "daily"]).optional(),
+    noticeQualifiedOnly: z.boolean().optional(),
+    noticeDetails: z.boolean().optional(),
+    notifyEmails: z.array(z.string().trim().toLowerCase().email().max(254)).max(5).optional(),
+    editHours: z.number().int().min(1).max(720).optional(),
+    editableIds: z.array(z.string().max(40)).max(60).optional(),
+    enablePartialSubmissions: z.boolean().default(false),
+    showProgressBar: z.boolean().default(true),
+    welcomeTitle: text(140).default(""),
+    welcomeBody: text(500).default(""),
+    welcomeButtonText: text(40).default("Start"),
     requireConsent: z.boolean(),
     consentLabel: text(240),
     verification: z.boolean().default(true),
@@ -311,6 +494,7 @@ export const templateFormSchema = z
     // requires email confirmation only when BOTH are on, so every existing
     // snapshot behaves exactly as before.
     doubleOptIn: z.boolean().default(true),
+    sendRespondentReceipt: z.boolean().default(false),
     // Per-form allow/block rules. Empty list = no restriction. Entries are
     // normalized (trimmed, case-folded) at enforcement time.
     allowedEmailDomains: z.array(z.string().trim().max(253)).max(50).default([]),
@@ -328,7 +512,11 @@ export const templateFormSchema = z
     // plus country calling code); the server rejects anything else with a 400.
     collectPhone: z.boolean().default(false),
     requirePhone: z.boolean().default(false),
-    customFields: z.array(customFieldSchema).max(10).default([]),
+    customFields: z.array(customFieldSchema).max(60).default([]),
+    hiddenFields: z.array(hiddenFieldSchema).max(20).default([]),
+    logicRules: z.array(logicRuleSchema).max(50).default([]),
+    endingScreens: z.array(endingScreenSchema).max(10).default([]),
+    lifecycle: formLifecycleSchema.prefault({}),
     // Redirect after a successful signup. Relative paths stay same-origin;
     // absolute URLs must be https and host-allowlisted below. Empty = stay.
     successRedirectUrl: redirectUrl,
@@ -344,7 +532,56 @@ export const templateFormSchema = z
           path: ["customFields", index, "id"],
         });
       ids.add(field.id.toLowerCase());
-      if (field.type === "select" && field.options.length === 0)
+      if (
+        field.type === "group" &&
+        (!field.group ||
+          field.group.minRows > field.group.maxRows ||
+          new Set(field.group.columns.map((c) => c.id)).size !== field.group.columns.length)
+      )
+        ctx.addIssue({
+          code: "custom",
+          message: "Check the group fields and row limits.",
+          path: ["customFields", index],
+        });
+      if (
+        field.optionKeys &&
+        (new Set(field.optionKeys).size !== field.options.length ||
+          field.optionKeys.length !== field.options.length)
+      )
+        ctx.addIssue({
+          code: "custom",
+          message: "Each choice needs a unique key.",
+          path: ["customFields", index, "optionKeys"],
+        });
+      if (
+        field.capacities &&
+        (!["select", "multiselect"].includes(field.type) ||
+          new Set(field.options).size !== field.options.length ||
+          Object.keys(field.capacities).some((k) => !field.optionKeys?.includes(k)))
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["customFields", index],
+          message: "Limits need a matching choice.",
+        });
+      const rules = field.validation;
+      if (rules?.format === "custom" && !isSafePattern(rules.pattern))
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Use a simpler pattern (up to 120 characters, no repeated groups).",
+          path: ["customFields", index, "validation", "pattern"],
+        });
+      if (
+        Number.isFinite(rules?.minValue) &&
+        Number.isFinite(rules?.maxValue) &&
+        rules.minValue > rules.maxValue
+      )
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "The minimum can't be higher than the maximum.",
+          path: ["customFields", index, "validation", "minValue"],
+        });
+      if (["select", "multiselect"].includes(field.type) && field.options.length === 0)
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: `“${field.label}” needs at least one option.`,
@@ -433,23 +670,8 @@ const seoSchema = z.strictObject({
 
 const v2SnapshotSchema = z
   .strictObject({
-    schemaVersion: z.literal(2),
-    templateId: z.enum([
-      "simple",
-      "saas",
-      "ai",
-      "mobile",
-      "creator",
-      "community",
-      "event",
-      "commerce",
-      "developer",
-      "podcast",
-      "restaurant",
-      "fitness",
-      "nonprofit",
-      "blank",
-    ]),
+    schemaVersion: z.union([z.literal(2), z.literal(3)]),
+    templateId: z.enum(TEMPLATE_IDS),
     templateVersion: z.number().int().positive(),
     brand: brandSchema,
     sections: z.array(sectionSchema).min(1).max(24),
@@ -521,10 +743,20 @@ const defaultForm = {
   placeholder: "you@company.com",
   buttonText: "Join the waitlist",
   layout: "inline",
+  presentationMode: "classic",
+  submissionPolicy: "unique_email",
+  collectEmail: true,
+  requireEmail: true,
+  enablePartialSubmissions: false,
+  showProgressBar: true,
+  welcomeTitle: "",
+  welcomeBody: "",
+  welcomeButtonText: "Start",
   requireConsent: false,
   consentLabel: "Send me launch updates. I can unsubscribe anytime.",
   verification: true,
   doubleOptIn: true,
+  sendRespondentReceipt: false,
   allowedEmailDomains: [],
   blockedEmailDomains: [],
   allowedCountries: [],
@@ -534,6 +766,17 @@ const defaultForm = {
   collectPhone: false,
   requirePhone: false,
   customFields: [],
+  hiddenFields: [],
+  logicRules: [],
+  endingScreens: [],
+  lifecycle: {
+    maxSubmissions: null,
+    opensAt: "",
+    closesAt: "",
+    overflowMode: "close",
+    closedHeading: "Submissions are closed",
+    closedBody: "This form is no longer accepting new responses.",
+  },
   successRedirectUrl: "",
   successRedirectAllowlist: [],
 };
@@ -1643,6 +1886,494 @@ const definitions = [
       form("blank", 1),
     ],
   },
+  {
+    id: "form-blank",
+    kind: "FORM",
+    name: "Blank form",
+    description: "Start with your own questions.",
+    category: "Forms",
+    form: {
+      buttonText: "Submit",
+      layout: "stacked",
+      presentationMode: "classic",
+      submissionPolicy: "allow_multiple",
+      collectEmail: true,
+      requireEmail: true,
+      verification: false,
+      doubleOptIn: false,
+      customFields: [],
+    },
+    statusPage: {
+      heading: "Thank you",
+      body: "Your response has been received.",
+      showPosition: false,
+      showReferralLink: false,
+      showReferralCount: false,
+      showLeaderboard: false,
+    },
+    sections: [form("form-blank", 0, { heading: "", body: "" })],
+  },
+  {
+    id: "form-beta-application",
+    kind: "FORM",
+    name: "Beta application",
+    description: "Conversational one-question-at-a-time application with automatic VIP scoring.",
+    category: "Forms · Applications",
+    form: {
+      buttonText: "Submit application",
+      layout: "stacked",
+      presentationMode: "conversational",
+      submissionPolicy: "unique_email",
+      collectEmail: true,
+      requireEmail: true,
+      verification: false,
+      doubleOptIn: false,
+      welcomeTitle: "Apply for early access",
+      welcomeBody: "Takes 60 seconds. Tell us about your team and what you are building.",
+      welcomeButtonText: "Start application",
+      customFields: [
+        {
+          id: "full-name",
+          label: "What is your name?",
+          description: "So we know who to address invites to.",
+          type: "text",
+          required: true,
+          placeholder: "Alex Rivera",
+          step: 1,
+        },
+        {
+          id: "role",
+          label: "Which best describes your role?",
+          type: "select",
+          required: true,
+          options: ["Founder / Executive", "Product / Engineering", "Growth / Marketing", "Other"],
+          step: 1,
+        },
+        {
+          id: "team-size",
+          label: "How big is your team?",
+          type: "select",
+          required: true,
+          options: ["Just me", "2–10", "11–50", "50+"],
+          step: 1,
+        },
+        {
+          id: "use-case",
+          label: "What problem are you hoping to solve first?",
+          type: "textarea",
+          required: true,
+          placeholder: "Describe your workflow or current tool stack...",
+          step: 1,
+        },
+      ],
+      logicRules: [
+        {
+          id: "vip-team-size",
+          fieldId: "team-size",
+          operator: "equals",
+          value: "50+",
+          action: "add_points",
+          points: 100,
+          targetId: "",
+          tag: "",
+        },
+        {
+          id: "vip-tag",
+          fieldId: "team-size",
+          operator: "equals",
+          value: "50+",
+          action: "add_tag",
+          tag: "Enterprise",
+          points: 0,
+          targetId: "",
+        },
+        {
+          id: "vip-ending",
+          fieldId: "team-size",
+          operator: "equals",
+          value: "50+",
+          action: "route_ending",
+          targetId: "ending-vip",
+          points: 0,
+          tag: "",
+        },
+      ],
+      endingScreens: [
+        {
+          id: "ending-vip",
+          title: "Fast-tracked for priority onboarding",
+          body: "Your team size qualifies you for priority concierge setup. You have been placed near the top of the invite queue.",
+          buttonLabel: "",
+          buttonUrl: "",
+          showReferralCard: false,
+        },
+      ],
+    },
+    statusPage: {
+      heading: "Application received",
+      body: "Thanks for applying. We review new cohorts every Tuesday and will email your invite link soon.",
+      showPosition: false,
+      showReferralLink: false,
+      showReferralCount: false,
+      showLeaderboard: false,
+    },
+    sections: [
+      form("form-beta-application", 0, {
+        heading: "Apply for early access",
+        body: "Answer four quick questions so we can tailor onboarding for your team.",
+      }),
+    ],
+  },
+  {
+    id: "form-lead-qualification",
+    kind: "FORM",
+    name: "Lead qualification",
+    description: "Multi-step B2B discovery form with budget branching and UTM hidden fields.",
+    category: "Forms · Lead Gen",
+    form: {
+      buttonText: "Request demo",
+      layout: "stacked",
+      presentationMode: "multistep",
+      submissionPolicy: "allow_multiple",
+      collectEmail: true,
+      requireEmail: true,
+      verification: false,
+      doubleOptIn: false,
+      hiddenFields: [{ id: "campaign", paramName: "utm_campaign", defaultValue: "organic" }],
+      customFields: [
+        {
+          id: "company-url",
+          label: "Company website",
+          type: "url",
+          required: true,
+          placeholder: "https://acme.com",
+          step: 1,
+        },
+        {
+          id: "goals",
+          label: "Which workflows do you want to automate?",
+          type: "multiselect",
+          required: true,
+          options: ["Lead capture", "Customer onboarding", "Product feedback", "Waitlist launches"],
+          step: 1,
+        },
+        {
+          id: "timeline",
+          label: "Target rollout date",
+          type: "date",
+          required: false,
+          step: 2,
+        },
+        {
+          id: "budget",
+          label: "Monthly software budget",
+          type: "select",
+          required: true,
+          options: ["Under $500", "$500 – $2,000", "$2,000+"],
+          step: 2,
+        },
+      ],
+      logicRules: [
+        {
+          id: "enterprise-tag",
+          fieldId: "budget",
+          operator: "equals",
+          value: "$2,000+",
+          action: "add_tag",
+          tag: "High Intent",
+          points: 0,
+          targetId: "",
+        },
+      ],
+    },
+    statusPage: {
+      heading: "Request received",
+      body: "Our team has your details and will reply within one business day.",
+      showPosition: false,
+      showReferralLink: false,
+      showReferralCount: false,
+      showLeaderboard: false,
+    },
+    sections: [
+      form("form-lead-qualification", 0, {
+        heading: "Tell us about your team",
+        body: "Share your goals so we can match you with the right rollout plan.",
+      }),
+    ],
+  },
+  {
+    id: "form-nps-feedback",
+    kind: "FORM",
+    name: "NPS & feedback survey",
+    description: "Conversational 0–10 NPS score + star rating with anonymous responses allowed.",
+    category: "Forms · Surveys",
+    form: {
+      buttonText: "Send feedback",
+      layout: "stacked",
+      presentationMode: "conversational",
+      submissionPolicy: "anonymous",
+      collectEmail: true,
+      requireEmail: false,
+      verification: false,
+      doubleOptIn: false,
+      label: "Email (optional — only if you'd like a reply)",
+      placeholder: "you@company.com",
+      customFields: [
+        {
+          id: "nps-score",
+          label: "How likely are you to recommend us to a friend or colleague?",
+          description: "",
+          type: "nps",
+          required: true,
+          min: 0,
+          max: 10,
+          step: 1,
+        },
+        {
+          id: "experience-rating",
+          label: "How would you rate our onboarding so far?",
+          type: "rating",
+          required: true,
+          min: 1,
+          max: 5,
+          step: 1,
+        },
+        {
+          id: "detractor-reason",
+          label: "What is the single most important thing we could improve?",
+          type: "textarea",
+          required: false,
+          placeholder: "Be completely candid...",
+          step: 1,
+        },
+      ],
+      logicRules: [
+        {
+          id: "promoter-tag",
+          fieldId: "nps-score",
+          operator: "gte",
+          value: "9",
+          action: "add_tag",
+          tag: "Promoter",
+          points: 0,
+          targetId: "",
+        },
+        {
+          id: "detractor-tag",
+          fieldId: "nps-score",
+          operator: "lte",
+          value: "6",
+          action: "add_tag",
+          tag: "Detractor",
+          points: 0,
+          targetId: "",
+        },
+      ],
+    },
+    statusPage: {
+      heading: "Thank you for the feedback",
+      body: "Every score and note goes straight to the product team.",
+      showPosition: false,
+      showReferralLink: false,
+      showReferralCount: false,
+      showLeaderboard: false,
+    },
+    sections: [
+      form("form-nps-feedback", 0, {
+        heading: "Quick 30-second check-in",
+        body: "Help us shape what we build next.",
+      }),
+    ],
+  },
+  {
+    id: "form-contact",
+    kind: "FORM",
+    name: "Contact & inquiry",
+    description: "Clean classic contact form allowing repeat submissions with topic routing.",
+    category: "Forms · Website",
+    form: {
+      buttonText: "Send message",
+      layout: "stacked",
+      presentationMode: "classic",
+      submissionPolicy: "allow_multiple",
+      collectEmail: true,
+      requireEmail: true,
+      verification: false,
+      doubleOptIn: false,
+      customFields: [
+        {
+          id: "name",
+          label: "Your name",
+          type: "text",
+          required: true,
+          placeholder: "Jordan Lee",
+          step: 1,
+        },
+        {
+          id: "topic",
+          label: "What can we help with?",
+          type: "select",
+          required: true,
+          options: ["Product question", "Partnership", "Press / media", "Billing & support"],
+          step: 1,
+        },
+        {
+          id: "message",
+          label: "Message",
+          type: "textarea",
+          required: true,
+          placeholder: "How can we help?",
+          step: 1,
+        },
+      ],
+    },
+    statusPage: {
+      heading: "Message sent",
+      body: "We received your note and will reply soon.",
+      showPosition: false,
+      showReferralLink: false,
+      showReferralCount: false,
+      showLeaderboard: false,
+    },
+    sections: [
+      form("form-contact", 0, {
+        heading: "Get in touch",
+        body: "Send us a note and the right person will get back to you.",
+      }),
+    ],
+  },
+  {
+    id: "form-event-registration",
+    kind: "FORM",
+    name: "Event registration",
+    description: "Multi-step RSVP form with seat limit and automatic overflow waitlist fallback.",
+    category: "Forms · Events",
+    form: {
+      buttonText: "Reserve my seat",
+      layout: "stacked",
+      presentationMode: "multistep",
+      submissionPolicy: "unique_email",
+      collectEmail: true,
+      requireEmail: true,
+      verification: false,
+      doubleOptIn: false,
+      lifecycle: {
+        maxSubmissions: 150,
+        opensAt: "",
+        closesAt: "",
+        overflowMode: "waitlist",
+        closedHeading: "Live seats are full — join the waitlist",
+        closedBody: "If a spot opens up or we add a replay session, you will be first to hear.",
+      },
+      customFields: [
+        {
+          id: "attendee-name",
+          label: "Full name",
+          type: "text",
+          required: true,
+          placeholder: "Sam Patel",
+          step: 1,
+        },
+        {
+          id: "sessions",
+          label: "Which sessions are you joining?",
+          type: "multiselect",
+          required: true,
+          options: ["Keynote", "Live Q&A workshop", "Networking mixer"],
+          step: 1,
+        },
+        {
+          id: "attendance-mode",
+          label: "Attending in person or remote?",
+          type: "select",
+          required: true,
+          options: ["In person", "Livestream"],
+          step: 2,
+        },
+      ],
+    },
+    statusPage: {
+      heading: "You are registered",
+      body: "We saved your seat and look forward to seeing you there.",
+      showPosition: false,
+      showReferralLink: false,
+      showReferralCount: false,
+      showLeaderboard: false,
+    },
+    sections: [
+      form("form-event-registration", 0, {
+        heading: "Reserve your spot",
+        body: "Limited to 150 seats. Automatic overflow waitlist turns on if capacity is reached.",
+      }),
+    ],
+  },
+  {
+    id: "form-job-application",
+    kind: "FORM",
+    name: "Job application",
+    description:
+      "Multi-step candidate intake with portfolio link and direct Cloudflare R2 resume upload.",
+    category: "Forms · Recruiting",
+    form: {
+      buttonText: "Submit application",
+      layout: "stacked",
+      presentationMode: "multistep",
+      submissionPolicy: "unique_email",
+      collectEmail: true,
+      requireEmail: true,
+      verification: false,
+      doubleOptIn: false,
+      customFields: [
+        {
+          id: "candidate-name",
+          label: "Full name",
+          type: "text",
+          required: true,
+          placeholder: "Taylor Kim",
+          step: 1,
+        },
+        {
+          id: "portfolio-url",
+          label: "LinkedIn, GitHub, or portfolio URL",
+          type: "url",
+          required: true,
+          placeholder: "https://github.com/username",
+          step: 1,
+        },
+        {
+          id: "resume",
+          label: "Resume / CV (PDF)",
+          type: "file",
+          required: true,
+          allowedMimeTypes: ["application/pdf"],
+          maxFileSizeMb: 10,
+          step: 2,
+        },
+        {
+          id: "why-us",
+          label: "What makes you excited about this role?",
+          type: "textarea",
+          required: true,
+          placeholder: "Share one project you are proud of...",
+          step: 2,
+        },
+      ],
+    },
+    statusPage: {
+      heading: "Application submitted",
+      body: "Thank you for applying. Our hiring team reviews every submission personally.",
+      showPosition: false,
+      showReferralLink: false,
+      showReferralCount: false,
+      showLeaderboard: false,
+    },
+    sections: [
+      form("form-job-application", 0, {
+        heading: "Apply to join the team",
+        body: "Share your background and attach your resume below.",
+      }),
+    ],
+  },
 ];
 
 function deepFreeze(value) {
@@ -1651,9 +2382,20 @@ function deepFreeze(value) {
   return Object.freeze(value);
 }
 const catalog = definitions.map(
-  ({ id, name, description, category, sections, brand = {}, form: formOverride = {} }) =>
+  ({
+    id,
+    kind = "WAITLIST",
+    name,
+    description,
+    category,
+    sections,
+    brand = {},
+    form: formOverride = {},
+    statusPage: statusPageOverride = {},
+  }) =>
     deepFreeze({
       id,
+      kind,
       name,
       description,
       category,
@@ -1663,8 +2405,15 @@ const catalog = definitions.map(
         templateVersion: 1,
         brand: { ...defaultBrand, ...brand },
         sections,
-        form: { ...defaultForm, ...formOverride },
-        statusPage: defaultStatusPage,
+        form: {
+          ...defaultForm,
+          ...formOverride,
+          lifecycle: {
+            ...defaultForm.lifecycle,
+            ...formOverride.lifecycle,
+          },
+        },
+        statusPage: { ...defaultStatusPage, ...statusPageOverride },
         seo: defaultSeo,
       }),
     }),
@@ -1679,7 +2428,7 @@ export const BLOCK_TYPES = [
   },
   {
     type: "form",
-    label: "Signup form",
+    label: "Form",
     category: "Essentials",
     description: "Email signup form anywhere on the page.",
   },

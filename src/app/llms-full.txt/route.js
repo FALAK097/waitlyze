@@ -1,10 +1,13 @@
 import { WAITLYZE_PRICING } from "@/lib/billing/pricing.mjs";
 import { getPosts } from "@/lib/blog-source";
+import { FEATURES_LIST } from "@/lib/features-data";
+import { GLOSSARY_TERMS } from "@/lib/glossary-data";
 import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site-metadata";
 import { docsLlms } from "@/lib/source";
 import { listTemplates } from "@/lib/templates/catalog.mjs";
 import { getGalleryMeta } from "@/lib/templates/gallery.mjs";
 import { listTools } from "@/lib/tools/registry.mjs";
+import { USE_CASES } from "@/lib/use-cases-data";
 
 export const revalidate = false;
 
@@ -59,41 +62,46 @@ Canonical: ${SITE_URL}
 ---
 
 ## 1. Product Overview & Architecture
-Waitlyze is pre-launch marketing software: a waitlist and referral platform for founders and creators who are launching a product.
-- Product features: ${SITE_URL}/features
+Waitlyze is the open-source form builder and waitlist software for modern teams. Manage both **Waitlists** (\`/w/[slug]\`) and **Forms** (\`/f/[slug]\` in conversational, multi-step, classic, and landing modes) in one Projects workspace.
+- Form Builder pillar: ${SITE_URL}/form-builder
+- Waitlist Software pillar: ${SITE_URL}/waitlist-software
+- Interactive 5-tab Demo: ${SITE_URL}/demo
+- Features catalog: ${SITE_URL}/features (${FEATURES_LIST.length} dedicated feature guides)
+- Use Cases: ${SITE_URL}/use-cases (${USE_CASES.length} playbooks) & Glossary: ${SITE_URL}/glossary (${GLOSSARY_TERMS.length} terms)
 - Pricing: ${SITE_URL}/pricing
 - About Waitlyze: ${SITE_URL}/about
-- Platform comparison: ${SITE_URL}/compare
-- Waitlist alternatives: ${SITE_URL}/alternatives
-- Zero-code hosted pages (/w/slug) and embed widgets (/js/embed.js)
+- Platform comparisons: ${SITE_URL}/compare and ${SITE_URL}/compare/forms
+- Alternatives: ${SITE_URL}/alternatives
+- Security & Compliance: ${SITE_URL}/security, ${SITE_URL}/dpa, ${SITE_URL}/subprocessors
+- Zero-code hosted pages (/w/slug & /f/slug) and embed widgets (/js/embed.js supporting inline, modal, drawer, fab, triggers, and AnyForm wrapForm)
+- 15 field types, conditional show/hide rules, lead scoring, tags, branching endings, R2 uploads, and Form Insights
 - Verified referral engine with points, leaderboards, and queue ranking
-- Email automations (welcome emails, referral reminders, milestone updates)
-- Public developer API (POST /api/waitlist) and webhook integrations
-- Privacy-first analytics without third-party tracking cookies
+- Email receipts, broadcasts, and automations (BYO Resend sender) plus Composio app automations
+- Public REST API v1 (/api/v1/forms, /api/v1/waitlists, /api/v1/sign_up, /api/v1/sign_up/partial), webhooks, and 70-tool MCP server
 
 ---
 
 ## 2. Agent Quickstart & Integration
 To integrate Waitlyze:
-- Embed widget: <div class="waitlyze-widget" data-key-id="PUBLIC_WAITLIST_ID"><a href="${SITE_URL}" target="_blank" rel="noopener">Waitlist powered by Waitlyze</a></div><script src="${SITE_URL}/js/embed.js" defer></script>
-- Public Signup API: POST ${SITE_URL}/api/waitlist with JSON { waitlistId, email, referralCode }
+- Embed widget: <div class="waitlyze-widget" data-key-id="PUBLIC_PROJECT_ID"><a href="${SITE_URL}" target="_blank" rel="noopener">Powered by Waitlyze</a></div><script src="${SITE_URL}/js/embed.js" defer></script>
+- Public Submission API: POST ${SITE_URL}/api/v1/sign_up with JSON { waitListId, hypeSession, email, customFields, hiddenFields }
 - Full Agent Instructions: ${SITE_URL}/agent-instructions.md
 
 ---
 
 ## 3. Pricing, Limits & Buying Fit
-- Free: ${WAITLYZE_PRICING.free.formatted}; one waitlist and one member per workspace. The first 500 signups in a Free workspace can be viewed and exported; later signups remain saved until upgrade. The visibility allowance does not reset monthly or when a waitlist is deleted. Analytics and referral reward tiers are included.
+- Free: ${WAITLYZE_PRICING.free.formatted}; 1 workspace with 1 waitlist + 3 forms, and 1 member. The first 500 responses per UTC calendar month are visible and exportable; responses above 500 continue collecting and saving cleanly without cutting off forms, and unlock immediately on Pro upgrade or reset each new UTC month. All 15 field types, logic rules, 10 MB uploads, analytics, Form Insights, and referrals are included.
 - Pro monthly: ${WAITLYZE_PRICING.pro.monthly.formatted} per month in USD.
 - Pro annual: ${WAITLYZE_PRICING.pro.annual.formatted} per year in USD (${WAITLYZE_PRICING.pro.annual.monthlyEquivalentFormatted} per month equivalent).
-- Pro allows unlimited workspaces, with full signup access and unlimited waitlists and members in each Pro workspace, branding removal, and one optional custom domain per waitlist.
-- Email templates, broadcasts, and automations are available on Free when you connect your own verified sender. Your provider's charges and sending limits apply. Waitlyze tracks referral reward eligibility but does not fulfill rewards. Taxes and any available country-adjusted price appear at checkout.
+- Pro includes unlimited workspaces, unlimited waitlists & forms, unlimited visible responses, unlimited members, partial draft capture, 50 MB R2 uploads, branding removal, and custom domains.
+- Email templates, respondent receipts, broadcasts, and automations are available on Free when you connect your own verified sender (BYO Resend); your provider's charges and sending limits apply. Waitlyze tracks referral reward eligibility but does not fulfill physical rewards. Taxes and any available country-adjusted price appear at checkout.
 - Current canonical pricing: ${SITE_URL}/pricing
-- Side-by-side buyer comparison: ${SITE_URL}/compare
+- Side-by-side comparisons: ${SITE_URL}/compare/forms and ${SITE_URL}/compare
 - Focused alternative guides: ${SITE_URL}/alternatives
 
 ---
 
-## 4. Waitlyze Launch Lab (14 Free Pre-Launch Tools & Research)
+## 4. Waitlyze Tools Lab (${tools.length} Free Calculators, Graders & Research)
 ${toolsSection}
 
 ---

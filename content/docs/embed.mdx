@@ -14,7 +14,7 @@ Complete [Publishing](/docs/publishing). Draft edits must be published before vi
 </Step>
 <Step>
 ### Copy the hosted URL
-In Page → Publish options → **Hosted page**, copy `/w/your-slug`. This is the canonical Waitlyze URL.
+In Page → Publish options → **Hosted page**, copy `/w/your-slug` (waitlists) or `/f/your-slug` (standalone forms). This is the canonical Waitlyze URL.
 </Step>
 <Step>
 ### Optionally connect a domain
@@ -59,8 +59,45 @@ The embed uses a public waitlist ID and needs no secret. Keep [API keys](/docs/a
       description:
         "Height to start with. The frame resizes itself to the form as soon as it loads, so this is only a placeholder.",
     },
+    "data-mode": {
+      type: "string",
+      required: false,
+      default: "inline",
+      description: "Display mode: inline, pill, modal, drawer, or fab (floating corner button).",
+    },
+    "data-trigger-selector": {
+      type: "string",
+      required: false,
+      description: "Use an existing button or link to open a modal, drawer, or floating form. Enter a CSS selector such as #apply. If nothing matches, the built-in button remains visible.",
+    },
+    "data-trigger": {
+      type: "string",
+      required: false,
+      description: "Optional session-once trigger for overlay modes: delay:<sec>, scroll:<pct>, or exit.",
+    },
+    "data-prefill-*": {
+      type: "string",
+      required: false,
+      description: "Forward custom query parameters such as data-prefill-plan='pro' into the embedded form.",
+    },
   }}
 />
+
+## Capture existing HTML forms (AnyForm)
+
+Keep your custom static HTML `<form>` markup while submitting responses directly into Waitlyze:
+
+```html title="WaitlyzeEmbed.wrapForm"
+<script src="https://waitlyze.com/js/embed.js" defer></script>
+<script>
+  window.addEventListener("DOMContentLoaded", () => {
+    window.WaitlyzeEmbed?.wrapForm("#your-form-id", {
+      keyId: "YOUR_PROJECT_ID",
+      onSuccess: () => console.log("Saved to Waitlyze"),
+    });
+  });
+</script>
+```
 
 ## Leaderboard & counter widgets
 

@@ -16,9 +16,9 @@ function buildSpec() {
     openapi: "3.1.0",
     info: {
       title: "Waitlyze Public REST API",
-      version: "1.3.0",
+      version: "1.4.0",
       description:
-        "Complete REST API for Waitlyze: high-throughput subscriber signup & lookup, referral points, waitlist lifecycle, hosted page snapshots, form rules, referral fraud review, analytics, email templates/automations/broadcasts, webhooks, custom domains, integrations, and workspaces.",
+        "Complete REST API for Waitlyze: unified Waitlists and Conversational Forms, unlimited response collection (Free shows up to 500 responses/month; Pro unlocks full history), 15 rich field types, conditional logic & lead scoring, partial submissions, R2 file uploads, referral points, hosted page snapshots, analytics & Form Insights, webhooks, integrations, and workspaces.",
       "x-versioning-policy":
         "The current stable version is v1, versioned in the URL path (/api/v1). Backward-compatible additions (new optional fields, new endpoints) ship without a version bump. Breaking changes ship behind a new /api/vN path. Deprecations are announced on the changelog (https://waitlyze.com/docs/changelog) and signalled mechanically: deprecated responses carry 'Deprecation: true' and a 'Sunset' HTTP date header at least 90 days before removal.",
       "x-rate-limit-policy":
@@ -360,14 +360,101 @@ function buildSpec() {
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
         delete: { summary: "Revoke API key", responses: { 200: { description: "Revoked" } } },
       },
-      "/api/v1/waitlists": {
+      "/api/v1/forms": {
         get: {
-          summary: "List waitlists with live totalSignups",
-          responses: { 200: { description: "Waitlists" } },
+          summary: "List Form projects (kind=FORM) with presentationMode and response counts",
+          responses: { 200: { description: "Forms list" } },
         },
         post: {
-          summary: "Create draft waitlist",
-          responses: { 201: { description: "Waitlist created" } },
+          summary: "Create a Form project (Free includes 3 forms + 1 waitlist; Pro unlimited)",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["name"],
+                  properties: {
+                    name: { type: "string" },
+                    templateId: { type: "string" },
+                    presentationMode: {
+                      type: "string",
+                      enum: ["landing", "classic", "multistep", "conversational"],
+                    },
+                    submissionPolicy: {
+                      type: "string",
+                      enum: ["unique_email", "allow_multiple", "anonymous"],
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: { 201: { description: "Form project created" }, 403: errResp },
+        },
+      },
+      "/api/v1/sign_up": {
+        post: {
+          summary:
+            "Public waitlist signup or form response submission (supports customFields, hiddenFields, branching endings, scoring, and resumeToken promotion)",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["waitListId", "hypeSession"],
+                  properties: {
+                    waitListId: { type: "string" },
+                    hypeSession: { type: "string" },
+                    email: { type: "string", format: "email" },
+                    phone: { type: "string" },
+                    marketingConsent: { type: "boolean" },
+                    resumeToken: { type: "string" },
+                    hiddenFields: { type: "object", additionalProperties: true },
+                    customFields: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: { id: { type: "string" }, value: {} },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            200: { description: "Submission accepted (or promoted from partial draft)" },
+            403: errResp,
+          },
+        },
+      },
+      "/api/v1/sign_up/partial": {
+        post: {
+          summary:
+            "Save partial in-progress response (Pro feature when enablePartialSubmissions is on)",
+          responses: { 200: { description: "Partial progress saved" }, 400: errResp },
+        },
+      },
+      "/api/forms/upload": {
+        post: {
+          summary: "Upload a respondent file attachment to R2 (max 10 MB Free, 50 MB Pro)",
+          responses: {
+            200: { description: "Returns uploaded key, url, name, size, and type" },
+            400: errResp,
+          },
+        },
+      },
+      "/api/v1/waitlists": {
+        get: {
+          summary:
+            "List waitlists and forms (optional ?kind=WAITLIST|FORM filter) with live counts",
+          responses: { 200: { description: "Projects" } },
+        },
+        post: {
+          summary: "Create draft waitlist or form project",
+          responses: { 201: { description: "Project created" } },
         },
       },
       "/api/v1/waitlists/{id}": {
@@ -425,8 +512,9 @@ function buildSpec() {
       "/api/v1/waitlists/{id}/analytics": {
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
         get: {
-          summary: "Get live waitlist funnel, traffic, referral, and geo/device analytics",
-          responses: { 200: { description: "Analytics" } },
+          summary:
+            "Get live waitlist/form funnel, traffic, referral, geo/device analytics, and formInsights (choice splits, NPS score, rating buckets, completion funnel)",
+          responses: { 200: { description: "Analytics & Form Insights" } },
         },
       },
       "/api/v1/waitlists/{id}/subscribers": {

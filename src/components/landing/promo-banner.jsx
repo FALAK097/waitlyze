@@ -15,6 +15,7 @@ import { WAITLYZE_BFCM_PROMO } from "@/lib/billing/pricing.mjs";
 import { useBfcmPromoActive } from "@/lib/billing/use-bfcm-promo-active";
 import { trackClientEvent } from "@/lib/posthog/client";
 import { POSTHOG_EVENTS } from "@/lib/posthog/events.mjs";
+import { projectWidth } from "@/lib/project-layout";
 import { cn } from "@/lib/utils";
 
 const TOP_DISMISS_STORAGE_KEY = `wl_promo_dismissed_${WAITLYZE_BFCM_PROMO.id}`;
@@ -231,7 +232,7 @@ export default function PromoBanner({
           isInline
             ? "max-w-none"
             : isApp
-              ? "max-w-288 px-8 py-2.5 max-[359px]:px-4 max-md:px-5"
+              ? cn(projectWidth(pathname), "px-8 py-2.5 max-[359px]:px-4 max-md:px-5")
               : "max-w-[1120px] px-5 py-3 sm:px-6 sm:py-2.5",
         )}
       >

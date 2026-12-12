@@ -39,7 +39,7 @@ export default function PublicShell({ children }) {
                 <Wordmark />
               </Link>
               <p className="mt-5 max-w-52 text-caption leading-relaxed text-product-text-secondary">
-                Made for the quiet work that comes before a big launch.
+                One calm builder for launch waitlists and conversational forms.
               </p>
             </div>
             <nav
@@ -50,40 +50,46 @@ export default function PublicShell({ children }) {
                 Explore
               </span>
               <Link
-                href="/#features"
+                href="/form-builder"
+                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+              >
+                Form builder
+              </Link>
+              <Link
+                href="/waitlist-software"
+                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+              >
+                Waitlist software
+              </Link>
+              <Link
+                href="/demo"
+                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+              >
+                Interactive demo
+              </Link>
+              <Link
+                href="/features"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >
                 Features
               </Link>
               <Link
-                href="/features#integrations"
+                href="/use-cases"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >
-                Integrations
+                Use cases
               </Link>
               <Link
-                href="/#steps"
-                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
-              >
-                How it works
-              </Link>
-              <Link
-                href="/#templates"
+                href="/templates"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >
                 Templates
               </Link>
               <Link
-                href="/#pricing"
+                href="/pricing"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >
                 Pricing
-              </Link>
-              <Link
-                href="/#faq"
-                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
-              >
-                FAQs
               </Link>
             </nav>
             <nav
@@ -94,21 +100,14 @@ export default function PublicShell({ children }) {
                 Free tools
               </span>
               {[
+                { label: "Form cost calculator", href: "/tools/form-cost-calculator" },
+                { label: "NPS calculator", href: "/tools/nps-calculator" },
+                { label: "Form conversion grader", href: "/tools/form-conversion-grader" },
                 { label: "Landing page grader", href: "/tools/waitlist-landing-page-grader" },
                 { label: "Viral growth calculator", href: "/tools/viral-coefficient-calculator" },
                 { label: "Template finder", href: "/tools/waitlist-template-finder" },
-                {
-                  label: "Landing page copy builder",
-                  href: "/tools/waitlist-landing-page-generator",
-                },
-                { label: "Referral reward calculator", href: "/tools/referral-reward-calculator" },
-                { label: "Launch readiness checklist", href: "/tools/product-launch-checklist" },
-                {
-                  label: "Email deliverability checker",
-                  href: "/tools/email-deliverability-checker",
-                },
                 { label: "Waitlist benchmarks", href: "/research/waitlist-benchmarks" },
-                { label: "All 14 free tools", href: "/tools" },
+                { label: "All free tools", href: "/tools" },
               ].map((item) => (
                 <Link
                   key={item.href}
@@ -127,21 +126,14 @@ export default function PublicShell({ children }) {
                 Alternatives
               </span>
               {[
+                { name: "Typeform", slug: "typeform" },
+                { name: "Jotform", slug: "jotform" },
+                { name: "Fillout", slug: "fillout" },
+                { name: "Tally", slug: "tally" },
                 { name: "Prefinery", slug: "prefinery" },
                 { name: "GetWaitlist", slug: "getwaitlist" },
                 { name: "Viral Loops", slug: "viral-loops" },
                 { name: "KickoffLabs", slug: "kickofflabs" },
-                { name: "LaunchList", slug: "launchlist" },
-                ...competitors.filter(
-                  (c) =>
-                    ![
-                      "prefinery",
-                      "getwaitlist",
-                      "viral-loops",
-                      "kickofflabs",
-                      "launchlist",
-                    ].includes(c.slug),
-                ),
               ].map(({ name, slug }) => (
                 <Link
                   key={slug}
@@ -153,16 +145,22 @@ export default function PublicShell({ children }) {
                 </Link>
               ))}
               <Link
+                href="/compare/forms"
+                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+              >
+                Compare form builders
+              </Link>
+              <Link
                 href="/alternatives"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >
-                All alternatives
+                All alternatives ({competitors.length})
               </Link>
               <Link
                 href="/compare"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >
-                Compare tools
+                Compare waitlists
               </Link>
             </nav>
             <nav
@@ -177,6 +175,12 @@ export default function PublicShell({ children }) {
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >
                 Blog
+              </Link>
+              <Link
+                href="/glossary"
+                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+              >
+                Glossary
               </Link>
               <Link
                 href="/rss.xml"
@@ -230,6 +234,24 @@ export default function PublicShell({ children }) {
               <span className="mb-2 flex items-center gap-2 text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
                 Good to know
               </span>
+              <Link
+                href="/security"
+                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+              >
+                Security
+              </Link>
+              <Link
+                href="/dpa"
+                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+              >
+                DPA
+              </Link>
+              <Link
+                href="/subprocessors"
+                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+              >
+                Subprocessors
+              </Link>
               <Link
                 href="/privacy"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"

@@ -1,5 +1,7 @@
 import { audienceVisibility } from "../billing/audience-visibility.mjs";
 import { toSqliteIso } from "../db/sqlite-helpers.mjs";
+import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "../templates/catalog.mjs";
+import { formProgress } from "./form-progress.mjs";
 
 const MAX_DAYS = 90;
 
@@ -214,7 +216,12 @@ export async function getWaitlistAnalytics(
   const inRange = { gte: startUtc, lt: endUtc };
   const waitlist = await db.waitList.findUnique({
     where: { id: waitListId },
-    select: { workspaceId: true },
+    select: {
+      workspaceId: true,
+      kind: true,
+      templateSnapshot: true,
+      publishedRevision: true,
+    },
   });
   const visibility = await audienceVisibility(db, waitlist?.workspaceId);
 
@@ -759,5 +766,208 @@ export async function getWaitlistAnalytics(
       "Signups held for fraud review or excluded by a reviewer are omitted from signup, verification, conversion, and breakdown totals until a reviewer approves them.",
       "Referral counts include only referred signups whose referral credit is clear or approved.",
     ],
+    formInsights: await computeFormInsights(db, {
+      waitListId,
+      waitlist,
+      visibility,
+      inRange,
+      visitors,
+    }),
+  };
+}
+
+export async function getFormInsights(
+  db,
+  { waitListId, days = 30, endDate = null, timeZone = "UTC", now = new Date() },
+) {
+  if (typeof waitListId !== "string" || !waitListId) throw new TypeError("Project ID is required.");
+  const rangeDays = validDays(days);
+  const zone = validTimeZone(timeZone);
+  const resolvedEndDate =
+    typeof endDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(endDate)
+      ? endDate
+      : formatLocalDate(now, zone);
+  const startDateStr = addDaysToIsoDate(resolvedEndDate, -(rangeDays - 1));
+  const nextAfterEndStr = addDaysToIsoDate(resolvedEndDate, 1);
+  const inRange = {
+    gte: localMidnightToUtc(startDateStr, zone),
+    lt: localMidnightToUtc(nextAfterEndStr, zone),
+  };
+  const waitlist = await db.waitList.findUnique({
+    where: { id: waitListId },
+    select: {
+      workspaceId: true,
+      kind: true,
+      templateSnapshot: true,
+      publishedRevision: true,
+    },
+  });
+  if (!waitlist) throw new TypeError("Project not found.");
+  const visibility = await audienceVisibility(db, waitlist.workspaceId);
+  const visitors = await db.impression.count({ where: { waitListId, createdAt: inRange } });
+  return computeFormInsights(db, { waitListId, waitlist, visibility, inRange, visitors });
+}
+
+async function computeFormInsights(db, { waitListId, waitlist, visibility, inRange, visitors }) {
+  let snapshot = waitlist?.templateSnapshot;
+  if (waitlist?.publishedRevision) {
+    const pub = await db.waitListPublicationRevision.findUnique({
+      where: { waitListId_revision: { waitListId, revision: waitlist.publishedRevision } },
+      select: { snapshot: true },
+    });
+    if (pub?.snapshot) snapshot = pub.snapshot;
+  }
+  const parsed = templateSnapshotSchema.safeParse(sanitizeLegacySnapshotForRead(snapshot));
+  const fieldDefs = parsed.success ? parsed.data.form.customFields : [];
+
+  const rows = await db.signUp.findMany({
+    where: {
+      waitListId,
+      createdAt: inRange,
+      ...visibility.where,
+    },
+    select: {
+      id: true,
+      customFields: true,
+      submissionStatus: true,
+      qualificationScore: true,
+      tags: true,
+      createdAt: true,
+    },
+    orderBy: { createdAt: "desc" },
+    take: 2500,
+  });
+
+  let completed = 0;
+  let partial = 0;
+  let qualified = 0;
+  let disqualified = 0;
+  const tagCounts = new Map();
+
+  for (const row of rows) {
+    if (row.submissionStatus === "PARTIAL") partial += 1;
+    else completed += 1;
+    if (row.submissionStatus === "QUALIFIED") qualified += 1;
+    if (row.submissionStatus === "DISQUALIFIED") disqualified += 1;
+    if (Array.isArray(row.tags)) {
+      for (const tag of row.tags) {
+        if (typeof tag === "string" && tag) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+      }
+    }
+  }
+
+  const completedRows = rows.filter((r) => r.submissionStatus !== "PARTIAL");
+  const questions = fieldDefs
+    .filter((f) => f.type !== "statement" && f.type !== "hidden")
+    .map((field) => {
+      const answers = [];
+      for (const row of completedRows) {
+        const list = Array.isArray(row.customFields) ? row.customFields : [];
+        const match = list.find(
+          (a) => String(a?.id || "").toLowerCase() === field.id.toLowerCase(),
+        );
+        if (!match || match.value == null || match.value === "") continue;
+        if (Array.isArray(match.value) && match.value.length === 0) continue;
+        answers.push({ value: match.value });
+      }
+
+      if (["select", "multiselect", "checkbox", "consent"].includes(field.type)) {
+        const optionCounts = new Map();
+        for (const opt of field.options || []) optionCounts.set(opt, 0);
+        for (const a of answers) {
+          const vals = Array.isArray(a.value) ? a.value : [String(a.value)];
+          for (const v of vals) {
+            if (
+              !optionCounts.has(v) &&
+              !(["checkbox", "consent"].includes(field.type) && /^(yes|no|true|false)$/i.test(v))
+            )
+              continue;
+            optionCounts.set(v, (optionCounts.get(v) || 0) + 1);
+          }
+        }
+        const totalMentions = answers.length;
+        return {
+          id: field.id,
+          label: field.label,
+          type: field.type,
+          responseCount: answers.length,
+          options: Array.from(optionCounts.entries()).map(([label, count]) => ({
+            label,
+            count,
+            percent: totalMentions > 0 ? Math.round((count / totalMentions) * 1000) / 10 : 0,
+          })),
+        };
+      }
+
+      if (field.type === "rating" || field.type === "nps") {
+        const nums = answers.map((a) => Number(a.value)).filter((n) => Number.isFinite(n));
+        const avg =
+          nums.length > 0
+            ? Math.round((nums.reduce((sum, n) => sum + n, 0) / nums.length) * 100) / 100
+            : null;
+        const min = field.type === "nps" ? 0 : (field.min ?? 1);
+        const max = field.type === "nps" ? 10 : (field.max ?? 5);
+        const buckets = [];
+        for (let score = min; score <= max; score += 1) {
+          const count = nums.filter((n) => n === score).length;
+          buckets.push({
+            score,
+            count,
+            percent: nums.length > 0 ? Math.round((count / nums.length) * 1000) / 10 : 0,
+          });
+        }
+        let nps = null;
+        if (field.type === "nps" && nums.length > 0) {
+          const promoters = nums.filter((n) => n >= 9).length;
+          const detractors = nums.filter((n) => n <= 6).length;
+          const passives = nums.length - promoters - detractors;
+          nps = {
+            score: Math.round(((promoters - detractors) / nums.length) * 100),
+            promoters,
+            passives,
+            detractors,
+          };
+        }
+        return {
+          id: field.id,
+          label: field.label,
+          type: field.type,
+          responseCount: nums.length,
+          average: avg,
+          buckets,
+          nps,
+        };
+      }
+
+      return {
+        id: field.id,
+        label: field.label,
+        type: field.type,
+        responseCount: answers.length,
+      };
+    });
+
+  return {
+    progress:
+      waitlist?.kind === "FORM"
+        ? await formProgress(db, { waitListId, waitlist, inRange, visibility })
+        : undefined,
+    projectKind: waitlist?.kind || "WAITLIST",
+    funnel: {
+      views: visitors,
+      started: completed + partial,
+      partial,
+      completed,
+      qualified,
+      disqualified,
+      completionRate:
+        completed + partial > 0
+          ? Math.round((completed / (completed + partial)) * 1000) / 10
+          : null,
+    },
+    tags: Array.from(tagCounts.entries())
+      .map(([tag, count]) => ({ tag, count }))
+      .sort((a, b) => b.count - a.count),
+    questions,
   };
 }

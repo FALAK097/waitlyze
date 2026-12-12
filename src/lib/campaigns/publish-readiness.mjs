@@ -1,10 +1,10 @@
+import { brandContrastIssues } from "../color/contrast.mjs";
 // Readiness and change summaries for the Builder's publish flow. Blockers stop
 // a publish; warnings are shown but never block, so a founder can ship a page
 // that is good enough without pretending it is perfect.
-
-import { brandContrastIssues } from "../color/contrast.mjs";
 import { findUnchangedStarterCopy } from "../templates/starter-copy.mjs";
 import { requiresDoubleOptIn } from "./form-rules.mjs";
+import { reviewLogic } from "./logic-review.mjs";
 
 const visibleSignupForms = (snapshot) =>
   snapshot.sections.filter(
@@ -58,9 +58,9 @@ export function assessPublishReadiness(snapshot, options = {}) {
   if (visibleSignupForms(snapshot) === 0)
     blockers.push({
       id: "no-signup-form",
-      title: "No visible signup form",
-      detail: "Add a signup block, or turn the form back on inside the hero.",
-      fix: { surface: "page", panel: "blocks", label: "Add a signup block" },
+      title: "No visible form",
+      detail: "Add a form block, or turn the form back on inside the hero.",
+      fix: { surface: "page", panel: "blocks", label: "Add a form block" },
     });
 
   if (snapshot.form?.requireTurnstile && !turnstileConfigured)
@@ -76,7 +76,16 @@ export function assessPublishReadiness(snapshot, options = {}) {
       id: "customer-email-sender-not-connected",
       title: "Connect your email sender",
       detail:
-        "Email confirmations are sent through your connected email sender. Waitlyze does not send subscriber email through its own account.",
+        "Double opt-in confirmations are sent through your connected email sender. Waitlyze does not send subscriber email through its own account.",
+      fix: { surface: "email-sender", label: "Connect your email sender" },
+    });
+
+  if (snapshot.form?.sendRespondentReceipt && !customerEmailSenderConnected)
+    warnings.push({
+      id: "receipt-sender-not-connected",
+      title: "Email receipts need a connected sender",
+      detail:
+        "Respondent submission receipt emails are turned on, but no email sender is connected yet.",
       fix: { surface: "email-sender", label: "Connect your email sender" },
     });
 
@@ -150,7 +159,7 @@ export function assessPublishReadiness(snapshot, options = {}) {
       fix: { surface: "seo", label: "Add an image" },
     });
 
-  if (!showReferrals && referralContent(snapshot))
+  if (!options.isForm && !showReferrals && referralContent(snapshot))
     warnings.push({
       id: "referrals-off",
       title: "Referral content is on but referrals are off",
@@ -159,7 +168,11 @@ export function assessPublishReadiness(snapshot, options = {}) {
       fix: { surface: "referrals", label: "Open referral settings" },
     });
 
-  if (snapshot.statusPage.showReferralLink && snapshot.statusPage.shareChannels.length === 0)
+  if (
+    !options.isForm &&
+    snapshot.statusPage.showReferralLink &&
+    snapshot.statusPage.shareChannels.length === 0
+  )
     warnings.push({
       id: "no-share-channels",
       title: "No share channels are selected",
@@ -191,10 +204,18 @@ export function assessPublishReadiness(snapshot, options = {}) {
   if (publishedSnapshot && visibleSignupForms(publishedSnapshot) === 0)
     warnings.push({
       id: "published-without-form",
-      title: "The published page has no signup form",
+      title: "The published page has no visible form",
       detail: "Publishing replaces the live page with this draft.",
-      fix: { surface: "page", panel: "blocks", label: "Add a signup block" },
+      fix: { surface: "page", panel: "blocks", label: "Add a form block" },
     });
 
+  for (const [index, issue] of reviewLogic(snapshot.form).entries()) {
+    (issue.blocking ? blockers : warnings).push({
+      id: "logic-" + index,
+      title: "Conditional logic",
+      detail: issue.message,
+      fix: { surface: "logic", label: "Review logic" },
+    });
+  }
   return { blockers, warnings };
 }

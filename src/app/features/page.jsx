@@ -10,26 +10,28 @@ import { SITE_URL } from "@/lib/site-metadata";
 import "../landing.css";
 
 export const metadata = {
-  title: "Waitlist Software Features",
+  title: "Form Builder & Waitlist Features",
   description:
-    "Build a branded waitlist, reward verified referrals, email subscribers, connect supported integrations, and track launch growth with Waitlyze.",
+    "Create conversational forms, multi-step surveys, and branded viral waitlists with 15 field types, conditional logic, lead scoring, file uploads, and BYO email or app integrations.",
   alternates: {
     canonical: "/features",
     types: {
-      "text/markdown": [{ url: "/features.md", title: "Waitlist Software Features (Markdown)" }],
+      "text/markdown": [{ url: "/features.md", title: "Waitlyze Features (Markdown)" }],
     },
   },
   openGraph: {
     type: "website",
     url: "/features",
-    title: "Waitlist Software Features | Waitlyze",
-    description: "Build, grow, and measure your launch waitlist in one workspace.",
+    title: "Form Builder & Waitlist Features | Waitlyze",
+    description:
+      "Conversational forms, conditional logic, verified waitlists, email broadcasts, and integrations in one workspace.",
     images: ["/opengraph-image"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Waitlist Software Features | Waitlyze",
-    description: "Build, grow, and measure your launch waitlist in one workspace.",
+    title: "Form Builder & Waitlist Features | Waitlyze",
+    description:
+      "Conversational forms, conditional logic, verified waitlists, email broadcasts, and integrations in one workspace.",
     images: ["/opengraph-image"],
   },
 };
@@ -39,47 +41,47 @@ const ASSET_VERSION = "v=4";
 
 const featureGroups = [
   {
-    eyebrow: "01 · BUILD",
-    title: "A launch page that feels like yours.",
+    eyebrow: "01 · BUILD FORMS & PAGES",
+    title: "Conversational forms, multi-step flows, and full waitlist pages.",
     description:
-      "Choose a template, shape each section in the visual editor, and publish a branded page without writing code.",
+      "Switch cleanly between Typeform-style one-question-at-a-time forms, multi-step wizards, classic single-page forms, and full launch landing pages with 20 starter templates.",
     image: "showcase-builder-4k.png",
-    alt: "Waitlyze visual page builder with editable blocks and a live page preview",
+    alt: "Waitlyze visual page and form builder with editable blocks and live preview",
     links: [
+      ["Form builder", "/form-builder"],
       ["Visual page builder", "/docs/page-builder"],
-      ["Hosted pages and publishing", "/docs/publishing"],
-      ["Templates", "/templates"],
+      ["20 starter templates", "/templates"],
     ],
   },
   {
-    eyebrow: "02 · GROW",
-    title: "Turn early supporters into advocates.",
+    eyebrow: "02 · LOGIC, SCORING & UPLOADS",
+    title: "15 rich question types, branching endings, and R2 file uploads.",
     description:
-      "Give confirmed subscribers a personal referral link, show their place in line, and award points when referred signups are verified.",
+      "Collect NPS (0–10), star ratings, multi-select pills, dates, URLs, legal consent links, hidden UTM fields, and files up to 50 MB—then route respondents or score leads automatically.",
     image: "showcase-referral-4k.png",
-    alt: "Waitlyze subscriber referral page showing queue position, referral link, and earned points",
+    alt: "Waitlyze subscriber referral page and post-submission confirmation experience",
     links: [
-      ["Verified referrals", "/docs/referrals"],
-      ["Signup verification", "/docs/signup-flow"],
+      ["Forms documentation", "/docs/forms"],
+      ["Interactive demo", "/demo"],
     ],
   },
   {
-    eyebrow: "03 · MANAGE",
-    title: "Keep every signup in reach.",
+    eyebrow: "03 · MANAGE RESPONSES",
+    title: "Unlimited collection, dynamic columns, and instant CSV.",
     description:
-      "Review subscriber details, find people by status or source, and export your audience whenever you need it.",
+      "Never shut off a live form. Even Free collects unlimited entries while showing 500/month, with custom question columns, lead tags, partial draft capture on Pro, and clean CSV export.",
     image: "showcase-subscribers-4k.png",
-    alt: "Waitlyze subscriber manager with verification, acquisition source, and referral details",
+    alt: "Waitlyze response and subscriber table with filters, profiles, and dynamic export",
     links: [
-      ["Subscriber management", "/docs/subscribers"],
-      ["CSV export", "/docs/subscribers"],
+      ["Subscriber & response management", "/docs/subscribers"],
+      ["Compare form builders", "/compare/forms"],
     ],
   },
   {
-    eyebrow: "04 · ENGAGE",
-    title: "Send the right update at the right time.",
+    eyebrow: "04 · ENGAGE & AUTOMATE",
+    title: "Send confirmations, receipts, and launches with your sender.",
     description:
-      "Send confirmation emails, targeted launch updates, and automated sequences through your connected email sender.",
+      "Trigger double opt-in links, respondent confirmation receipts, targeted email broadcasts, and automated sequences through your verified Resend domain.",
     image: "showcase-emails-4k.png",
     alt: "Waitlyze email workspace with a broadcast composer and campaign history",
     links: [
@@ -88,15 +90,15 @@ const featureGroups = [
     ],
   },
   {
-    eyebrow: "05 · MEASURE",
-    title: "See what is moving your launch forward.",
+    eyebrow: "05 · INSIGHTS & REFER-A-FRIEND",
+    title: "Measure question drop-off, NPS scores, and viral K-factor.",
     description:
-      "Follow visitors through verified signups, compare acquisition sources, and see how much growth comes from referrals.",
+      "Inspect per-question choice distributions, Net Promoter Score segments, search open-text answers, and track verified referrals across UTM channels.",
     image: "showcase-analytics-4k.png",
-    alt: "Waitlyze analytics dashboard with signup conversion, referral metrics, and activity trends",
+    alt: "Waitlyze analytics dashboard with Form Insights, conversion funnel, and referral metrics",
     links: [
-      ["Launch analytics", "/docs/analytics"],
-      ["Referral metrics", "/docs/referrals"],
+      ["Launch analytics & insights", "/docs/analytics"],
+      ["Verified referrals", "/docs/referrals"],
     ],
   },
   {

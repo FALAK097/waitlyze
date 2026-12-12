@@ -90,6 +90,7 @@ export async function importSubscribersJsonOp({ waitlist, rows }) {
     const chunk = slice.map((row, offset) => ({
       email: row.email,
       emailNormalized: row.emailNormalized,
+      dedupeKey: row.emailNormalized,
       uniqueUserId: `import:${stamp}:${idx + offset}`,
       waitListId: waitlist.id,
       freeAudienceVisible: offset < visibleSlots,

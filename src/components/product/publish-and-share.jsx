@@ -50,7 +50,7 @@ const panelCopy = {
   },
   page: {
     title: "Hosted page",
-    description: "The canonical address for this waitlist.",
+    description: "Your public link.",
   },
   embed: {
     title: "Website embed",
@@ -58,11 +58,11 @@ const panelCopy = {
   },
   api: {
     title: "API",
-    description: "Collect signups straight from your own backend.",
+    description: "Submit data from your own backend.",
   },
   domain: {
     title: "Custom domain",
-    description: "Serve this waitlist from a domain you own.",
+    description: "Use your own domain.",
   },
   seo: {
     title: "SEO",
@@ -169,15 +169,26 @@ export function PublishAndShare({
 }) {
   const router = useRouter();
   const [section, setSection] = useState("checklist");
+  const [embedMode, setEmbedMode] = useState("inline");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [confirming, setConfirming] = useState(null);
+  const isForm = waitList.kind === "FORM";
   const published =
     waitList.status === "PUBLISHED" && !!waitList.publicSlug && waitList.publishedRevision > 0;
   const hostedUrl = waitList.publicSlug
-    ? `${origin}/w/${encodeURIComponent(waitList.publicSlug)}`
+    ? `${origin}/${isForm ? "f" : "w"}/${encodeURIComponent(waitList.publicSlug)}`
     : "";
-  const embedCode = `<div class="waitlyze-widget" data-key-id="${escapeAttribute(waitList.id)}"><a href="${escapeAttribute(origin)}" target="_blank" rel="noopener">Waitlist powered by Waitlyze</a></div>\n<script src="${escapeAttribute(origin)}/js/embed.js" defer></script>`;
-  const apiEndpoint = `${origin}/api/waitlist`;
+  const safeId = escapeAttribute(waitList.id);
+  const safeOrigin = escapeAttribute(origin);
+  const snippetByMode = {
+    inline: `<div class="waitlyze-widget" data-key-id="${safeId}"><a href="${safeOrigin}" target="_blank" rel="noopener">Powered by Waitlyze</a></div>\n<script src="${safeOrigin}/js/embed.js" defer></script>`,
+    modal: `<div class="waitlyze-widget" data-key-id="${safeId}" data-mode="modal" data-button-text="${isForm ? "Open form" : "Join waitlist"}"></div>\n<script src="${safeOrigin}/js/embed.js" defer></script>`,
+    drawer: `<div class="waitlyze-widget" data-key-id="${safeId}" data-mode="drawer" data-button-text="${isForm ? "Open form" : "Join waitlist"}"></div>\n<script src="${safeOrigin}/js/embed.js" defer></script>`,
+    fab: `<div class="waitlyze-widget" data-key-id="${safeId}" data-mode="fab" data-button-text="${isForm ? "Feedback" : "Join waitlist"}"></div>\n<script src="${safeOrigin}/js/embed.js" defer></script>`,
+    anyform: `<script src="${safeOrigin}/js/embed.js" defer></script>\n<script>\n  window.addEventListener("DOMContentLoaded", () => {\n    window.WaitlyzeEmbed?.wrapForm("#your-form-id", {\n      keyId: "${safeId}",\n      onSuccess: () => alert("Thanks for submitting!"),\n    });\n  });\n</script>`,
+  };
+  const embedCode = snippetByMode[embedMode] || snippetByMode.inline;
+  const apiEndpoint = `${origin}/api/v1/sign_up`;
   const domain = waitList.customDomain;
 
   const handleFix = (fix) => {
@@ -250,7 +261,7 @@ export function PublishAndShare({
               {pageStatus && (
                 <Section
                   title="Page status"
-                  description="Pause signups or bring back the previous published version."
+                  description="Pause collection or restore the previous version."
                 >
                   <div className="flex flex-wrap gap-2">
                     {pageStatus.canPause && (
@@ -304,6 +315,26 @@ export function PublishAndShare({
           {section === "embed" &&
             (published ? (
               <div className="grid gap-4">
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Embed mode">
+                  {[
+                    ["inline", "Inline"],
+                    ["modal", "Popup modal"],
+                    ["drawer", "Side drawer"],
+                    ["fab", "Floating button"],
+                    ["anyform", "Existing HTML form"],
+                  ].map(([id, label]) => (
+                    <Button
+                      key={id}
+                      type="button"
+                      size="sm"
+                      variant={embedMode === id ? "secondary" : "ghost"}
+                      aria-pressed={embedMode === id}
+                      onClick={() => setEmbedMode(id)}
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </div>
                 <pre className="m-0 rounded-lg bg-product-bg-inset p-4 text-xs leading-relaxed break-words whitespace-pre-wrap">
                   <code>{embedCode}</code>
                 </pre>
@@ -322,7 +353,7 @@ export function PublishAndShare({
                 {previewOpen && (
                   <div className="overflow-hidden rounded-xl border border-product-border-subtle bg-white">
                     <iframe
-                      title={`${waitList.name} signup form preview`}
+                      title={`${waitList.name} form preview`}
                       src={`${origin}/forms/${encodeURIComponent(waitList.id)}`}
                       sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
                       referrerPolicy="strict-origin-when-cross-origin"
@@ -331,7 +362,10 @@ export function PublishAndShare({
                   </div>
                 )}
                 <p className="m-0 text-xs leading-relaxed text-product-text-muted">
-                  Referral and UTM parameters are forwarded from the host page.
+                  Supports optional{" "}
+                  <code className="font-product-mono">data-trigger="delay:5|scroll:50|exit"</code>{" "}
+                  and <code className="font-product-mono">data-prefill-*</code> attributes. Referral
+                  and UTM parameters forward automatically.
                 </p>
               </div>
             ) : (
@@ -408,7 +442,7 @@ export function PublishAndShare({
                   id="publish-seo-title"
                   value={snapshot.seo.title}
                   maxLength={70}
-                  placeholder={waitList.name || "Your waitlist"}
+                  placeholder={waitList.name || "Your project"}
                   onChange={(event) => onSeoChange({ title: event.target.value })}
                 />
               </div>
@@ -456,7 +490,7 @@ export function PublishAndShare({
           </DialogTitle>
           <DialogDescription>
             {confirming === "pause"
-              ? "Signups stop and visitors see the paused state until you publish again."
+              ? "Visitors see a paused page until you publish again."
               : "The live page switches back to the previously published version."}
           </DialogDescription>
           <div className="mt-2 flex justify-end gap-2">

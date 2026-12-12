@@ -49,6 +49,7 @@ import { useRouter } from "next/navigation";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { SignupForm } from "@/app/(forms)/w/[slug]/signup-form";
 import { ColorPicker } from "@/components/reui/color-picker";
 import { UpgradeButton } from "@/components/shared/upgrade-button";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -58,6 +59,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import { FontPicker } from "@/components/ui/font-picker";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -76,10 +78,14 @@ import {
 import { findUnchangedStarterCopy } from "@/lib/templates/starter-copy.mjs";
 import { cn } from "@/lib/utils";
 
+import { defaultGroup } from "./forms/field-settings";
+import { LogicRulesEditor } from "./forms/logic-rules-editor";
+import { QuestionOutline, QuestionPicker, StudioPanel } from "./forms/question-studio";
 import { ImageUploadField } from "./image-upload-field";
 import { PublishAndShare } from "./publish-and-share";
 import { BlockInspector } from "./snapshot-block-inspector";
 import { Toggle } from "./snapshot-editor-fields";
+import { FormPanel, FIELD_TYPES, makeFieldId } from "./snapshot-editor-form-panel";
 import { SnapshotStatusEditor } from "./snapshot-status-editor";
 import {
   StatusPagePreview,
@@ -252,11 +258,43 @@ export function SnapshotPageBuilder({
     "tab",
     parseAsStringLiteral(["page", "status", "publish"]).withDefault("page"),
   );
-  const [panel, setPanel] = useState("blocks");
+  const isForm = waitList.kind === "FORM";
+  const [panel, setPanel] = useState(isForm ? "questions" : "blocks");
+  const [questionId, setQuestionId] = useState(waitList.initialQuestion || null);
+  const fields = snapshot.form.customFields || [];
+  const active = fields.find((f) => f.id === questionId) || fields[0];
+  const [drawer, setDrawer] = useState(null);
+  const [collapsed, setCollapsed] = useState({ left: false, right: false });
+  const [width, setWidth] = useState(0);
+  const studio = useRef(null),
+    leftTrigger = useRef(null),
+    rightTrigger = useRef(null);
+  useLayoutEffect(() => {
+    const node = studio.current;
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [surface]);
+  const leftDrawer = width < 808;
+  const rightDrawer = width < 1100;
+
+  function openSettings() {
+    setCollapsed((prev) => ({ ...prev, right: false }));
+    setDrawer(rightDrawer ? "right" : null);
+  }
+  function selectQuestion(id) {
+    setQuestionId(id);
+    setDrawer(null);
+    setMobileMode("edit");
+    setRightPanel("properties");
+  }
+
   const [rightPanel, setRightPanel] = useState("properties");
   const [addOpen, setAddOpen] = useState(false);
   const [mobileMode, setMobileMode] = useState("edit");
-  const [mobileEditorPanel, setMobileEditorPanel] = useState("structure");
+  const editing = panel === "questions" && mobileMode === "edit";
+
   const [selectedId, setSelectedId] = useState(waitList.templateSnapshot.sections[0]?.id);
   const [previewViewport, setPreviewViewport] = useState("desktop");
   const [statusState, setStatusState] = useState("confirmed");
@@ -568,6 +606,42 @@ export function SnapshotPageBuilder({
   };
   const updateRoot = (rootKey, value) =>
     applySnapshot({ ...snapshot, [rootKey]: { ...snapshot[rootKey], ...value } });
+  const formProps = {
+    form: snapshot.form,
+    kind: waitList.kind,
+    canPartialSubmissions: Boolean(waitList.canPartialSubmissions),
+    privateUploadsAvailable: waitList.privateUploadsAvailable,
+    maxUploadMb: waitList.maxUploadMb ?? 10,
+    update: (value) => updateRoot("form", value),
+  };
+  const picker = (
+    <QuestionPicker
+      types={FIELD_TYPES}
+      disabled={fields.length >= 60}
+      onAdd={(type) => {
+        const id = makeFieldId("q");
+        const field = {
+          id,
+          label: "New question",
+          type,
+          required: false,
+          description: "",
+          placeholder: "",
+          step: fields.at(-1)?.step || 1,
+          options: ["select", "multiselect"].includes(type) ? ["Option 1", "Option 2"] : [],
+          allowedMimeTypes: [],
+          maxFileSizeMb: Math.min(10, formProps.maxUploadMb),
+          paramName: type === "hidden" ? id : "",
+          consentUrl: "",
+          consentLinkLabel: "",
+          ...(type === "group" ? { group: defaultGroup() } : {}),
+          ...(type === "rating" ? { min: 1, max: 5 } : type === "nps" ? { min: 0, max: 10 } : {}),
+        };
+        updateRoot("form", { customFields: [...fields, field] });
+        selectQuestion(id);
+      }}
+    />
+  );
   const onKeyDown = (event) => {
     if (
       !(event.metaKey || event.ctrlKey) ||
@@ -712,6 +786,7 @@ export function SnapshotPageBuilder({
   const readiness = useMemo(
     () =>
       assessPublishReadiness(snapshot, {
+        isForm,
         publishedSnapshot: waitList.publishedSnapshot,
         showReferrals: waitList.showReferrals,
         turnstileConfigured,
@@ -719,6 +794,7 @@ export function SnapshotPageBuilder({
       }),
     [
       snapshot,
+      isForm,
       waitList.publishedSnapshot,
       waitList.showReferrals,
       turnstileConfigured,
@@ -743,10 +819,22 @@ export function SnapshotPageBuilder({
       void setSurface("publish");
       return;
     }
+    if (fix.surface === "logic") {
+      void setSurface("page");
+      setPanel(isForm ? "questions" : "blocks");
+      if (!isForm)
+        setSelectedId(
+          snapshot.sections.find((section) => section.type === "form" || section.showForm)?.id,
+        );
+      setRightPanel(isForm ? "logic" : "properties");
+      openSettings();
+      return;
+    }
     if (fix.surface === "design") {
+      setMobileMode("preview");
       void setSurface("page");
       setRightPanel("design");
-      setMobileEditorPanel("properties");
+      openSettings();
       return;
     }
     void setSurface(fix.surface || "page");
@@ -762,12 +850,12 @@ export function SnapshotPageBuilder({
       <header className="flex min-h-14 flex-wrap items-center gap-x-5 gap-y-2 px-2 pb-3 max-[760px]:pt-2">
         <nav
           aria-label="Builder surfaces"
-          className="flex min-w-0 flex-1 gap-5.5 overflow-x-auto max-[760px]:basis-full"
+          className="flex min-w-0 flex-1 gap-5.5 overflow-x-auto max-[760px]:basis-full max-sm:justify-between max-sm:gap-1"
         >
           {[
-            ["page", "Hosted page"],
-            ["status", "After signup"],
-            ["publish", "Publish & share"],
+            ["page", isForm ? "Form" : "Page"],
+            ["status", isForm ? "Endings" : "After signup"],
+            ["publish", "Share"],
           ].map(([id, label]) => (
             <Button
               key={id}
@@ -781,8 +869,12 @@ export function SnapshotPageBuilder({
             </Button>
           ))}
         </nav>
-        <div className="flex flex-1 items-center justify-end gap-1 max-[760px]:order-2 max-[760px]:w-full max-[760px]:justify-start max-[760px]:overflow-x-auto [&>*]:shrink-0">
-          <span className="text-micro text-product-text-secondary" role="status" aria-live="polite">
+        <div className="flex flex-1 items-center justify-end gap-1 max-[760px]:order-2 max-[760px]:w-full max-[760px]:flex-wrap max-[760px]:justify-start [&>*]:shrink-0">
+          <span
+            className="text-micro text-product-text-secondary max-sm:sr-only"
+            role="status"
+            aria-live="polite"
+          >
             {saving ? "Saving…" : message}
           </span>
           <TooltipProvider>
@@ -828,7 +920,7 @@ export function SnapshotPageBuilder({
           {waitList.status !== "DRAFT" && waitList.publicSlug && (
             <Link
               className={buttonVariants({ variant: "outline", size: "sm" })}
-              href={`/w/${waitList.publicSlug}`}
+              href={`/${waitList.kind === "FORM" ? "f" : "w"}/${waitList.publicSlug}`}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -845,7 +937,7 @@ export function SnapshotPageBuilder({
               }}
               disabled={replacement || dirty || saving || !!conflict}
             >
-              {waitList.status === "PUBLISHED" ? "Publish updates" : "Publish"}
+              {"Publish"}
             </Button>
           )}
         </div>
@@ -889,7 +981,7 @@ export function SnapshotPageBuilder({
           )}
         </div>
       )}
-      {surface !== "publish" && (
+      {surface === "status" && (
         <div className="hidden items-center gap-1 border-t border-product-border-subtle bg-product-bg-surface p-2 max-[680px]:flex">
           {[
             ["edit", "Edit"],
@@ -909,304 +1001,462 @@ export function SnapshotPageBuilder({
         </div>
       )}
       {surface === "page" && (
-        <div className="flex h-studio min-h-studio overflow-hidden bg-product-bg-inset max-[1180px]:h-studio-compact max-[900px]:h-auto max-[900px]:min-h-0 max-[680px]:flex-col">
-          <div
-            className="hidden items-center gap-1 border-b border-product-border-subtle bg-product-bg-surface p-2 max-[680px]:flex max-[680px]:data-[mobile-mode=preview]:hidden"
-            data-mobile-mode={mobileMode}
-          >
-            {[
-              ["structure", "Structure"],
-              ["properties", "Block settings"],
-            ].map(([id, label]) => (
-              <Button
-                key={id}
-                type="button"
-                variant="product-segment"
-                size="builder-mobile-segment"
-                aria-pressed={mobileEditorPanel === id}
-                onClick={() => setMobileEditorPanel(id)}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
-          <aside
-            className={cn(
-              "w-library shrink-0 overflow-auto border-r border-product-border-subtle bg-product-bg-surface max-[1180px]:w-55 max-[680px]:w-full max-[680px]:border-r-0 max-[680px]:border-b max-[680px]:border-product-border-subtle max-[680px]:data-[mobile-mode=preview]:hidden max-[680px]:data-[mobile-panel=properties]:hidden",
-              panel === "templates" && "no-scrollbar",
-            )}
-            data-mobile-mode={mobileMode}
-            data-mobile-panel={mobileEditorPanel}
-          >
-            <div className="sticky top-0 z-2 grid grid-cols-2 gap-1 bg-product-bg-surface p-2.5">
-              {[
-                ["blocks", "Blocks"],
-                ["templates", "Templates"],
-              ].map(([id, label]) => (
-                <Button
-                  key={id}
-                  type="button"
-                  variant="product-segment"
-                  size="builder-panel-segment"
-                  aria-pressed={panel === id}
-                  onClick={() => setPanel(id)}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
-            {panel === "blocks" && (
-              <>
-                <div className="px-2.5 pt-1 pb-4">
-                  <DndContext
-                    collisionDetection={closestCenter}
-                    sensors={sensors}
-                    onDragEnd={finishBlockDrag}
+        <>
+          <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-1 border-y border-product-border-subtle bg-product-bg-surface p-2">
+            <Button
+              ref={leftTrigger}
+              variant="ghost"
+              size="sm"
+              aria-expanded={leftDrawer ? drawer === "left" : !collapsed.left}
+              onClick={() =>
+                leftDrawer
+                  ? setDrawer("left")
+                  : setCollapsed({ ...collapsed, left: !collapsed.left })
+              }
+            >
+              Outline
+            </Button>
+            {panel === "questions" && (
+              <div className="flex gap-1 rounded-lg bg-product-bg-inset p-1 max-sm:gap-0 max-sm:p-0">
+                {["edit", "preview"].map((mode) => (
+                  <Button
+                    key={mode}
+                    size="sm"
+                    variant="product-segment-surface"
+                    aria-pressed={mobileMode === mode}
+                    onClick={() => setMobileMode(mode)}
                   >
-                    <SortableContext
-                      items={snapshot.sections.map((section) => section.id)}
-                      strategy={verticalListSortingStrategy}
-                    >
-                      {snapshot.sections.map((section) => (
-                        <SortableBlockRow
-                          disabled={!!conflict || !!replacement}
-                          key={section.id}
-                          section={section}
-                          selected={selectedId === section.id}
-                          onDuplicate={() => duplicateBlock(section.id)}
-                          onRemove={() => removeBlock(section.id)}
-                          onSelect={() => {
-                            setSelectedId(section.id);
-                            setRightPanel("properties");
-                            setMobileEditorPanel("properties");
-                          }}
-                        />
-                      ))}
-                    </SortableContext>
-                  </DndContext>
-                </div>
-                <div className="border-t border-product-border-subtle px-4 pt-3.5 pb-6">
-                  <Button type="button" className="w-full" onClick={() => setAddOpen(true)}>
-                    <HugeiconsIcon icon={Add01Icon} size={16} aria-hidden="true" />
-                    Add block
+                    {mode === "edit" ? "Edit" : "Preview"}
                   </Button>
-                </div>
-                <Dialog open={addOpen} onOpenChange={setAddOpen}>
-                  <DialogContent className="flex max-h-screen flex-col sm:max-w-3xl">
-                    <DialogTitle>Add a block</DialogTitle>
-                    <DialogDescription>
-                      New blocks are inserted after your current selection.
-                    </DialogDescription>
-                    <div className="no-scrollbar grid min-h-0 flex-1 gap-5 overflow-y-auto">
-                      {Object.entries(blockGroups).map(([category, blocks]) => (
-                        <div className="grid gap-1.5" key={category}>
-                          <p className="text-micro font-bold tracking-widest text-product-text-secondary uppercase">
-                            {category}
-                          </p>
-                          <div className="grid gap-1.5 sm:grid-cols-2">
-                            {blocks.map((block) => (
-                              <Button
-                                key={block.type}
-                                type="button"
-                                variant="builder-block"
-                                size="builder-block"
-                                onClick={() => {
-                                  addBlock(block.type);
-                                  setAddOpen(false);
-                                }}
-                              >
-                                <HugeiconsIcon
-                                  aria-hidden="true"
-                                  className="mt-0.5 shrink-0 text-product-text-secondary"
-                                  icon={blockIcons[block.type]}
-                                  size={16}
-                                />
-                                <span className="grid gap-0.5">
-                                  <span className="text-caption font-semibold text-product-text-primary">
-                                    {block.label}
-                                  </span>
-                                  <span className="text-micro leading-relaxed text-product-text-secondary">
-                                    {block.description}
-                                  </span>
-                                </span>
-                              </Button>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </DialogContent>
-                </Dialog>
-              </>
-            )}
-            {panel === "templates" && (
-              <div className="grid gap-3 px-3 pt-1 pb-6">
-                <p className="px-1 text-micro leading-relaxed text-product-text-secondary">
-                  Use style keeps your blocks, signup form, after-signup states, SEO, logo, and
-                  powered-by preference. Replace page changes its blocks, copy, and visual style.
-                </p>
-                {templates.map((template) => (
-                  <div
-                    className="shadow-panel grid gap-2 rounded-xl border border-product-border-subtle bg-product-bg-surface p-2"
-                    key={template.id}
-                  >
-                    <TemplatePreview template={template} />
-                    <div className="grid gap-0.5 px-0.5">
-                      <strong className="text-caption text-product-text-primary">
-                        {template.name}
-                        {snapshot.templateId === template.id && (
-                          <span className="ml-2 text-micro font-semibold tracking-widest text-product-success-text uppercase">
-                            Current structure
-                          </span>
-                        )}
-                      </strong>
-                      <span className="text-micro leading-relaxed text-product-text-secondary">
-                        {template.description}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      <Button
-                        className="h-8"
-                        size="sm"
-                        type="button"
-                        variant="outline"
-                        onClick={() => applyTemplateStyle(template.id)}
-                      >
-                        Use style
-                      </Button>
-                      <Button
-                        className="h-8"
-                        size="sm"
-                        type="button"
-                        variant="ghost"
-                        onClick={() => setPendingTemplate(template)}
-                      >
-                        Replace page
-                      </Button>
-                    </div>
-                  </div>
                 ))}
               </div>
             )}
-          </aside>
-          <main
-            className="min-w-0 flex-1 overflow-auto px-7 pt-0 pb-9 max-[680px]:px-3 max-[680px]:data-[mobile-mode=edit]:hidden"
-            data-mobile-mode={mobileMode}
-          >
-            <div className="flex h-canvas-tools items-center justify-end text-caption text-product-text-secondary">
-              <TooltipProvider>
-                <div className="flex items-center gap-0.5">
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          type="button"
-                          aria-label="Desktop preview"
-                          aria-pressed={previewViewport === "desktop"}
-                          variant="product-segment-surface"
-                          size="preview-viewport"
-                          onClick={() => setPreviewViewport("desktop")}
-                        />
-                      }
-                    >
-                      <HugeiconsIcon icon={MonitorIcon} size={18} aria-hidden="true" />
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">Desktop</TooltipContent>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          type="button"
-                          aria-label="Mobile preview"
-                          aria-pressed={previewViewport === "mobile"}
-                          variant="product-segment-surface"
-                          size="preview-viewport"
-                          onClick={() => setPreviewViewport("mobile")}
-                        />
-                      }
-                    >
-                      <HugeiconsIcon icon={SmartphoneIcon} size={18} aria-hidden="true" />
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">Mobile</TooltipContent>
-                  </Tooltip>
-                </div>
-              </TooltipProvider>
-            </div>
-            <div
-              className="max-w-canvas w-full canvas-zoom overflow-auto rounded-xl bg-white shadow-canvas data-[viewport=mobile]:mx-auto data-[viewport=mobile]:w-mobile-canvas data-[viewport=mobile]:max-w-full"
-              data-viewport={previewViewport}
-              ref={canvasRef}
-              style={{ "--canvas-zoom": previewViewport === "mobile" ? 0.85 : 0.72 }}
+            <Button
+              ref={rightTrigger}
+              variant="ghost"
+              size="sm"
+              aria-expanded={rightDrawer ? drawer === "right" : !collapsed.right}
+              onClick={() =>
+                rightDrawer
+                  ? setDrawer("right")
+                  : setCollapsed({ ...collapsed, right: !collapsed.right })
+              }
             >
-              <WaitlistPageContent
-                snapshot={snapshot}
-                name={waitList.name}
-                previewViewport={previewViewport}
-                hideCounts={snapshot.rewards?.hideCounts === true}
-                forcePoweredBy={!waitList.canRemoveBranding}
-                renderSignupForm={() => <WaitlistSignupPreview form={snapshot.form} />}
-                interactive
-                selectedBlockId={selectedId}
-                onBlockSelect={(id) => {
-                  setSelectedId(id);
-                  setRightPanel("properties");
-                  setMobileEditorPanel("properties");
-                }}
-                renderBlockToolbar={renderBlockToolbar}
-              />
-            </div>
-          </main>
-          <aside
-            className="w-inspector shrink-0 overflow-auto border-l border-product-border-subtle bg-product-bg-surface max-[1180px]:w-68 max-[680px]:w-full max-[680px]:border-t max-[680px]:border-l-0 max-[680px]:border-product-border-subtle max-[680px]:data-[mobile-mode=preview]:hidden max-[680px]:data-[mobile-panel=structure]:hidden"
-            data-mobile-mode={mobileMode}
-            data-mobile-panel={mobileEditorPanel}
+              {panel === "questions" ? "Settings" : "Inspector"}
+            </Button>
+          </div>
+          <div
+            ref={studio}
+            className="flex h-studio min-h-0 overflow-hidden bg-product-bg-inset max-[1180px]:h-studio-compact"
           >
-            <div className="sticky top-0 z-2 grid grid-cols-2 gap-1 bg-product-bg-surface p-2.5">
-              {[
-                ["properties", "Properties"],
-                ["design", "Design"],
-              ].map(([id, label]) => (
-                <Button
-                  key={id}
-                  type="button"
-                  variant="product-segment"
-                  size="builder-panel-segment"
-                  aria-pressed={rightPanel === id}
-                  onClick={() => setRightPanel(id)}
+            <StudioPanel
+              side="left"
+              trigger={leftTrigger}
+              drawer={leftDrawer}
+              collapsed={collapsed.left}
+              open={drawer === "left"}
+              close={() => setDrawer(null)}
+            >
+              <div
+                className={cn(
+                  "sticky top-0 z-2 grid grid-cols-2 gap-1 bg-product-bg-surface p-2.5",
+                  isForm && "[&>button:first-child]:col-span-2",
+                )}
+              >
+                {[
+                  ...(isForm ? [["questions", "Questions"]] : []),
+                  ["blocks", "Blocks"],
+                  ["templates", "Templates"],
+                ].map(([id, label]) => (
+                  <Button
+                    key={id}
+                    type="button"
+                    variant="product-segment"
+                    size="builder-panel-segment"
+                    aria-pressed={panel === id}
+                    onClick={() => {
+                      setPanel(id);
+                      setRightPanel("properties");
+                      setMobileMode("edit");
+                    }}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+              {panel === "questions" && (
+                <QuestionOutline form={snapshot.form} active={active?.id} select={selectQuestion}>
+                  {picker}
+                </QuestionOutline>
+              )}
+              {panel === "blocks" && (
+                <>
+                  <div className="px-2.5 pt-1 pb-4">
+                    <DndContext
+                      collisionDetection={closestCenter}
+                      sensors={sensors}
+                      onDragEnd={finishBlockDrag}
+                    >
+                      <SortableContext
+                        items={snapshot.sections.map((section) => section.id)}
+                        strategy={verticalListSortingStrategy}
+                      >
+                        {snapshot.sections.map((section) => (
+                          <SortableBlockRow
+                            disabled={!!conflict || !!replacement}
+                            key={section.id}
+                            section={section}
+                            selected={selectedId === section.id}
+                            onDuplicate={() => duplicateBlock(section.id)}
+                            onRemove={() => removeBlock(section.id)}
+                            onSelect={() => {
+                              setSelectedId(section.id);
+                              setRightPanel("properties");
+                              openSettings();
+                            }}
+                          />
+                        ))}
+                      </SortableContext>
+                    </DndContext>
+                  </div>
+                  <div className="border-t border-product-border-subtle px-4 pt-3.5 pb-6">
+                    <Button type="button" className="w-full" onClick={() => setAddOpen(true)}>
+                      <HugeiconsIcon icon={Add01Icon} size={16} aria-hidden="true" />
+                      Add block
+                    </Button>
+                  </div>
+                  <Dialog open={addOpen} onOpenChange={setAddOpen}>
+                    <DialogContent className="flex max-h-screen flex-col sm:max-w-3xl">
+                      <DialogTitle>Add a block</DialogTitle>
+                      <DialogDescription>
+                        New blocks are inserted after your current selection.
+                      </DialogDescription>
+                      <div className="no-scrollbar grid min-h-0 flex-1 gap-5 overflow-y-auto">
+                        {Object.entries(blockGroups)
+                          .map(([category, blocks]) => [
+                            category,
+                            blocks.filter(
+                              (b) =>
+                                !isForm || !["signupCount", "referralRewards"].includes(b.type),
+                            ),
+                          ])
+                          .filter(([, blocks]) => blocks.length)
+                          .map(([category, blocks]) => (
+                            <div className="grid gap-1.5" key={category}>
+                              <p className="text-micro font-bold tracking-widest text-product-text-secondary uppercase">
+                                {category}
+                              </p>
+                              <div className="grid gap-1.5 sm:grid-cols-2">
+                                {blocks.map((block) => (
+                                  <Button
+                                    key={block.type}
+                                    type="button"
+                                    variant="builder-block"
+                                    size="builder-block"
+                                    onClick={() => {
+                                      addBlock(block.type);
+                                      setAddOpen(false);
+                                    }}
+                                  >
+                                    <HugeiconsIcon
+                                      aria-hidden="true"
+                                      className="mt-0.5 shrink-0 text-product-text-secondary"
+                                      icon={blockIcons[block.type]}
+                                      size={16}
+                                    />
+                                    <span className="grid gap-0.5">
+                                      <span className="text-caption font-semibold text-product-text-primary">
+                                        {block.label}
+                                      </span>
+                                      <span className="text-micro leading-relaxed text-product-text-secondary">
+                                        {block.description}
+                                      </span>
+                                    </span>
+                                  </Button>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </>
+              )}
+              {panel === "templates" && (
+                <div className="grid gap-3 px-3 pt-1 pb-6">
+                  <p className="px-1 text-micro leading-relaxed text-product-text-secondary">
+                    Use style keeps your blocks, questions, confirmation screens, SEO, logo, and
+                    powered-by preference. Replace page changes its blocks, copy, and visual style.
+                  </p>
+                  {templates
+                    .filter((t) => (t.kind === "FORM") === isForm)
+                    .map((template) => (
+                      <div
+                        className="shadow-panel grid gap-2 rounded-xl border border-product-border-subtle bg-product-bg-surface p-2"
+                        key={template.id}
+                      >
+                        <TemplatePreview template={template} />
+                        <div className="grid gap-0.5 px-0.5">
+                          <strong className="text-caption text-product-text-primary">
+                            {template.name}
+                            {snapshot.templateId === template.id && (
+                              <span className="ml-2 text-micro font-semibold tracking-widest text-product-success-text uppercase">
+                                Current structure
+                              </span>
+                            )}
+                          </strong>
+                          <span className="text-micro leading-relaxed text-product-text-secondary">
+                            {template.description}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <Button
+                            className="h-8"
+                            size="sm"
+                            type="button"
+                            variant="outline"
+                            onClick={() => applyTemplateStyle(template.id)}
+                          >
+                            Use style
+                          </Button>
+                          <Button
+                            className="h-8"
+                            size="sm"
+                            type="button"
+                            variant="ghost"
+                            onClick={() => setPendingTemplate(template)}
+                          >
+                            Replace page
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </StudioPanel>
+            <main className="min-w-0 flex-1 overflow-auto px-3 pb-9 sm:px-7">
+              <div className="flex min-h-14 flex-wrap items-center justify-end gap-2 py-2 text-caption text-product-text-secondary">
+                {editing && (
+                  <span className="mr-auto font-medium max-sm:hidden">
+                    {fields.length} {fields.length === 1 ? "question" : "questions"}
+                  </span>
+                )}
+                {waitList.kind === "FORM" && (
+                  <Dialog>
+                    <DialogTrigger
+                      render={
+                        <Button type="button" variant="outline" size="sm" className="mr-auto" />
+                      }
+                    >
+                      Try form
+                    </DialogTrigger>
+                    <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-2xl">
+                      <DialogTitle>Try your form</DialogTitle>
+                      <DialogDescription>Preview only. Nothing is saved or sent.</DialogDescription>
+                      <WaitlistSignupPreview form={snapshot.form} brand={snapshot.brand}>
+                        <SignupForm
+                          preview
+                          kind="FORM"
+                          formConfig={snapshot.form}
+                          statusPage={snapshot.statusPage}
+                          brand={snapshot.brand}
+                          showReferrals={false}
+                        />
+                      </WaitlistSignupPreview>
+                    </DialogContent>
+                  </Dialog>
+                )}
+                {editing ? (
+                  active && (leftDrawer || collapsed.left) && picker
+                ) : (
+                  <>
+                    <TooltipProvider>
+                      <div className="flex items-center gap-0.5">
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                type="button"
+                                aria-label="Desktop preview"
+                                aria-pressed={previewViewport === "desktop"}
+                                variant="product-segment-surface"
+                                size="preview-viewport"
+                                onClick={() => setPreviewViewport("desktop")}
+                              />
+                            }
+                          >
+                            <HugeiconsIcon icon={MonitorIcon} size={18} aria-hidden="true" />
+                          </TooltipTrigger>
+                          <TooltipContent side="bottom">Desktop</TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                type="button"
+                                aria-label="Mobile preview"
+                                aria-pressed={previewViewport === "mobile"}
+                                variant="product-segment-surface"
+                                size="preview-viewport"
+                                onClick={() => setPreviewViewport("mobile")}
+                              />
+                            }
+                          >
+                            <HugeiconsIcon icon={SmartphoneIcon} size={18} aria-hidden="true" />
+                          </TooltipTrigger>
+                          <TooltipContent side="bottom">Mobile</TooltipContent>
+                        </Tooltip>
+                      </div>
+                    </TooltipProvider>
+                  </>
+                )}
+              </div>
+              {editing ? (
+                <div className="mx-auto grid max-w-2xl gap-3">
+                  {active ? (
+                    <>
+                      <FormPanel {...formProps} focusId={active.id} onSelect={selectQuestion} />
+                      <div className="flex items-center justify-between gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={!leftDrawer && fields.indexOf(active) === 0}
+                          onClick={() =>
+                            leftDrawer
+                              ? setDrawer("left")
+                              : selectQuestion(fields[fields.indexOf(active) - 1].id)
+                          }
+                        >
+                          {leftDrawer ? "Back" : "Previous"}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            leftDrawer || fields.at(-1) === active
+                              ? setMobileMode("preview")
+                              : selectQuestion(fields[fields.indexOf(active) + 1].id)
+                          }
+                        >
+                          {leftDrawer || fields.at(-1) === active ? "Done" : "Next question"}
+                        </Button>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="grid justify-items-center gap-4 py-14">
+                      <strong>Add your first question</strong>
+                      {(leftDrawer || collapsed.left) && picker}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div
+                  className="max-w-canvas w-full canvas-zoom overflow-auto rounded-xl bg-white shadow-canvas data-[viewport=mobile]:mx-auto data-[viewport=mobile]:w-mobile-canvas data-[viewport=mobile]:max-w-full"
+                  data-viewport={previewViewport}
+                  ref={canvasRef}
+                  style={{ "--canvas-zoom": previewViewport === "mobile" ? 0.85 : 0.72 }}
                 >
-                  {label}
-                </Button>
-              ))}
-            </div>
-            {rightPanel === "properties" ? (
-              <BlockInspector
-                section={selected}
-                update={updateSection}
-                form={snapshot.form}
-                updateForm={(value) => updateRoot("form", value)}
-              />
-            ) : (
-              <DesignPanel
-                brand={snapshot.brand}
-                canRemoveBranding={waitList.canRemoveBranding}
-                canManageBilling={canManageBilling}
-                workspaceId={workspaceId}
-                update={(value) => updateRoot("brand", value)}
-              />
-            )}
-          </aside>
-        </div>
+                  <WaitlistPageContent
+                    snapshot={snapshot}
+                    name={waitList.name}
+                    previewViewport={previewViewport}
+                    hideCounts={snapshot.rewards?.hideCounts === true}
+                    forcePoweredBy={!waitList.canRemoveBranding}
+                    renderSignupForm={() => <WaitlistSignupPreview form={snapshot.form} />}
+                    interactive
+                    selectedBlockId={selectedId}
+                    onBlockSelect={(id) => {
+                      setSelectedId(id);
+                      setRightPanel("properties");
+                      openSettings();
+                    }}
+                    renderBlockToolbar={renderBlockToolbar}
+                  />
+                </div>
+              )}
+            </main>
+            <StudioPanel
+              side="right"
+              drawer={rightDrawer}
+              trigger={rightTrigger}
+              collapsed={collapsed.right}
+              open={drawer === "right"}
+              close={() => setDrawer(null)}
+            >
+              <div
+                className={cn(
+                  "sticky top-0 z-2 grid gap-1 bg-product-bg-surface p-2.5",
+                  panel === "questions" ? "grid-cols-3" : "grid-cols-2",
+                )}
+              >
+                {[
+                  ["properties", panel === "questions" ? "Form" : "Properties"],
+                  ...(panel === "questions" ? [["logic", "Logic"]] : []),
+                  ["design", "Design"],
+                ].map(([id, label]) => (
+                  <Button
+                    key={id}
+                    type="button"
+                    variant="product-segment"
+                    size="builder-panel-segment"
+                    aria-pressed={rightPanel === id}
+                    onClick={() => {
+                      setRightPanel(id);
+                      if (id === "design") setMobileMode("preview");
+                    }}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+              {panel === "questions" && rightPanel !== "design" ? (
+                <div className="p-3 pt-1">
+                  {rightPanel === "logic" ? (
+                    <LogicRulesEditor
+                      fields={fields}
+                      rules={snapshot.form.logicRules}
+                      hiddenFields={snapshot.form.hiddenFields}
+                      endingScreens={snapshot.form.endingScreens}
+                      onChange={(logicRules) => updateRoot("form", { logicRules })}
+                      onSelect={selectQuestion}
+                    />
+                  ) : (
+                    <FormPanel {...formProps} settingsOnly />
+                  )}
+                </div>
+              ) : rightPanel === "properties" ? (
+                <BlockInspector
+                  section={selected}
+                  update={updateSection}
+                  form={snapshot.form}
+                  kind={waitList.kind || "WAITLIST"}
+                  canPartialSubmissions={Boolean(waitList.canPartialSubmissions)}
+                  maxUploadMb={waitList.maxUploadMb ?? 10}
+                  updateForm={(value) => updateRoot("form", value)}
+                />
+              ) : (
+                <DesignPanel
+                  brand={snapshot.brand}
+                  canRemoveBranding={waitList.canRemoveBranding}
+                  canManageBilling={canManageBilling}
+                  workspaceId={workspaceId}
+                  update={(value) => updateRoot("brand", value)}
+                />
+              )}
+            </StudioPanel>
+          </div>
+        </>
       )}
       {surface === "status" && (
         <SurfaceLayout
           mobileMode={mobileMode}
           sidebar={
             <SnapshotStatusEditor
+              isForm={isForm}
               status={snapshot.statusPage}
               form={snapshot.form}
               updateForm={(value) => updateRoot("form", value)}
-              showReferrals={waitList.showReferrals}
+              showReferrals={!isForm && waitList.showReferrals}
               waitListId={waitList.id}
               rewards={snapshot.rewards}
               onStatusChange={(value) => updateRoot("statusPage", value)}
@@ -1218,13 +1468,13 @@ export function SnapshotPageBuilder({
             {snapshot.statusPage.postSignupBehavior === "no-change" ? (
               <div className="grid min-h-140 w-full place-content-center gap-3 rounded-xl bg-white px-6 text-center shadow-surface">
                 <p className="m-0 text-micro font-bold tracking-widest text-product-text-secondary uppercase">
-                  Post-signup behavior
+                  After submission
                 </p>
                 <h2 className="m-0 font-product-display text-3xl font-semibold tracking-tight text-product-text-primary">
                   The form stays as-is
                 </h2>
                 <p className="m-0 max-w-lg text-sm leading-relaxed text-product-text-secondary">
-                  Visitors aren’t redirected or shown a confirmation or referral state after signup.
+                  Visitors stay on the page after submitting.
                 </p>
               </div>
             ) : (
@@ -1239,7 +1489,7 @@ export function SnapshotPageBuilder({
                       .filter(
                         ([id]) =>
                           (id !== "pending" || snapshot.form.verification) &&
-                          (id !== "returning" || waitList.showReferrals),
+                          (id !== "returning" || (!isForm && waitList.showReferrals)),
                       )
                       .map(([id, label]) => (
                         <Button
@@ -1303,7 +1553,7 @@ export function SnapshotPageBuilder({
                   <StatusPagePreview
                     snapshot={snapshot}
                     state={statusState}
-                    showReferrals={waitList.showReferrals}
+                    showReferrals={!isForm && waitList.showReferrals}
                   />
                 </div>
               </>
@@ -1339,7 +1589,7 @@ export function SnapshotPageBuilder({
           <DialogTitle>Replace the blocks on this page?</DialogTitle>
           <DialogDescription>
             {pendingTemplate
-              ? `${pendingTemplate.name} replaces your blocks, copy, and visual style. Signup settings, after-signup states, SEO, logo, favicon, and powered-by preference stay intact. Your current page is kept in undo history.`
+              ? `${pendingTemplate.name} replaces your blocks, copy, and visual style. Your questions, settings and branding stay intact. You can undo this change.`
               : ""}
           </DialogDescription>
           <div className="flex items-center justify-end gap-2">
@@ -1376,7 +1626,24 @@ export function SnapshotPageBuilder({
                 {readiness.blockers.length}{" "}
                 {readiness.blockers.length === 1 ? "thing blocks" : "things block"} this publish
               </strong>
-              <span>{readiness.blockers.map((blocker) => blocker.title).join(" · ")}</span>
+              {readiness.blockers.map((blocker) => (
+                <div key={blocker.id}>
+                  <p>{blocker.detail}</p>
+                  {blocker.fix && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setPublishReviewOpen(false);
+                        goToFix(blocker.fix);
+                      }}
+                    >
+                      {blocker.fix.label}
+                    </Button>
+                  )}
+                </div>
+              ))}
             </div>
           )}
           {readiness.warnings.length > 0 && (

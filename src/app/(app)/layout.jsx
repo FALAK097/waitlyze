@@ -15,7 +15,7 @@ import { ReactQueryProvider } from "@/providers/query";
 
 export const metadata = {
   robots: { index: false, follow: false },
-  title: { template: "%s | Waitlyze", default: "Waitlists | Waitlyze" },
+  title: { template: "%s | Waitlyze", default: "Projects | Waitlyze" },
 };
 
 const diceBearStyle = new Style(shapes);

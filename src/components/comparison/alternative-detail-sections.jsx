@@ -198,6 +198,18 @@ export function PricingSection({ competitor }) {
         <Eyebrow>Pricing</Eyebrow>
         <h2 id="pricing">How the bill grows</h2>
         <p>{competitor.pricingStory}</p>
+        {competitor.pricingSource ? (
+          <p>
+            <a
+              className="compare-inline-link"
+              href={competitor.pricingSource}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Check {competitor.name}’s current plans
+            </a>
+          </p>
+        ) : null}
       </div>
       <div className="compare-pricing">
         <div className="compare-plans">
@@ -336,10 +348,10 @@ export function RelatedComparisonsSection({ related }) {
       <div className="compare-section-heading compare-heading-row">
         <div>
           <Eyebrow>Keep comparing</Eyebrow>
-          <h2 id="more-comparisons">Other waitlist tools</h2>
+          <h2 id="more-comparisons">Other platforms to compare</h2>
         </div>
-        <Link className="compare-text-link" href="/compare">
-          See all seven side by side
+        <Link className="compare-text-link" href="/alternatives">
+          See all {related.length > 0 ? "alternatives" : "comparisons"}
         </Link>
       </div>
       <ul className="compare-related">

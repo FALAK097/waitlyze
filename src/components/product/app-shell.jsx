@@ -38,6 +38,7 @@ import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { signOut } from "@/lib/auth-client";
 import { resetClientUser } from "@/lib/posthog/client";
+import { projectWidth } from "@/lib/project-layout";
 import { cn } from "@/lib/utils";
 
 const FeedbackForm = dynamic(() =>
@@ -367,7 +368,12 @@ export function AppShell({ children, headerControls }) {
       </a>
       <div id="wl-app-banner-slot" />
       <header className="border-b border-product-border-subtle bg-white">
-        <div className="mx-auto flex min-h-18 max-w-288 items-center gap-4 px-8 py-3 max-[359px]:gap-2 max-[359px]:px-4 max-md:flex-wrap max-md:gap-3 max-md:px-5">
+        <div
+          className={cn(
+            projectWidth(pathname),
+            "mx-auto flex min-h-18 items-center gap-4 px-8 py-3 max-[359px]:gap-2 max-[359px]:px-4 max-md:flex-wrap max-md:gap-3 max-md:px-5",
+          )}
+        >
           <Link
             className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-start rounded-lg"
             href="/waitlists"
@@ -387,13 +393,17 @@ export function AppShell({ children, headerControls }) {
             <Link
               className={cn(
                 navLinkClass,
-                pathname.startsWith("/waitlists") &&
+                (pathname.startsWith("/waitlists") || pathname.startsWith("/projects")) &&
                   "font-semibold text-product-text-primary underline decoration-product-accent-solid underline-offset-6",
               )}
               href="/waitlists"
-              aria-current={pathname.startsWith("/waitlists") ? "page" : undefined}
+              aria-current={
+                pathname.startsWith("/waitlists") || pathname.startsWith("/projects")
+                  ? "page"
+                  : undefined
+              }
             >
-              Overview
+              Projects
             </Link>
             <Link
               className={cn(
@@ -423,7 +433,10 @@ export function AppShell({ children, headerControls }) {
       <main
         id="product-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-288 px-8 pt-6 pb-28 max-[359px]:px-4 max-md:px-5"
+        className={cn(
+          projectWidth(pathname),
+          "mx-auto w-full px-8 pt-6 pb-28 max-[359px]:px-4 max-md:px-5",
+        )}
       >
         {children}
       </main>

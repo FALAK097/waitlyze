@@ -206,8 +206,8 @@ async function SelectedSettings({
     );
   }
   if (section === "billing") {
-    const [subscription, waitlistCount, signupCount, memberCount, entitlements] = await Promise.all(
-      [
+    const [subscription, waitlistCount, formCount, workspaceRow, memberCount, entitlements] =
+      await Promise.all([
         prisma.workspaceSubscription.findUnique({
           where: { workspaceId: workspace.id },
           select: {
@@ -218,17 +218,25 @@ async function SelectedSettings({
             dodoCustomerId: true,
           },
         }),
-        prisma.waitList.count({ where: { workspaceId: workspace.id } }),
-        prisma.workspace
-          .findUnique({
-            where: { id: workspace.id },
-            select: { signupUsageCount: true },
-          })
-          .then((record) => record?.signupUsageCount || 0),
+        prisma.waitList.count({ where: { workspaceId: workspace.id, kind: "WAITLIST" } }),
+        prisma.waitList.count({ where: { workspaceId: workspace.id, kind: "FORM" } }),
+        prisma.workspace.findUnique({
+          where: { id: workspace.id },
+          select: {
+            signupUsageCount: true,
+            monthlySignupUsageCount: true,
+            signupUsageMonth: true,
+          },
+        }),
         prisma.workspaceMember.count({ where: { workspaceId: workspace.id } }),
         getWorkspaceEntitlements(prisma, workspace.id),
-      ],
-    );
+      ]);
+    const currentMonth = new Date().toISOString().slice(0, 7);
+    const monthlyVisibleCount =
+      workspaceRow?.signupUsageMonth === currentMonth
+        ? workspaceRow.monthlySignupUsageCount || 0
+        : 0;
+    const signupCount = workspaceRow?.signupUsageCount || 0;
     const otherOwnedIds = workspaces
       .filter((item) => item.id !== workspace.id && item.members?.[0]?.role === "OWNER")
       .map((item) => item.id);
@@ -259,6 +267,8 @@ async function SelectedSettings({
         cancelAtPeriodEnd={subscription?.cancelAtPeriodEnd === true}
         canManageBilling={role === "OWNER"}
         waitlistCount={waitlistCount}
+        formCount={formCount}
+        monthlyVisibleCount={monthlyVisibleCount}
         signupCount={signupCount}
         memberCount={memberCount}
         hasBillingCustomer={Boolean(
@@ -274,7 +284,7 @@ async function SelectedSettings({
   const [waitlistsResult, webhookCountResult] = await Promise.allSettled([
     prisma.waitList.findMany({
       where: { workspaceId: workspace.id },
-      select: { id: true, name: true },
+      select: { id: true, name: true, kind: true },
       orderBy: { createdAt: "desc" },
     }),
     prisma.webhookSubscription.count({

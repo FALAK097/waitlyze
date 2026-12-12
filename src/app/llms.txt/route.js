@@ -8,6 +8,7 @@ import { docsLlms } from "@/lib/source";
 import { listTemplates } from "@/lib/templates/catalog.mjs";
 import { getGalleryMeta } from "@/lib/templates/gallery.mjs";
 import { listTools } from "@/lib/tools/registry.mjs";
+import { USE_CASES } from "@/lib/use-cases-data";
 
 export const revalidate = false;
 
@@ -33,53 +34,64 @@ export async function GET() {
         `- [${competitor.name} Alternative & Pricing (Waitlyze vs ${competitor.name})](${SITE_URL}/alternatives/${competitor.slug}): ${competitor.name} starts at ${competitor.price} (${competitor.freePlan.toLowerCase()}). ${competitor.summary}`,
     )
     .join("\n");
+  const useCasesList = USE_CASES.map(
+    (u) => `- [${u.title}](${SITE_URL}/use-cases/${u.slug}): ${u.summary}`,
+  ).join("\n");
 
   const body = `# Waitlyze
 
 > ${SITE_DESCRIPTION}
 
-Waitlyze is open-source pre-launch marketing software for founders and creators. It publishes a branded waitlist landing page, grows the list with a referral campaign, sends consent-aware email through your own sender, and reports which channels convert. Free includes 1 workspace, 1 waitlist, email tools with your own sender, analytics, and access to the first 500 signups; later signups are saved until upgrade. Pro is ${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year flat per workspace.
+Waitlyze is the open-source form builder and waitlist software platform for modern teams. Manage both viral waitlists (/w/[slug]) and conversational/multi-step forms (/f/[slug]) in one workspace, collect unlimited responses cleanly, trigger verified referrals or conditional scoring, send consent-aware email through your own sender, and connect apps via webhooks, Composio integrations, or our MCP server. Free includes 1 workspace, 1 waitlist, 3 forms, and 500 visible responses per UTC calendar month (unlimited collection—never cuts off). Pro is ${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year flat per workspace.
 
 ## What Waitlyze Does
 
-- [Waitlist landing pages](${SITE_URL}): Branded signup pages on a Waitlyze-hosted URL, your own custom domain, or an embeddable form and counter for any site
-- [Referral campaign](${SITE_URL}/features): Personal referral links, points, queue position, and milestone rewards for verified subscribers
-- [Launch email](${SITE_URL}/features): Confirmation email, cohort broadcasts, and automated sequences on Free with your own verified sender
-- [Integrations](${SITE_URL}/docs/integrations/overview): Signed webhooks, Zapier recipes, and supported third-party app automations in Settings → Integrations
-- [Audience attribution](${SITE_URL}/features): Visitors, signups, conversion, referral share, and channel breakdown for a pre-launch audience
-- [Launch templates](${SITE_URL}/templates): 14 ready-to-use waitlist landing page templates for SaaS, AI, mobile, newsletter, event, and pre-order launches
-- [Pricing](${SITE_URL}/pricing): Free plan ($0, first 500 signups visible) and Pro (${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year flat per workspace)
+- [Conversational Form Builder](${SITE_URL}/form-builder): Typeform-style 1-by-1, multi-step, classic, and landing forms with 15 field types, conditional logic, lead scoring, R2 uploads, and Form Insights
+- [Waitlist Software](${SITE_URL}/waitlist-software): Branded /w/slug pages, double opt-in verification, personal referral links, points, queue position, and reward tiers
+- [Interactive Demo](${SITE_URL}/demo): Live 5-tab browser sandbox with zero login required
+- [Launch & Respondent Email](${SITE_URL}/features): Confirmation links, respondent receipts, cohort broadcasts, and automated sequences on Free with your verified Resend sender
+- [Integrations](${SITE_URL}/docs/integrations/overview): Signed webhooks, Composio app automations, Slack/Discord alerts, and Zapier recipes
+- [Templates (${listTemplates().length} layouts)](${SITE_URL}/templates): 14 launch waitlists and 6 conversational/survey form templates
+- [Pricing](${SITE_URL}/pricing): Two clean plans — Free ($0 forever, 1 waitlist + 3 forms, 500 visible responses/mo with unlimited collection) and Pro (${WAITLYZE_PRICING.pro.monthly.formatted}/mo or ${WAITLYZE_PRICING.pro.annual.formatted}/yr flat per workspace)
 
-## Product & Templates
+## Product, Templates & Playbooks
 
-- [Home](${SITE_URL}): Overview, features, pricing ($0 Free / ${WAITLYZE_PRICING.pro.monthly.formatted} per month Pro), and FAQ
-- [Features](${SITE_URL}/features): Waitlist page builder, referrals, email, analytics, and developer tools
-- [Pricing](${SITE_URL}/pricing): Free plan limits and Pro pricing (${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year)
+- [Home](${SITE_URL}): Interactive ModeSwitcher, features, pricing, and FAQ
+- [Form Builder](${SITE_URL}/form-builder): Conversational & multi-step forms without response caps
+- [Waitlist Software](${SITE_URL}/waitlist-software): Referral waitlists, fraud protection, and rollout waves
+- [Interactive Demo](${SITE_URL}/demo): Try Waitlyze live without creating an account
+- [Features](${SITE_URL}/features): Full platform capabilities and 14 feature deep-dives (/features/*)
+- [Pricing](${SITE_URL}/pricing): Two clean tiers and cost comparison anchor
 - [About](${SITE_URL}/about): Open-source story, product principles, and builder details
-- [Waitlist Templates Gallery](${SITE_URL}/templates): 14 free waitlist landing page templates for SaaS, AI, mobile, newsletter, event, and pre-order launches
+- [Templates Gallery](${SITE_URL}/templates): ${listTemplates().length} free waitlist and form templates
 ${templates}
+- [Use Cases (${USE_CASES.length} Playbooks)](${SITE_URL}/use-cases): Workflow guides across beta intake, NPS, events, hiring, and waitlists
+${useCasesList}
+- [Glossary](${SITE_URL}/glossary): 15 definitions across conversational forms, logic, NPS, and referrals
+- [Security](${SITE_URL}/security), [DPA](${SITE_URL}/dpa), and [Subprocessors](${SITE_URL}/subprocessors)
 - [Changelog](${SITE_URL}/docs/changelog): Release notes and product updates
 
 ## Comparisons & Alternatives
 
-- [Waitlist Software Comparison (7 Tools Side by Side)](${SITE_URL}/compare): Compare Waitlyze, GetWaitlist, LaunchList, Prefinery, KickoffLabs, Viral Loops, and Waitlister on free plans, pricing models, referrals, email, analytics, and API access
-- [Best Waitlist Software Alternatives](${SITE_URL}/alternatives): Overview of dedicated waitlist and referral platforms
+- [Form Builder Comparison Matrix](${SITE_URL}/compare/forms): Waitlyze vs Typeform, Jotform, Fillout, Tally, Youform, and Google Forms
+- [Waitlist Software Comparison](${SITE_URL}/compare): Compare Waitlyze vs dedicated waitlist platforms
+- [All Alternatives (${competitors.length})](${SITE_URL}/alternatives): Side-by-side waitlist and form alternative guides
 ${comparisons}
 
 ## Playbooks & Guides
 
 ${posts}
 
-## Launch Lab (Free Pre-Launch Tools & Research)
+## Waitlyze Tools Lab (${listTools().length} Free Calculators, Graders & Research)
 
-- [Waitlyze Launch Lab Hub](${SITE_URL}/tools): 14 free, no-login pre-launch calculators, page graders, copy builders, and DNS/health diagnostics with direct campaign blueprint handoff
+- [Tools Hub](${SITE_URL}/tools): ${listTools().length} free, no-login calculators (Form Cost, NPS, K-factor, Reward tiers), graders (Landing page, Form conversion, Health), copy builders, and DNS diagnostics
 ${tools}
 
 ## AI Agents & Developers
 
 - [MCP Server](${SITE_URL}/mcp): Streamable HTTP Model Context Protocol (MCP) server (available tools depend on permissions; OAuth 2.0 via \`/.well-known/oauth-protected-resource\` or \`wl2_\` API key)
 - [MCP Documentation](${SITE_URL}/docs/api/mcp): Complete agent connection instructions, tool references, and schemas
-- [API Overview & Reference](${SITE_URL}/docs/api/reference): Full REST API v1 and public signup/lookup endpoints
+- [API Overview & Reference](${SITE_URL}/docs/api/reference): Full REST API v1 (/api/v1/forms, /api/v1/waitlists, /api/v1/sign_up, /api/v1/sign_up/partial, /api/forms/upload) and public signup/lookup endpoints
 - [API Keys & Scopes](${SITE_URL}/docs/api-keys): Workspace-scoped and waitlist-scoped \`wl2_\` API keys
 - [OpenAPI 3.1 Specification](${SITE_URL}/openapi.json): OpenAPI 3.1.0 schema for public and v1 endpoints
 - [Agent Integration Instructions](${SITE_URL}/agent-instructions.md): How to connect Cursor, Claude Code, Codex, ChatGPT, and AI assistants to Waitlyze

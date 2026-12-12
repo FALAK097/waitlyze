@@ -14,7 +14,7 @@
 
   function createIframe() {
     const iframe = document.createElement("iframe");
-    iframe.title = "Waitlyze signup page";
+    iframe.title = "Waitlyze form";
     iframe.referrerPolicy = "strict-origin-when-cross-origin";
     iframe.style.width = "100%";
     iframe.style.border = "none";
@@ -91,6 +91,12 @@
     iframe.setAttribute("data-waitlyze-embed", "");
 
     const params = new URLSearchParams(queryParams ? queryParams.slice(1) : "");
+    for (const attr of Array.from(container.attributes || [])) {
+      if (attr.name.startsWith("data-prefill-") && attr.value) {
+        const paramKey = attr.name.slice("data-prefill-".length);
+        if (paramKey && attr.value.length <= 256) params.set(paramKey, attr.value);
+      }
+    }
     if (theme === "dark" || theme === "light") params.set("theme", theme);
     if (mode === "pill") params.set("compact", "1");
     const qs = params.size ? `?${params}` : "";
@@ -101,7 +107,9 @@
   }
 
   function mountOverlayTrigger(container, mode, queryParams) {
-    const buttonText = (container.getAttribute("data-button-text") || "Join waitlist").slice(0, 40);
+    const keyId = container.getAttribute("data-key-id") || "";
+    const defaultLabel = mode === "fab" ? "Give feedback" : "Open form";
+    const buttonText = (container.getAttribute("data-button-text") || defaultLabel).slice(0, 40);
     const accentColor = /^#[0-9a-f]{6}$/i.test(container.getAttribute("data-accent-color") || "")
       ? container.getAttribute("data-accent-color")
       : "#c6fe1e";
@@ -114,16 +122,21 @@
     trigger.type = "button";
     trigger.textContent = buttonText;
     trigger.setAttribute("data-waitlyze-trigger", mode);
-    trigger.style.cssText = `display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 20px;font:600 14px/1.2 system-ui,-apple-system,sans-serif;cursor:pointer;border:1px solid ${textColor};background:${accentColor};color:${textColor};border-radius:${radius};`;
+    trigger.style.cssText =
+      mode === "fab"
+        ? `position:fixed;right:20px;bottom:20px;z-index:2147483640;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;font:600 14px/1.2 system-ui,-apple-system,sans-serif;cursor:pointer;border:1px solid ${textColor};background:${accentColor};color:${textColor};border-radius:9999px;box-shadow:0 8px 24px rgba(0,0,0,0.16);`
+        : `display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 20px;font:600 14px/1.2 system-ui,-apple-system,sans-serif;cursor:pointer;border:1px solid ${textColor};background:${accentColor};color:${textColor};border-radius:${radius};`;
 
-    trigger.addEventListener("click", () => {
+    const openOverlay = (event) => {
+      const opener = event?.currentTarget || document.activeElement;
+      event?.preventDefault();
       if (activeOverlayCleanup) activeOverlayCleanup({ restoreFocus: false });
 
       const backdrop = document.createElement("div");
       backdrop.setAttribute("data-waitlyze-overlay", mode);
       backdrop.setAttribute("role", "dialog");
       backdrop.setAttribute("aria-modal", "true");
-      backdrop.setAttribute("aria-label", "Waitlist signup");
+      backdrop.setAttribute("aria-label", "Waitlyze form");
       backdrop.style.cssText =
         mode === "drawer"
           ? "position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,0.45);display:flex;justify-content:flex-end;"
@@ -138,7 +151,7 @@
       const closeBtn = document.createElement("button");
       closeBtn.type = "button";
       closeBtn.textContent = "Close";
-      closeBtn.setAttribute("aria-label", "Close waitlist dialog");
+      closeBtn.setAttribute("aria-label", "Close form");
       closeBtn.style.cssText =
         "align-self:flex-end;border:1px solid #e5e7eb;background:#fff;color:#111827;border-radius:8px;padding:6px 12px;font:500 12px/1 system-ui,-apple-system,sans-serif;cursor:pointer;";
 
@@ -157,7 +170,7 @@
           activeOverlayFrame = null;
           activeOverlayCloseButton = null;
         }
-        if (restoreFocus) trigger.focus();
+        if (restoreFocus) (opener?.isConnected ? opener : trigger).focus();
       };
       const onKeyDown = (event) => {
         if (event.key === "Escape") {
@@ -191,10 +204,132 @@
       backdrop.append(panel);
       document.body.append(backdrop);
       closeBtn.focus();
-    });
+    };
+
+    trigger.addEventListener("click", openOverlay);
+
+    const selector = container.getAttribute("data-trigger-selector")?.trim();
+    if (selector) {
+      try {
+        const targets = document.querySelectorAll(selector);
+        for (const target of targets) {
+          target.addEventListener("click", openOverlay);
+          target.setAttribute("aria-haspopup", "dialog");
+        }
+        if (targets.length) trigger.hidden = true;
+      } catch {
+        // Invalid host selectors fall back to the built-in trigger.
+      }
+    }
+    if (trigger.hidden) trigger.style.display = "none";
+
+    const triggerRule = (container.getAttribute("data-trigger") || "").trim().toLowerCase();
+    if (triggerRule) {
+      const seenKey = `waitlyze:trigger:${keyId}:${triggerRule}`;
+      let alreadyTriggered = false;
+      try {
+        alreadyTriggered = sessionStorage.getItem(seenKey) === "1";
+      } catch {
+        alreadyTriggered = false;
+      }
+      const fireOnce = () => {
+        if (activeOverlayCleanup || !container.isConnected) return;
+        try {
+          if (sessionStorage.getItem(seenKey) === "1") return;
+          sessionStorage.setItem(seenKey, "1");
+        } catch {
+          // Ignore storage restrictions
+        }
+        openOverlay();
+      };
+      if (!alreadyTriggered) {
+        if (triggerRule.startsWith("delay:")) {
+          const secs = Number.parseFloat(triggerRule.slice(6));
+          if (Number.isFinite(secs) && secs >= 0) {
+            setTimeout(fireOnce, Math.min(secs, 120) * 1000);
+          }
+        } else if (triggerRule.startsWith("scroll:")) {
+          const pct = Number.parseFloat(triggerRule.slice(7));
+          if (Number.isFinite(pct) && pct > 0 && pct <= 100) {
+            const onScroll = () => {
+              const docHeight =
+                document.documentElement.scrollHeight - document.documentElement.clientHeight;
+              if (docHeight <= 0) return;
+              const currentPct = (window.scrollY / docHeight) * 100;
+              if (currentPct >= pct) {
+                window.removeEventListener("scroll", onScroll);
+                fireOnce();
+              }
+            };
+            window.addEventListener("scroll", onScroll, { passive: true });
+          }
+        } else if (triggerRule === "exit") {
+          const onMouseOut = (event) => {
+            if (!event.relatedTarget && event.clientY <= 4) {
+              document.removeEventListener("mouseout", onMouseOut);
+              fireOnce();
+            }
+          };
+          document.addEventListener("mouseout", onMouseOut);
+        }
+      }
+    }
 
     container.setAttribute("data-waitlyze-initialized", "true");
     container.replaceChildren(trigger);
+  }
+
+  function wrapForm(target, options = {}) {
+    const form =
+      typeof target === "string" ? document.querySelector(target) : target;
+    const keyId = options.keyId || form?.getAttribute?.("data-waitlyze-key-id");
+    if (!form || !keyId || form.getAttribute("data-waitlyze-wrapped") === "true") {
+      return;
+    }
+    form.setAttribute("data-waitlyze-wrapped", "true");
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const fd = new FormData(form);
+      const email = String(fd.get("email") || "").trim();
+      const phone = String(fd.get("phone") || "").trim();
+      const marketingConsent =
+        fd.get("marketingConsent") === "on" || fd.get("marketingConsent") === "true";
+      const customFields = [];
+      for (const [key, val] of fd.entries()) {
+        if (["email", "phone", "marketingConsent"].includes(key)) continue;
+        customFields.push({ id: key, value: String(val) });
+      }
+      let hypeSession = "embed-anyform";
+      try {
+        hypeSession = localStorage.getItem("hypeSession") || crypto.randomUUID();
+        localStorage.setItem("hypeSession", hypeSession);
+      } catch {
+        // Ignore storage errors
+      }
+      const search = new URLSearchParams(window.location.search);
+      const referralId = search.get("r") || undefined;
+      try {
+        const res = await fetch(`${scriptOrigin}/api/v1/sign_up`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            waitListId: keyId,
+            hypeSession,
+            ...(email ? { email } : {}),
+            ...(phone ? { phone } : {}),
+            marketingConsent,
+            ...(customFields.length > 0 ? { customFields } : {}),
+            ...(referralId ? { referralId } : {}),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || "Submission failed.");
+        form.reset();
+        if (typeof options.onSuccess === "function") options.onSuccess(data, form);
+      } catch (err) {
+        if (typeof options.onError === "function") options.onError(err, form);
+      }
+    });
   }
 
   function initializeWidget() {
@@ -211,7 +346,7 @@
       }
 
       const mode = container.getAttribute("data-mode") || "inline";
-      if (mode === "modal" || mode === "drawer") {
+      if (mode === "modal" || mode === "drawer" || mode === "fab") {
         mountOverlayTrigger(container, mode, queryParams);
         return;
       }
@@ -222,7 +357,7 @@
     });
   }
 
-  window.WaitlyzeEmbed = { init: initializeWidget };
+  window.WaitlyzeEmbed = { init: initializeWidget, wrapForm };
   window.addEventListener("message", handleResize);
 
   function startObserver() {

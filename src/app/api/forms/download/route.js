@@ -1,0 +1,62 @@
+import { GetObjectCommand } from "@aws-sdk/client-s3";
+
+import { audienceVisibility } from "@/lib/billing/audience-visibility.mjs";
+import { env } from "@/lib/env.mjs";
+import prisma from "@/lib/prisma";
+import { r2 } from "@/lib/r2";
+import { campaignRouteAccess } from "@/lib/workspaces/campaign-route-access.mjs";
+
+export async function GET(request) {
+  const query = new URL(request.url).searchParams;
+  const id = query.get("project");
+  const response = query.get("response");
+  const field = query.get("field");
+  const missing = () => new Response("File unavailable.", { status: 404 });
+  if (!id || !response || !field) return missing();
+  const access = await campaignRouteAccess({
+    request,
+    id,
+    permission: "viewAudience",
+    select: { workspaceId: true },
+  });
+  if (access.response) return access.response;
+  const bucket = env.R2_PRIVATE_BUCKET_NAME;
+  if (!bucket || bucket === env.R2_BUCKET_NAME) return missing();
+  const visibility = await audienceVisibility(prisma, access.waitlist.workspaceId);
+  const row = await prisma.signUp.findFirst({
+    where: {
+      id: response,
+      waitListId: id,
+      submissionStatus: { not: "PARTIAL" },
+      ...visibility.where,
+    },
+    select: { customFields: true },
+  });
+  if (!Array.isArray(row?.customFields)) return missing();
+  const file = row.customFields.find(
+    (entry) => entry?.id === field && entry.type === "file",
+  )?.value;
+  const prefix = "form-uploads/private/" + id + "/" + field + "/";
+  if (
+    typeof file?.key !== "string" ||
+    !file.key.startsWith(prefix) ||
+    !/^[\w-]{21}\.[a-z0-9]+$/.test(file.key.slice(prefix.length))
+  )
+    return missing();
+  try {
+    const object = await r2.send(new GetObjectCommand({ Bucket: bucket, Key: file.key }));
+    return new Response(object.Body.transformToWebStream(), {
+      headers: {
+        "Cache-Control": "private, no-store",
+        "Content-Type": "application/octet-stream",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Disposition":
+          'attachment; filename="' +
+          String(file.name || "download").replace(/[^a-zA-Z0-9._-]/g, "_") +
+          '"',
+      },
+    });
+  } catch {
+    return missing();
+  }
+}

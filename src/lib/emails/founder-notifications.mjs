@@ -9,6 +9,7 @@ import {
   waitlistPublishedText,
 } from "@/emails/text.mjs";
 import { FREE_VISIBLE_SIGNUPS, getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
+import { getPublishedFormConfig } from "@/lib/campaigns/form-rules.mjs";
 import { env } from "@/lib/env.mjs";
 import { queueChatNotification } from "@/lib/integrations/chat-notifiers.mjs";
 import { POSTHOG_EVENTS } from "@/lib/posthog/events.mjs";
@@ -48,7 +49,7 @@ const clean = (value) =>
 // matching idempotency key.
 export async function enqueueFounderNotice(
   db,
-  { kind, waitListId, to, subject, html, text, idempotencyKey },
+  { kind, waitListId, to, subject, html, text, idempotencyKey, availableAt, digestDay },
 ) {
   const recipient = String(to || "")
     .trim()
@@ -61,9 +62,11 @@ export async function enqueueFounderNotice(
     create: {
       eventKey,
       type: "FOUNDER_NOTICE_REQUESTED",
+      ...(availableAt ? { availableAt } : {}),
       ...(waitListId ? { waitListId } : {}),
       payload: {
         kind,
+        ...(digestDay ? { digestDay } : {}),
         to: recipient,
         subject: clean(subject),
         html,
@@ -120,6 +123,7 @@ export async function maybeNotifyFreeAudienceLimit(
   workspaceId,
   total,
   threshold = Math.floor(FREE_VISIBLE_SIGNUPS * 0.9),
+  month = new Date().toISOString().slice(0, 7),
 ) {
   try {
     const entitlements = await getWorkspaceEntitlements(db, workspaceId);
@@ -127,16 +131,16 @@ export async function maybeNotifyFreeAudienceLimit(
     const url = `${String(env.BETTER_AUTH_URL || "").replace(/\/$/, "")}/settings?section=billing`;
     const reached = threshold >= FREE_VISIBLE_SIGNUPS || total >= FREE_VISIBLE_SIGNUPS;
     const lead = reached
-      ? `Your Free workspace has reached its first ${FREE_VISIBLE_SIGNUPS} signups.`
-      : `Your Free workspace is approaching ${FREE_VISIBLE_SIGNUPS} signups.`;
+      ? `Your Free workspace has reached ${FREE_VISIBLE_SIGNUPS} visible responses this month.`
+      : `Your Free workspace is approaching ${FREE_VISIBLE_SIGNUPS} visible responses this month.`;
     await notifyOwners(db, workspaceId, {
       kind: "free-audience-limit",
       subject: reached
-        ? `Your first ${FREE_VISIBLE_SIGNUPS} signups are ready`
-        : `Your first ${FREE_VISIBLE_SIGNUPS} signups are nearly here`,
-      html: `<p>${lead} New signups will continue to be collected after ${FREE_VISIBLE_SIGNUPS}, but you can view and export only the first ${FREE_VISIBLE_SIGNUPS} until you upgrade to Pro.</p><p><a href="${url}">View Pro plans</a></p>`,
-      text: `${lead} New signups will continue to be collected after ${FREE_VISIBLE_SIGNUPS}, but you can view and export only the first ${FREE_VISIBLE_SIGNUPS} until you upgrade to Pro.\n\nView Pro plans: ${url}`,
-      idempotencyKey: `free-audience-limit:${workspaceId}:${threshold}`,
+        ? `You’ve reached ${FREE_VISIBLE_SIGNUPS} visible responses this month`
+        : `You’re nearly at ${FREE_VISIBLE_SIGNUPS} visible responses this month`,
+      html: `<p>${lead} Waitlyze keeps collecting every response after ${FREE_VISIBLE_SIGNUPS}. Free shows and exports up to ${FREE_VISIBLE_SIGNUPS} responses per month—upgrade to Pro anytime to view and export all saved responses.</p><p><a href="${url}">View Pro plans</a></p>`,
+      text: `${lead} Waitlyze keeps collecting every response after ${FREE_VISIBLE_SIGNUPS}. Free shows and exports up to ${FREE_VISIBLE_SIGNUPS} responses per month—upgrade to Pro anytime to view and export all saved responses.\n\nView Pro plans: ${url}`,
+      idempotencyKey: `free-audience-limit:${workspaceId}:${month}:${threshold}`,
     });
   } catch (error) {
     console.error("Free audience limit notice failed", error?.message || "unknown error");
@@ -154,7 +158,7 @@ export async function maybeNotifySignupMilestone(db, waitListId, { signupId } = 
     if (!MILESTONE_COUNTS.has(count)) return false;
     const waitList = await db.waitList.findUnique({
       where: { id: waitListId },
-      select: { name: true, status: true, workspaceId: true, showReferrals: true },
+      select: { kind: true, name: true, status: true, workspaceId: true, showReferrals: true },
     });
     if (!waitList || waitList.status !== "PUBLISHED") return false;
     // Deterministic event id: concurrent trips of the same milestone count
@@ -177,6 +181,9 @@ export async function maybeNotifySignupMilestone(db, waitListId, { signupId } = 
         data: {
           eventKey: `posthog:milestone:${waitListId}:${count}`,
           type: "ANALYTICS_MILESTONE_CLAIMED",
+          // This row is the deduplication receipt for inline tracking, not a send job.
+          status: "DELIVERED",
+          processedAt: new Date(),
           waitListId,
           payload: { count },
         },
@@ -202,6 +209,7 @@ export async function maybeNotifySignupMilestone(db, waitListId, { signupId } = 
       }).catch(() => {});
     }
 
+    if (waitList.kind === "FORM") return false;
     const waitlistName = waitList.name || "Your waitlist";
     // A deterministic outbox key avoids duplicate milestone pings when
     // concurrent signups observe the same count.
@@ -316,6 +324,166 @@ export async function notifyWaitlistPublished(db, waitListId) {
     return queued > 0;
   } catch (error) {
     console.error("Published notice failed", error?.message || "unknown error");
+    return false;
+  }
+}
+
+function escapeNoticeHtml(value) {
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch],
+  );
+}
+
+function formatAnswerText(val) {
+  if (Array.isArray(val)) return val.join(", ");
+  if (val && typeof val === "object") return val.name || val.url || "Attachment";
+  return String(val ?? "-");
+}
+
+// Recheck access and delivery preferences when the queued summary becomes due.
+export async function responseSummary(db, waitListId, recipient, day) {
+  const project = await db.waitList.findUnique({
+    where: { id: waitListId },
+    select: { workspaceId: true },
+  });
+  if (!project) return null;
+  const config = await getPublishedFormConfig(db, waitListId);
+  if (config?.noticeFrequency !== "daily") return null;
+  const owners =
+    config.notifyOwners === false ? [] : await workspaceOwners(db, project.workspaceId);
+  if (![...owners, ...(config.notifyEmails ?? [])].some((to) => to.toLowerCase() === recipient))
+    return null;
+  // Count delivery-eligible submissions on their submission day. Draft creation
+  // and later email verification can both fall on different days.
+  const count = await db.outboxEvent.count({
+    where: {
+      waitListId,
+      type: "FORM_DIGEST_ENTRY",
+      eventKey: {
+        startsWith: `form-entry:${waitListId}:${day}:${config.noticeQualifiedOnly ? "QUALIFIED:" : ""}`,
+      },
+    },
+  });
+  return count
+    ? `${day} (UTC) · ${count} ${config.noticeQualifiedOnly ? "qualified " : ""}${count === 1 ? "response" : "responses"}`
+    : null;
+}
+
+export async function maybeNotifyNewSubmission(db, waitListId, signUpId) {
+  try {
+    if (!waitListId || !signUpId) return false;
+    const [waitList, signUp] = await Promise.all([
+      db.waitList.findUnique({
+        where: { id: waitListId },
+        select: { id: true, name: true, kind: true, status: true, workspaceId: true },
+      }),
+      db.signUp.findUnique({
+        where: { id: signUpId },
+        select: {
+          id: true,
+          email: true,
+          phone: true,
+          customFields: true,
+          tags: true,
+          qualificationScore: true,
+          submissionStatus: true,
+          freeAudienceVisible: true,
+        },
+      }),
+    ]);
+    if (
+      !waitList ||
+      !signUp ||
+      waitList.status !== "PUBLISHED" ||
+      signUp.submissionStatus === "PARTIAL"
+    )
+      return false;
+    if (!signUp.freeAudienceVisible) {
+      const entitlements = await getWorkspaceEntitlements(db, waitList.workspaceId);
+      if (entitlements.plan !== "PRO") return false;
+    }
+
+    const answers = Array.isArray(signUp.customFields) ? signUp.customFields : [];
+    const formName = clean(waitList.name || "Your form");
+    const respondentLabel = signUp.email ? clean(signUp.email) : "Anonymous respondent";
+    const base = String(env.BETTER_AUTH_URL || "").replace(/\/$/, "");
+    const viewUrl = `${base}/waitlists/${encodeURIComponent(waitListId)}/subscribers`;
+
+    const answerRowsHtml = answers
+      .slice(0, 15)
+      .map(
+        (item) =>
+          `<tr><td style="padding:6px 12px 6px 0;font-weight:600;vertical-align:top;color:#182018">${escapeNoticeHtml(item.label || item.id)}</td><td style="padding:6px 0;color:#4a554a">${escapeNoticeHtml(formatAnswerText(item.value))}</td></tr>`,
+      )
+      .join("");
+    const answerLines = answers
+      .slice(0, 15)
+      .map((item) => `- ${item.label || item.id}: ${formatAnswerText(item.value)}`)
+      .join("\n");
+
+    const tags = Array.isArray(signUp.tags) && signUp.tags.length ? signUp.tags.join(", ") : "";
+    const subject = `New response on ${formName}${signUp.email ? ` from ${respondentLabel}` : ""}`;
+    const html = `<p><strong>${escapeNoticeHtml(respondentLabel)}</strong> submitted a response on <strong>${escapeNoticeHtml(formName)}</strong>.</p>${tags ? `<p><strong>Tags:</strong> ${escapeNoticeHtml(tags)}</p>` : ""}${answerRowsHtml ? `<table style="border-collapse:collapse;margin:16px 0">${answerRowsHtml}</table>` : ""}<p><a href="${viewUrl}">View full response in Waitlyze</a></p>`;
+    const text = `New response on ${formName} (${respondentLabel}).${tags ? `\nTags: ${tags}` : ""}${answerLines ? `\n\n${answerLines}` : ""}\n\nView response: ${viewUrl}`;
+
+    const config = await getPublishedFormConfig(db, waitListId);
+    if (!config || (config.noticeQualifiedOnly && signUp.submissionStatus !== "QUALIFIED"))
+      return false;
+    const daily = config.noticeFrequency === "daily";
+    const day = new Date().toISOString().slice(0, 10);
+    const notice =
+      daily || config.noticeDetails === false
+        ? {
+            kind: daily ? "form-digest" : "form-submission",
+            waitListId,
+            subject: daily ? `Daily responses for ${formName}` : `New response on ${formName}`,
+            html: `<p><a href="${viewUrl}">View responses for ${escapeNoticeHtml(formName)}</a></p>`,
+            text: `View responses for ${formName}: ${viewUrl}`,
+            ...(daily ? { digestDay: day, availableAt: new Date(Date.parse(day) + 86400000) } : {}),
+            idempotencyKey: daily
+              ? `form-digest:${waitListId}:${day}`
+              : `form-submission:${signUpId}`,
+          }
+        : {
+            kind: "form-submission",
+            waitListId,
+            subject,
+            html,
+            text,
+            idempotencyKey: `form-submission:${signUpId}`,
+          };
+    let queued = 0;
+    const owners =
+      config.notifyOwners === false ? [] : await workspaceOwners(db, waitList.workspaceId);
+    const recipients = new Set(
+      [...owners, ...(config.notifyEmails ?? [])].map((email) => email.toLowerCase()),
+    );
+    if (daily && recipients.size) {
+      const eventKey = `form-entry:${waitListId}:${day}:${signUp.submissionStatus}:${signUpId}`;
+      await db.outboxEvent.upsert({
+        where: { eventKey },
+        update: {},
+        create: {
+          eventKey,
+          waitListId,
+          type: "FORM_DIGEST_ENTRY",
+          status: "DELIVERED",
+          processedAt: new Date(),
+          payload: {},
+        },
+      });
+    }
+    for (const to of recipients) {
+      try {
+        if (await enqueueFounderNotice(db, { ...notice, to })) queued += 1;
+      } catch (error) {
+        console.error("Response notice failed", error?.message || "unknown error");
+      }
+    }
+    return queued > 0;
+  } catch (error) {
+    console.error("Form submission notice failed", error?.message || "unknown error");
     return false;
   }
 }
