@@ -78,6 +78,8 @@ import { EXPORT_COLUMNS, IMPORT_TEMPLATE_CSV } from "@/lib/audience-query.mjs";
 import { dashboardQueryKeys } from "@/lib/dashboard-query-keys";
 import { formatProductDate } from "@/lib/product-date.mjs";
 
+import { ResponseViews } from "./response-views";
+
 const PAGE_SIZE = 25;
 const EMPTY_RESULT = { data: [], total: 0, nextCursor: null, flags: null };
 function projectColumns(kind) {
@@ -91,6 +93,7 @@ const FILTER_OPTIONS = [
   { value: "all", label: "All entries" },
   { value: "verified", label: "Verified" },
   { value: "pending", label: "Needs confirmation" },
+  { value: "completed", label: "Completed" },
   { value: "partial", label: "Partial drafts" },
   { value: "qualified", label: "Qualified" },
   { value: "disqualified", label: "Disqualified" },
@@ -205,21 +208,27 @@ export function AudienceTable({
   const queryClient = useQueryClient();
   const isJoinedSort = sort === "joined_asc" || sort === "joined_desc";
   const cursor = isJoinedSort ? (cursors[pageIndex] ?? null) : null;
-  const criteria = `${status}\u0000${search}\u0000${sort}\u0000${deliveryFilter}`;
+  const [extra, setExtra] = useState({});
+  const extraQuery = new URLSearchParams(extra).toString();
+  const criteria = `${status}\u0000${search}\u0000${sort}\u0000${deliveryFilter}\u0000${extraQuery}`;
   const { data, error, isFetching, isPending, refetch } = useQuery({
-    queryKey: dashboardQueryKeys.subscriberPage(
-      waitlist.id,
-      status,
-      deliveryFilter,
-      search,
-      sort,
-      pageIndex,
-      cursor,
-    ),
+    queryKey: [
+      ...dashboardQueryKeys.subscriberPage(
+        waitlist.id,
+        status,
+        deliveryFilter,
+        search,
+        sort,
+        pageIndex,
+        cursor,
+      ),
+      extraQuery,
+    ],
     staleTime: 15_000,
     retry: false,
     queryFn: async ({ signal }) => {
       const params = new URLSearchParams({ status, sort, delivery: deliveryFilter });
+      for (const [key, value] of Object.entries(extra)) if (value) params.set(key, value);
       if (search) params.set("q", search);
       params.set("page", String(pageIndex));
       if (cursor) params.set("cursor", cursor);
@@ -283,7 +292,7 @@ export function AudienceTable({
     [formFieldDefs, waitlist.kind],
   );
   const activeCustomFieldDefs = useMemo(
-    () => formFieldDefs.filter((def) => visibleCustomIds.includes(def.id)),
+    () => visibleCustomIds.map((id) => formFieldDefs.find((f) => f.id === id)).filter(Boolean),
     [formFieldDefs, visibleCustomIds],
   );
 
@@ -334,15 +343,17 @@ export function AudienceTable({
     void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.analytics(waitlist.id) });
   }
 
-  async function exportCsv() {
+  async function exportCsv(groups = false) {
     setExporting(true);
     try {
       const params = new URLSearchParams({
+        ...(groups === true ? { rows: "groups" } : {}),
         status,
         sort,
         delivery: deliveryFilter,
         columns: exportColumns.join(","),
       });
+      for (const [key, value] of Object.entries(extra)) if (value) params.set(key, value);
       if (search) params.set("q", search);
       const response = await fetch(
         `/api/wait-lists/${encodeURIComponent(waitlist.id)}/subscribers?${params}`,
@@ -353,7 +364,10 @@ export function AudienceTable({
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `${waitlist.name || "project"}-${isForm ? "responses" : "signups"}.csv`;
+      anchor.download =
+        groups === true
+          ? "entries.csv"
+          : `${waitlist.name || "project"}-${isForm ? "responses" : "signups"}.csv`;
       anchor.click();
       URL.revokeObjectURL(url);
       setSheet(null);
@@ -517,6 +531,7 @@ export function AudienceTable({
     setSelecting(true);
     try {
       const params = new URLSearchParams({ status, sort, delivery: deliveryFilter });
+      for (const [key, value] of Object.entries(extra)) if (value) params.set(key, value);
       if (search) params.set("q", search);
       params.set("select", "ids");
       const response = await fetch(
@@ -594,7 +609,7 @@ export function AudienceTable({
   const emptyTitle =
     deliveryFilter === "failed"
       ? "No failed confirmation emails"
-      : search
+      : search || Object.values(extra).some(Boolean)
         ? `No ${isForm ? "responses" : "signups"} match these filters`
         : status === "verified"
           ? "No verified entries yet"
@@ -608,7 +623,7 @@ export function AudienceTable({
                   ? "No disqualified responses"
                   : `No ${isForm ? "responses" : "signups"} yet`;
   const emptyDescription =
-    search || status !== "all" || deliveryFilter !== "all"
+    search || Object.values(extra).some(Boolean) || status !== "all" || deliveryFilter !== "all"
       ? "Try a different search or filter."
       : `Publish and share your ${isForm ? "form" : "waitlist page"} to collect the first responses.`;
 
@@ -655,7 +670,7 @@ export function AudienceTable({
           const email = row.original.email;
           const displayLabel = email || "Anonymous respondent";
           return (
-            <span className="group inline-flex max-w-full items-center gap-1">
+            <span className="group inline-flex max-w-full flex-wrap items-center gap-1">
               <Button
                 type="button"
                 className="min-w-0 px-1 font-medium break-all underline-offset-4 focus-visible:underline sm:break-normal"
@@ -667,6 +682,18 @@ export function AudienceTable({
               >
                 {displayLabel}
               </Button>
+              {isForm && (
+                <span className="order-last grid w-full gap-1 px-1 text-xs text-product-text-secondary sm:hidden">
+                  {row.original.customFields
+                    ?.filter((e) => e.value && e.value.length !== 0)
+                    .slice(0, 2)
+                    .map((e) => (
+                      <span className="truncate" key={e.id}>
+                        {e.label || e.id} · {formatCellPreview(e.value)}
+                      </span>
+                    ))}
+                </span>
+              )}
               {email ? (
                 <Button
                   type="button"
@@ -1061,6 +1088,21 @@ export function AudienceTable({
         />
       ) : (
         <>
+          {isForm && (
+            <ResponseViews
+              id={waitlist.id}
+              fields={formFieldDefs}
+              config={{ query, filter, columns: visibleCustomIds, extra }}
+              onApply={(next) => {
+                setQuery(next.query);
+                setSearch(next.query.trim());
+                setFilter(next.filter);
+                setExtra(next.extra);
+                setVisibleCustomIds(next.columns);
+                resetList();
+              }}
+            />
+          )}
           <div className="min-w-0" aria-busy={isUpdating}>
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4 max-[640px]:items-stretch">
               <search className="w-full sm:max-w-sm">
@@ -1143,7 +1185,11 @@ export function AudienceTable({
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    {FILTER_OPTIONS.map((option) => (
+                    {FILTER_OPTIONS.filter(
+                      (o) =>
+                        isForm ||
+                        !["completed", "partial", "qualified", "disqualified"].includes(o.value),
+                    ).map((option) => (
                       <SelectItem key={option.value} value={option.value}>
                         {option.label}
                       </SelectItem>
@@ -1595,6 +1641,37 @@ export function AudienceTable({
                         </div>
                       )}
                     </dl>
+                    {isForm && profile.editRevision > 0 && (
+                      <details className="my-3 text-sm">
+                        <summary>
+                          Revision {profile.editRevision} · Review connected records
+                        </summary>
+                        {profile.editHistory?.map((item) => (
+                          <p key={item.revision}>
+                            {formatDate(item.at)} · {item.fields.join(", ")}
+                          </p>
+                        ))}
+                      </details>
+                    )}
+                    {isForm && canManage && profile.editUntil && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={async () => {
+                          const res = await fetch("/api/wait-lists/" + waitlist.id + "/views", {
+                            method: "POST",
+                            body: JSON.stringify({ revoke: profile.id }),
+                          });
+                          if (res.ok) {
+                            setSheet(null);
+                            void refetch();
+                            toast.success("Edit link revoked.");
+                          } else toast.error("Could not revoke access.");
+                        }}
+                      >
+                        Revoke edit link
+                      </Button>
+                    )}
                     <FormResponsesDrawerSection profile={profile} fieldDefs={formFieldDefs} />
                   </div>
                 </>
@@ -1622,6 +1699,15 @@ export function AudienceTable({
                         Clear
                       </Button>
                     </div>
+                    {isForm && formFieldDefs.some((f) => f.type === "group") && (
+                      <Button
+                        variant="outline"
+                        disabled={exporting}
+                        onClick={() => exportCsv(true)}
+                      >
+                        Download group entries
+                      </Button>
+                    )}
                     {allExportColumns.map((column) => (
                       <Label key={column.key} className="flex items-center gap-3 py-1.5">
                         <Checkbox

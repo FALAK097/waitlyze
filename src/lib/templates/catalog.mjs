@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { isSafePattern } from "../forms/field-validation.mjs";
 import { TEMPLATE_IDS } from "./gallery.mjs";
 
 const text = (max) => z.string().max(max);
@@ -298,6 +299,9 @@ const customFieldSchema = z.strictObject({
     "rating",
     "nps",
     "date",
+    "daterange",
+    "group",
+    "address",
     "url",
     "phone",
     "file",
@@ -316,6 +320,47 @@ const customFieldSchema = z.strictObject({
   paramName: z.string().max(60).default(""),
   consentUrl: href.default(""),
   consentLinkLabel: text(80).default(""),
+  // Address: optional list of accepted countries (ISO 3166-1 alpha-2).
+  optionKeys: z.array(z.string().min(1).max(60)).max(40).optional(),
+  group: z
+    .strictObject({
+      minRows: z.number().int().min(0).max(20),
+      maxRows: z.number().int().min(1).max(20),
+      columns: z
+        .array(
+          z.strictObject({
+            id: z.string().regex(/^[a-z0-9-]{1,40}$/i),
+            label: text(80),
+            type: z.enum(["text", "number", "date"]),
+          }),
+        )
+        .min(1)
+        .max(8),
+    })
+    .optional(),
+  countries: z
+    .array(
+      z
+        .string()
+        .trim()
+        .regex(/^[A-Za-z]{2}$/, "Use two-letter country codes."),
+    )
+    .max(100)
+    .optional(),
+  // Date and date range: limit picks to today or earlier / later.
+  dateLimit: z.enum(["any", "past", "future"]).optional(),
+  // Plain-language presets for length, range, format and allowed values.
+  validation: z
+    .strictObject({
+      minLength: z.number().int().min(1).max(10000).optional(),
+      minValue: z.number().min(-1e9).max(1e9).optional(),
+      maxValue: z.number().min(-1e9).max(1e9).optional(),
+      format: z.enum(["letters", "digits", "alphanumeric", "custom"]).optional(),
+      pattern: z.string().max(120).optional(),
+      allowedValues: z.array(text(100)).max(100).optional(),
+      message: text(140).optional(),
+    })
+    .optional(),
 });
 
 const hiddenFieldSchema = z.strictObject({
@@ -411,6 +456,8 @@ export const templateFormSchema = z
       .default("unique_email"),
     collectEmail: z.boolean().default(true),
     requireEmail: z.boolean().default(true),
+    editHours: z.number().int().min(1).max(720).optional(),
+    editableIds: z.array(z.string().max(40)).max(60).optional(),
     enablePartialSubmissions: z.boolean().default(false),
     showProgressBar: z.boolean().default(true),
     welcomeTitle: text(140).default(""),
@@ -462,6 +509,44 @@ export const templateFormSchema = z
           path: ["customFields", index, "id"],
         });
       ids.add(field.id.toLowerCase());
+      if (
+        field.type === "group" &&
+        (!field.group ||
+          field.group.minRows > field.group.maxRows ||
+          new Set(field.group.columns.map((c) => c.id)).size !== field.group.columns.length)
+      )
+        ctx.addIssue({
+          code: "custom",
+          message: "Check the group fields and row limits.",
+          path: ["customFields", index],
+        });
+      if (
+        field.optionKeys &&
+        (new Set(field.optionKeys).size !== field.options.length ||
+          field.optionKeys.length !== field.options.length)
+      )
+        ctx.addIssue({
+          code: "custom",
+          message: "Each choice needs a unique key.",
+          path: ["customFields", index, "optionKeys"],
+        });
+      const rules = field.validation;
+      if (rules?.format === "custom" && !isSafePattern(rules.pattern))
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Use a simpler pattern (up to 120 characters, no repeated groups).",
+          path: ["customFields", index, "validation", "pattern"],
+        });
+      if (
+        Number.isFinite(rules?.minValue) &&
+        Number.isFinite(rules?.maxValue) &&
+        rules.minValue > rules.maxValue
+      )
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "The minimum can't be higher than the maximum.",
+          path: ["customFields", index, "validation", "minValue"],
+        });
       if (["select", "multiselect"].includes(field.type) && field.options.length === 0)
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

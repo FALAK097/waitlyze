@@ -181,7 +181,7 @@ export function WebhookSettings({
     const created = await call("", "POST", {
       name,
       url,
-      events: isForm ? events.slice(0, 2) : events,
+      events: isForm ? [...events.slice(0, 2), "response.updated"] : events,
       includeSubscriberData,
     });
     if (created) {

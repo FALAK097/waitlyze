@@ -128,7 +128,7 @@ export function registerWaitlyzeResources(server, authContext) {
           status: true,
           showReferrals: true,
           customDomain: { select: { hostname: true, status: true } },
-          _count: { select: { signUps: true } },
+          _count: { select: { signUps: { where: { submissionStatus: { not: "PARTIAL" } } } } },
         },
         orderBy: { createdAt: "desc" },
         take: 100,
@@ -237,7 +237,7 @@ export function registerWaitlyzeResources(server, authContext) {
             lastErrorCode: true,
           },
         },
-        _count: { select: { signUps: true } },
+        _count: { select: { signUps: { where: { submissionStatus: { not: "PARTIAL" } } } } },
       });
       const verifiedSignups = await prisma.signUp.count({
         where: { waitListId: waitlist.id, verifiedAt: { not: null } },

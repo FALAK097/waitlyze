@@ -11,6 +11,7 @@ import {
   audienceOrderBy,
   audienceWhere,
   buildExportRow,
+  csvCell,
   exportHeaderRow,
   isJoinedSort,
   isPositionSort,
@@ -88,7 +89,7 @@ async function getAccess(request, id) {
       : [];
     for (const f of fields) {
       if (f.type !== "statement" && f.type !== "hidden" && !defsMap.has(f.id)) {
-        defsMap.set(f.id, { id: f.id, label: f.label, type: f.type });
+        defsMap.set(f.id, { id: f.id, label: f.label, type: f.type, options: f.options });
       }
     }
   }
@@ -147,7 +148,7 @@ function failedVerificationWhere(waitListId, filters) {
     AND (${filters.visibleOnly === false} OR "signup"."freeAudienceVisible" = 1)
     AND (${filters.status} = 'all'
       OR (${filters.status} = 'verified' AND "signup"."verifiedAt" IS NOT NULL)
-      OR (${filters.status} = 'pending' AND "signup"."verifiedAt" IS NULL)
+      OR (${filters.status} = 'pending' AND "signup"."submissionStatus"!='PARTIAL' AND "signup"."verifiedAt" IS NULL)
       OR (${filters.status} = 'partial' AND "signup"."submissionStatus" = 'PARTIAL')
       OR (${filters.status} = 'qualified' AND "signup"."submissionStatus" = 'QUALIFIED')
       OR (${filters.status} = 'disqualified' AND "signup"."submissionStatus" = 'DISQUALIFIED'))
@@ -303,7 +304,7 @@ function positionAudienceWhere(waitListId, filters) {
     AND (${filters.visibleOnly === false} OR "signup"."freeAudienceVisible" = 1)
     AND (${filters.status} = 'all'
       OR (${filters.status} = 'verified' AND "signup"."verifiedAt" IS NOT NULL)
-      OR (${filters.status} = 'pending' AND "signup"."verifiedAt" IS NULL)
+      OR (${filters.status} = 'pending' AND "signup"."submissionStatus"!='PARTIAL' AND "signup"."verifiedAt" IS NULL)
       OR (${filters.status} = 'partial' AND "signup"."submissionStatus" = 'PARTIAL')
       OR (${filters.status} = 'qualified' AND "signup"."submissionStatus" = 'QUALIFIED')
       OR (${filters.status} = 'disqualified' AND "signup"."submissionStatus" = 'DISQUALIFIED'))
@@ -368,7 +369,7 @@ async function rankedAudiencePage(waitListId, filters, pageIndex) {
 }
 
 async function rankedFailedAudiencePage(waitListId, filters, pageIndex) {
-  const where = failedVerificationWhere(waitListId, filters);
+  const where = filteredWhere(waitListId, filters);
   return prisma.$queryRaw`
     WITH referral_scores AS (
       SELECT referral."referredById" AS "referrerId", COUNT(*) AS score
@@ -461,8 +462,74 @@ async function* streamRankedPositions(sql, { batchSize = 500 } = {}) {
   }
 }
 
-async function failedVerificationPage(waitListId, filters, cursor, take, offset = null) {
-  const where = failedVerificationWhere(waitListId, filters);
+function responseFilter(params, access, filters) {
+  const get = (k) => params.get(k)?.trim() || "";
+  const field = get("question"),
+    answer = get("answer"),
+    tag = get("tag"),
+    from = get("from"),
+    until = get("until");
+  const numeric = ["min", "max", "score", "maxScore"];
+  if (
+    ![field, answer, tag, from, until, ...numeric.map(get)].some(Boolean) &&
+    filters.status !== "completed"
+  )
+    return null;
+  if (
+    access.kind !== "FORM" ||
+    isPositionSort(filters.sort) ||
+    answer.length > 300 ||
+    tag.length > 40 ||
+    (field && !access.formFieldDefs.some((f) => f.id === field)) ||
+    (!field && (answer || get("min") || get("max"))) ||
+    [from, until].some((date) => date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) ||
+    numeric.some((k) => get(k) && !Number.isFinite(Number(get(k))))
+  )
+    return false;
+  const clauses = [];
+  if (from) clauses.push(Prisma.sql`date(signup.createdAt)>=${from}`);
+  if (until) clauses.push(Prisma.sql`date(signup.createdAt)<=${until}`);
+  if (tag)
+    clauses.push(
+      Prisma.sql`EXISTS(SELECT 1 FROM json_each(signup.tags) WHERE lower(value)=lower(${tag}))`,
+    );
+  if (get("score")) clauses.push(Prisma.sql`signup.qualificationScore>=${Number(get("score"))}`);
+  if (get("maxScore"))
+    clauses.push(Prisma.sql`signup.qualificationScore<=${Number(get("maxScore"))}`);
+  if (field) {
+    const test = [Prisma.sql`json_extract(a.value,'$.id')=${field}`];
+    if (answer)
+      test.push(
+        Prisma.sql`EXISTS(SELECT 1 FROM json_each(a.value,'$.value') v WHERE lower(v.value)=lower(${answer}))`,
+      );
+    if (get("min") || get("max")) {
+      test.push(
+        Prisma.sql`json_extract(a.value,'$.value')!='' AND json_extract(a.value,'$.type') IN ('number','nps','rating')`,
+      );
+      if (get("min"))
+        test.push(Prisma.sql`CAST(json_extract(a.value,'$.value') AS REAL)>=${Number(get("min"))}`);
+      if (get("max"))
+        test.push(Prisma.sql`CAST(json_extract(a.value,'$.value') AS REAL)<=${Number(get("max"))}`);
+    }
+    clauses.push(
+      Prisma.sql`EXISTS(SELECT 1 FROM json_each(signup.customFields) a WHERE ${Prisma.join(test, " AND ")})`,
+    );
+  }
+  if (filters.status === "completed") {
+    filters.status = "all";
+    clauses.push(Prisma.sql`signup.submissionStatus='COMPLETED'`);
+  }
+  return Prisma.join(clauses, " AND ");
+}
+function filteredWhere(id, filters) {
+  const base =
+    filters.delivery === "failed"
+      ? failedVerificationWhere(id, filters)
+      : positionAudienceWhere(id, filters);
+  return filters.extra ? Prisma.sql`${base} AND ${filters.extra}` : base;
+}
+async function filteredPage(waitListId, filters, cursor, take, offset = null) {
+  const where = filteredWhere(waitListId, filters);
   const after = offset == null ? failedVerificationAfter(filters, cursor) : Prisma.empty;
   const paging =
     offset == null ? Prisma.sql`LIMIT ${take}` : Prisma.sql`LIMIT ${take} OFFSET ${offset}`;
@@ -472,7 +539,8 @@ async function failedVerificationPage(waitListId, filters, cursor, take, offset 
       "signup"."device", "signup"."deviceType",
       "signup"."referralCode", "signup"."utmSource", "signup"."utmMedium",
       "signup"."utmCampaign", "signup"."utmTerm", "signup"."utmContent",
-      "signup"."landingPage", "signup"."referrer", "signup"."points"
+      "signup"."landingPage", "signup"."referrer", "signup"."points", "signup"."submissionStatus", "signup"."qualificationScore",
+       "signup"."customFields", "signup"."tags","signup"."hiddenFields","signup"."endingId","signup"."editHistory","signup"."editRevision","signup"."editUntil","signup"."draftExpiresAt"
     FROM "sign_ups" AS "signup"
     WHERE ${where} ${after}
     ORDER BY
@@ -495,11 +563,19 @@ async function failedVerificationPage(waitListId, filters, cursor, take, offset 
     createdAt: parseSqliteDate(row.createdAt),
     verifiedAt: parseSqliteDate(row.verifiedAt),
     points: Number(row.points ?? 0),
+    qualificationScore: Number(row.qualificationScore || 0),
+    editRevision: Number(row.editRevision || 0),
+    ...Object.fromEntries(
+      ["tags", "customFields", "hiddenFields", "editHistory"].map((k) => [
+        k,
+        typeof row[k] === "string" ? JSON.parse(row[k]) : row[k],
+      ]),
+    ),
   }));
 }
 
-async function failedVerificationCount(waitListId, filters) {
-  const where = failedVerificationWhere(waitListId, filters);
+async function filteredCount(waitListId, filters) {
+  const where = filteredWhere(waitListId, filters);
   const [result] = await prisma.$queryRaw(
     Prisma.sql`SELECT COUNT(*) AS total FROM "sign_ups" AS "signup" WHERE ${where}`,
   );
@@ -540,6 +616,10 @@ const ROW_SELECT = {
   utmContent: true,
   points: true,
   customFields: true,
+  editHistory: true,
+  editRevision: true,
+  editUntil: true,
+  draftExpiresAt: true,
   submissionStatus: true,
   qualificationScore: true,
   tags: true,
@@ -584,14 +664,17 @@ export async function GET(request, { params }) {
     const direction = filters.sort === "joined_asc" ? "asc" : "desc";
     const cursor = url.searchParams.get("cursor");
     const pageIndex = Math.max(0, Number.parseInt(url.searchParams.get("page") || "0", 10) || 0);
-    const failedOnly = filters.delivery === "failed";
+    filters.extra = responseFilter(url.searchParams, access, filters);
+    if (filters.extra === false)
+      return NextResponse.json({ error: "Check response filters." }, { status: 400 });
+    const failedOnly = filters.delivery === "failed" || Boolean(filters.extra);
     const cursorMode = isJoinedSort(filters.sort);
     if (cursor && cursorMode && cursor.length > 128)
       return NextResponse.json({ error: "Invalid page cursor." }, { status: 400 });
 
     if (url.searchParams.get("select") === "ids") {
       const ids = failedOnly
-        ? (await failedVerificationPage(id, filters, null, ID_SELECT_LIMIT)).map((row) => row.id)
+        ? (await filteredPage(id, filters, null, ID_SELECT_LIMIT + 1)).map((row) => row.id)
         : (
             await prisma.signUp.findMany({
               where: audienceWhere(id, access.scope, filters),
@@ -635,8 +718,8 @@ export async function GET(request, { params }) {
       if (cursor && !after)
         return NextResponse.json({ error: "Invalid page cursor." }, { status: 400 });
       [rows, total] = await Promise.all([
-        failedVerificationPage(id, filters, after, AUDIENCE_PAGE_SIZE + 1),
-        failedVerificationCount(id, filters),
+        filteredPage(id, filters, after, AUDIENCE_PAGE_SIZE + 1),
+        filteredCount(id, filters),
       ]);
     } else if (!failedOnly && !isPositionSort(filters.sort)) {
       const where = audienceWhere(id, access.scope, filters);
@@ -683,14 +766,8 @@ export async function GET(request, { params }) {
       const [matches, count] = await Promise.all([
         access.showReferrals && isPositionSort(filters.sort)
           ? rankedFailedAudiencePage(id, filters, pageIndex)
-          : failedVerificationPage(
-              id,
-              filters,
-              null,
-              AUDIENCE_PAGE_SIZE + 1,
-              pageIndex * AUDIENCE_PAGE_SIZE,
-            ),
-        failedVerificationCount(id, filters),
+          : filteredPage(id, filters, null, AUDIENCE_PAGE_SIZE + 1, pageIndex * AUDIENCE_PAGE_SIZE),
+        filteredCount(id, filters),
       ]);
       total = count;
       if (access.showReferrals && isPositionSort(filters.sort)) {
@@ -789,12 +866,16 @@ export async function POST(request, { params }) {
     if (!columns)
       return NextResponse.json({ error: "Select at least one export column." }, { status: 400 });
     const direction = filters.sort === "joined_asc" ? "asc" : "desc";
-    const failedOnly = filters.delivery === "failed";
+    filters.extra = responseFilter(url.searchParams, access, filters);
+    if (filters.extra === false)
+      return NextResponse.json({ error: "Check response filters." }, { status: 400 });
+    const failedOnly = filters.delivery === "failed" || Boolean(filters.extra);
     const where = audienceWhere(id, access.scope, filters);
     const needReferrals = columns.includes("referrals");
     const needPosition = columns.includes("position") && access.showReferrals;
     const select = { id: true, email: true, createdAt: true, verifiedAt: true };
-    if (columns.includes("submission_status")) select.submissionStatus = true;
+    if (columns.includes("submission_status") || columns.includes("status"))
+      select.submissionStatus = true;
     if (columns.includes("qualification_score")) select.qualificationScore = true;
     if (columns.includes("tags")) select.tags = true;
     if (columns.some((col) => col.startsWith("cf:"))) select.customFields = true;
@@ -819,9 +900,11 @@ export async function POST(request, { params }) {
       };
     const joinedSort = isJoinedSort(filters.sort);
     const positionSort = isPositionSort(filters.sort);
+    const children = url.searchParams.get("rows") === "groups";
+    if (children) select.customFields = true;
     const encoder = new TextEncoder();
     async function* generateCsv() {
-      yield `${exportHeaderRow(columns, customFieldMap)}\r\n`;
+      yield `${children ? "Response ID,Group ID,Group,Row ID,Field ID,Field,Answer" : exportHeaderRow(columns, customFieldMap)}\r\n`;
 
       // Position-sort rows carry their rank from the cursor below, so the global
       // positions map is only needed when the position column is exported under
@@ -835,6 +918,26 @@ export async function POST(request, { params }) {
           if (filters.visibleOnly && row.referredBy?.[0]?.referredBy?.freeAudienceVisible === false)
             row.referredBy = [];
           const position = row.position ?? positions.get(row.id) ?? "";
+          if (children) {
+            for (const group of row.customFields || [])
+              if (group.type === "group")
+                for (const entry of group.value)
+                  for (const col of group.columns)
+                    yield (
+                      [
+                        row.id,
+                        group.id,
+                        group.label,
+                        entry.id,
+                        col.id,
+                        col.label,
+                        entry.values[col.id],
+                      ]
+                        .map(csvCell)
+                        .join(",") + "\r\n"
+                    );
+            continue;
+          }
           yield `${buildExportRow(row, columns, { referralCount: counts.get(row.id) ?? 0, position, customFieldMap })}\r\n`;
         }
       };
@@ -885,7 +988,7 @@ export async function POST(request, { params }) {
       } else if (joinedSort) {
         let failedCursor;
         while (true) {
-          const rows = await failedVerificationPage(id, filters, failedCursor, 500);
+          const rows = await filteredPage(id, filters, failedCursor, 500);
           for await (const row of enrichAndStream(rows)) yield row;
           if (rows.length < 500) break;
           failedCursor = { id: rows.at(-1).id, createdAt: rows.at(-1).createdAt };
@@ -893,7 +996,7 @@ export async function POST(request, { params }) {
       } else if (!positionSort) {
         let failedCursor;
         while (true) {
-          const rows = await failedVerificationPage(id, filters, failedCursor, 500);
+          const rows = await filteredPage(id, filters, failedCursor, 500);
           for await (const row of enrichAndStream(rows)) yield row;
           if (rows.length < 500) break;
           failedCursor = rows.at(-1);

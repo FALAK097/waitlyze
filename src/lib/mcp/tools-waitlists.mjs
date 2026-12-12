@@ -86,7 +86,7 @@ export function registerWaitlistMcpTools(server, authContext) {
             createdAt: true,
             updatedAt: true,
             customDomain: { select: { hostname: true, status: true } },
-            _count: { select: { signUps: true } },
+            _count: { select: { signUps: { where: { submissionStatus: { not: "PARTIAL" } } } } },
           },
         });
         return {
@@ -162,7 +162,7 @@ export function registerWaitlistMcpTools(server, authContext) {
                 lastErrorCode: true,
               },
             },
-            _count: { select: { signUps: true } },
+            _count: { select: { signUps: { where: { submissionStatus: { not: "PARTIAL" } } } } },
           },
         );
         const verifiedSignups = await prisma.signUp.count({

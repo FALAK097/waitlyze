@@ -55,7 +55,7 @@ export async function GET(request, { params }) {
         lastErrorCode: true,
       },
     },
-    _count: { select: { signUps: true } },
+    _count: { select: { signUps: { where: { submissionStatus: { not: "PARTIAL" } } } } },
   });
   if (check.error) return check.error;
   const { waitlist } = check;

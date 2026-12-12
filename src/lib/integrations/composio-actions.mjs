@@ -255,7 +255,11 @@ export async function deliverComposioAction(db, event, now = new Date()) {
       if (!field?.id || field.type === "file" || field.type === "hidden") continue;
       answer.set(
         field.id,
-        Array.isArray(field.value) ? field.value.join(", ") : String(field.value ?? ""),
+        field.type === "group"
+          ? JSON.stringify(field.value)
+          : Array.isArray(field.value)
+            ? field.value.join(", ")
+            : String(field.value ?? ""),
       );
     }
     const context = {

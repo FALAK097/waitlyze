@@ -2,9 +2,12 @@ import { createHash } from "node:crypto";
 
 import { renderSubscriberVerification } from "../../emails/render.jsx";
 import { getWorkspaceEntitlements } from "../billing/plans.mjs";
+import { checkFormLifecycle, getPublishedFormConfig } from "../campaigns/form-rules.mjs";
 import { notifyBroadcastSummary } from "../emails/founder-notifications.mjs";
+import { digest } from "../forms/access.mjs";
 import { deliverChatNotification } from "../integrations/chat-notifiers.mjs";
 import { deliverComposioAction } from "../integrations/composio-actions.mjs";
+import { decryptIntegrationSecret } from "../integrations/secrets.mjs";
 import { dispatchAutomationStep, processAutomationTrigger } from "./automations.mjs";
 import { emailBrandFromSnapshot } from "./brand.mjs";
 import { queueDueBroadcasts } from "./broadcast-queue.mjs";
@@ -625,6 +628,10 @@ export async function dispatchPendingOutboxEvents(
   if (!eventKeys && sweepScheduled) {
     try {
       await queueDueBroadcasts(db, now);
+      if (!chatOnly)
+        await db.signUp.deleteMany({
+          where: { submissionStatus: "PARTIAL", draftExpiresAt: { lte: now } },
+        });
     } catch (error) {
       console.error("Scheduled broadcast sweep failed:", error?.message || "unknown error");
     }
@@ -690,6 +697,73 @@ export async function dispatchPendingOutboxEvents(
     result.claimed++;
     const payload = safePayload(event.payload);
     const attempt = event.attempts + 1;
+    if (event.type === "DRAFT_REMINDER") {
+      let status = "DELIVERED";
+      try {
+        const { token, to } = JSON.parse(decryptIntegrationSecret(event.payload.encrypted));
+        const draft = await db.signUp.findFirst({
+          where: {
+            id: event.payload.id,
+            waitListId: event.waitListId,
+            email: to,
+            resumeTokenHash: digest(token),
+            draftExpiresAt: { gt: now },
+            submissionStatus: "PARTIAL",
+            waitList: { status: "PUBLISHED" },
+          },
+          select: {
+            draftState: true,
+            waitList: { select: { publicSlug: true, publishedRevision: true } },
+          },
+        });
+        const form =
+          draft?.draftState?.reminder &&
+          draft.draftState.revision === draft.waitList.publishedRevision
+            ? await getPublishedFormConfig(db, event.waitListId)
+            : null;
+        if (
+          form?.enablePartialSubmissions &&
+          checkFormLifecycle(
+            form,
+            await db.signUp.count({
+              where: { waitListId: event.waitListId, submissionStatus: { not: "PARTIAL" } },
+            }),
+            now,
+          ).open
+        ) {
+          const url = new URL(
+            "/f/" + encodeURIComponent(draft.waitList.publicSlug),
+            process.env.BETTER_AUTH_URL,
+          );
+          url.hash = "resume=" + token;
+          const response = await sendPlatform({
+            to,
+            subject: "Finish your saved form",
+            text:
+              "You requested a reminder. Use this private link to finish or discard your draft: " +
+              url.href,
+            html: `<p>You requested a reminder.</p><a href="${url.href}">Finish or discard your saved form</a>`,
+            idempotencyKey: event.id,
+          });
+          if (response?.error) throw new Error("Delivery failed");
+          result.accepted++;
+        } else result.skipped++;
+      } catch {
+        status = "FAILED";
+        result.failed++;
+      }
+      await db.outboxEvent.update({
+        where: { id: event.id },
+        data: {
+          status,
+          processedAt: now,
+          lockedAt: null,
+          payload: { id: event.payload.id },
+          lastErrorCode: status === "FAILED" ? "REMINDER_FAILED" : null,
+        },
+      });
+      return;
+    }
     if (event.type === "CHAT_NOTIFICATION_REQUESTED") {
       try {
         // Webhook POSTs have no provider idempotency key. Do not retry a

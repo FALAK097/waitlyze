@@ -11,9 +11,10 @@ import { CountryMultiSelect } from "@/components/reui/country-multi-select";
 import { Button } from "@/components/ui/button";
 
 import { EndingsEditor } from "./forms/endings-editor";
+import { FieldSettings, defaultGroup } from "./forms/field-settings";
 import { LifecycleEditor } from "./forms/lifecycle-editor";
 import { LogicRulesEditor } from "./forms/logic-rules-editor";
-import { EditableText, OptionList } from "./forms/question-studio";
+import { EditableText } from "./forms/question-studio";
 import { Field, ListField, SelectField, Toggle } from "./snapshot-editor-fields";
 
 const PRESENTATION_MODES = [
@@ -40,6 +41,9 @@ export const FIELD_TYPES = [
   { id: "rating", label: "Star rating" },
   { id: "nps", label: "NPS scale (0–10)" },
   { id: "date", label: "Date" },
+  { id: "daterange", label: "Date range" },
+  { id: "address", label: "Address" },
+  { id: "group", label: "Repeating group" },
   { id: "url", label: "Website URL" },
   { id: "phone", label: "Phone number" },
   { id: "file", label: "File upload" },
@@ -202,12 +206,12 @@ export function FormPanel({
               <Toggle
                 label={
                   canPartialSubmissions
-                    ? "Save partial progress as draft responses"
-                    : "Save partial progress (Pro feature)"
+                    ? "Save unfinished responses"
+                    : "Save unfinished responses (Pro)"
                 }
                 checked={Boolean(form.enablePartialSubmissions)}
                 disabled={!canPartialSubmissions}
-                hint="Captures started responses automatically even before respondents finish the last question."
+                hint="See drafts for seven days and let people resume with a private link."
                 onChange={(enablePartialSubmissions) => update({ enablePartialSubmissions })}
               />
             )}
@@ -331,7 +335,7 @@ export function FormPanel({
 
           {customFields.map((field, index) => {
             if (focusId && focusId !== field.id) return null;
-            const isChoice = field.type === "select" || field.type === "multiselect";
+
             const isStatic = field.type === "statement" || field.type === "hidden";
             const supportsPlaceholder = [
               "text",
@@ -452,7 +456,12 @@ export function FormPanel({
                   value={field.type}
                   options={FIELD_TYPES}
                   onChange={(nextType) => {
-                    const patch = { type: nextType };
+                    const patch = {
+                      type: nextType,
+                      validation: undefined,
+                      maxLength: undefined,
+                      group: nextType === "group" ? field.group || defaultGroup() : undefined,
+                    };
                     if (
                       (nextType === "select" || nextType === "multiselect") &&
                       (!Array.isArray(field.options) || field.options.length === 0)
@@ -516,13 +525,11 @@ export function FormPanel({
                   />
                 )}
 
-                {isChoice && (
-                  <OptionList
-                    options={field.options || []}
-                    onChange={(options) => updateField(field.id, { options })}
-                  />
-                )}
-
+                <FieldSettings
+                  key={field.id}
+                  field={field}
+                  update={(patch) => updateField(field.id, patch)}
+                />
                 {field.type === "rating" && (
                   <SelectField
                     label="Scale size"
@@ -698,6 +705,51 @@ export function FormPanel({
                 endings={endingScreens}
                 onChange={(nextEndings) => update({ endingScreens: nextEndings })}
               />
+            </Disclosure>
+          )}
+          {kind === "FORM" && (
+            <Disclosure title="Response edits">
+              <Toggle
+                label="Allow corrections"
+                checked={Boolean(form.editHours)}
+                onChange={(enabled) =>
+                  update({ editHours: enabled ? 24 : undefined, editableIds: [] })
+                }
+              />
+              {form.editHours && (
+                <>
+                  <SelectField
+                    label="Edit window"
+                    value={String(form.editHours)}
+                    options={[
+                      { id: "1", label: "1 hour" },
+                      { id: "24", label: "1 day" },
+                      { id: "168", label: "7 days" },
+                      { id: "720", label: "30 days" },
+                    ]}
+                    onChange={(v) => update({ editHours: Number(v) })}
+                  />
+                  <p className="text-caption">
+                    Choose what people can change using their private link.
+                  </p>
+                  {customFields
+                    .filter((f) => !["hidden", "statement", "consent", "file"].includes(f.type))
+                    .map((f) => (
+                      <Toggle
+                        key={f.id}
+                        label={f.label}
+                        checked={form.editableIds?.includes(f.id) || false}
+                        onChange={(value) =>
+                          update({
+                            editableIds: value
+                              ? [...(form.editableIds || []), f.id]
+                              : (form.editableIds || []).filter((id) => id !== f.id),
+                          })
+                        }
+                      />
+                    ))}
+                </>
+              )}
             </Disclosure>
           )}
           <Disclosure title="Schedule & response cap">

@@ -348,12 +348,16 @@ export async function addSubscriberDirectOp({
         alreadyExists: true,
         hidden: true,
         subscriber: existing,
-        totalSignups: await prisma.signUp.count({ where: { waitListId: waitlist.id } }),
+        totalSignups: await prisma.signUp.count({
+          where: { waitListId: waitlist.id, submissionStatus: { not: "PARTIAL" } },
+        }),
       };
     }
     const [summary, totalSignups] = await Promise.all([
       summarizeSignupRewards(prisma, waitlist.id, existing),
-      prisma.signUp.count({ where: { waitListId: waitlist.id } }),
+      prisma.signUp.count({
+        where: { waitListId: waitlist.id, submissionStatus: { not: "PARTIAL" } },
+      }),
     ]);
     return {
       alreadyExists: true,
@@ -368,7 +372,12 @@ export async function addSubscriberDirectOp({
   const phoneError = validatePhoneNumber(phone, snapshot.form);
   if (phoneError) throw new InputValidationError(phoneError);
 
-  const customAnswerResult = sanitizeCustomFieldAnswers(snapshot.form, customFields);
+  const customAnswerResult = sanitizeCustomFieldAnswers(
+    snapshot.form,
+    customFields && !Array.isArray(customFields)
+      ? Object.entries(customFields).map(([id, value]) => ({ id, value }))
+      : customFields,
+  );
   if (customAnswerResult.error) throw new InputValidationError(customAnswerResult.error);
 
   if (!autoVerify) {
@@ -561,12 +570,16 @@ export async function addSubscriberDirectOp({
       alreadyExists: false,
       hidden: true,
       subscriber: freshSubscriber,
-      totalSignups: await prisma.signUp.count({ where: { waitListId: waitlist.id } }),
+      totalSignups: await prisma.signUp.count({
+        where: { waitListId: waitlist.id, submissionStatus: { not: "PARTIAL" } },
+      }),
     };
   }
   const [summary, totalSignups] = await Promise.all([
     summarizeSignupRewards(prisma, waitlist.id, freshSubscriber),
-    prisma.signUp.count({ where: { waitListId: waitlist.id } }),
+    prisma.signUp.count({
+      where: { waitListId: waitlist.id, submissionStatus: { not: "PARTIAL" } },
+    }),
   ]);
 
   return {

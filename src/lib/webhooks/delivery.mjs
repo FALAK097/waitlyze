@@ -45,6 +45,7 @@ const RETRYABLE = new Set([408, 425, 429]);
 export const WEBHOOK_EVENT_TYPES = Object.freeze([
   "signup.created",
   "signup.verified",
+  "response.updated",
   "referral.completed",
   "milestone.reached",
 ]);

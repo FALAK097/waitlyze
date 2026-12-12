@@ -9,6 +9,10 @@
 - **Flexible forms.** Choose classic, multi-step, or conversational layouts with richer questions, conditional visibility, lead scoring, custom endings, and opening dates or response caps.
 - **Response details and insights.** Read question answers in respondent profiles, export answer columns, and review rating, choice, and NPS distributions.
 - **Free and Pro.** Free includes one waitlist, three forms, and 500 visible responses per UTC calendar month. Collection continues beyond the limit; Pro unlocks all saved responses.
+- **Saved views.** Filter responses by answer, score, tag, or date and save your preferred columns privately.
+- **Save and finish later.** Resume a draft on another device with a private link or request a reminder.
+- **Response edits.** Choose which answers people can change after submitting and when editing ends.
+- **New questions.** Collect addresses, date ranges, and repeating entries. Paste choices in bulk and customize validation messages.
 - **Google Sheets.** Map form questions to columns, check recent deliveries, and retry failed responses.
 - **Publish and share.** Share hosted forms, use popup and drawer embeds, and explore the interactive demo, form templates, and guides.
 

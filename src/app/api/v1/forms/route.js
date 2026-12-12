@@ -71,7 +71,7 @@ export async function GET(request) {
           createdAt: true,
           updatedAt: true,
           customDomain: { select: { hostname: true, status: true } },
-          _count: { select: { signUps: true } },
+          _count: { select: { signUps: { where: { submissionStatus: { not: "PARTIAL" } } } } },
         },
         orderBy: { createdAt: "desc" },
         take: limit,

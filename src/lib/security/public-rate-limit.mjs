@@ -24,6 +24,14 @@ export function publicClientIdentity(headers) {
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const policies = {
+  // Autosaves must never consume the final submission or verification email budget.
+  draft: {
+    global: [500000, DAY],
+    campaign: [100000, DAY],
+    client: [240, HOUR],
+    recipient: [2, DAY],
+    optionalRecipient: true,
+  },
   signup: {
     global: [250000, DAY],
     campaign: [100000, DAY],

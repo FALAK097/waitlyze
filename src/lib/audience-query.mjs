@@ -28,7 +28,11 @@ export function parseAudienceFilters(searchParams) {
   const utm = (searchParams.get("utm") ?? "").trim();
   const device = (searchParams.get("device") ?? "").trim();
   if (query.length > 120) return { error: "Search must be 120 characters or fewer." };
-  if (!["all", "verified", "pending", "partial", "qualified", "disqualified"].includes(status))
+  if (
+    !["all", "verified", "pending", "completed", "partial", "qualified", "disqualified"].includes(
+      status,
+    )
+  )
     return { error: "Invalid subscriber status." };
   if (!AUDIENCE_SORTS.includes(sort)) return { error: "Invalid sort order." };
   if (!["all", "failed"].includes(delivery)) return { error: "Invalid email filter." };
@@ -68,7 +72,9 @@ export function audienceWhere(waitListId, scope, filters) {
     waitList: scope,
     ...(filters.visibleOnly ? { freeAudienceVisible: true } : {}),
     ...(filters.status === "verified" ? { verifiedAt: { not: null } } : {}),
-    ...(filters.status === "pending" ? { verifiedAt: null } : {}),
+    ...(filters.status === "pending"
+      ? { verifiedAt: null, submissionStatus: { not: "PARTIAL" } }
+      : {}),
     ...(filters.status === "partial" ? { submissionStatus: "PARTIAL" } : {}),
     ...(filters.status === "qualified" ? { submissionStatus: "QUALIFIED" } : {}),
     ...(filters.status === "disqualified" ? { submissionStatus: "DISQUALIFIED" } : {}),
@@ -119,6 +125,7 @@ export function csvCell(value) {
 }
 
 export const EXPORT_COLUMNS = [
+  { key: "id", label: "Response ID" },
   { key: "email", label: "Email" },
   { key: "phone", label: "Phone" },
   { key: "status", label: "Status" },
@@ -151,7 +158,14 @@ export function formatCustomAnswerForExport(value) {
   if (value == null) return "";
   if (Array.isArray(value)) return value.join("; ");
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "object") return value.url || value.name || "";
+  if (typeof value === "object")
+    return (
+      value.url ||
+      value.name ||
+      Object.values(value)
+        .filter((v) => typeof v === "string")
+        .join(", ")
+    );
   return String(value);
 }
 
@@ -185,12 +199,28 @@ export function buildExportRow(subscriber, columns, extra = {}) {
   const customAnswers = new Map(
     (Array.isArray(subscriber.customFields) ? subscriber.customFields : [])
       .filter((entry) => entry && typeof entry.id === "string")
-      .map((entry) => [entry.id, entry.value]),
+      .map((entry) => [
+        entry.id,
+        entry.type === "group"
+          ? JSON.stringify(entry.value)
+          : entry.choiceKeys?.length
+            ? [entry.value]
+                .flat()
+                .map((v, i) => v + " [" + entry.choiceKeys[i] + "]")
+                .join(", ")
+            : entry.value,
+      ]),
   );
   const values = {
+    id: subscriber.id,
     email: subscriber.email || "Anonymous",
     phone: subscriber.phone ?? "",
-    status: subscriber.verifiedAt ? "Verified" : "Needs confirmation",
+    status:
+      subscriber.submissionStatus === "PARTIAL"
+        ? "Draft"
+        : subscriber.verifiedAt
+          ? "Verified"
+          : "Needs confirmation",
     submission_status: subscriber.submissionStatus ?? "COMPLETED",
     qualification_score: subscriber.qualificationScore ?? 0,
     tags: Array.isArray(subscriber.tags) ? subscriber.tags.join("; ") : "",

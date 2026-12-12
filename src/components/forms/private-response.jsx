@@ -1,0 +1,256 @@
+"use client";
+import { useState, useEffect } from "react";
+
+import { Button } from "@/components/ui/button";
+import { focusField } from "@/lib/forms/focus-field";
+
+import { RichFieldInput } from "./rich-field-inputs";
+
+export async function requestResponse(path, body) {
+  const response = await fetch("/api/v1/sign_up/" + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!response.ok) throw Object.assign(new Error(data.message || "Try again."), { details: data });
+  return data;
+}
+
+export function clearLocal(id) {
+  try {
+    const key = "waitlyze:draft:" + id;
+    localStorage.removeItem(key);
+    localStorage.removeItem(key + ":token");
+  } catch {
+    /* Storage may be blocked in embeds. */
+  }
+}
+
+export function PrivateLink({ slug, token, expires }) {
+  const [copied, setCopied] = useState(false);
+  const [fallback, setFallback] = useState(false);
+  const draft = token.startsWith("draft.");
+  const url = new URL(slug ? "/f/" + encodeURIComponent(slug) : location.pathname, location.origin);
+  url.hash = (draft ? "resume=" : "edit=") + token;
+  return (
+    <div className="mt-3 grid gap-2 text-left text-sm" data-ph-no-capture="">
+      <p>
+        Anyone with this link can {draft ? "finish your draft" : "edit your response"} until{" "}
+        {new Date(expires).toLocaleString()}.
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        className="justify-self-start"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(url.href);
+            setCopied(true);
+          } catch {
+            setFallback(true);
+          }
+        }}
+      >
+        {copied ? "Link copied" : draft ? "Copy resume link" : "Copy edit link"}
+      </Button>
+      {fallback && (
+        <input
+          aria-label="Private link"
+          className="w-full"
+          readOnly
+          onFocus={(e) => e.target.select()}
+          value={url.href}
+        />
+      )}
+    </div>
+  );
+}
+
+export function DraftControls({ waitListId, slug, collectEmail, initialDraft, busy, onSave }) {
+  const [saved, setSaved] = useState(initialDraft);
+  const [reminder, setReminder] = useState(!!initialDraft?.reminder);
+  const [error, setError] = useState("");
+  async function save(discard) {
+    setError("");
+    try {
+      const result = await onSave({ discard, reminder });
+      setSaved(result);
+      setError(result?.warning || "");
+      setReminder(!!result?.reminder);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+  return (
+    <details className="mt-5 text-left text-sm text-wl-text" data-ph-no-capture="">
+      <summary className="cursor-pointer py-2 font-medium underline underline-offset-4">
+        Save and finish later
+      </summary>
+      <p>
+        The form owner can see unfinished answers for up to seven days. This browser also keeps a
+        copy when storage is available.
+      </p>
+      {collectEmail && (
+        <label className="my-3 flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={reminder}
+            onChange={(e) => setReminder(e.target.checked)}
+          />
+          Email me a reminder tomorrow
+        </label>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button type="button" variant="outline" disabled={busy} onClick={() => save(false)}>
+          {saved?.reminder && !reminder
+            ? "Cancel reminder and replace link"
+            : saved
+              ? "Replace private link"
+              : "Get private link"}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={busy}
+          onClick={() => {
+            if (window.confirm("Delete your draft and disable its link?")) void save(true);
+          }}
+        >
+          Discard draft
+        </Button>
+      </div>
+      {saved && (
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            clearLocal(waitListId);
+            location.reload();
+          }}
+        >
+          Clear this device
+        </Button>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {saved && <PrivateLink key={saved.token} slug={slug} {...saved} />}
+    </details>
+  );
+}
+
+export function PrivateResponse({ waitListId, formConfig, children }) {
+  const [token, setToken] = useState("");
+  const [record, setRecord] = useState(null);
+  const [answers, setAnswers] = useState({});
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [history, setHistory] = useState(null);
+  useEffect(() => {
+    function openLink() {
+      const match = location.hash.match(/^#(?:resume|edit)=((?:draft|edit)\.[a-f0-9]{64})$/);
+      if (match) {
+        setRecord(null);
+        setHistory(null);
+        setAnswers({});
+        setError(null);
+        setToken(match[1]);
+        window.history.replaceState(window.history.state, "", location.pathname + location.search);
+      }
+    }
+    openLink();
+    window.addEventListener("hashchange", openLink);
+    return () => window.removeEventListener("hashchange", openLink);
+  }, []);
+  if (!token) return children(null);
+  const draft = token.startsWith("draft.");
+  if (record && draft) return children({ ...record, token });
+  async function submit(operation) {
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await requestResponse("access", {
+        waitListId,
+        token,
+        operation,
+        answers,
+        revision: record?.revision,
+      });
+      if (operation === "discard") {
+        clearLocal(waitListId);
+        setToken("");
+      } else if (operation === "correct") setHistory(data);
+      else {
+        setRecord(data);
+        setAnswers(data.answers);
+      }
+    } catch (e) {
+      setError(e.details || { message: "Couldn’t open your response. Try again." });
+      requestAnimationFrame(() => focusField(e.details?.errorFieldId));
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (history) return <p role="status">Response updated. Changed {history.fields.join(", ")}.</p>;
+  return (
+    <div className="grid gap-4 text-left text-wl-text" data-ph-no-capture="">
+      {record && (
+        <>
+          <h2 className="text-lg font-semibold">Edit your response</h2>
+          {formConfig.customFields
+            .filter((f) => record.ids.includes(f.id))
+            .map((field) => (
+              <RichFieldInput
+                key={field.id}
+                field={field}
+                value={answers[field.id]}
+                waitListId={waitListId}
+                onChange={(value) => setAnswers((prev) => ({ ...prev, [field.id]: value }))}
+                error={error?.errorFieldId === field.id ? error.message : undefined}
+              />
+            ))}
+        </>
+      )}
+      {error && <p role="alert">{error.message}</p>}
+      {error?.previous && (
+        <textarea
+          aria-label="Previous answers"
+          readOnly
+          value={JSON.stringify(error.previous, null, 2)}
+        />
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="public-action"
+          disabled={busy}
+          onClick={() => submit(record ? "correct" : "read")}
+        >
+          {record ? "Save changes" : draft ? "Resume draft" : "Edit response"}
+        </Button>
+        {draft && (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => {
+              if (window.confirm("Delete your draft and disable its link?")) void submit("discard");
+            }}
+          >
+            Discard draft
+          </Button>
+        )}
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={busy}
+          onClick={() => {
+            clearLocal(waitListId);
+            setToken("");
+          }}
+        >
+          Start a new response
+        </Button>
+      </div>
+    </div>
+  );
+}

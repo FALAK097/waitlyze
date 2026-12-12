@@ -102,7 +102,9 @@ export const GET = async (req) => {
 
   const [rewardSummary, totalSignups] = await Promise.all([
     summarizeSignupRewards(prisma, signUp.waitListId, signUp),
-    prisma.signUp.count({ where: { waitListId: signUp.waitListId } }),
+    prisma.signUp.count({
+      where: { waitListId: signUp.waitListId, submissionStatus: { not: "PARTIAL" } },
+    }),
   ]);
   const hideCounts = !rewardSummary?.available || Boolean(rewardSummary.hideCounts);
   const rank = hideCounts ? null : (rewardSummary.position ?? null);
@@ -195,6 +197,7 @@ export const POST = async (req) => {
       uniqueUserId: hypeSession,
       email: typeof body.email === "string" ? body.email : "",
       marketingConsent: body.marketingConsent === true,
+      offerEdit: true,
       signupProtection: turnstileVerified ? "turnstile" : "none",
       device,
       deviceType,
@@ -230,10 +233,11 @@ export const POST = async (req) => {
     const signUp = await createSignUp(data, body?.referralId);
     if (signUp.verificationEventKey) await dispatchVerificationNow(signUp.verificationEventKey);
     const totalSignups = await prisma.signUp
-      .count({ where: { waitListId: body.waitListId } })
+      .count({ where: { waitListId: body.waitListId, submissionStatus: { not: "PARTIAL" } } })
       .catch(() => null);
     return NextResponse.json({
       message: "Signed up successfully",
+      ...(signUp.editToken ? { editToken: signUp.editToken, editUntil: signUp.editUntil } : {}),
       signUp: legacySignupResponse({ ...signUp, totalSignups }, { includeReferralCode: true }),
     });
   } catch (error) {

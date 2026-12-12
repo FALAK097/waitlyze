@@ -310,7 +310,12 @@ async function renderWaitlistsResults({
           kind: true,
           presentationMode: true,
           updatedAt: true,
-          _count: { select: { signUps: true, impressions: true } },
+          _count: {
+            select: {
+              signUps: { where: { submissionStatus: { not: "PARTIAL" } } },
+              impressions: true,
+            },
+          },
         },
         orderBy: waitlistSortOrderBy(sort),
         skip: (pageNumber - 1) * PAGE_SIZE,

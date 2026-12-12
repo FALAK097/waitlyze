@@ -12,6 +12,7 @@ import {
   sanitizeCustomFieldAnswers,
   validatePhoneNumber,
 } from "@/lib/campaigns/form-rules.mjs";
+import { focusField } from "@/lib/forms/focus-field.js";
 import { cn } from "@/lib/utils";
 
 import { RichFieldInput } from "./rich-field-inputs";
@@ -22,6 +23,9 @@ import { RichFieldInput } from "./rich-field-inputs";
  * and partial submission sync.
  */
 export function ConversationalForm({
+  initialStep = 0,
+  resumed = false,
+  onStepChange,
   waitListId,
   formConfig,
   brand,
@@ -51,9 +55,10 @@ export function ConversationalForm({
   const collectPhone = formConfig.collectPhone === true || formConfig.requirePhone === true;
   const hasWelcome = Boolean(formConfig.welcomeTitle || formConfig.welcomeBody);
 
-  const [started, setStarted] = useState(!hasWelcome);
-  const [stepIndex, setStepIndex] = useState(0);
+  const [started, setStarted] = useState(resumed || initialStep > 0 || !hasWelcome);
+  const [stepIndex, setStepIndex] = useState(initialStep);
   const [stepError, setStepError] = useState("");
+  const [stepErrorField, setStepErrorField] = useState("");
   const stepRef = useRef(null);
 
   const rawCustomFields = useMemo(
@@ -93,19 +98,23 @@ export function ConversationalForm({
     steps.length > 0 ? Math.round(((safeIndex + (started ? 1 : 0)) / steps.length) * 100) : 100;
 
   useEffect(() => {
+    onStepChange?.(safeIndex);
     if (started) stepRef.current?.focus({ preventScroll: true });
-  }, [started, currentStep?.id]);
+  }, [started, currentStep?.id, safeIndex, onStepChange]);
 
   const validateCurrentStep = useCallback(() => {
     if (!currentStep) return true;
-    const { error } = sanitizeCustomFieldAnswers(
+    const { error, errorFieldId } = sanitizeCustomFieldAnswers(
       { customFields: currentStep.fields },
       currentStep.fields.map(({ id }) => ({ id, value: answers[id] })),
     );
     if (error) {
       setStepError(error);
+      setStepErrorField(errorFieldId || "");
+      focusField(errorFieldId);
       return false;
     }
+    setStepErrorField("");
     if (currentStep.kind === "contact") {
       if (requireEmail && !email.trim()) {
         setStepError("Please enter your email address.");
@@ -167,6 +176,7 @@ export function ConversationalForm({
   const handleFieldChange = (field, nextValue) => {
     onAnswerChange(field.id, nextValue);
     setStepError("");
+    setStepErrorField("");
   };
 
   function handleKeyDown(event) {
@@ -280,6 +290,7 @@ export function ConversationalForm({
             brand={brand}
             choiceVariant="cards"
             showShortcuts={mode === "conversational"}
+            error={stepErrorField === field.id ? stepError : undefined}
           />
         ))}
 
@@ -330,7 +341,7 @@ export function ConversationalForm({
       </div>
 
       {isLastStep ? turnstileNode : null}
-      {stepError ? (
+      {stepError && !stepErrorField ? (
         <p className="m-0 text-sm font-medium text-red-600" role="alert">
           {stepError}
         </p>

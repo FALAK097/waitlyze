@@ -57,7 +57,7 @@ async function waitlistDetails(waitlistId) {
       name: true,
       publicSlug: true,
       showReferrals: true,
-      _count: { select: { signUps: true } },
+      _count: { select: { signUps: { where: { submissionStatus: { not: "PARTIAL" } } } } },
     },
   });
 }

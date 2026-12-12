@@ -7,10 +7,15 @@ import {
   Upload04Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
+import { getCountries } from "react-phone-number-input";
+import countryLabels from "react-phone-number-input/locale/en.json";
 
 import { Input } from "@/components/ui/input";
+import { addressCountries } from "@/lib/forms/field-validation.mjs";
 import { cn } from "@/lib/utils";
+
+import { RepeatingGroup } from "./repeating-group";
 
 const SAFE_URL_RE = /^(?:https?:\/\/|\/(?!\/))/i;
 
@@ -215,10 +220,151 @@ function FileUploadField({ id, field, value, onChange, waitListId }) {
   );
 }
 
+const ALL_COUNTRIES = getCountries()
+  .map((code) => ({ code, name: countryLabels[code] || code }))
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+function AddressInput({ id, field, value, onChange, inputClass, invalid, describedBy }) {
+  const parts = value && typeof value === "object" ? value : {};
+  const accepted = addressCountries(field);
+  const countries = useMemo(
+    () =>
+      accepted.length ? ALL_COUNTRIES.filter(({ code }) => accepted.includes(code)) : ALL_COUNTRIES,
+    [accepted],
+  );
+  const country = parts.country || (accepted.length === 1 ? accepted[0] : "");
+  const set = (key, next) => onChange({ ...parts, country, [key]: next });
+  const control = cn(inputClass, "h-12 min-h-12");
+  const shared = { "aria-invalid": invalid || undefined, "aria-describedby": describedBy };
+  return (
+    <div id={id} role="group" aria-label={field.label} className="grid gap-2 sm:grid-cols-6">
+      <Input
+        className={cn(control, "sm:col-span-6")}
+        aria-label="Street address"
+        autoComplete="address-line1"
+        placeholder="Street address"
+        maxLength={200}
+        value={parts.line1 || ""}
+        onChange={(event) => set("line1", event.target.value)}
+        {...shared}
+      />
+      <Input
+        className={cn(control, "sm:col-span-6")}
+        aria-label="Apartment, suite or unit (optional)"
+        autoComplete="address-line2"
+        placeholder="Apartment, suite or unit (optional)"
+        maxLength={200}
+        value={parts.line2 || ""}
+        onChange={(event) => set("line2", event.target.value)}
+      />
+      <Input
+        className={cn(control, "sm:col-span-3")}
+        aria-label="City"
+        autoComplete="address-level2"
+        placeholder="City"
+        maxLength={120}
+        value={parts.city || ""}
+        onChange={(event) => set("city", event.target.value)}
+        {...shared}
+      />
+      <Input
+        className={cn(control, "sm:col-span-3")}
+        aria-label="State, province or region (optional)"
+        autoComplete="address-level1"
+        placeholder="State or region (optional)"
+        maxLength={120}
+        value={parts.region || ""}
+        onChange={(event) => set("region", event.target.value)}
+      />
+      <Input
+        className={cn(control, "sm:col-span-2")}
+        aria-label="Postal code (optional)"
+        autoComplete="postal-code"
+        placeholder="Postal code (optional)"
+        maxLength={20}
+        value={parts.postalCode || ""}
+        onChange={(event) => set("postalCode", event.target.value)}
+      />
+      <select
+        aria-label="Country"
+        autoComplete="country"
+        className={cn(inputClass, "h-12 sm:col-span-4")}
+        value={country}
+        onChange={(event) => set("country", event.target.value)}
+        {...shared}
+      >
+        <option value="">Country</option>
+        {countries.map(({ code, name }) => (
+          <option key={code} value={code}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function DateRangeInput({ id, field, value, onChange, inputClass, invalid, describedBy }) {
+  const range = value && typeof value === "object" ? value : {};
+  const today = new Date().toISOString().slice(0, 10);
+  const earliest = field.dateLimit === "future" ? today : undefined;
+  const latest = field.dateLimit === "past" ? today : undefined;
+  const control = cn(inputClass, "h-12 min-h-12");
+  const shared = { "aria-invalid": invalid || undefined, "aria-describedby": describedBy };
+  return (
+    <div id={id} role="group" aria-label={field.label} className="grid gap-2 sm:grid-cols-2">
+      <label className="grid gap-1 text-xs font-medium text-wl-muted">
+        From
+        <Input
+          type="date"
+          className={control}
+          value={range.start || ""}
+          min={earliest}
+          max={latest && (!range.end || range.end > latest) ? latest : range.end || undefined}
+          onChange={(event) => onChange({ ...range, start: event.target.value })}
+          {...shared}
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-medium text-wl-muted">
+        To (included)
+        <Input
+          type="date"
+          className={control}
+          value={range.end || ""}
+          max={latest}
+          min={
+            earliest && (!range.start || range.start < earliest)
+              ? earliest
+              : range.start || undefined
+          }
+          onChange={(event) => onChange({ ...range, end: event.target.value })}
+          {...shared}
+        />
+      </label>
+    </div>
+  );
+}
+
 /**
- * Renders any of the 15 form field types with accessible markup and Waitlyze CSS tokens.
+ * Renders any form field type with accessible markup and Waitlyze CSS tokens.
+ * `error` is shown under the field and linked to its input.
  */
-export function RichFieldInput({
+export function RichFieldInput(props) {
+  const { field, error } = props;
+  const errorId = useId();
+  return (
+    <div data-field-id={field.id} className="contents">
+      <FieldBody {...props} errorId={error ? errorId : undefined} />
+      {error ? (
+        <p id={errorId} role="alert" className="m-0 text-left text-sm font-medium text-red-600">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function FieldBody({
   field,
   value,
   onChange,
@@ -227,8 +373,11 @@ export function RichFieldInput({
   choiceVariant = "select",
   autoFocus = false,
   showShortcuts = false,
+  error,
+  errorId,
 }) {
   const baseId = useId();
+  const [search, setSearch] = useState("");
   const inputClass =
     controlClass ||
     "w-full min-w-0 rounded-wl border border-wl-input-border bg-wl-input px-4 text-base text-wl-input-text transition outline-none placeholder:text-wl-muted focus-visible:border-wl-button focus-visible:ring-2 focus-visible:ring-wl-button/20";
@@ -311,6 +460,8 @@ export function RichFieldInput({
         {labelEl}
         <textarea
           id={baseId}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={errorId}
           rows={4}
           autoFocus={autoFocus}
           required={field.required === true}
@@ -324,7 +475,25 @@ export function RichFieldInput({
     );
   }
 
-  if (field.type === "select" && choiceVariant === "cards") {
+  if (field.type === "group")
+    return (
+      <div className="grid gap-2">
+        {labelEl}
+        <RepeatingGroup {...{ field, value, onChange, inputClass, errorId }} />
+      </div>
+    );
+  const searchable = field.options?.length > 8;
+  const searchBox = searchable ? (
+    <Input
+      type="search"
+      className={inputClass}
+      aria-label={"Search " + field.label}
+      placeholder="Search choices"
+      value={search}
+      onChange={(e) => setSearch(e.target.value)}
+    />
+  ) : null;
+  if (field.type === "select" && choiceVariant === "cards" && !searchable) {
     const options = Array.isArray(field.options) ? field.options : [];
     return (
       <div className="grid gap-2">
@@ -375,13 +544,18 @@ export function RichFieldInput({
   }
 
   if (field.type === "select") {
-    const options = Array.isArray(field.options) ? field.options : [];
+    const options = (field.options || []).filter(
+      (option) => option === value || option.toLowerCase().includes(search.toLowerCase()),
+    );
     return (
       <div className="grid gap-1.5">
         {labelEl}
+        {searchBox}
         <div className="relative">
           <select
             id={baseId}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={errorId}
             required={field.required === true}
             value={typeof value === "string" ? value : ""}
             onChange={(event) => onChange(event.target.value)}
@@ -406,7 +580,9 @@ export function RichFieldInput({
   }
 
   if (field.type === "multiselect") {
-    const options = Array.isArray(field.options) ? field.options : [];
+    const options = (field.options || []).filter(
+      (option) => option === value || option.toLowerCase().includes(search.toLowerCase()),
+    );
     const selectedValues = Array.isArray(value) ? value : [];
     const toggle = (option) => {
       if (selectedValues.includes(option)) {
@@ -418,6 +594,7 @@ export function RichFieldInput({
     return (
       <div className="grid gap-2">
         {labelEl}
+        {searchBox}
         <div className="grid gap-2 sm:grid-cols-2">
           {options.map((option) => {
             const active = selectedValues.includes(option);
@@ -464,6 +641,40 @@ export function RichFieldInput({
     );
   }
 
+  if (field.type === "address") {
+    return (
+      <div className="grid gap-1.5">
+        {labelEl}
+        <AddressInput
+          id={baseId}
+          field={field}
+          value={value}
+          onChange={onChange}
+          inputClass={inputClass}
+          invalid={Boolean(error)}
+          describedBy={errorId}
+        />
+      </div>
+    );
+  }
+
+  if (field.type === "daterange") {
+    return (
+      <div className="grid gap-1.5">
+        {labelEl}
+        <DateRangeInput
+          id={baseId}
+          field={field}
+          value={value}
+          onChange={onChange}
+          inputClass={inputClass}
+          invalid={Boolean(error)}
+          describedBy={errorId}
+        />
+      </div>
+    );
+  }
+
   if (field.type === "file") {
     return (
       <div className="grid gap-2">
@@ -496,10 +707,26 @@ export function RichFieldInput({
       <Input
         id={baseId}
         type={htmlType}
+        step={field.type === "number" ? "any" : undefined}
+        inputMode={field.validation?.format === "digits" ? "numeric" : undefined}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={errorId}
         autoFocus={autoFocus}
         required={field.required === true}
-        min={field.type === "number" && field.min != null ? field.min : undefined}
-        max={field.type === "number" && field.max != null ? field.max : undefined}
+        min={
+          field.type === "number" && field.min != null
+            ? field.min
+            : field.type === "date" && field.dateLimit === "future"
+              ? new Date().toISOString().slice(0, 10)
+              : undefined
+        }
+        max={
+          field.type === "number" && field.max != null
+            ? field.max
+            : field.type === "date" && field.dateLimit === "past"
+              ? new Date().toISOString().slice(0, 10)
+              : undefined
+        }
         maxLength={field.maxLength || 320}
         placeholder={
           field.placeholder ||

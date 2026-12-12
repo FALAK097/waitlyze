@@ -1,0 +1,227 @@
+import { useState } from "react";
+
+import { CountryMultiSelect } from "@/components/reui/country-multi-select";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+import { Field, ListField, SelectField } from "../snapshot-editor-fields";
+import { OptionList } from "./question-studio";
+
+const uid = () => crypto.randomUUID().slice(0, 12);
+export const defaultGroup = () => ({
+  minRows: 1,
+  maxRows: 5,
+  columns: [{ id: uid(), label: "Name", type: "text" }],
+});
+
+function Choices({ field, update }) {
+  const [paste, setPaste] = useState("");
+  const [error, setError] = useState("");
+  const keys = field.options.map((_, i) => field.optionKeys?.[i] || field.id + "-" + i);
+  function save(options) {
+    const retained = options.map((option) => field.options.indexOf(option));
+    const optionKeys = retained.map((old, i) =>
+      old >= 0 ? keys[old] : !retained.includes(i) && keys[i] ? keys[i] : uid(),
+    );
+    update({ options, optionKeys });
+  }
+  function importChoices() {
+    const labels = paste
+      .trim()
+      .split(/\r?\n|,(?=(?:[^"]*"[^"]*")*[^"]*$)/)
+      .map((item) => item.trim().replace(/^"|"$/g, "").replaceAll('""', '"'))
+      .filter(Boolean);
+    if (
+      !labels.length ||
+      labels.length > 40 ||
+      labels.some((l) => l.length > 100) ||
+      new Set(labels).size !== labels.length
+    ) {
+      setError("Use up to 40 different choices, each under 101 characters.");
+      return;
+    }
+    save(labels);
+    setPaste("");
+    setError("");
+  }
+  return (
+    <>
+      <OptionList options={field.options} onChange={save} />
+      <details>
+        <summary className="cursor-pointer text-caption">Paste choices or CSV</summary>
+        <div className="mt-2 grid gap-2">
+          <Field
+            label="One per line or separated by commas"
+            multiline
+            maxLength={4200}
+            value={paste}
+            onChange={setPaste}
+          />
+          {error && <p role="alert">{error}</p>}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!paste.trim()}
+            onClick={importChoices}
+          >
+            Replace choices
+          </Button>
+        </div>
+      </details>
+    </>
+  );
+}
+export function FieldSettings({ field, update }) {
+  const rules = field.validation || {};
+  const change = (patch) => update({ validation: { ...rules, ...patch } });
+  const number = (label, key, value, save) => (
+    <Field
+      key={key}
+      label={label}
+      type="number"
+      value={value ?? ""}
+      onChange={(raw) => save({ [key]: raw === "" ? undefined : Number(raw) })}
+    />
+  );
+  if (field.type === "group") {
+    const group = field.group;
+    const set = (patch) => update({ group: { ...group, ...patch } });
+    return (
+      <div className="grid gap-3">
+        <div className="grid grid-cols-2 gap-2">
+          {number("Minimum rows", "minRows", group.minRows, set)}
+          {number("Maximum rows (20)", "maxRows", group.maxRows, set)}
+        </div>
+        {group.columns.map((column, index) => (
+          <div
+            className="grid gap-2 rounded-lg border border-product-border-subtle p-3"
+            key={column.id}
+          >
+            <Field
+              label={"Field " + (index + 1)}
+              maxLength={80}
+              value={column.label}
+              onChange={(label) =>
+                set({ columns: group.columns.with(index, { ...column, label }) })
+              }
+            />
+            <SelectField
+              label="Answer type"
+              value={column.type}
+              options={[
+                { id: "text", label: "Text" },
+                { id: "number", label: "Number" },
+                { id: "date", label: "Date" },
+              ]}
+              onChange={(type) => set({ columns: group.columns.with(index, { ...column, type }) })}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={group.columns.length === 1}
+              onClick={() => set({ columns: group.columns.toSpliced(index, 1) })}
+            >
+              Remove field
+            </Button>
+          </div>
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={group.columns.length >= 8}
+          onClick={() =>
+            set({ columns: [...group.columns, { id: uid(), type: "text", label: "New field" }] })
+          }
+        >
+          Add field to group
+        </Button>
+      </div>
+    );
+  }
+  if (["select", "multiselect"].includes(field.type))
+    return <Choices field={field} update={update} />;
+  if (field.type === "address")
+    return (
+      <CountryMultiSelect
+        label="Countries (leave blank for all)"
+        value={field.countries}
+        onChange={(countries) => update({ countries })}
+      />
+    );
+  if (["date", "daterange"].includes(field.type))
+    return (
+      <SelectField
+        label="Allowed dates"
+        value={field.dateLimit || "any"}
+        options={[
+          { id: "any", label: "Any date" },
+          { id: "past", label: "Today or earlier (UTC)" },
+          { id: "future", label: "Today or later (UTC)" },
+        ]}
+        onChange={(dateLimit) => update({ dateLimit })}
+      />
+    );
+  if (!["text", "textarea", "number"].includes(field.type)) return null;
+  return (
+    <details>
+      <summary className="cursor-pointer text-caption font-medium">Answer rules</summary>
+      <div className="mt-3 grid gap-3">
+        {field.type === "number" ? (
+          <>
+            {number("Minimum", "minValue", rules.minValue, change)}
+            {number("Maximum", "maxValue", rules.maxValue, change)}
+          </>
+        ) : (
+          <>
+            {number("Minimum characters", "minLength", rules.minLength, change)}
+            {number("Maximum characters", "maxLength", field.maxLength, update)}
+            <SelectField
+              label="Format"
+              value={rules.format || "any"}
+              options={[
+                { id: "any", label: "Any text" },
+                { id: "letters", label: "Letters · María" },
+                { id: "digits", label: "Digits · 1234" },
+                { id: "alphanumeric", label: "Letters and numbers · A12" },
+                { id: "custom", label: "Advanced pattern" },
+              ]}
+              onChange={(format) =>
+                change({
+                  format: format === "any" ? undefined : format,
+                  pattern: format === "custom" ? "^[A-Z]{3}$" : undefined,
+                })
+              }
+            />
+            {rules.format === "custom" && (
+              <label>
+                Pattern (fixed lengths only)
+                <Input
+                  key={rules.pattern}
+                  defaultValue={rules.pattern}
+                  maxLength={120}
+                  onBlur={(e) => change({ pattern: e.target.value })}
+                />
+              </label>
+            )}
+            <ListField
+              label="Allowed answers"
+              placeholder="Yes, No"
+              value={rules.allowedValues || []}
+              onChange={(allowedValues) => change({ allowedValues })}
+            />
+          </>
+        )}
+        <Field
+          label="Error message"
+          maxLength={140}
+          value={rules.message || ""}
+          placeholder="Use your four-digit code"
+          onChange={(message) => change({ message })}
+        />
+      </div>
+    </details>
+  );
+}

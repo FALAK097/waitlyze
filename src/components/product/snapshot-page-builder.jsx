@@ -78,6 +78,7 @@ import {
 import { findUnchangedStarterCopy } from "@/lib/templates/starter-copy.mjs";
 import { cn } from "@/lib/utils";
 
+import { defaultGroup } from "./forms/field-settings";
 import { LogicRulesEditor } from "./forms/logic-rules-editor";
 import { QuestionOutline, QuestionPicker, StudioPanel } from "./forms/question-studio";
 import { ImageUploadField } from "./image-upload-field";
@@ -632,6 +633,7 @@ export function SnapshotPageBuilder({
           paramName: type === "hidden" ? id : "",
           consentUrl: "",
           consentLinkLabel: "",
+          ...(type === "group" ? { group: defaultGroup() } : {}),
           ...(type === "rating" ? { min: 1, max: 5 } : type === "nps" ? { min: 0, max: 10 } : {}),
         };
         updateRoot("form", { customFields: [...fields, field] });

@@ -14,6 +14,7 @@ import {
   maybeNotifyNewSubmission,
   maybeNotifySignupMilestone,
 } from "../emails/founder-notifications.mjs";
+import { editableFields, privateKey } from "../forms/access.mjs";
 import { FraudLimitError, evaluateSignupFraud, silentSignupShape } from "../fraud/gates.mjs";
 import { queueVerifiedChatNotifications } from "../integrations/chat-notifiers.mjs";
 import { normalizeSignupEmail } from "../normalize-email.mjs";
@@ -441,7 +442,9 @@ export async function createCampaignSignup(
       });
       if (fraud.action === "limit") throw new FraudLimitError();
       if (fraud.action === "silent") {
-        const count = await db.signUp.count({ where: { waitListId: input.waitListId } });
+        const count = await db.signUp.count({
+          where: { waitListId: input.waitListId, submissionStatus: { not: "PARTIAL" } },
+        });
         const rank = Number(count) + 1;
         signUp = silentSignupShape({
           waitListId: input.waitListId,
@@ -458,6 +461,18 @@ export async function createCampaignSignup(
             ? "QUALIFIED"
             : "COMPLETED";
 
+        const editable =
+          resolvedKind === "FORM" && formConfig.editHours && input.offerEdit === true
+            ? editableFields(formConfig)
+            : [];
+        const editToken = editable.length ? privateKey("edit") : null;
+        const editAccess = editToken
+          ? {
+              editHash: tokenDigest(editToken),
+              editUntil: new Date(now.getTime() + formConfig.editHours * 3600000),
+              editPolicy: { revision: waitlist.publishedRevision, ids: editable.map((f) => f.id) },
+            }
+          : {};
         let createdSignup = null;
         if (typeof input.resumeToken === "string" && input.resumeToken.length >= 16) {
           const partial = await db.signUp.findFirst({
@@ -466,11 +481,31 @@ export async function createCampaignSignup(
               resumeTokenHash: tokenDigest(input.resumeToken),
               submissionStatus: "PARTIAL",
             },
-            select: { id: true, freeAudienceVisible: true },
+            select: { id: true, freeAudienceVisible: true, draftState: true, draftExpiresAt: true },
           });
+          if (
+            input.resumeToken.startsWith("draft.") &&
+            (!partial ||
+              !formConfig.enablePartialSubmissions ||
+              partial.draftState?.revision !== waitlist.publishedRevision ||
+              !partial.draftExpiresAt ||
+              partial.draftExpiresAt <= now)
+          )
+            throw new TypeError("Draft unavailable. Reopen the link or start again.");
+          if (
+            partial?.draftState?.revision &&
+            partial.draftState.revision !== waitlist.publishedRevision
+          )
+            throw new TypeError("This form changed. Review your answers and start again.");
+          if (partial && partial.draftExpiresAt && partial.draftExpiresAt <= now)
+            throw new TypeError("Draft expired. Start again.");
           if (partial) {
             createdSignup = await db.signUp.update({
-              where: { id: partial.id },
+              where: {
+                id: partial.id,
+                submissionStatus: "PARTIAL",
+                resumeTokenHash: tokenDigest(input.resumeToken),
+              },
               data: {
                 email: rawEmail,
                 emailNormalized,
@@ -480,7 +515,10 @@ export async function createCampaignSignup(
                 tags: tags.length ? tags : null,
                 hiddenFields: Object.keys(hiddenFields).length ? hiddenFields : null,
                 endingId: logic.endingId || null,
+                ...editAccess,
                 resumeTokenHash: null,
+                draftState: null,
+                draftExpiresAt: null,
                 phone: phoneForStorage(formConfig, input.phone),
                 customFields: fieldsResult.answers,
                 verifiedAt: requiresVerification ? null : now,
@@ -495,6 +533,7 @@ export async function createCampaignSignup(
             (await reserveSignupVisibilitySlots(db, workspaceId, 1, now)) > 0;
           createdSignup = await db.signUp.create({
             data: {
+              ...editAccess,
               uniqueUserId: input.uniqueUserId,
               email: rawEmail,
               emailNormalized,
@@ -641,6 +680,7 @@ export async function createCampaignSignup(
         });
         signUp = {
           ...created,
+          editToken,
           verificationEventKey,
           chatUnlocks,
           analyticsEvents,

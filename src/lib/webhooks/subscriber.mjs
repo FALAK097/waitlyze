@@ -74,7 +74,9 @@ export async function resolveWebhookSubscriber(db, payload) {
         signUp: { is: { waitListId: payload.waitlistId, verifiedAt: { not: null } } },
       },
     }),
-    db.signUp.count({ where: { waitListId: payload.waitlistId } }),
+    db.signUp.count({
+      where: { waitListId: payload.waitlistId, submissionStatus: { not: "PARTIAL" } },
+    }),
   ]);
   const base = String(process.env.BETTER_AUTH_URL || "").replace(/\/$/, "");
   const referralLink =

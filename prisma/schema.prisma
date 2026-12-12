@@ -9,6 +9,7 @@ datasource db {
 }
 
 model User {
+  responseViews   ResponseView[]
   id              String   @id @unique @default(cuid())
   email           String   @unique
   name            String?
@@ -57,6 +58,7 @@ enum LaunchRehearsalStatus {
 }
 
 model WaitList {
+  responseViews             ResponseView[]
   status                    CampaignStatus                @default(DRAFT)
   publicSlug                String?                       @unique
   templateSnapshot          Json?
@@ -197,6 +199,13 @@ model SignUp {
   hiddenFields            Json?
   endingId                String?
   resumeTokenHash         String?                 @unique
+  draftExpiresAt          DateTime?
+  draftState              Json?
+  editHash                String?                 @unique
+  editUntil               DateTime?
+  editPolicy              Json?
+  editRevision            Int                     @default(0)
+  editHistory             Json?
   device                  String?
   deviceType              String?
   city                    String?
@@ -239,6 +248,7 @@ model SignUp {
   automationRuns          AutomationRun[]
 
   @@unique([waitListId, dedupeKey])
+  @@index([submissionStatus, draftExpiresAt])
   @@index([waitListId, emailNormalized])
   @@index([waitListId, uniqueUserId])
   @@index([waitListId, createdAt, id])
@@ -1293,4 +1303,17 @@ model ToolBlueprint {
   @@index([toolSlug, createdAt])
   @@index([claimedWaitlistId])
   @@map("tool_blueprints")
+}
+
+model ResponseView {
+  id         String   @id @default(cuid())
+  userId     String
+  waitListId String
+  name       String
+  config     Json
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  waitList   WaitList @relation(fields: [waitListId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, waitListId, name])
+  @@map("response_views")
 }

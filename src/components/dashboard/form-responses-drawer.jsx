@@ -4,9 +4,19 @@ const SAFE_DOWNLOAD_RE = /^(?:https:\/\/|\/(?!\/))/i;
 
 export function formatCellPreview(value) {
   if (value == null || value === "") return "-";
+  if (Array.isArray(value) && value[0]?.values)
+    return value.length === 1 ? "1 entry" : value.length + " entries";
   if (Array.isArray(value)) return value.length ? value.join(", ") : "-";
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "object") return value.name || value.url || "File";
+  if (typeof value === "object")
+    return (
+      value.name ||
+      value.url ||
+      Object.values(value)
+        .filter((v) => typeof v === "string")
+        .join(", ") ||
+      "-"
+    );
   return String(value);
 }
 
@@ -19,6 +29,29 @@ function formatBytes(bytes) {
 
 function AnswerValue({ entry, def }) {
   const val = entry.value;
+  if (Array.isArray(val) && val[0]?.values)
+    return (
+      <div className="grid gap-2">
+        {val.map((row, i) => (
+          <div key={row.id} className="rounded-lg bg-product-bg-inset p-2">
+            <strong>Entry {i + 1}</strong>
+            {Object.entries(row.values).map(([key, text]) => (
+              <div className="wrap-anywhere" key={key}>
+                {entry.columns?.find((c) => c.id === key)?.label || key} · {String(text)}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    );
+  if (val && typeof val === "object" && !Array.isArray(val) && !("key" in val))
+    return (
+      <span>
+        {Object.values(val)
+          .filter((v) => typeof v === "string")
+          .join(", ")}
+      </span>
+    );
   if (val == null || val === "") {
     return <span className="text-product-text-secondary">-</span>;
   }
@@ -111,9 +144,7 @@ export function FormResponsesDrawerSection({ profile, fieldDefs = [] }) {
   return (
     <div className="mt-6 grid gap-4 border-t border-product-border-subtle pt-5">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="m-0 text-sm font-semibold text-product-text-primary">
-          Form & Survey Responses
-        </h3>
+        <h3 className="m-0 text-sm font-semibold text-product-text-primary">Answers</h3>
         {profile?.submissionStatus ? (
           <Badge variant="outline">{profile.submissionStatus}</Badge>
         ) : null}

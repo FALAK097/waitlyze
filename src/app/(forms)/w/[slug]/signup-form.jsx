@@ -5,6 +5,13 @@ import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } fr
 import { toast } from "sonner";
 
 import { ConversationalForm } from "@/components/forms/conversational-form";
+import {
+  PrivateResponse,
+  PrivateLink,
+  DraftControls,
+  requestResponse,
+  clearLocal,
+} from "@/components/forms/private-response";
 import { RichFieldInput } from "@/components/forms/rich-field-inputs";
 import { ReferralCockpitExtras } from "@/components/product/referral-cockpit";
 import { ShareButtons } from "@/components/product/share-buttons";
@@ -13,8 +20,14 @@ import { PhoneInput } from "@/components/reui/phone-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { evaluateFormLogic, makeFormSteps, pickHiddenFields } from "@/lib/campaigns/form-rules.mjs";
+import {
+  evaluateFormLogic,
+  makeFormSteps,
+  pickHiddenFields,
+  sanitizeCustomFieldAnswers,
+} from "@/lib/campaigns/form-rules.mjs";
 import { describeRule } from "@/lib/campaigns/logic-review.mjs";
+import { focusField } from "@/lib/forms/focus-field.js";
 import { cn } from "@/lib/utils";
 import { collectAttribution } from "@/utils/attribution";
 
@@ -36,6 +49,10 @@ function hasAnswerValue(field, value) {
   if (field.type === "rating") return typeof value === "number" && value >= 1;
   if (field.type === "nps") return value !== "" && value != null && Number.isFinite(Number(value));
   if (field.type === "file") return Boolean(value && typeof value === "object" && value.key);
+  if (field.type === "address")
+    return Boolean(value && typeof value === "object" && (value.line1 || value.city));
+  if (field.type === "daterange")
+    return Boolean(value && typeof value === "object" && (value.start || value.end));
   return typeof value === "string"
     ? value.trim().length > 0
     : value != null && String(value).trim().length > 0;
@@ -45,7 +62,13 @@ function hasAnswerValue(field, value) {
 export function SignupForm(props) {
   return (
     <Suspense fallback={<div className="w-full text-wl-text" aria-label="Loading form" />}>
-      <SignupFormInner {...props} />
+      {props.kind === "FORM" && !props.preview ? (
+        <PrivateResponse {...props}>
+          {(initialDraft) => <SignupFormInner {...props} initialDraft={initialDraft} />}
+        </PrivateResponse>
+      ) : (
+        <SignupFormInner {...props} />
+      )}
     </Suspense>
   );
 }
@@ -386,6 +409,7 @@ function ClosedBanner({ heading, body, embedStyle }) {
 }
 
 function SignupFormInner({
+  initialDraft,
   slug,
   waitListId,
   kind = "WAITLIST",
@@ -406,13 +430,16 @@ function SignupFormInner({
   const referralCode = searchParams.get("r");
 
   const [busy, setBusy] = useState(false);
+  const [fieldError, setFieldError] = useState({ id: "", message: "" });
   const [result, setResult] = useState(null);
   const [copied, setCopied] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState(initialDraft?.email || "");
+  const [phone, setPhone] = useState(initialDraft?.phone || "");
   const [marketingConsent, setMarketingConsent] = useState(false);
-  const [answers, setAnswers] = useState({});
+  const [answers, setAnswers] = useState(initialDraft?.answers || {});
+  const [step, setStep] = useState(initialDraft?.step ?? 0);
+  const pendingSave = useRef(null);
   const [resetKey, setResetKey] = useState(0);
   const [hydratedDraft, setHydratedDraft] = useState(false);
 
@@ -429,13 +456,13 @@ function SignupFormInner({
     !compact && (presentationMode === "conversational" || presentationMode === "multistep");
 
   const hiddenFieldsMap = useMemo(() => {
-    const map = {};
+    const map = { ...initialDraft?.hiddenFields };
     const declared = Array.isArray(formConfig.hiddenFields) ? formConfig.hiddenFields : [];
     for (const item of declared) {
       if (!item?.paramName) continue;
       const fromUrl = searchParams.get(item.paramName);
       const val = fromUrl != null ? fromUrl : item.defaultValue || "";
-      if (val) map[item.paramName] = val.slice(0, 500);
+      if (val && !initialDraft) map[item.paramName] = val.slice(0, 500);
     }
     for (const field of customFields) {
       if (field.type === "hidden") {
@@ -445,12 +472,16 @@ function SignupFormInner({
       }
     }
     return pickHiddenFields({ hiddenFields: map }, formConfig);
-  }, [formConfig, customFields, searchParams]);
+  }, [formConfig, customFields, searchParams, initialDraft]);
 
   // Restore local draft and URL query prefill once after mount
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (preview) return;
+    if (initialDraft) {
+      setHydratedDraft(true);
+      return;
+    }
     let restoredAnswers = {};
     let restoredEmail = "";
     let restoredPhone = "";
@@ -459,7 +490,9 @@ function SignupFormInner({
       const raw = localStorage.getItem(`waitlyze:draft:${waitListId}`);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") {
+        if (parsed?.updatedAt < Date.now() - 604800000) clearLocal(waitListId);
+        else if (parsed && typeof parsed === "object") {
+          if (Number.isInteger(parsed.step) && parsed.step >= 0) setStep(parsed.step);
           if (parsed.answers && typeof parsed.answers === "object")
             restoredAnswers = parsed.answers;
           if (typeof parsed.email === "string") restoredEmail = parsed.email;
@@ -511,7 +544,7 @@ function SignupFormInner({
     if (restoredPhone) setPhone(restoredPhone);
     if (restoredConsent) setMarketingConsent(restoredConsent);
     setHydratedDraft(true);
-  }, [preview, waitListId, searchParams, customFields]);
+  }, [preview, waitListId, searchParams, customFields, initialDraft]);
 
   const logic = useMemo(
     () => evaluateFormLogic(formConfig, answers, hiddenFieldsMap),
@@ -531,10 +564,10 @@ function SignupFormInner({
     if (sessionRef.current) return sessionRef.current;
     const tokenKey = `waitlyze:draft:${waitListId}:token`;
     let hypeSession = crypto.randomUUID();
-    let resumeToken = crypto.randomUUID();
+    let resumeToken = initialDraft?.token || crypto.randomUUID();
     try {
       hypeSession = localStorage.getItem("hypeSession") || hypeSession;
-      resumeToken = localStorage.getItem(tokenKey) || resumeToken;
+      resumeToken = initialDraft?.token || localStorage.getItem(tokenKey) || resumeToken;
       localStorage.setItem("hypeSession", hypeSession);
       localStorage.setItem(tokenKey, resumeToken);
     } catch {
@@ -542,7 +575,7 @@ function SignupFormInner({
     }
     sessionRef.current = { hypeSession, resumeToken };
     return sessionRef.current;
-  }, [waitListId]);
+  }, [waitListId, initialDraft]);
 
   useEffect(() => {
     if (!hydratedDraft || busy || result || compact || typeof window === "undefined")
@@ -551,37 +584,51 @@ function SignupFormInner({
     try {
       localStorage.setItem(
         draftKey,
-        JSON.stringify({ answers, email, phone, marketingConsent, updatedAt: Date.now() }),
+        JSON.stringify({ step, answers, email, phone, marketingConsent, updatedAt: Date.now() }),
       );
     } catch {
       // Ignore quota errors
     }
     if (!formConfig.enablePartialSubmissions) return undefined;
 
-    const timer = setTimeout(() => {
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      await pendingSave.current;
+      if (cancelled) return;
       const { hypeSession, resumeToken } = session();
       const hasAnyAnswer = Object.keys(answers).length > 0 || email.trim().length > 0;
       if (!hasAnyAnswer) return;
       const serialized = visibleCustomFields
         .filter((field) => field.type !== "hidden" && field.type !== "statement")
         .map((field) => ({ id: field.id, value: answers[field.id] }));
-      fetch("/api/v1/sign_up/partial", {
+
+      pendingSave.current = fetch("/api/v1/sign_up/partial", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           waitListId,
           hypeSession,
           resumeToken,
+          phone,
+          step,
           email: email.trim(),
           customFields: serialized,
           hiddenFields: hiddenFieldsMap,
         }),
-      }).catch(() => {});
+      })
+        .catch(() => {})
+        .finally(() => {
+          pendingSave.current = null;
+        });
     }, 1200);
 
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [
     session,
+    step,
     hydratedDraft,
     busy,
     result,
@@ -619,15 +666,29 @@ function SignupFormInner({
 
   const setAnswer = (fieldId, nextVal) => {
     setAnswers((prev) => ({ ...prev, [fieldId]: nextVal }));
+    setFieldError((prev) => (prev.id === fieldId ? { id: "", message: "" } : prev));
   };
 
   async function submitPayload(formElement = null) {
     for (const field of visibleCustomFields) {
       if (field.required && !hasAnswerValue(field, answers[field.id])) {
-        toast.error(`Please complete “${field.label}”.`);
+        setFieldError({ id: field.id, message: `Please complete “${field.label}”.` });
+        focusField(field.id);
         return;
       }
     }
+    const checked = sanitizeCustomFieldAnswers(
+      formConfig,
+      visibleCustomFields.map((field) => ({ id: field.id, value: answers[field.id] })),
+      { hiddenFields: hiddenFieldsMap },
+    );
+    if (checked.error) {
+      setFieldError({ id: checked.errorFieldId || "", message: checked.error });
+      if (checked.errorFieldId) focusField(checked.errorFieldId);
+      else toast.error(checked.error);
+      return;
+    }
+    setFieldError({ id: "", message: "" });
     if (preview) {
       const ending = formConfig.endingScreens?.find((item) => item.id === logic.endingId);
       setResult({
@@ -650,6 +711,7 @@ function SignupFormInner({
         .filter((field) => field.type !== "statement")
         .map((field) => ({ id: field.id, value: answers[field.id] }));
 
+      await pendingSave.current;
       const response = await fetch("/api/v1/sign_up", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -690,7 +752,7 @@ function SignupFormInner({
         // Ignore cleanup errors
       }
 
-      if (statusPage.postSignupBehavior === "no-change") {
+      if (!data.editToken && statusPage.postSignupBehavior === "no-change") {
         if (formElement) formElement.reset();
         setEmail("");
         setPhone("");
@@ -701,7 +763,11 @@ function SignupFormInner({
         return;
       }
 
-      if (typeof data.signUp?.redirectUrl === "string" && data.signUp.redirectUrl) {
+      if (
+        !data.editToken &&
+        typeof data.signUp?.redirectUrl === "string" &&
+        data.signUp.redirectUrl
+      ) {
         window.location.assign(data.signUp.redirectUrl);
         return;
       }
@@ -719,6 +785,9 @@ function SignupFormInner({
       const matchedEnding = summary.endingScreen || null;
 
       setResult({
+        editToken: data.editToken,
+        editUntil: data.editUntil,
+        redirectUrl: data.signUp?.redirectUrl,
         heading: matchedEnding
           ? matchedEnding.title
           : verified
@@ -879,6 +948,16 @@ function SignupFormInner({
           waitListId={waitListId}
           kind={kind}
         />
+        {result.editToken && (
+          <>
+            <PrivateLink slug={slug} token={result.editToken} expires={result.editUntil} />
+            {result.redirectUrl && (
+              <a className="underline" href={result.redirectUrl}>
+                Continue
+              </a>
+            )}
+          </>
+        )}
       </div>
     );
   }
@@ -896,13 +975,60 @@ function SignupFormInner({
     <TurnstileWidget siteKey={turnstileSiteKeyResolved} onToken={setTurnstileToken} />
   ) : null;
 
+  const draftControls =
+    kind === "FORM" && !preview && !compact && formConfig.enablePartialSubmissions ? (
+      <DraftControls
+        waitListId={waitListId}
+        slug={slug}
+        collectEmail={collectEmail}
+        busy={busy}
+        initialDraft={initialDraft}
+        onSave={async (options) => {
+          setBusy(true);
+          try {
+            await pendingSave.current;
+            const saved = await requestResponse("partial", {
+              waitListId,
+              ...session(),
+              ...options,
+              step,
+              email,
+              phone,
+              hiddenFields: hiddenFieldsMap,
+              customFields: visibleCustomFields
+                .filter((f) => f.type !== "statement")
+                .map((f) => ({ id: f.id, value: answers[f.id] })),
+              share: true,
+            });
+            if (saved.discarded) {
+              clearLocal(waitListId);
+              location.reload();
+              return null;
+            }
+            if (!saved.token) throw new Error("Private links are unavailable for this form.");
+            sessionRef.current.resumeToken = saved.token;
+            try {
+              localStorage.setItem("waitlyze:draft:" + waitListId + ":token", saved.token);
+            } catch {
+              /* Storage unavailable */
+            }
+            return saved;
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
+    ) : null;
   if (isStepFlow) {
     return (
       <div className="w-full">
         {trace}
         {overflowNotice}
         <ConversationalForm
-          key={resetKey}
+          initialStep={step}
+          resumed={!!initialDraft}
+          onStepChange={setStep}
+          key={resetKey + ":" + hydratedDraft}
           waitListId={waitListId}
           formConfig={formConfig}
           brand={brand}
@@ -924,6 +1050,7 @@ function SignupFormInner({
           ConsentFieldComponent={ConsentField}
           embedStyle={embedStyle}
         />
+        {draftControls}
       </div>
     );
   }
@@ -1001,6 +1128,7 @@ function SignupFormInner({
               field={field}
               value={answers[field.id]}
               onChange={(val) => setAnswer(field.id, val)}
+              error={fieldError.id === field.id ? fieldError.message : undefined}
               waitListId={waitListId}
               brand={brand}
               controlClass={control}
@@ -1032,6 +1160,7 @@ function SignupFormInner({
           </Button>
         </div>
       ) : null}
+      {draftControls}
     </form>
   );
 }

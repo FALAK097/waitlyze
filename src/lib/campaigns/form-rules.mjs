@@ -4,6 +4,16 @@ import { getEmailDomain } from "@/utils/server/email-validation.mjs";
 // Pure helpers shared by pre-DB validators, client form runtimes, and the signup
 // transaction so every path enforces identical rules.
 
+import {
+  addressIsEmpty,
+  formatAddress,
+  normalizeAddress,
+  normalizeDateRange,
+  validateAddress,
+  validateDate,
+  validateDateRange,
+  validatePreset,
+} from "../forms/field-validation.mjs";
 import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "../templates/catalog.mjs";
 import { controlsVisibility } from "./logic-review.mjs";
 
@@ -96,6 +106,19 @@ export function validatePhoneNumber(phone, form) {
   return null;
 }
 
+// Address and date range answers arrive as objects; rules compare their text.
+function flattenStructured(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value) || value.key || value.url)
+    return value;
+  if ("line1" in value || "city" in value) {
+    const parts = normalizeAddress(value);
+    return parts ? formatAddress(parts) : "";
+  }
+  if ("start" in value || "end" in value)
+    return value.start || value.end ? `${value.start ?? ""} to ${value.end ?? ""}` : "";
+  return value;
+}
+
 function buildValuesMap(answersOrMap, hiddenFieldsMap = {}) {
   const map = new Map();
   if (hiddenFieldsMap && typeof hiddenFieldsMap === "object") {
@@ -106,12 +129,12 @@ function buildValuesMap(answersOrMap, hiddenFieldsMap = {}) {
   if (Array.isArray(answersOrMap)) {
     for (const entry of answersOrMap) {
       if (entry && typeof entry === "object" && entry.id) {
-        map.set(String(entry.id).toLowerCase(), entry.value);
+        map.set(String(entry.id).toLowerCase(), flattenStructured(entry.value));
       }
     }
   } else if (answersOrMap && typeof answersOrMap === "object") {
     for (const [k, v] of Object.entries(answersOrMap)) {
-      map.set(String(k).toLowerCase(), v);
+      map.set(String(k).toLowerCase(), flattenStructured(v));
     }
   }
   return map;
@@ -340,10 +363,13 @@ function normalizeMultiSelectValue(rawValue) {
   return [];
 }
 
-// Custom field answers arrive as [{id, value}]. Returns {error, answers, logic}
-// with answers sanitized to [{id, label, type, value}].
+// Custom field answers arrive as [{id, value}]. Returns {error, errorFieldId,
+// answers, logic} with answers sanitized to [{id, label, type, value}]. Address
+// and date range answers also carry their structured `parts`.
 export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
   const fields = Array.isArray(form?.customFields) ? form.customFields : [];
+  if (Array.isArray(raw) && (raw.length > MAX_CUSTOM_FIELDS || JSON.stringify(raw).length > 128000))
+    return { error: "Reduce the number or size of your answers.", answers: [] };
   const rawList = Array.isArray(raw) ? raw.slice(0, MAX_CUSTOM_FIELDS) : [];
   const logic = evaluateFormLogic(form, rawList, options.hiddenFields || {});
   if (fields.length === 0) return { error: null, answers: [], logic };
@@ -351,16 +377,67 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
   const byId = new Map(fields.map((field) => [String(field.id).toLowerCase(), field]));
   const seen = new Set();
   const answers = [];
+  const skipped = (field) =>
+    field.type === "statement" || field.type === "hidden" || logic.hiddenFieldIds.has(field.id);
 
+  const reject = (field, error) => ({ error, errorFieldId: field.id, answers: [], logic });
+  let cells = 0;
   for (const entry of rawList) {
     if (!entry || typeof entry !== "object") continue;
     const field = byId.get(String(entry.id ?? "").toLowerCase());
     if (!field || seen.has(field.id.toLowerCase())) continue;
     seen.add(field.id.toLowerCase());
-    if (field.type === "statement" || field.type === "hidden" || logic.hiddenFieldIds.has(field.id))
-      continue;
+    if (skipped(field)) continue;
 
     let value = entry.value;
+    let parts;
+    if (field.type === "group") {
+      const { columns, minRows, maxRows } = field.group;
+      const rows = value === "" ? [] : (value ?? []);
+      if (
+        !Array.isArray(rows) ||
+        rows.length > maxRows ||
+        (rows.length < minRows && (field.required || rows.length))
+      )
+        return reject(field, `Enter ${minRows}–${maxRows} rows for “${field.label}”.`);
+      cells += rows.length * columns.length;
+      if (cells > 240) return reject(field, "Use fewer entries (240 answers across all groups).");
+      const ids = new Set();
+      value = [];
+      for (const [i, row] of rows.entries()) {
+        if (typeof row?.id !== "string" || !/^[a-z0-9-]{1,64}$/i.test(row.id) || ids.has(row.id))
+          return reject(field, "Each entry needs a distinct row ID.");
+        ids.add(row.id);
+        const values = {};
+        for (const col of columns) {
+          const v = row.values?.[col.id];
+          if (
+            typeof v !== "string" ||
+            !v.trim() ||
+            v.length > 240 ||
+            (col.type === "number" && !/^-?\d+(?:\.\d+)?$/.test(v)) ||
+            (col.type === "date" && validateDate(col, v))
+          )
+            return reject(field, `Entry ${i + 1} · Check ${col.label}.`);
+          values[col.id] = v.trim();
+        }
+        value.push({ id: row.id, values });
+      }
+      answers.push({ id: field.id, label: field.label, type: field.type, value, columns });
+      continue;
+    }
+    if (
+      ["address", "daterange"].includes(field.type) &&
+      value != null &&
+      value !== "" &&
+      (typeof value !== "object" || Array.isArray(value))
+    )
+      return reject(field, `Check “${field.label}”.`);
+    if (typeof value === "string" && field.maxLength && value.trim().length > field.maxLength)
+      return reject(
+        field,
+        field.validation?.message || `Use at most ${field.maxLength} characters.`,
+      );
     if (field.type === "checkbox" || field.type === "consent") {
       value =
         value === true || value === "true" || value === "on" || value === "yes" ? "yes" : "no";
@@ -368,6 +445,12 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
       value = normalizeMultiSelectValue(value);
     } else if (field.type === "file") {
       value = sanitizeFileAnswer(value);
+    } else if (field.type === "address") {
+      parts = normalizeAddress(value) || undefined;
+      value = parts && !addressIsEmpty(parts) ? formatAddress(parts) : "";
+    } else if (field.type === "daterange") {
+      parts = normalizeDateRange(value) || undefined;
+      value = parts && (parts.start || parts.end) ? `${parts.start} to ${parts.end}` : "";
     } else {
       const cap =
         Number.isFinite(field.maxLength) && field.maxLength > 0
@@ -380,60 +463,82 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
             ? String(value)
             : "";
     }
-    answers.push({ id: field.id, label: field.label, type: field.type, value });
+    answers.push({
+      id: field.id,
+      label: field.label,
+      type: field.type,
+      value,
+      ...(parts ? { parts } : {}),
+      ...(["select", "multiselect"].includes(field.type)
+        ? {
+            choiceKeys: [value]
+              .flat()
+              .filter(Boolean)
+              .map(
+                (v) =>
+                  field.optionKeys?.[field.options.indexOf(v)] ||
+                  field.id + "-" + field.options.indexOf(v),
+              ),
+          }
+        : {}),
+    });
   }
 
   for (const field of fields) {
-    if (field.type === "statement" || field.type === "hidden" || logic.hiddenFieldIds.has(field.id))
-      continue;
+    if (skipped(field)) continue;
     const answer = answers.find((item) => item.id.toLowerCase() === String(field.id).toLowerCase());
     const empty =
       !answer ||
       (field.type === "checkbox" || field.type === "consent"
         ? answer.value !== "yes"
-        : field.type === "multiselect"
+        : ["multiselect", "group"].includes(field.type)
           ? !Array.isArray(answer.value) || answer.value.length === 0
           : field.type === "file"
             ? !answer.value
             : answer.value === "");
 
-    if (field.required && empty)
-      return { error: `“${field.label}” is required.`, answers: [], logic };
+    if (field.required && empty) return reject(field, `“${field.label}” is required.`);
     if (empty) continue;
 
     if (field.type === "select" && !field.options.includes(answer.value)) {
-      return { error: `Choose a valid option for “${field.label}”.`, answers: [], logic };
+      return reject(field, `Choose a valid option for “${field.label}”.`);
     }
     if (
       field.type === "multiselect" &&
       answer.value.some((choice) => !field.options.includes(choice))
     ) {
-      return { error: `Choose valid options for “${field.label}”.`, answers: [], logic };
+      return reject(field, `Choose valid options for “${field.label}”.`);
     }
     if (field.type === "number" && !/^-?\d+(\.\d+)?$/.test(answer.value)) {
-      return { error: `“${field.label}” must be a number.`, answers: [], logic };
+      return reject(field, `“${field.label}” must be a number.`);
     }
     if (field.type === "rating") {
       const min = Number.isFinite(field.min) ? field.min : 1;
       const max = Number.isFinite(field.max) ? field.max : 5;
       const num = Number(answer.value);
       if (!Number.isInteger(num) || num < min || num > max) {
-        return { error: `“${field.label}” must be between ${min} and ${max}.`, answers: [], logic };
+        return reject(field, `“${field.label}” must be between ${min} and ${max}.`);
       }
     }
     if (field.type === "nps") {
       const num = Number(answer.value);
       if (!Number.isInteger(num) || num < 0 || num > 10) {
-        return { error: `“${field.label}” must be a score from 0 to 10.`, answers: [], logic };
+        return reject(field, `“${field.label}” must be a score from 0 to 10.`);
       }
     }
     if (field.type === "date") {
-      if (
-        !/^\d{4}-\d{2}-\d{2}$/.test(answer.value) ||
-        Number.isNaN(Date.parse(`${answer.value}T00:00:00Z`))
-      ) {
-        return { error: `Enter a valid date for “${field.label}”.`, answers: [], logic };
-      }
+      const error = validateDate(field, answer.value, options.now);
+      if (error) return reject(field, error);
+    }
+    if (field.type === "daterange") {
+      const result = validateDateRange(field, answer.parts || {}, options.now);
+      if (result.error) return reject(field, result.error);
+      answer.value = result.value;
+    }
+    if (field.type === "address") {
+      const result = validateAddress(field, answer.parts || {});
+      if (result.error) return reject(field, result.error);
+      answer.value = result.value;
     }
     if (field.type === "url") {
       let validUrl = false;
@@ -444,23 +549,19 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
         validUrl = false;
       }
       if (!validUrl) {
-        return {
-          error: `Enter a valid https:// or http:// URL for “${field.label}”.`,
-          answers: [],
-          logic,
-        };
+        return reject(field, `Enter a valid https:// or http:// URL for “${field.label}”.`);
       }
     }
     if (field.type === "phone") {
       const normalized = normalizePhoneNumber(answer.value);
       if (!/^\+[1-9]\d{7,14}$/.test(normalized)) {
-        return {
-          error: `Enter a valid phone number with country code for “${field.label}”.`,
-          answers: [],
-          logic,
-        };
+        return reject(field, `Enter a valid phone number with country code for “${field.label}”.`);
       }
       answer.value = normalized;
+    }
+    if (["text", "textarea", "number", "url", "phone"].includes(field.type)) {
+      const error = validatePreset(field, answer.value);
+      if (error) return reject(field, error);
     }
   }
 
@@ -472,10 +573,13 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
 export function pickCustomFields(body) {
   const raw = body && typeof body === "object" ? body.customFields : undefined;
   if (!Array.isArray(raw)) return undefined;
-  return raw.slice(0, MAX_CUSTOM_FIELDS).map((entry) => {
+  if (raw.length > MAX_CUSTOM_FIELDS || JSON.stringify(raw).length > 128000)
+    return Array.from({ length: MAX_CUSTOM_FIELDS + 1 }, () => ({ id: "" }));
+  return raw.map((entry) => {
     const id = typeof entry?.id === "string" ? entry.id.slice(0, 40) : "";
     const val = entry?.value;
     if (Array.isArray(val)) {
+      if (val.some((v) => v && typeof v === "object")) return { id, value: val };
       return {
         id,
         value: val
@@ -485,6 +589,7 @@ export function pickCustomFields(body) {
       };
     }
     if (val && typeof val === "object") {
+      if (!val.key && !val.url) return { id, value: val };
       return { id, value: sanitizeFileAnswer(val) };
     }
     if (typeof val === "number" && Number.isFinite(val)) {

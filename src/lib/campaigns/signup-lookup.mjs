@@ -5,7 +5,7 @@ export async function findSignupByEmail(db, waitListId, email, include) {
   const forms = emailLookupForms(email);
   if (!forms.length) return null;
   return db.signUp.findFirst({
-    where: { waitListId, emailNormalized: { in: forms } },
+    where: { waitListId, submissionStatus: { not: "PARTIAL" }, emailNormalized: { in: forms } },
     include,
   });
 }
