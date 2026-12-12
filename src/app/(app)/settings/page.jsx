@@ -284,7 +284,7 @@ async function SelectedSettings({
   const [waitlistsResult, webhookCountResult] = await Promise.allSettled([
     prisma.waitList.findMany({
       where: { workspaceId: workspace.id },
-      select: { id: true, name: true },
+      select: { id: true, name: true, kind: true },
       orderBy: { createdAt: "desc" },
     }),
     prisma.webhookSubscription.count({

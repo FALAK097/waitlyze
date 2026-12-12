@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { audienceVisibility } from "@/lib/billing/audience-visibility.mjs";
 import { integrationAccess } from "@/lib/integrations/access";
 import prisma from "@/lib/prisma";
 
@@ -19,6 +20,7 @@ async function scope(request) {
   if (!action) return { response: json({ error: "Automation not found." }, 404) };
   return {
     action,
+    workspaceId: access.workspace.id,
     where: {
       type: "COMPOSIO_ACTION_REQUESTED",
       eventKey: { startsWith: `composio:${action.id}:` },
@@ -41,7 +43,7 @@ function canRetry(event, action) {
 }
 
 export async function GET(request) {
-  const { response, action, where } = await scope(request);
+  const { response, action, where, workspaceId } = await scope(request);
   if (response) return response;
   const events = await prisma.outboxEvent.findMany({
     where,
@@ -50,20 +52,51 @@ export async function GET(request) {
     select: {
       id: true,
       status: true,
+      waitListId: true,
       createdAt: true,
       attempts: true,
       lastErrorCode: true,
       payload: true,
     },
   });
+  const ids = events
+    .filter((e) => e.status === "FAILED")
+    .map((e) => e.payload?.source?.signUpId)
+    .filter((id) => typeof id === "string" && id);
+  const lastSuccess = await prisma.outboxEvent.findFirst({
+    where: { ...where, status: "DELIVERED", lastErrorCode: null },
+    select: { processedAt: true },
+    orderBy: { processedAt: "desc" },
+  });
+  const visible = ids.length
+    ? await prisma.signUp.findMany({
+        where: {
+          id: { in: ids },
+          waitList: { workspaceId },
+          ...(await audienceVisibility(prisma, workspaceId)).where,
+        },
+        select: { id: true, waitListId: true },
+      })
+    : [];
   return json({
+    lastSuccess: lastSuccess?.processedAt ?? null,
     events: events.map((event) => ({
       id: event.id,
       createdAt: event.createdAt,
       status: event.status,
       attempts: event.attempts,
       error: event.lastErrorCode,
-      canRetry: canRetry(event, action),
+      canRetry:
+        canRetry(event, action) &&
+        visible.some(
+          (row) =>
+            row.id === event.payload?.source?.signUpId && row.waitListId === event.waitListId,
+        ),
+      responseUrl: visible.some(
+        (row) => row.id === event.payload?.source?.signUpId && row.waitListId === event.waitListId,
+      )
+        ? `/waitlists/${encodeURIComponent(event.waitListId)}/subscribers?response=${encodeURIComponent(event.payload.source.signUpId)}`
+        : null,
     })),
   });
 }

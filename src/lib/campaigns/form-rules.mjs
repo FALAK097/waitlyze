@@ -1,11 +1,11 @@
+import { getEmailDomain } from "@/utils/server/email-validation.mjs";
 // Per-form join rules: allow/block lists, phone + custom fields, conditional
 // logic, lifecycle caps, redirect allowlist, and double opt-in effective flag.
 // Pure helpers shared by pre-DB validators, client form runtimes, and the signup
 // transaction so every path enforces identical rules.
 
-import { getEmailDomain } from "@/utils/server/email-validation.mjs";
-
 import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "../templates/catalog.mjs";
+import { controlsVisibility } from "./logic-review.mjs";
 
 const MAX_CUSTOM_FIELDS = 60;
 const MAX_CUSTOM_VALUE = 10000;
@@ -202,16 +202,52 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
   const endings = Array.isArray(form?.endingScreens) ? form.endingScreens : [];
   const validEndingIds = new Set(endings.map((ending) => ending.id));
 
-  const showTargets = new Set();
-  for (const rule of rules) {
-    if (rule?.action === "show_field" && rule?.targetId) {
-      showTargets.add(rule.targetId);
-    }
-  }
-
   const values = buildValuesMap(answersOrMap, hiddenFieldsMap);
-  const shown = new Set();
-  const hidden = new Set();
+  for (const def of form?.hiddenFields || []) {
+    const key = def.paramName || def.id;
+    const value = hiddenFieldsMap?.[key] ?? hiddenFieldsMap?.[def.id] ?? def.defaultValue;
+    values.set(key.toLowerCase(), value);
+    values.set(def.id.toLowerCase(), value);
+  }
+  for (const field of form?.customFields || []) {
+    if (field.type === "hidden")
+      values.set(field.id.toLowerCase(), hiddenFieldsMap?.[field.paramName || field.id]);
+  }
+  // Resolve dependencies before applying effects in their original priority order.
+  const incoming = new Map();
+  for (const rule of rules.filter(controlsVisibility)) {
+    if (!incoming.has(rule.targetId)) incoming.set(rule.targetId, []);
+    incoming.get(rule.targetId).push(rule);
+  }
+  const hiddenFieldIds = new Set();
+  const visited = new Set();
+  const visiting = new Set();
+  function matches(rule) {
+    return (
+      visible(rule.fieldId) &&
+      matchesRule(values.get(rule.fieldId.toLowerCase()), rule.operator, rule.value)
+    );
+  }
+  function visible(id) {
+    if (visited.has(id)) return !hiddenFieldIds.has(id);
+    if (visiting.has(id)) {
+      hiddenFieldIds.add(id);
+      return false;
+    }
+    visiting.add(id);
+    const parents = incoming.get(id) || [];
+    const show = parents.filter((rule) => rule.action === "show_field");
+    if (
+      (show.length && !show.some(matches)) ||
+      parents.some((rule) => rule.action === "hide_field" && matches(rule))
+    )
+      hiddenFieldIds.add(id);
+    visiting.delete(id);
+    visited.add(id);
+    return !hiddenFieldIds.has(id);
+  }
+  for (const id of incoming.keys()) visible(id);
+  const matchedIds = [];
   const tags = new Set();
   let bonusPoints = 0;
   let endingId = null;
@@ -219,14 +255,9 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
 
   for (const rule of rules) {
     if (!rule || typeof rule !== "object" || !rule.fieldId) continue;
-    const rawVal = values.get(String(rule.fieldId).toLowerCase());
-    if (!matchesRule(rawVal, rule.operator, rule.value)) continue;
-
-    if (rule.action === "show_field" && rule.targetId) {
-      shown.add(rule.targetId);
-    } else if (rule.action === "hide_field" && rule.targetId) {
-      hidden.add(rule.targetId);
-    } else if (rule.action === "add_points" && Number.isFinite(Number(rule.points))) {
+    if (!matches(rule)) continue;
+    matchedIds.push(rule.id);
+    if (rule.action === "add_points" && Number.isFinite(Number(rule.points))) {
       bonusPoints += Number(rule.points);
     } else if (rule.action === "add_tag" && typeof rule.tag === "string" && rule.tag.trim()) {
       tags.add(rule.tag.trim().slice(0, 40));
@@ -242,15 +273,8 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
     }
   }
 
-  const hiddenFieldIds = new Set();
-  for (const targetId of showTargets) {
-    if (!shown.has(targetId)) hiddenFieldIds.add(targetId);
-  }
-  for (const targetId of hidden) {
-    hiddenFieldIds.add(targetId);
-  }
-
   return {
+    matchedIds,
     hiddenFieldIds,
     bonusPoints: Math.max(0, Math.min(100000, Math.trunc(bonusPoints))),
     tags: [...tags].slice(0, 20),
@@ -333,7 +357,8 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
     const field = byId.get(String(entry.id ?? "").toLowerCase());
     if (!field || seen.has(field.id.toLowerCase())) continue;
     seen.add(field.id.toLowerCase());
-    if (field.type === "statement" || logic.hiddenFieldIds.has(field.id)) continue;
+    if (field.type === "statement" || field.type === "hidden" || logic.hiddenFieldIds.has(field.id))
+      continue;
 
     let value = entry.value;
     if (field.type === "checkbox" || field.type === "consent") {
@@ -359,7 +384,8 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
   }
 
   for (const field of fields) {
-    if (field.type === "statement" || logic.hiddenFieldIds.has(field.id)) continue;
+    if (field.type === "statement" || field.type === "hidden" || logic.hiddenFieldIds.has(field.id))
+      continue;
     const answer = answers.find((item) => item.id.toLowerCase() === String(field.id).toLowerCase());
     const empty =
       !answer ||
@@ -473,20 +499,21 @@ export function pickCustomFields(body) {
 
 export function pickHiddenFields(body, form) {
   const raw = body && typeof body === "object" ? body.hiddenFields : undefined;
-  const defs = Array.isArray(form?.hiddenFields) ? form.hiddenFields : [];
-  if (defs.length === 0) return {};
-  const allowed = new Set(defs.map((d) => d.id.toLowerCase()));
-  const result = {};
+  const defs = [
+    ...(form?.hiddenFields || []),
+    ...(form?.customFields || []).filter((field) => field.type === "hidden"),
+  ];
+  const result = Object.create(null);
+  const inputs = new Map(
+    Object.entries(raw || {})
+      .filter(([, v]) => typeof v === "string")
+      .map(([k, v]) => [k.toLowerCase(), v]),
+  );
   for (const def of defs) {
-    if (def.defaultValue) result[def.id] = def.defaultValue;
-  }
-  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-    for (const [k, v] of Object.entries(raw).slice(0, 20)) {
-      if (allowed.has(k.toLowerCase()) && typeof v === "string") {
-        const matched = defs.find((d) => d.id.toLowerCase() === k.toLowerCase());
-        if (matched) result[matched.id] = v.trim().slice(0, 200);
-      }
-    }
+    const key = def.paramName || def.id;
+    const value =
+      inputs.get(key.toLowerCase()) ?? inputs.get(def.id.toLowerCase()) ?? def.defaultValue;
+    if (value) result[key] = value.trim().slice(0, 200);
   }
   return result;
 }

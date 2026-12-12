@@ -20,7 +20,12 @@ async function AuthorizedWaitlistLayout({ children, params }) {
             {kind === "FORM" ? "Form" : "Waitlist"}
           </span>
         </div>
-        <WaitlistNav id={id} canSendEmail={canSendEmail} kind={kind} />
+        <WaitlistNav
+          workspaceId={campaign.workspaceId}
+          id={id}
+          canSendEmail={canSendEmail}
+          kind={kind}
+        />
       </div>
       {children}
     </section>

@@ -68,7 +68,13 @@ async function safeReadJson(response, defaultError = "Request failed") {
   return data;
 }
 
-export function WebhookSettings({ waitListId, canManage = true, initialData = null, onChange }) {
+export function WebhookSettings({
+  waitListId,
+  isForm = false,
+  canManage = true,
+  initialData = null,
+  onChange,
+}) {
   const [rows, setRows] = useState(initialData?.data || []);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
@@ -172,7 +178,12 @@ export function WebhookSettings({ waitListId, canManage = true, initialData = nu
       toast.error("Enter a valid HTTPS endpoint.");
       return;
     }
-    const created = await call("", "POST", { name, url, events, includeSubscriberData });
+    const created = await call("", "POST", {
+      name,
+      url,
+      events: isForm ? events.slice(0, 2) : events,
+      includeSubscriberData,
+    });
     if (created) {
       setName("");
       setUrl("");
@@ -263,7 +274,7 @@ export function WebhookSettings({ waitListId, canManage = true, initialData = nu
                 size="sm"
                 type="button"
                 disabled={controlsDisabled || atLimit}
-                title={atLimit ? "A waitlist can have up to five endpoints." : undefined}
+                title={atLimit ? "A project can have up to five endpoints." : undefined}
                 onClick={openAdd}
               >
                 <HugeiconsIcon icon={Add01Icon} aria-hidden="true" />
@@ -417,10 +428,10 @@ export function WebhookSettings({ waitListId, canManage = true, initialData = nu
                     </div>
                     <div className="flex items-start justify-between gap-4 rounded-lg border border-product-border-subtle p-3">
                       <div className="grid gap-1">
-                        <Label htmlFor="webhook-subscriber-data">Include subscriber data</Label>
+                        <Label htmlFor="webhook-subscriber-data">Include personal data</Label>
                         <p className="m-0 text-sm leading-relaxed text-product-text-secondary">
-                          Share email, phone, custom fields, and referral details with this
-                          endpoint. Leave off for ID-only payloads.
+                          Share email, phone and answers with this endpoint. Leave off for ID-only
+                          payloads.
                         </p>
                       </div>
                       <Checkbox
@@ -430,7 +441,7 @@ export function WebhookSettings({ waitListId, canManage = true, initialData = nu
                           call(`/${sheetRow.id}`, "PATCH", { includeSubscriberData: checked })
                         }
                         disabled={controlsDisabled}
-                        aria-label={`Include subscriber data for ${sheetRow.name}`}
+                        aria-label={`Include personal data for ${sheetRow.name}`}
                       />
                     </div>
                     <div className="grid content-start gap-1">
@@ -496,7 +507,7 @@ export function WebhookSettings({ waitListId, canManage = true, initialData = nu
           >
             <DialogContent>
               <DialogTitle>Add endpoint</DialogTitle>
-              <DialogDescription>Signed signup events will be sent to this URL.</DialogDescription>
+              <DialogDescription>Signed events will be sent to this URL.</DialogDescription>
               <form onSubmit={createEndpoint} className="product-form">
                 <div className="product-field">
                   <Label htmlFor="webhook-endpoint-name">Endpoint name</Label>
@@ -525,7 +536,7 @@ export function WebhookSettings({ waitListId, canManage = true, initialData = nu
                         setUrl(host ? `https://${host}` : "");
                       }}
                       required
-                      placeholder="api.example.com/waitlist-events"
+                      placeholder="api.example.com/events"
                       disabled={controlsDisabled}
                       autoComplete="url"
                       aria-describedby="webhook-endpoint-dialog-help"
@@ -535,8 +546,8 @@ export function WebhookSettings({ waitListId, canManage = true, initialData = nu
                     id="webhook-endpoint-dialog-help"
                     className="mb-4! text-sm leading-relaxed text-product-text-secondary"
                   >
-                    Use a public HTTPS endpoint. Receives signup, referral, and milestone events.
-                    Payloads exclude subscriber email addresses unless you enable subscriber data.
+                    Use a public HTTPS endpoint. Payloads exclude subscriber email addresses unless
+                    you enable subscriber data.
                   </p>
                 </div>
                 <div className="product-field">
@@ -548,10 +559,10 @@ export function WebhookSettings({ waitListId, canManage = true, initialData = nu
                       disabled={controlsDisabled}
                     />
                     <div className="grid gap-1">
-                      <Label htmlFor="webhook-add-subscriber-data">Include subscriber data</Label>
+                      <Label htmlFor="webhook-add-subscriber-data">Include personal data</Label>
                       <p className="m-0 text-sm leading-relaxed text-product-text-secondary">
-                        Optional: send email, phone, custom fields, and referral details to this
-                        endpoint. Only enable this for a receiver you trust.
+                        Optional: send email, phone and answers to this endpoint. Only enable this
+                        for a receiver you trust.
                       </p>
                     </div>
                   </div>

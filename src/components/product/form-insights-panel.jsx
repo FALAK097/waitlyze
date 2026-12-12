@@ -161,7 +161,7 @@ function QuestionBreakdownCard({ question }) {
  * inside the Insights analytics view.
  */
 export function FormInsightsPanel({ insights }) {
-  if (!insights) return null;
+  if (!insights) return <p role="status">No responses in this period.</p>;
   const funnel = insights.funnel || {};
   const tags = Array.isArray(insights.tags) ? insights.tags : [];
   const questions = Array.isArray(insights.questions) ? insights.questions : [];
@@ -172,7 +172,7 @@ export function FormInsightsPanel({ insights }) {
     (funnel.completed ?? 0) === 0 &&
     (funnel.partial ?? 0) === 0
   ) {
-    return null;
+    return <p role="status">No responses in this period.</p>;
   }
 
   return (
@@ -183,11 +183,8 @@ export function FormInsightsPanel({ insights }) {
       <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 id="form-insights-title" className="m-0 text-sm font-semibold">
-            Form & Survey Insights
+            Response summary
           </h3>
-          <p className="mt-0.5 mb-0 text-xs text-product-text-secondary">
-            Question breakdown, NPS score, completion funnel, and lead tags.
-          </p>
         </div>
         {funnel.completionRate != null ? (
           <Badge variant="secondary">{funnel.completionRate}% completion rate</Badge>

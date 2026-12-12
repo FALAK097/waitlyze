@@ -20,6 +20,7 @@ export function SnapshotStatusEditor({
   updateForm,
   rewards,
   showReferrals = true,
+  isForm = false,
   waitListId,
   onStatusChange,
   onRewardsChange,
@@ -61,7 +62,7 @@ export function SnapshotStatusEditor({
   return (
     <div className="grid gap-4 p-4">
       <SelectField
-        label="After a successful signup"
+        label={isForm ? "After submission" : "After a successful signup"}
         value={status.postSignupBehavior}
         options={[
           { id: "confirmation", label: "Show confirmation" },
@@ -135,90 +136,97 @@ export function SnapshotStatusEditor({
             onChange={(layout) => onStatusChange({ layout })}
           />
         </div>
-        <Toggle
-          label="Show position"
-          checked={status.showPosition}
-          onChange={(showPosition) => onStatusChange({ showPosition })}
-        />
+        {!isForm && (
+          <Toggle
+            label="Show position"
+            checked={status.showPosition}
+            onChange={(showPosition) => onStatusChange({ showPosition })}
+          />
+        )}
       </div>
-      <div className="grid gap-3.5 border-t border-product-border-subtle pt-4">
-        <span className="block text-micro font-bold tracking-widest text-product-text-secondary uppercase">
-          Referrals & sharing
-        </span>
-        {referralNote}
-        <Toggle
-          label="Show referral link"
-          checked={status.showReferralLink}
-          disabled={!showReferrals}
-          onChange={(showReferralLink) => onStatusChange({ showReferralLink })}
-        />
-        <Toggle
-          label="Show referral count"
-          checked={status.showReferralCount}
-          disabled={!showReferrals}
-          onChange={(showReferralCount) => onStatusChange({ showReferralCount })}
-        />
-        <Toggle
-          label="Show leaderboard"
-          checked={status.showLeaderboard !== false}
-          disabled={!showReferrals}
-          onChange={(showLeaderboard) => onStatusChange({ showLeaderboard })}
-        />
-        <Field
-          label="Share message"
-          value={status.shareMessage}
-          multiline
-          disabled={!showReferrals}
-          onChange={(shareMessage) => onStatusChange({ shareMessage })}
-        />
-        <div className="grid gap-2.5 pt-1">
-          <span className="block text-micro font-bold tracking-widest text-product-text-secondary uppercase">
-            Share buttons
-          </span>
-          <div className="grid grid-cols-2 gap-2.5">
-            {SHARE_CHANNELS.map(({ id: channel, label }) => (
-              <Toggle
-                key={channel}
-                label={
-                  <span className="inline-flex items-center gap-2">
-                    <ShareChannelIcon channel={channel} className="size-4" />
-                    {label}
-                  </span>
-                }
-                checked={channels.includes(channel)}
-                disabled={!showReferrals}
-                onChange={(enabled) =>
-                  onStatusChange({
-                    shareChannels: enabled
-                      ? [...channels, channel]
-                      : channels.filter((item) => item !== channel),
-                  })
-                }
-              />
-            ))}
+      {!isForm && (
+        <>
+          {" "}
+          <div className="grid gap-3.5 border-t border-product-border-subtle pt-4">
+            <span className="block text-micro font-bold tracking-widest text-product-text-secondary uppercase">
+              Referrals & sharing
+            </span>
+            {referralNote}
+            <Toggle
+              label="Show referral link"
+              checked={status.showReferralLink}
+              disabled={!showReferrals}
+              onChange={(showReferralLink) => onStatusChange({ showReferralLink })}
+            />
+            <Toggle
+              label="Show referral count"
+              checked={status.showReferralCount}
+              disabled={!showReferrals}
+              onChange={(showReferralCount) => onStatusChange({ showReferralCount })}
+            />
+            <Toggle
+              label="Show leaderboard"
+              checked={status.showLeaderboard !== false}
+              disabled={!showReferrals}
+              onChange={(showLeaderboard) => onStatusChange({ showLeaderboard })}
+            />
+            <Field
+              label="Share message"
+              value={status.shareMessage}
+              multiline
+              disabled={!showReferrals}
+              onChange={(shareMessage) => onStatusChange({ shareMessage })}
+            />
+            <div className="grid gap-2.5 pt-1">
+              <span className="block text-micro font-bold tracking-widest text-product-text-secondary uppercase">
+                Share buttons
+              </span>
+              <div className="grid grid-cols-2 gap-2.5">
+                {SHARE_CHANNELS.map(({ id: channel, label }) => (
+                  <Toggle
+                    key={channel}
+                    label={
+                      <span className="inline-flex items-center gap-2">
+                        <ShareChannelIcon channel={channel} className="size-4" />
+                        {label}
+                      </span>
+                    }
+                    checked={channels.includes(channel)}
+                    disabled={!showReferrals}
+                    onChange={(enabled) =>
+                      onStatusChange({
+                        shareChannels: enabled
+                          ? [...channels, channel]
+                          : channels.filter((item) => item !== channel),
+                      })
+                    }
+                  />
+                ))}
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-      <div className="grid gap-3.5 border-t border-product-border-subtle pt-4">
-        <span className="block text-micro font-bold tracking-widest text-product-text-secondary uppercase">
-          Social follows
-        </span>
-        <HttpsInputField
-          label="X profile URL"
-          value={followUrl("x")}
-          disabled={!showReferrals}
-          placeholder="x.com/yourhandle"
-          onChange={(url) => setFollowUrl("x", url)}
-        />
-        <HttpsInputField
-          label="Instagram profile URL"
-          value={followUrl("instagram")}
-          disabled={!showReferrals}
-          placeholder="instagram.com/yourhandle"
-          onChange={(url) => setFollowUrl("instagram", url)}
-        />
-      </div>
-      <RewardsSection perks={perks} onRewardsChange={onRewardsChange} />
+          <div className="grid gap-3.5 border-t border-product-border-subtle pt-4">
+            <span className="block text-micro font-bold tracking-widest text-product-text-secondary uppercase">
+              Social follows
+            </span>
+            <HttpsInputField
+              label="X profile URL"
+              value={followUrl("x")}
+              disabled={!showReferrals}
+              placeholder="x.com/yourhandle"
+              onChange={(url) => setFollowUrl("x", url)}
+            />
+            <HttpsInputField
+              label="Instagram profile URL"
+              value={followUrl("instagram")}
+              disabled={!showReferrals}
+              placeholder="instagram.com/yourhandle"
+              onChange={(url) => setFollowUrl("instagram", url)}
+            />
+          </div>
+          <RewardsSection perks={perks} onRewardsChange={onRewardsChange} />
+        </>
+      )}
     </div>
   );
 }

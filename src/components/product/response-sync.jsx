@@ -1,10 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,9 +14,72 @@ import { Label } from "@/components/ui/label";
 const base = "/api/settings/integrations/composio";
 const hint = "m-0 text-xs leading-relaxed text-product-text-secondary";
 
-export function ResponseMapping({ workspaceId, projectId, sheets, onApply, onCopy }) {
-  const [url, setUrl] = useState("");
-  const [tab, setTab] = useState("");
+function destination(args) {
+  const id = args?.spreadsheetId;
+  return typeof id === "string" && /^[\w-]{20,}$/.test(id) ? id : "";
+}
+export function testDescription(action) {
+  const id = destination(action?.arguments);
+  return id
+    ? `Add one sample row to ${action.arguments.range} in spreadsheet ${id}? This writes to Google Sheets.`
+    : "Run this action in the connected app using sample data? It may create records or send messages.";
+}
+export function SheetDestination({ action }) {
+  const id = destination(action.arguments);
+  if (!id) return null;
+  return (
+    <div className="grid gap-1 text-xs wrap-anywhere">
+      <a
+        className="underline"
+        target="_blank"
+        rel="noreferrer"
+        href={`https://docs.google.com/spreadsheets/d/${id}`}
+      >
+        Open spreadsheet · {String(action.arguments.range || "")}
+      </a>
+      {!action.enabled && <span>Test a sample row, then enable delivery.</span>}
+    </div>
+  );
+}
+export function deliveryAdvice(error) {
+  return (
+    {
+      DELIVERY_UNCERTAIN: "Check the destination. This write won’t retry.",
+      SKIPPED_NO_MARKETING_CONSENT: "No current marketing consent.",
+      CONNECTION_INVALID: "Reconnect the account and check access.",
+      RATE_LIMITED: "Provider limit reached. Wait before retrying.",
+      COMPOSIO_NOT_CONFIGURED: "Provider unavailable. Contact your workspace administrator.",
+      FREE_AUDIENCE_HIDDEN: "Response locked.",
+      RESPONSE_UNAVAILABLE: "Response is no longer available.",
+      ACTION_EXECUTION_NOT_COMPLETED: "Check the destination and mapping before retrying.",
+    }[error] || error.toLowerCase().replaceAll("_", " ")
+  );
+}
+export function ResponseMapping({
+  workspaceId,
+  projectId,
+  sheets,
+  onApply,
+  onCopy,
+  mapping,
+  onDirty,
+  isForm,
+  advanced,
+}) {
+  const [initial] = useState(() => {
+    try {
+      return JSON.parse(mapping) || {};
+    } catch {
+      return {};
+    }
+  });
+  const [url, setUrl] = useState(destination(initial));
+  const [tab, setTab] = useState(() =>
+    typeof initial.range === "string"
+      ? initial.range.replace(/!.*$/, "").replace(/^'|'$/g, "").replaceAll("''", "'")
+      : "",
+  );
+  const [excluded, setExcluded] = useState(null);
   const { data: fields, error } = useQuery({
     queryKey: ["composio-fields", workspaceId, projectId],
     queryFn: async ({ signal }) => {
@@ -40,7 +105,7 @@ export function ResponseMapping({ workspaceId, projectId, sheets, onApply, onCop
         Loading published questions…
       </p>
     );
-  if (!sheets)
+  if (!sheets || advanced)
     return fields.length ? (
       <div className="grid gap-2">
         <p className={hint}>Copy an answer variable for your action inputs.</p>
@@ -65,12 +130,27 @@ export function ResponseMapping({ workspaceId, projectId, sheets, onApply, onCop
     /^(?:https:\/\/docs\.google\.com\/spreadsheets\/d\/)?([\w-]{20,})(?:[/?#].*)?$/.exec(
       url.trim(),
     )?.[1];
-  const headers = ["Response ID", "Verified at", "Email", ...fields.map((field) => field.label)];
+  const selected = fields.filter((field) =>
+    excluded
+      ? !excluded.includes(field.id)
+      : !Array.isArray(initial.values) ||
+        JSON.stringify(initial.values).includes("{{answer." + field.id + "}}"),
+  );
+  const missing = Array.from(
+    mapping.matchAll(/\{\{\s*answer\.([\w-]+)\s*\}\}/g),
+    (m) => m[1],
+  ).filter((id) => !fields.some((f) => f.id === id));
+  const headers = [
+    isForm ? "Response ID" : "Signup ID",
+    "Verified at",
+    "Email",
+    ...selected.map((f) => f.label),
+  ];
   const columns = [
     "response.id",
     "subscriber.verifiedAt",
     "response.email",
-    ...fields.map((field) => "answer." + field.id),
+    ...selected.map((field) => "answer." + field.id),
   ];
   async function copyHeaders() {
     try {
@@ -90,19 +170,16 @@ export function ResponseMapping({ workspaceId, projectId, sheets, onApply, onCop
     }
   }
   return (
-    <div className="grid gap-3 rounded-lg border border-product-border-subtle bg-product-bg-inset p-3">
-      <p className="m-0 text-sm font-medium text-product-text-primary">
-        Send responses to Google Sheets
-      </p>
-      <p className={hint}>
-        Use an empty tab. Each verified response adds one row with its ID, verification time, email
-        if collected, and {fields.length} answers. Files and hidden fields stay out of the sheet.
-      </p>
+    <div className="grid min-w-0 gap-3 rounded-lg border border-product-border-subtle bg-product-bg-inset p-3">
+      <p className="m-0 text-sm font-medium text-product-text-primary">1. Choose a destination</p>
       <Label htmlFor="sheet-url">Spreadsheet link or ID</Label>
       <Input
         id="sheet-url"
         value={url}
-        onChange={(e) => setUrl(e.target.value)}
+        onChange={(e) => {
+          setUrl(e.target.value);
+          onDirty();
+        }}
         placeholder="https://docs.google.com/spreadsheets/d/…"
       />
       {url && !spreadsheetId ? (
@@ -113,13 +190,69 @@ export function ResponseMapping({ workspaceId, projectId, sheets, onApply, onCop
         id="sheet-tab"
         value={tab}
         maxLength={100}
-        onChange={(e) => setTab(e.target.value)}
+        onChange={(e) => {
+          setTab(e.target.value);
+          onDirty();
+        }}
         placeholder="Responses"
       />
+      <p className="m-0 text-sm font-medium">2. Choose columns</p>
       <p className={hint}>
-        Paste the column headings into A1, then save and enable the automation. Update the mapping
-        if you add questions.
+        Each verified {isForm ? "response" : "signup"} adds a row with its ID, time and email if
+        collected.
       </p>
+      {missing.length > 0 && (
+        <p role="alert" className="text-xs text-product-danger-text">
+          Removed questions · {missing.join(", ")}. Update the columns before enabling.
+        </p>
+      )}
+      {fields.map((field) => (
+        <Label key={field.id} className="flex items-center wrap-anywhere">
+          <Checkbox
+            checked={selected.includes(field)}
+            onCheckedChange={(checked) => {
+              onDirty();
+              setExcluded(
+                fields
+                  .filter((item) => (item === field ? !checked : !selected.includes(item)))
+                  .map((item) => item.id),
+              );
+            }}
+          />
+          {field.label}
+        </Label>
+      ))}
+      <details>
+        <summary className="cursor-pointer text-sm font-medium">Sample row</summary>
+        <div className="overflow-x-auto">
+          <table className="text-left text-xs whitespace-nowrap">
+            <thead>
+              <tr>
+                {headers.map((label, i) => (
+                  <th key={columns[i]} className="p-2">
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                {[
+                  "sample-…",
+                  "UTC timestamp",
+                  "sample@example.com",
+                  ...selected.map((f) => "Sample " + f.id),
+                ].map((value, i) => (
+                  <td key={columns[i]} className="p-2">
+                    {value}
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <p className={hint}>Paste the headings into A1 on an empty tab.</p>
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" onClick={copyHeaders}>
           Copy headings
@@ -146,6 +279,7 @@ export function ResponseMapping({ workspaceId, projectId, sheets, onApply, onCop
 }
 
 export function DeliveryLog({ workspaceId, actionId }) {
+  const [lastSuccess, setLastSuccess] = useState(null);
   const [events, setEvents] = useState(null);
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState(null);
@@ -164,7 +298,9 @@ export function DeliveryLog({ workspaceId, actionId }) {
       }
       const response = await fetch(url, { cache: "no-store" });
       if (!response.ok) throw new Error("Could not load deliveries.");
-      setEvents((await response.json()).events);
+      const data = await response.json();
+      setEvents(data.events);
+      setLastSuccess(data.lastSuccess);
     } catch (error) {
       toast.error(error.message);
     } finally {
@@ -189,6 +325,9 @@ export function DeliveryLog({ workspaceId, actionId }) {
             Refresh
           </Button>
         </div>
+        {lastSuccess && (
+          <p className={hint}>Last success · {new Date(lastSuccess).toLocaleString()}</p>
+        )}
         {events?.map((event) => (
           <div
             key={event.id}
@@ -196,20 +335,24 @@ export function DeliveryLog({ workspaceId, actionId }) {
           >
             <div className="min-w-0 text-xs wrap-anywhere">
               <strong className="capitalize">
-                {event.error === "SKIPPED_NO_MARKETING_CONSENT"
-                  ? "Skipped"
-                  : event.status.toLowerCase()}
+                {event.error === "DELIVERY_UNCERTAIN"
+                  ? "Uncertain"
+                  : event.error === "SKIPPED_NO_MARKETING_CONSENT"
+                    ? "Skipped"
+                    : event.status === "PENDING"
+                      ? "Queued"
+                      : event.status.toLowerCase()}
               </strong>{" "}
               · {new Date(event.createdAt).toLocaleString()}
               <p className={hint}>
                 {event.attempts} {event.attempts === 1 ? "attempt" : "attempts"}
-                {event.error
-                  ? " · " +
-                    (event.error === "DELIVERY_UNCERTAIN"
-                      ? "Check the destination before sending again."
-                      : event.error.toLowerCase().replaceAll("_", " "))
-                  : ""}
+                {event.error ? " · " + deliveryAdvice(event.error) : ""}
               </p>
+              {event.responseUrl && (
+                <Link href={event.responseUrl} className="underline">
+                  View response
+                </Link>
+              )}
             </div>
             {event.canRetry && (
               <Button

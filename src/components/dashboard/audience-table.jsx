@@ -80,6 +80,13 @@ import { formatProductDate } from "@/lib/product-date.mjs";
 
 const PAGE_SIZE = 25;
 const EMPTY_RESULT = { data: [], total: 0, nextCursor: null, flags: null };
+function projectColumns(kind) {
+  return EXPORT_COLUMNS.filter((column) =>
+    kind === "FORM"
+      ? !["points", "referrals", "referral_code", "referred_by", "position"].includes(column.key)
+      : !["submission_status", "qualification_score", "tags"].includes(column.key),
+  );
+}
 const FILTER_OPTIONS = [
   { value: "all", label: "All entries" },
   { value: "verified", label: "Verified" },
@@ -170,14 +177,15 @@ function SortHeaderButton({ label, active, direction, onToggle, actionLabel }) {
 
 export function AudienceTable({
   waitlist,
+  responseId = "",
   initialReviews = [],
   initialReviewsFailed = false,
   canManage = false,
   canManageBilling = false,
 }) {
   const [view, setView] = useState("subscribers");
-  const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState(responseId);
+  const [search, setSearch] = useState(responseId);
   const [filter, setFilter] = useState("all");
   // Single source of truth for the table filter. status/delivery are derived
   // together so the dropdown selection can never disagree with the query.
@@ -230,7 +238,7 @@ export function AudienceTable({
   const [sheet, setSheet] = useState(null);
   const [exporting, setExporting] = useState(false);
   const [exportColumns, setExportColumns] = useState(() =>
-    EXPORT_COLUMNS.map((column) => column.key),
+    projectColumns(waitlist.kind).map((column) => column.key),
   );
   const [visibleCustomIds, setVisibleCustomIds] = useState(() =>
     waitlist.kind === "FORM" && Array.isArray(waitlist.formFieldDefs)
@@ -266,13 +274,13 @@ export function AudienceTable({
   );
   const allExportColumns = useMemo(
     () => [
-      ...EXPORT_COLUMNS,
+      ...projectColumns(waitlist.kind),
       ...formFieldDefs.map((def) => ({
         key: `cf:${def.id}`,
         label: `Question: ${def.label}`,
       })),
     ],
-    [formFieldDefs],
+    [formFieldDefs, waitlist.kind],
   );
   const activeCustomFieldDefs = useMemo(
     () => formFieldDefs.filter((def) => visibleCustomIds.includes(def.id)),
@@ -345,7 +353,7 @@ export function AudienceTable({
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `${waitlist.name || "waitlist"}-signups.csv`;
+      anchor.download = `${waitlist.name || "project"}-${isForm ? "responses" : "signups"}.csv`;
       anchor.click();
       URL.revokeObjectURL(url);
       setSheet(null);
@@ -568,7 +576,7 @@ export function AudienceTable({
     [profile],
   );
   const profileLink =
-    origin && profile?.referralCode && flags.publicSlug && flags.showReferrals
+    !isForm && origin && profile?.referralCode && flags.publicSlug && flags.showReferrals
       ? `${origin}/w/${flags.publicSlug}?r=${profile.referralCode}`
       : null;
   const requestedSearch = query.trim();
@@ -611,7 +619,7 @@ export function AudienceTable({
         id: "selection",
         header: () => (
           <Checkbox
-            aria-label="Select all signups on this page"
+            aria-label="Select all rows on this page"
             checked={
               result.data.length > 0 && result.data.every((row) => selectedIds.includes(row.id))
             }
@@ -761,7 +769,7 @@ export function AudienceTable({
           </span>
         ),
       }),
-      ...(flags.showReferrals
+      ...(!isForm && flags.showReferrals
         ? [
             columnHelper.accessor("position", {
               header: () => (
@@ -786,49 +794,55 @@ export function AudienceTable({
             }),
           ]
         : []),
-      columnHelper.accessor("points", {
-        header: () => (
-          <span className="inline-flex items-center gap-1">
-            <SortHeaderButton
-              label="Points"
-              active={sort === "points_desc" || sort === "points_asc"}
-              direction={sort === "points_asc" ? "asc" : "desc"}
-              actionLabel={
-                sort === "points_desc" ? "Sort by fewest points first" : "Sort by most points first"
-              }
-              onToggle={() => toggleColumnSort("points")}
-            />
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      type="button"
-                      className="cursor-help rounded-full text-product-text-secondary"
-                      aria-label="How points work"
-                      size="icon-touch"
-                      variant="product-option"
-                    />
-                  }
-                >
-                  <HugeiconsIcon icon={CircleQuestionMarkIcon} size={14} aria-hidden="true" />
-                </TooltipTrigger>
-                <TooltipContent side="bottom" className="max-w-64">
-                  Verifying an email earns 50 points. When someone they referred verifies, the
-                  referrer earns 30 points. Referrals only count while marked clear or approved, and
-                  signups from one IP over the velocity limit earn nothing.
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </span>
-        ),
-        meta: { className: "hidden px-4 py-3 text-right tabular-nums sm:table-cell" },
-        cell: ({ getValue }) => (
-          <span className="text-product-text-secondary tabular-nums">
-            {(getValue() ?? 0).toLocaleString()}
-          </span>
-        ),
-      }),
+      ...(!isForm
+        ? [
+            columnHelper.accessor("points", {
+              header: () => (
+                <span className="inline-flex items-center gap-1">
+                  <SortHeaderButton
+                    label="Points"
+                    active={sort === "points_desc" || sort === "points_asc"}
+                    direction={sort === "points_asc" ? "asc" : "desc"}
+                    actionLabel={
+                      sort === "points_desc"
+                        ? "Sort by fewest points first"
+                        : "Sort by most points first"
+                    }
+                    onToggle={() => toggleColumnSort("points")}
+                  />
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            type="button"
+                            className="cursor-help rounded-full text-product-text-secondary"
+                            aria-label="How points work"
+                            size="icon-touch"
+                            variant="product-option"
+                          />
+                        }
+                      >
+                        <HugeiconsIcon icon={CircleQuestionMarkIcon} size={14} aria-hidden="true" />
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-64">
+                        Verifying an email earns 50 points. When someone they referred verifies, the
+                        referrer earns 30 points. Referrals only count while marked clear or
+                        approved, and signups from one IP over the velocity limit earn nothing.
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </span>
+              ),
+              meta: { className: "hidden px-4 py-3 text-right tabular-nums sm:table-cell" },
+              cell: ({ getValue }) => (
+                <span className="text-product-text-secondary tabular-nums">
+                  {(getValue() ?? 0).toLocaleString()}
+                </span>
+              ),
+            }),
+          ]
+        : []),
       ...activeCustomFieldDefs.map((fieldDef) =>
         columnHelper.display({
           id: `cf:${fieldDef.id}`,
@@ -863,7 +877,11 @@ export function AudienceTable({
               cell: ({ row }) => {
                 const subStatus = row.original.submissionStatus || "COMPLETED";
                 const variant = subStatus === "DISQUALIFIED" ? "destructive" : "outline";
-                return <Badge variant={variant}>{subStatus}</Badge>;
+                return (
+                  <Badge variant={variant}>
+                    {subStatus.charAt(0) + subStatus.slice(1).toLowerCase()}
+                  </Badge>
+                );
               },
             }),
           ]
@@ -878,7 +896,8 @@ export function AudienceTable({
             onClick={toggleSort}
             aria-label={sort === "joined_asc" ? "Sort by newest first" : "Sort by oldest first"}
           >
-            Joined <span aria-hidden="true">{sort === "joined_asc" ? "↑" : "↓"}</span>
+            {isForm ? "Submitted" : "Joined"}{" "}
+            <span aria-hidden="true">{sort === "joined_asc" ? "↑" : "↓"}</span>
           </Button>
         ),
         meta: { className: "hidden px-4 py-3 sm:table-cell" },
@@ -966,15 +985,10 @@ export function AudienceTable({
             <h2 id="audience-title" className="text-2xl!">
               {isForm ? "Responses" : "Signups"}
             </h2>
-            <p className="product-description">
-              {isForm
-                ? `Submissions collected for ${waitlist.name || "this form"}.`
-                : `People who joined ${waitlist.name || "this waitlist"}.`}
-            </p>
           </div>
           {view === "subscribers" && (
             <div className="flex flex-wrap gap-2">
-              {canManage && (
+              {!isForm && canManage && (
                 <Button variant="outline" onClick={() => setSheet({ type: "import" })}>
                   <HugeiconsIcon icon={Upload01Icon} aria-hidden="true" /> Import
                 </Button>
@@ -989,28 +1003,31 @@ export function AudienceTable({
             </div>
           )}
         </div>
-        <div
-          className="mt-6 flex flex-wrap gap-2 [&_button[aria-pressed=true]]:bg-product-bg-inset [&_button[aria-pressed=true]]:text-product-text-primary"
-          role="group"
-          aria-label={isForm ? "Response views" : "Signup views"}
-        >
-          <Button
-            variant="ghost"
-            aria-pressed={view === "subscribers"}
-            onClick={() => setView("subscribers")}
+        {!isForm && (
+          <div
+            className="mt-6 flex flex-wrap gap-2 [&_button[aria-pressed=true]]:bg-product-bg-inset [&_button[aria-pressed=true]]:text-product-text-primary"
+            role="group"
+            aria-label={isForm ? "Response views" : "Signup views"}
           >
-            {isForm ? "Responses" : "Signups"}
-          </Button>
-          <Button
-            variant="ghost"
-            aria-pressed={view === "referrals"}
-            onClick={() => setView("referrals")}
-          >
-            Referral review
-            {initialReviews.filter((review) => review.reviewStatus === "NEEDS_REVIEW").length > 0 &&
-              ` · ${initialReviews.filter((review) => review.reviewStatus === "NEEDS_REVIEW").length}`}
-          </Button>
-        </div>
+            <Button
+              variant="ghost"
+              aria-pressed={view === "subscribers"}
+              onClick={() => setView("subscribers")}
+            >
+              {isForm ? "Responses" : "Signups"}
+            </Button>
+            <Button
+              variant="ghost"
+              aria-pressed={view === "referrals"}
+              onClick={() => setView("referrals")}
+            >
+              Referral review
+              {initialReviews.filter((review) => review.reviewStatus === "NEEDS_REVIEW").length >
+                0 &&
+                ` · ${initialReviews.filter((review) => review.reviewStatus === "NEEDS_REVIEW").length}`}
+            </Button>
+          </div>
+        )}{" "}
       </header>
 
       {flags.hiddenSignups > 0 && (
@@ -1048,7 +1065,7 @@ export function AudienceTable({
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4 max-[640px]:items-stretch">
               <search className="w-full sm:max-w-sm">
                 <Label className="sr-only" htmlFor="audience-search">
-                  {isForm ? "Search responses by email" : "Search signups by email"}
+                  {isForm ? "Search by email or response ID" : "Search signups by email"}
                 </Label>
                 <InputGroup className="h-10">
                   <InputGroupAddon>
@@ -1139,11 +1156,11 @@ export function AudienceTable({
               <div
                 className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm"
                 role="group"
-                aria-label="Selected signups"
+                aria-label="Selected rows"
               >
                 <span>
                   {selectAll
-                    ? `All ${selectedIds.length.toLocaleString()} signups selected`
+                    ? `All ${selectedIds.length.toLocaleString()} ${isForm ? "responses" : "signups"} selected`
                     : `${selectedIds.length} selected on this page`}
                   {selectTruncated ? " (first 2,000)" : ""}
                 </span>
@@ -1158,7 +1175,7 @@ export function AudienceTable({
                     >
                       {selecting
                         ? "Selecting…"
-                        : `Select all ${result.total.toLocaleString()} signups`}
+                        : `Select all ${result.total.toLocaleString()} ${isForm ? "responses" : "signups"}`}
                     </Button>
                   )}
                 <Button
@@ -1186,25 +1203,27 @@ export function AudienceTable({
                 )}
                 {canManage && (
                   <>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <Button
-                              variant="outline"
-                              disabled={bulkPending || selectedIds.length > 1000}
-                              onClick={() => setBulkConfirm("offboard")}
-                            />
-                          }
-                        >
-                          Offboard
-                        </TooltipTrigger>
-                        <TooltipContent side="bottom" className="max-w-64">
-                          Stops marketing and broadcast emails while keeping their signup row,
-                          position, points, and referral history intact.
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
+                    {!isForm && (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                variant="outline"
+                                disabled={bulkPending || selectedIds.length > 1000}
+                                onClick={() => setBulkConfirm("offboard")}
+                              />
+                            }
+                          >
+                            Offboard
+                          </TooltipTrigger>
+                          <TooltipContent side="bottom" className="max-w-64">
+                            Stops marketing and broadcast emails while keeping their signup row,
+                            position, points, and referral history intact.
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    )}
                     <Button
                       variant="outline-destructive"
                       disabled={bulkPending || selectedIds.length > 1000}
@@ -1445,7 +1464,7 @@ export function AudienceTable({
                           )}
                         </dd>
                       </div>
-                      {flags.showReferrals && (
+                      {!isForm && flags.showReferrals && (
                         <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
                           <dt className="text-product-text-secondary">Position</dt>
                           <dd className="tabular-nums">
@@ -1471,16 +1490,18 @@ export function AudienceTable({
                           {deviceLabel(profile.deviceType, profile.device)}
                         </dd>
                       </div>
-                      {flags.showReferrals && (
+                      {!isForm && flags.showReferrals && (
                         <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
                           <dt className="text-product-text-secondary">Referrals</dt>
                           <dd className="tabular-nums">{profile.referralCount ?? "-"}</dd>
                         </div>
                       )}
-                      <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
-                        <dt className="text-product-text-secondary">Points</dt>
-                        <dd className="tabular-nums">{(profile.points ?? 0).toLocaleString()}</dd>
-                      </div>
+                      {!isForm && (
+                        <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
+                          <dt className="text-product-text-secondary">Points</dt>
+                          <dd className="tabular-nums">{(profile.points ?? 0).toLocaleString()}</dd>
+                        </div>
+                      )}
                       <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
                         <dt className="text-product-text-secondary">Source</dt>
                         <dd>{profile.utmSource || "Direct"}</dd>
@@ -1529,7 +1550,7 @@ export function AudienceTable({
                           <dd>{profile.timezone}</dd>
                         </div>
                       )}
-                      {flags.showReferrals && (
+                      {!isForm && flags.showReferrals && (
                         <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
                           <dt className="text-product-text-secondary">Referred by</dt>
                           <dd className="min-w-0">
@@ -1581,7 +1602,7 @@ export function AudienceTable({
               {sheet?.type === "export" && (
                 <>
                   <SheetHeader>
-                    <SheetTitle>Export signups</SheetTitle>
+                    <SheetTitle>Export {isForm ? "responses" : "signups"}</SheetTitle>
                     <SheetDescription>
                       Choose columns. Exports the current search and filters.
                     </SheetDescription>
@@ -1712,26 +1733,28 @@ export function AudienceTable({
           >
             <DialogContent className="sm:max-w-md">
               <DialogTitle>
-                Delete {selectedIds.length.toLocaleString()} signup
+                Delete {selectedIds.length.toLocaleString()} {isForm ? "response" : "signup"}
                 {selectedIds.length === 1 ? "" : "s"}?
               </DialogTitle>
               <DialogDescription>
                 This permanently removes the selected rows. There is no undo.
               </DialogDescription>
-              <ul className="list-disc space-y-1.5 pl-5 text-sm text-product-text-secondary">
-                <li>
-                  Verification history, broadcast records, and automation runs for these signups are
-                  removed with them.
-                </li>
-                <li>
-                  Referral edges vanish with the rows: signups referred by deleted members lose
-                  their “referred by” link and count as direct joins.
-                </li>
-                <li>
-                  Referrers keep points they already earned; the append-only points ledger retains
-                  its entries without pointing at anyone.
-                </li>
-              </ul>
+              {!isForm && (
+                <ul className="list-disc space-y-1.5 pl-5 text-sm text-product-text-secondary">
+                  <li>
+                    Verification history, broadcast records, and automation runs for these signups
+                    are removed with them.
+                  </li>
+                  <li>
+                    Referral edges vanish with the rows: signups referred by deleted members lose
+                    their “referred by” link and count as direct joins.
+                  </li>
+                  <li>
+                    Referrers keep points they already earned; the append-only points ledger retains
+                    its entries without pointing at anyone.
+                  </li>
+                </ul>
+              )}
               <Label className="grid gap-2">
                 <span>
                   Type <strong className="tabular-nums">{selectedIds.length}</strong> to confirm
@@ -1756,7 +1779,7 @@ export function AudienceTable({
                 >
                   {bulkPending
                     ? "Deleting…"
-                    : `Delete ${selectedIds.length.toLocaleString()} signup${selectedIds.length === 1 ? "" : "s"}`}
+                    : `Delete ${selectedIds.length.toLocaleString()} ${isForm ? "response" : "signup"}${selectedIds.length === 1 ? "" : "s"}`}
                 </Button>
               </div>
             </DialogContent>

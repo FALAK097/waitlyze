@@ -205,7 +205,7 @@ function WaitlistsTable({ waitlists, query, status, kind, sort }) {
                   </time>
                 </TableCell>
                 <TableCell data-label="Actions">
-                  <WaitlistRowActions id={waitlist.id} name={waitlist.name} />
+                  <WaitlistRowActions kind={waitlist.kind} id={waitlist.id} name={waitlist.name} />
                 </TableCell>
               </TableRow>
             );
@@ -234,6 +234,8 @@ function WaitlistsEmptyState({
         </p>
         <div className="mt-5">
           <CreateWaitlistDialog
+            initialKind={kind}
+            key={kind}
             first
             workspaceId={workspaceId}
             canManageBilling={canManageBilling}
@@ -448,6 +450,8 @@ export default async function WaitlistsPage({ searchParams }) {
             <WaitlistSearch status={status} kind={kind} sort={sort} />
             <div className="shrink-0">
               <CreateWaitlistDialog
+                initialKind={kind}
+                key={kind}
                 workspaceId={workspace.id}
                 canManageBilling={canManageBilling}
               />

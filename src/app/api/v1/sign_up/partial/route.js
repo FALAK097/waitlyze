@@ -6,6 +6,7 @@ import { reserveSignupVisibilitySlots } from "@/lib/billing/audience-visibility.
 import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
 import {
   getPublishedFormConfig,
+  evaluateFormLogic,
   pickCustomFields,
   pickHiddenFields,
 } from "@/lib/campaigns/form-rules.mjs";
@@ -55,9 +56,18 @@ export async function POST(req) {
     const digest = tokenDigest(resumeToken);
     const rawEmail = typeof body.email === "string" ? body.email.trim().slice(0, 320) : "";
     const normalizedEmail = rawEmail ? normalizeSignupEmail(rawEmail) : null;
-    const answers = pickCustomFields(body) || [];
+    const raw = pickCustomFields(body) || [];
     const hiddenFields = pickHiddenFields(body, formConfig);
 
+    const { hiddenFieldIds } = evaluateFormLogic(formConfig, raw, hiddenFields);
+    const allowed = new Set(
+      formConfig.customFields
+        .filter(
+          (field) => !hiddenFieldIds.has(field.id) && !["hidden", "statement"].includes(field.type),
+        )
+        .map((field) => field.id),
+    );
+    const answers = raw.filter((entry) => allowed.has(entry.id));
     const existing = await prisma.signUp.findFirst({
       where: { waitListId, resumeTokenHash: digest, submissionStatus: "PARTIAL" },
       select: { id: true },

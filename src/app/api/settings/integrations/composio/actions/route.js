@@ -96,10 +96,12 @@ async function validateActionPayload(body, workspaceId, toolkitSlug) {
   if (waitListId) {
     const waitlist = await prisma.waitList.findFirst({
       where: { id: waitListId, workspaceId },
-      select: { id: true },
+      select: { id: true, kind: true },
     });
+    if (waitlist?.kind === "FORM" && trigger !== "VERIFIED_SIGNUP")
+      return { status: 400, error: "Choose a response trigger for forms." };
     if (!waitlist) {
-      return { status: 404, error: "Waitlist not found in this workspace." };
+      return { status: 404, error: "Project not found in this workspace." };
     }
   }
 

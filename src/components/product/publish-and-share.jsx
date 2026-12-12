@@ -50,7 +50,7 @@ const panelCopy = {
   },
   page: {
     title: "Hosted page",
-    description: "The canonical address for this waitlist.",
+    description: "Your public link.",
   },
   embed: {
     title: "Website embed",
@@ -58,11 +58,11 @@ const panelCopy = {
   },
   api: {
     title: "API",
-    description: "Collect signups straight from your own backend.",
+    description: "Submit data from your own backend.",
   },
   domain: {
     title: "Custom domain",
-    description: "Serve this waitlist from a domain you own.",
+    description: "Use your own domain.",
   },
   seo: {
     title: "SEO",
@@ -261,7 +261,7 @@ export function PublishAndShare({
               {pageStatus && (
                 <Section
                   title="Page status"
-                  description="Pause signups or bring back the previous published version."
+                  description="Pause collection or restore the previous version."
                 >
                   <div className="flex flex-wrap gap-2">
                     {pageStatus.canPause && (
@@ -442,7 +442,7 @@ export function PublishAndShare({
                   id="publish-seo-title"
                   value={snapshot.seo.title}
                   maxLength={70}
-                  placeholder={waitList.name || "Your waitlist"}
+                  placeholder={waitList.name || "Your project"}
                   onChange={(event) => onSeoChange({ title: event.target.value })}
                 />
               </div>
@@ -490,7 +490,7 @@ export function PublishAndShare({
           </DialogTitle>
           <DialogDescription>
             {confirming === "pause"
-              ? "Signups stop and visitors see the paused state until you publish again."
+              ? "Visitors see a paused page until you publish again."
               : "The live page switches back to the previously published version."}
           </DialogDescription>
           <div className="mt-2 flex justify-end gap-2">

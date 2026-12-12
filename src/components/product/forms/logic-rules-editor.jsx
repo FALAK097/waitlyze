@@ -1,7 +1,10 @@
 import { Add01Icon, Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { reviewLogic, describeRule } from "@/lib/campaigns/logic-review.mjs";
 
 import { Field, PointsField, SelectField } from "../snapshot-editor-fields";
 
@@ -38,12 +41,21 @@ export function LogicRulesEditor({
   hiddenFields = [],
   endingScreens = [],
   onChange,
+  onSelect,
 }) {
   const safeRules = Array.isArray(rules) ? rules : [];
   const safeFields = Array.isArray(fields) ? fields : [];
   const safeHidden = Array.isArray(hiddenFields) ? hiddenFields : [];
   const safeEndings = Array.isArray(endingScreens) ? endingScreens : [];
 
+  const [query, setQuery] = useState("");
+  const form = {
+    customFields: safeFields,
+    logicRules: safeRules,
+    hiddenFields: safeHidden,
+    endingScreens: safeEndings,
+  };
+  const issues = reviewLogic(form);
   const sourceOptions = [
     ...safeFields
       .filter((field) => field.type !== "statement")
@@ -72,6 +84,7 @@ export function LogicRulesEditor({
   };
 
   const addRule = () => {
+    setQuery("");
     const defaultSource = sourceOptions[0]?.id || "email";
     const defaultTarget = safeFields[1]?.id || safeFields[0]?.id || "";
     onChange([
@@ -92,9 +105,7 @@ export function LogicRulesEditor({
   return (
     <div className="grid gap-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="m-0 text-micro text-product-text-secondary">
-          Show/hide questions, score leads, apply tags, or route endings dynamically.
-        </p>
+        <p className="m-0 text-micro text-product-text-secondary">Conditional logic</p>
         {safeRules.length < 50 && (
           <Button
             variant="outline"
@@ -115,7 +126,25 @@ export function LogicRulesEditor({
         </p>
       )}
 
+      {safeRules.length > 0 && (
+        <Input
+          type="search"
+          aria-label="Search rules"
+          placeholder="Search rules…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      )}
+      {issues
+        .filter((i) => safeEndings.some((e) => e.id === i.id))
+        .map((i) => (
+          <p key={i.id} className="text-caption">
+            {i.message}
+          </p>
+        ))}
       {safeRules.map((rule, index) => {
+        const summary = describeRule(form, rule);
+        if (!summary.toLowerCase().includes(query.trim().toLowerCase())) return null;
         const needsValue = rule.operator !== "is_checked" && rule.operator !== "is_not_empty";
         const isFieldTarget = rule.action === "show_field" || rule.action === "hide_field";
         const isEndingTarget = rule.action === "route_ending";
@@ -147,6 +176,41 @@ export function LogicRulesEditor({
               </Button>
             </div>
 
+            <p className="m-0 text-caption font-medium wrap-anywhere">{summary}</p>
+            {issues
+              .filter((i) => i.id === rule.id)
+              .map((issue) => (
+                <p
+                  key={issue.message}
+                  className={
+                    issue.blocking
+                      ? "text-caption text-product-danger-text"
+                      : "text-caption text-product-text-secondary"
+                  }
+                >
+                  {issue.blocking ? "Blocks publishing. " : "Warning. "}
+                  {issue.message}
+                </p>
+              ))}
+            {onSelect &&
+              safeFields
+                .filter((f) => f.id === rule.fieldId || (isFieldTarget && f.id === rule.targetId))
+                .map((f) => (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    className="min-w-0 justify-start"
+                    key={f.id}
+                    onClick={() => onSelect(f.id)}
+                  >
+                    <span className="truncate">Edit {f.label}</span>
+                  </Button>
+                ))}
+            <details className="text-micro wrap-anywhere">
+              <summary className="cursor-pointer">Advanced IDs</summary>
+              {[rule.id, rule.fieldId, rule.targetId].filter(Boolean).join(" · ")}
+            </details>
             <SelectField
               label="When answer to"
               value={rule.fieldId}
@@ -240,7 +304,7 @@ export function LogicRulesEditor({
                 />
                 {missingEndingTarget && (
                   <p className="m-0 text-micro text-product-text-muted">
-                    Add or select a matching ending screen below so routing has a destination.
+                    Choose an ending in form settings.
                   </p>
                 )}
               </>

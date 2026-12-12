@@ -3,7 +3,7 @@
 import { ArrowUpRight01Icon, Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -54,12 +54,15 @@ export function IntegrationsPanel({
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [webhooksOpen, setWebhooksOpen] = useState(false);
-  const [selectedWaitlistId, setSelectedWaitlistId] = useState(() => waitlists[0]?.id || "");
+  const projectId = useSearchParams().get("projectId");
+  const [selectedWaitlistId, setSelectedWaitlistId] = useState(
+    () => projectId || waitlists[0]?.id || "",
+  );
   const effectiveWaitlistId = waitlists.some((item) => item.id === selectedWaitlistId)
     ? selectedWaitlistId
     : waitlists[0]?.id || "";
   const effectiveWaitlistName =
-    waitlists.find((item) => item.id === effectiveWaitlistId)?.name || "Untitled waitlist";
+    waitlists.find((item) => item.id === effectiveWaitlistId)?.name || "Untitled project";
 
   return (
     <div>
@@ -117,10 +120,10 @@ export function IntegrationsPanel({
               name="Webhooks"
               description={
                 webhookCountError
-                  ? "Couldn’t load workspace webhook count. Open to manage waitlist endpoints."
+                  ? "Couldn’t load workspace webhook count. Open to manage project endpoints."
                   : webhookCount > 0
-                    ? `${webhookCount} signed HTTPS endpoint${webhookCount === 1 ? "" : "s"} configured across your waitlists.`
-                    : "Send signed signup, referral, and milestone events to an HTTPS endpoint."
+                    ? `${webhookCount} signed HTTPS endpoint${webhookCount === 1 ? "" : "s"} configured across your projects.`
+                    : "Send signed project events to an HTTPS endpoint."
               }
               logo="/integrations/webhooks.svg"
               status={
@@ -140,18 +143,16 @@ export function IntegrationsPanel({
             <SheetContent className="sm:max-w-lg">
               <SheetHeader>
                 <SheetTitle>Webhooks</SheetTitle>
-                <SheetDescription>
-                  Signed HTTP events for signups, verifications, referrals, and milestones.
-                </SheetDescription>
+                <SheetDescription>Send signed project events to your server.</SheetDescription>
               </SheetHeader>
               <div className="grid gap-4 overflow-y-auto px-6 pb-6">
                 {waitlistsLoadError ? (
                   <Alert variant="destructive">
-                    <AlertTitle>Couldn’t load your workspace waitlists.</AlertTitle>
+                    <AlertTitle>Couldn’t load your workspace projects.</AlertTitle>
                     <AlertDescription>
                       <div className="grid justify-items-start gap-3">
                         <p className="m-0">
-                          Reload to pick a waitlist and configure webhook endpoints.
+                          Reload to pick a project and configure webhook endpoints.
                         </p>
                         <Button variant="outline" size="sm" onClick={() => router.refresh()}>
                           Try again
@@ -162,7 +163,7 @@ export function IntegrationsPanel({
                 ) : waitlists.length > 0 ? (
                   <>
                     <div className="grid gap-1.5">
-                      <Label htmlFor="webhook-waitlist-select">Waitlist</Label>
+                      <Label htmlFor="webhook-waitlist-select">Project</Label>
                       <Select
                         value={effectiveWaitlistId}
                         onValueChange={(value) => {
@@ -170,14 +171,14 @@ export function IntegrationsPanel({
                         }}
                       >
                         <SelectTrigger id="webhook-waitlist-select" className="w-full">
-                          <SelectValue placeholder="Choose a waitlist">
+                          <SelectValue placeholder="Choose a project">
                             {effectiveWaitlistName}
                           </SelectValue>
                         </SelectTrigger>
                         <SelectContent align="start">
                           {waitlists.map((waitlist) => (
                             <SelectItem key={waitlist.id} value={waitlist.id}>
-                              {waitlist.name || "Untitled waitlist"}
+                              {waitlist.name || "Untitled project"}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -185,6 +186,9 @@ export function IntegrationsPanel({
                     </div>
                     {webhooksOpen && effectiveWaitlistId ? (
                       <WebhookSettings
+                        isForm={
+                          waitlists.find((item) => item.id === effectiveWaitlistId)?.kind === "FORM"
+                        }
                         key={effectiveWaitlistId}
                         waitListId={effectiveWaitlistId}
                         canManage={canManage}
@@ -194,7 +198,7 @@ export function IntegrationsPanel({
                   </>
                 ) : (
                   <p className="m-0 text-sm leading-relaxed text-product-text-secondary">
-                    Create a waitlist first to add and test webhook endpoints.
+                    Create a project first to add and test webhook endpoints.
                   </p>
                 )}
               </div>

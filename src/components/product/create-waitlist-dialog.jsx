@@ -35,6 +35,7 @@ const FORM_PRESENTATIONS = [
 ];
 
 const TEMPLATE_LABELS = {
+  "form-blank": "Blank form",
   simple: "Simple page",
   saas: "SaaS beta",
   ai: "AI product",
@@ -85,9 +86,11 @@ export function CreateWaitlistDialog({
   const [activeBlueprint, setActiveBlueprint] = useState(initialBlueprint);
   const resolvedInitialTemplate = isTemplateId(initialBlueprint?.templateId)
     ? initialBlueprint.templateId
-    : isTemplateId(initialTemplateId)
-      ? initialTemplateId
-      : "simple";
+    : initialKind === "FORM" && !FORM_OPTIONS.some((item) => item.id === initialTemplateId)
+      ? "form-blank"
+      : isTemplateId(initialTemplateId)
+        ? initialTemplateId
+        : "simple";
   const resolvedInitialKind =
     initialKind === "FORM" || initialKind === "WAITLIST"
       ? initialKind
@@ -131,9 +134,9 @@ export function CreateWaitlistDialog({
     setUpgradeNeeded(false);
     if (nextKind === "FORM") {
       if (templateKind(templateId) !== "FORM") {
-        setTemplateId("form-beta-application");
+        setTemplateId("form-blank");
       }
-      setPresentationMode("CONVERSATIONAL");
+      setPresentationMode("CLASSIC_FORM");
     } else {
       if (templateKind(templateId) !== "WAITLIST") {
         setTemplateId("simple");
@@ -259,7 +262,7 @@ export function CreateWaitlistDialog({
             <DialogDescription>
               {activeBlueprint
                 ? `Prefilled from ${activeBlueprint.toolTitle}. Confirm your details below. Drafts stay private until published.`
-                : "Choose whether you are launching a viral waitlist or an interactive form."}
+                : "What do you want to create?"}
             </DialogDescription>
           </div>
 
@@ -281,7 +284,7 @@ export function CreateWaitlistDialog({
                   Waitlist
                 </span>
                 <span className="mt-1 block text-xs leading-relaxed text-product-text-secondary">
-                  Launch page, email verification, referral queue & rewards
+                  Collect signups and reward referrals.
                 </span>
               </button>
               <button
@@ -298,7 +301,7 @@ export function CreateWaitlistDialog({
               >
                 <span className="block text-sm font-semibold text-product-text-primary">Form</span>
                 <span className="mt-1 block text-xs leading-relaxed text-product-text-secondary">
-                  Conversational, multi-step, or classic form with conditional logic
+                  Ask questions and collect responses.
                 </span>
               </button>
             </div>
@@ -343,7 +346,7 @@ export function CreateWaitlistDialog({
                   value={templateId}
                   disabled={busy}
                   onChange={(event) => selectTemplate(event.target.value)}
-                  className="h-11 rounded-md border border-product-border-subtle bg-product-bg-surface px-3 text-sm text-product-text-primary"
+                  className="h-11 w-full min-w-0 rounded-md border border-product-border-subtle bg-product-bg-surface px-3 text-sm text-product-text-primary"
                 >
                   {availableTemplates.map((item) => (
                     <option key={item.id} value={item.id}>
@@ -509,7 +512,7 @@ export function CreateWaitlistDialog({
                   slugStatus.state !== "available"
                 }
               >
-                {busy ? "Creating…" : "Create and open Builder"}
+                {busy ? "Creating…" : kind === "FORM" ? "Create form" : "Create waitlist"}
                 {!busy && <HugeiconsIcon icon={ArrowRight01Icon} aria-hidden="true" />}
               </Button>
             </div>

@@ -21,7 +21,7 @@ function normalizeButtonUrl(raw) {
 /**
  * Inspector editor for branching post-submission ending screens (up to 10 per project).
  */
-export function EndingsEditor({ endings = [], onChange }) {
+export function EndingsEditor({ endings = [], onChange, isForm }) {
   const safeEndings = Array.isArray(endings) ? endings : [];
 
   const updateEnding = (id, patch) => {
@@ -110,11 +110,13 @@ export function EndingsEditor({ endings = [], onChange }) {
             }
           />
 
-          <Toggle
-            label="Show referral share card on this ending"
-            checked={ending.showReferralCard === true}
-            onChange={(showReferralCard) => updateEnding(ending.id, { showReferralCard })}
-          />
+          {!isForm && (
+            <Toggle
+              label="Show referral share card on this ending"
+              checked={ending.showReferralCard === true}
+              onChange={(showReferralCard) => updateEnding(ending.id, { showReferralCard })}
+            />
+          )}
         </div>
       ))}
     </div>

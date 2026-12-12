@@ -8,12 +8,12 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { CountryMultiSelect } from "@/components/reui/country-multi-select";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 import { EndingsEditor } from "./forms/endings-editor";
 import { LifecycleEditor } from "./forms/lifecycle-editor";
 import { LogicRulesEditor } from "./forms/logic-rules-editor";
+import { EditableText, OptionList } from "./forms/question-studio";
 import { Field, ListField, SelectField, Toggle } from "./snapshot-editor-fields";
 
 const PRESENTATION_MODES = [
@@ -29,7 +29,7 @@ const SUBMISSION_POLICIES = [
   { id: "anonymous", label: "Anonymous (no email required)" },
 ];
 
-const FIELD_TYPES = [
+export const FIELD_TYPES = [
   { id: "text", label: "Short text" },
   { id: "textarea", label: "Long text" },
   { id: "number", label: "Number" },
@@ -47,7 +47,7 @@ const FIELD_TYPES = [
   { id: "statement", label: "Statement card (read-only)" },
 ];
 
-function makeFieldId(prefix = "field") {
+export function makeFieldId(prefix = "field") {
   return `${prefix}-${crypto.randomUUID().slice(0, 8).toLowerCase()}`;
 }
 
@@ -98,6 +98,9 @@ export function FormPanel({
   kind = "WAITLIST",
   canPartialSubmissions = false,
   maxUploadMb = 10,
+  focusId,
+  settingsOnly = false,
+  onSelect,
 }) {
   const customFields = Array.isArray(form.customFields) ? form.customFields : [];
   const hiddenFields = Array.isArray(form.hiddenFields) ? form.hiddenFields : [];
@@ -133,629 +136,645 @@ export function FormPanel({
 
   return (
     <div className="grid gap-4">
-      <div className="grid gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-micro font-bold tracking-widest text-product-text-secondary uppercase">
-            Mode & collection
-          </span>
-          <Badge variant="outline">{kind === "FORM" ? "Form project" : "Waitlist project"}</Badge>
-        </div>
+      {!focusId && (
+        <>
+          <div className="grid gap-3">
+            {(kind === "FORM" || isStepFlow || submissionPolicy !== "unique_email") && (
+              <>
+                {" "}
+                <SelectField
+                  label="Layout style"
+                  value={presentationMode}
+                  options={
+                    kind === "FORM"
+                      ? PRESENTATION_MODES.filter((mode) => mode.id !== "landing")
+                      : PRESENTATION_MODES
+                  }
+                  onChange={(nextMode) => update({ presentationMode: nextMode })}
+                />
+                <SelectField
+                  label="Who can respond"
+                  value={submissionPolicy}
+                  options={SUBMISSION_POLICIES}
+                  onChange={handlePolicyChange}
+                />
+              </>
+            )}
 
-        <SelectField
-          label="Presentation mode"
-          value={presentationMode}
-          options={PRESENTATION_MODES}
-          onChange={(nextMode) => update({ presentationMode: nextMode })}
-        />
+            {kind === "FORM" && submissionPolicy !== "anonymous" && (
+              <div className="grid gap-2">
+                <Toggle
+                  label="Collect email address"
+                  checked={collectEmail}
+                  onChange={(checked) =>
+                    update(
+                      checked
+                        ? { collectEmail: true }
+                        : {
+                            collectEmail: false,
+                            requireEmail: false,
+                            doubleOptIn: false,
+                            verification: false,
+                            sendRespondentReceipt: false,
+                          },
+                    )
+                  }
+                />
+                {collectEmail && (
+                  <Toggle
+                    label="Require email address"
+                    checked={form.requireEmail !== false}
+                    onChange={(requireEmail) => update({ requireEmail })}
+                  />
+                )}
+              </div>
+            )}
 
-        <p className="-mt-1 text-xs leading-relaxed text-product-text-secondary">
-          {presentationMode === "multistep"
-            ? "Assign questions to steps below. Questions with the same step appear together."
-            : presentationMode === "conversational"
-              ? "Show one question at a time. Respondents can go back to change an answer."
-              : presentationMode === "landing"
-                ? "Collect responses alongside your landing page content."
-                : "Show all visible questions on one page."}
-        </p>
-        <SelectField
-          label="Submission policy"
-          value={submissionPolicy}
-          options={SUBMISSION_POLICIES}
-          onChange={handlePolicyChange}
-        />
-
-        {submissionPolicy !== "anonymous" && (
-          <div className="grid gap-2">
-            <Toggle
-              label="Collect email address"
-              checked={collectEmail}
-              onChange={(checked) =>
-                update(
-                  checked
-                    ? { collectEmail: true }
-                    : {
-                        collectEmail: false,
-                        requireEmail: false,
-                        doubleOptIn: false,
-                        verification: false,
-                        sendRespondentReceipt: false,
-                      },
-                )
-              }
-            />
-            {collectEmail && (
+            {isStepFlow && (
               <Toggle
-                label="Require email address"
-                checked={form.requireEmail !== false}
-                onChange={(requireEmail) => update({ requireEmail })}
+                label="Show progress bar"
+                checked={form.showProgressBar !== false}
+                onChange={(showProgressBar) => update({ showProgressBar })}
+              />
+            )}
+
+            {kind === "FORM" && (
+              <Toggle
+                label={
+                  canPartialSubmissions
+                    ? "Save partial progress as draft responses"
+                    : "Save partial progress (Pro feature)"
+                }
+                checked={Boolean(form.enablePartialSubmissions)}
+                disabled={!canPartialSubmissions}
+                hint="Captures started responses automatically even before respondents finish the last question."
+                onChange={(enablePartialSubmissions) => update({ enablePartialSubmissions })}
+              />
+            )}
+
+            {kind === "FORM" && collectEmail && (
+              <Toggle
+                label="Send respondent email receipt"
+                checked={Boolean(form.sendRespondentReceipt)}
+                onChange={(sendRespondentReceipt) => update({ sendRespondentReceipt })}
               />
             )}
           </div>
-        )}
-
-        {isStepFlow && (
-          <Toggle
-            label="Show progress bar"
-            checked={form.showProgressBar !== false}
-            onChange={(showProgressBar) => update({ showProgressBar })}
-          />
-        )}
-
-        <Toggle
-          label={
-            canPartialSubmissions
-              ? "Save partial progress as draft responses"
-              : "Save partial progress (Pro feature)"
-          }
-          checked={Boolean(form.enablePartialSubmissions)}
-          disabled={!canPartialSubmissions}
-          hint="Captures started responses automatically even before respondents finish the last question."
-          onChange={(enablePartialSubmissions) => update({ enablePartialSubmissions })}
-        />
-
-        {collectEmail && (
-          <Toggle
-            label="Send respondent email receipt"
-            checked={Boolean(form.sendRespondentReceipt)}
-            onChange={(sendRespondentReceipt) => update({ sendRespondentReceipt })}
-          />
-        )}
-      </div>
-
-      {isStepFlow && (
-        <Disclosure title="Welcome screen" defaultOpen={Boolean(form.welcomeTitle)}>
-          <Field
-            label="Welcome heading (optional)"
-            value={form.welcomeTitle ?? ""}
-            maxLength={140}
-            placeholder="Tell us about your team"
-            onChange={(welcomeTitle) => update({ welcomeTitle })}
-          />
-          <Field
-            label="Welcome intro text"
-            value={form.welcomeBody ?? ""}
-            multiline
-            maxLength={500}
-            placeholder="Takes under 90 seconds."
-            onChange={(welcomeBody) => update({ welcomeBody })}
-          />
-          <Field
-            label="Start button label"
-            value={form.welcomeButtonText ?? "Start"}
-            maxLength={40}
-            onChange={(welcomeButtonText) => update({ welcomeButtonText })}
-          />
-        </Disclosure>
-      )}
-
-      {collectEmail && (
-        <div className="grid gap-3 border-t border-product-border-subtle pt-4">
-          <Field
-            label="Email field label"
-            value={form.label}
-            onChange={(label) => update({ label })}
-          />
-          <Field
-            label="Email placeholder"
-            value={form.placeholder}
-            onChange={(placeholder) => update({ placeholder })}
-          />
-          <Field
-            label="Submit button"
-            value={form.buttonText}
-            onChange={(buttonText) => update({ buttonText })}
-          />
-          {!isStepFlow && (
-            <SelectField
-              label="Layout"
-              value={form.layout}
-              options={[
-                { id: "inline", label: "Inline" },
-                { id: "stacked", label: "Stacked" },
-              ]}
-              onChange={(layout) => update({ layout })}
-            />
+          {isStepFlow && (
+            <Disclosure title="Welcome screen" defaultOpen={Boolean(form.welcomeTitle)}>
+              <Field
+                label="Welcome heading (optional)"
+                value={form.welcomeTitle ?? ""}
+                maxLength={140}
+                placeholder="Tell us about your team"
+                onChange={(welcomeTitle) => update({ welcomeTitle })}
+              />
+              <Field
+                label="Welcome intro text"
+                value={form.welcomeBody ?? ""}
+                multiline
+                maxLength={500}
+                placeholder="Takes under 90 seconds."
+                onChange={(welcomeBody) => update({ welcomeBody })}
+              />
+              <Field
+                label="Start button label"
+                value={form.welcomeButtonText ?? "Start"}
+                maxLength={40}
+                onChange={(welcomeButtonText) => update({ welcomeButtonText })}
+              />
+            </Disclosure>
           )}
-        </div>
-      )}
-
-      {!collectEmail && (
-        <div className="grid gap-3 border-t border-product-border-subtle pt-4">
-          <Field
-            label="Submit button"
-            value={form.buttonText}
-            onChange={(buttonText) => update({ buttonText })}
-          />
-        </div>
-      )}
-
-      <div className="grid gap-4 border-t border-product-border-subtle pt-4">
-        <div className="flex items-center justify-between gap-2">
-          <span className="block text-micro font-bold tracking-widest text-product-text-secondary uppercase">
-            Questions & fields ({customFields.length}/60)
-          </span>
-          {customFields.length < 60 && (
-            <Button
-              variant="outline"
-              size="sm"
-              type="button"
-              onClick={() =>
-                update({
-                  customFields: [
-                    ...customFields,
-                    {
-                      id: makeFieldId("q"),
-                      label: "New question",
-                      description: "",
-                      type: "text",
-                      required: false,
-                      placeholder: "",
-                      options: [],
-                      step: presentationMode === "multistep" ? customFields.at(-1)?.step || 1 : 1,
-                      allowedMimeTypes: [],
-                      maxFileSizeMb: Math.min(10, maxUploadMb),
-                      paramName: "",
-                      consentUrl: "",
-                      consentLinkLabel: "",
-                    },
-                  ],
-                })
-              }
-            >
-              <HugeiconsIcon icon={Add01Icon} size={14} aria-hidden="true" />
-              Add field
-            </Button>
+          {collectEmail && (
+            <div className="grid gap-3 border-t border-product-border-subtle pt-4">
+              <Field
+                label="Email field label"
+                value={form.label}
+                onChange={(label) => update({ label })}
+              />
+              <Field
+                label="Email placeholder"
+                value={form.placeholder}
+                onChange={(placeholder) => update({ placeholder })}
+              />
+              <Field
+                label="Submit button"
+                value={form.buttonText}
+                onChange={(buttonText) => update({ buttonText })}
+              />
+              {!isStepFlow && (
+                <SelectField
+                  label="Layout"
+                  value={form.layout}
+                  options={[
+                    { id: "inline", label: "Inline" },
+                    { id: "stacked", label: "Stacked" },
+                  ]}
+                  onChange={(layout) => update({ layout })}
+                />
+              )}
+            </div>
           )}
-        </div>
-
-        {customFields.map((field, index) => {
-          const isChoice = field.type === "select" || field.type === "multiselect";
-          const isStatic = field.type === "statement" || field.type === "hidden";
-          const supportsPlaceholder = [
-            "text",
-            "textarea",
-            "number",
-            "select",
-            "url",
-            "phone",
-            "date",
-          ].includes(field.type);
-
-          return (
-            <div
-              className="grid gap-3 rounded-lg border border-product-border-subtle bg-product-bg-surface p-3"
-              key={field.id}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className="min-w-0 truncate text-micro font-semibold text-product-text-secondary"
-                  title={field.id}
-                >
-                  Q{index + 1}
-                  {presentationMode === "multistep" && field.type !== "hidden"
-                    ? ` · Step ${field.step || 1}`
-                    : ""}
-                </span>
-                <div className="flex items-center gap-1">
-                  {!isStatic && (
-                    <Toggle
-                      label="Required"
-                      checked={field.required === true}
-                      onChange={(required) => updateField(field.id, { required })}
-                    />
-                  )}
-                  <Button
-                    type="button"
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={`Duplicate ${field.label || "question"}`}
-                    title="Duplicate question"
-                    disabled={customFields.length >= 60}
-                    onClick={() =>
-                      update({
-                        customFields: customFields.toSpliced(index + 1, 0, {
-                          ...field,
+          {!collectEmail && (
+            <div className="grid gap-3 border-t border-product-border-subtle pt-4">
+              <Field
+                label="Submit button"
+                value={form.buttonText}
+                onChange={(buttonText) => update({ buttonText })}
+              />
+            </div>
+          )}
+        </>
+      )}{" "}
+      {!settingsOnly && (
+        <div className="grid min-w-0 gap-4">
+          {!focusId && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="block text-micro font-bold tracking-widest text-product-text-secondary uppercase">
+                Questions ({customFields.length}/60)
+              </span>
+              {customFields.length < 60 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  onClick={() =>
+                    update({
+                      customFields: [
+                        ...customFields,
+                        {
                           id: makeFieldId("q"),
+                          label: "New question",
+                          description: "",
+                          type: "text",
+                          required: false,
+                          placeholder: "",
+                          options: [],
+                          step:
+                            presentationMode === "multistep" ? customFields.at(-1)?.step || 1 : 1,
+                          allowedMimeTypes: [],
+                          maxFileSizeMb: Math.min(10, maxUploadMb),
                           paramName: "",
-                          label: `${field.label.slice(0, 133)} (copy)`,
-                        }),
+                          consentUrl: "",
+                          consentLinkLabel: "",
+                        },
+                      ],
+                    })
+                  }
+                >
+                  <HugeiconsIcon icon={Add01Icon} size={14} aria-hidden="true" />
+                  Add field
+                </Button>
+              )}
+            </div>
+          )}
+
+          {customFields.map((field, index) => {
+            if (focusId && focusId !== field.id) return null;
+            const isChoice = field.type === "select" || field.type === "multiselect";
+            const isStatic = field.type === "statement" || field.type === "hidden";
+            const supportsPlaceholder = [
+              "text",
+              "textarea",
+              "number",
+              "select",
+              "url",
+              "phone",
+              "date",
+            ].includes(field.type);
+
+            return (
+              <div
+                className="grid min-w-0 gap-4 rounded-xl border border-product-border-subtle bg-product-bg-surface p-3 sm:p-4"
+                key={field.id}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    className="min-w-0 truncate text-micro font-semibold text-product-text-secondary"
+                    title={field.id}
+                  >
+                    Q{index + 1}
+                    {presentationMode === "multistep" && field.type !== "hidden"
+                      ? ` · Step ${field.step || 1}`
+                      : ""}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {!isStatic && (
+                      <Toggle
+                        label="Required"
+                        checked={field.required === true}
+                        onChange={(required) => updateField(field.id, { required })}
+                      />
+                    )}
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={`Duplicate ${field.label || "question"}`}
+                      title="Duplicate question"
+                      disabled={customFields.length >= 60}
+                      onClick={() => {
+                        const id = makeFieldId("q");
+                        update({
+                          customFields: customFields.toSpliced(index + 1, 0, {
+                            ...field,
+                            id,
+                            paramName: "",
+                            label: field.label.slice(0, 133) + " (copy)",
+                          }),
+                        });
+                        onSelect?.(id);
+                      }}
+                    >
+                      <HugeiconsIcon icon={Copy01Icon} size={14} aria-hidden="true" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      type="button"
+                      disabled={index === 0}
+                      aria-label={`Move ${field.label || `question ${index + 1}`} up`}
+                      onClick={() =>
+                        update({ customFields: swapItems(customFields, index, index - 1) })
+                      }
+                    >
+                      <HugeiconsIcon icon={ArrowUp01Icon} size={14} aria-hidden="true" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      type="button"
+                      disabled={index === customFields.length - 1}
+                      aria-label={`Move ${field.label || `question ${index + 1}`} down`}
+                      onClick={() =>
+                        update({ customFields: swapItems(customFields, index, index + 1) })
+                      }
+                    >
+                      <HugeiconsIcon icon={ArrowDown01Icon} size={14} aria-hidden="true" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      type="button"
+                      aria-label={`Remove ${field.label || `field ${index + 1}`}`}
+                      onClick={() => {
+                        const count = logicRules.filter(
+                          (rule) => rule.fieldId === field.id || rule.targetId === field.id,
+                        ).length;
+                        if (
+                          count &&
+                          !window.confirm(
+                            `Used by ${count} rule(s). Delete this question and repair the rules before publishing?`,
+                          )
+                        )
+                          return;
+                        update({
+                          customFields: customFields.filter((entry) => entry.id !== field.id),
+                        });
+                      }}
+                    >
+                      <HugeiconsIcon icon={Delete02Icon} size={14} aria-hidden="true" />
+                    </Button>
+                  </div>
+                </div>
+
+                <EditableText
+                  multiline
+                  placeholder="Ask a question"
+                  label={field.type === "statement" ? "Statement heading" : "Label"}
+                  value={field.label}
+                  maxLength={140}
+                  onChange={(label) => updateField(field.id, { label })}
+                />
+
+                <SelectField
+                  label="Type"
+                  value={field.type}
+                  options={FIELD_TYPES}
+                  onChange={(nextType) => {
+                    const patch = { type: nextType };
+                    if (
+                      (nextType === "select" || nextType === "multiselect") &&
+                      (!Array.isArray(field.options) || field.options.length === 0)
+                    ) {
+                      patch.options = ["Option 1", "Option 2"];
+                    }
+                    if (nextType === "rating") {
+                      patch.min = 1;
+                      patch.max = field.max && field.max <= 10 ? field.max : 5;
+                    }
+                    if (nextType === "nps") {
+                      patch.min = 0;
+                      patch.max = 10;
+                    }
+                    if (nextType === "statement") {
+                      patch.required = false;
+                    }
+                    if (nextType === "hidden") {
+                      patch.required = false;
+                      patch.paramName = field.paramName || field.id;
+                    }
+                    if (nextType === "file") {
+                      patch.maxFileSizeMb = Math.min(field.maxFileSizeMb || 10, maxUploadMb);
+                    }
+                    updateField(field.id, patch);
+                  }}
+                />
+
+                {field.type !== "hidden" && (
+                  <EditableText
+                    multiline
+                    placeholder="Add a hint (optional)"
+                    label={field.type === "statement" ? "Body text" : "Hint"}
+                    value={field.description ?? ""}
+
+                    maxLength={280}
+                    onChange={(description) => updateField(field.id, { description })}
+                  />
+                )}
+
+                {supportsPlaceholder && (
+                  <Field
+                    label="Placeholder"
+                    value={field.placeholder ?? ""}
+                    maxLength={140}
+                    onChange={(placeholder) => updateField(field.id, { placeholder })}
+                  />
+                )}
+
+                {presentationMode === "multistep" && field.type !== "hidden" && (
+                  <SelectField
+                    label="Step"
+                    value={String(field.step ?? 1)}
+                    options={Array.from({ length: 30 }, (_, idx) => ({
+                      id: String(idx + 1),
+                      label: `Step ${idx + 1}`,
+                    }))}
+                    onChange={(val) =>
+                      updateField(field.id, { step: Number.parseInt(val, 10) || 1 })
+                    }
+                  />
+                )}
+
+                {isChoice && (
+                  <OptionList
+                    options={field.options || []}
+                    onChange={(options) => updateField(field.id, { options })}
+                  />
+                )}
+
+                {field.type === "rating" && (
+                  <SelectField
+                    label="Scale size"
+                    value={String(field.max ?? 5)}
+                    options={[
+                      { id: "3", label: "3 stars" },
+                      { id: "5", label: "5 stars" },
+                      { id: "7", label: "7 points" },
+                      { id: "10", label: "10 stars" },
+                    ]}
+                    onChange={(val) =>
+                      updateField(field.id, { min: 1, max: Number.parseInt(val, 10) || 5 })
+                    }
+                  />
+                )}
+
+                {field.type === "consent" && (
+                  <>
+                    <Field
+                      label="Policy link label (optional)"
+                      value={field.consentLinkLabel ?? ""}
+                      maxLength={80}
+                      placeholder="Read Privacy Policy"
+                      onChange={(consentLinkLabel) => updateField(field.id, { consentLinkLabel })}
+                    />
+                    <Field
+                      label="Policy URL (/privacy or https://)"
+                      value={field.consentUrl ?? ""}
+                      maxLength={500}
+                      placeholder="/privacy"
+                      onChange={(consentUrl) => updateField(field.id, { consentUrl })}
+                      onBlur={() =>
+                        updateField(field.id, {
+                          consentUrl: sanitizeConsentUrl(field.consentUrl),
+                        })
+                      }
+                    />
+                  </>
+                )}
+
+                {field.type === "file" && (
+                  <>
+                    <SelectField
+                      label={`Max file size (plan limit: ${maxUploadMb} MB)`}
+                      value={String(Math.min(field.maxFileSizeMb ?? 10, maxUploadMb))}
+                      options={[1, 5, 10, 25, 50]
+                        .filter((mb) => mb <= maxUploadMb)
+                        .map((mb) => ({ id: String(mb), label: `${mb} MB` }))}
+                      onChange={(val) =>
+                        updateField(field.id, {
+                          maxFileSizeMb: Math.min(Number.parseInt(val, 10) || 10, maxUploadMb),
+                        })
+                      }
+                    />
+                    <ListField
+                      label="Allowed MIME types (empty = PDF, docs & images)"
+                      value={field.allowedMimeTypes}
+                      placeholder="application/pdf, image/png, image/jpeg"
+                      onChange={(allowedMimeTypes) => updateField(field.id, { allowedMimeTypes })}
+                    />
+                  </>
+                )}
+
+                {field.type === "hidden" && (
+                  <Field
+                    label="Query parameter name"
+                    value={field.paramName ?? ""}
+                    maxLength={60}
+                    placeholder="utm_campaign"
+                    onChange={(paramName) =>
+                      updateField(field.id, {
+                        paramName: paramName.replace(/[^a-z0-9_-]/gi, ""),
                       })
                     }
-                  >
-                    <HugeiconsIcon icon={Copy01Icon} size={14} aria-hidden="true" />
-                  </Button>
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}{" "}
+      {!focusId && (
+        <>
+          <Disclosure title="Hidden URL fields" count={hiddenFields.length}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="m-0 text-micro text-product-text-secondary">
+                Capture UTM tags or source IDs automatically from the form URL.
+              </p>
+              {hiddenFields.length < 20 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  onClick={() =>
+                    update({
+                      hiddenFields: [
+                        ...hiddenFields,
+                        { id: makeHiddenId(), paramName: "utm_source", defaultValue: "" },
+                      ],
+                    })
+                  }
+                >
+                  <HugeiconsIcon icon={Add01Icon} size={14} aria-hidden="true" />
+                  Add param
+                </Button>
+              )}
+            </div>
+            {hiddenFields.map((item, idx) => (
+              <div
+                key={item.id}
+                className="grid gap-2 rounded-md border border-product-border-subtle bg-product-bg-surface p-2.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-micro font-semibold text-product-text-secondary">
+                    Param {idx + 1}
+                  </span>
                   <Button
                     variant="ghost"
                     size="icon-sm"
                     type="button"
-                    disabled={index === 0}
-                    aria-label={`Move ${field.label || `question ${index + 1}`} up`}
+                    aria-label={`Remove hidden field ${item.paramName || idx + 1}`}
                     onClick={() =>
-                      update({ customFields: swapItems(customFields, index, index - 1) })
-                    }
-                  >
-                    <HugeiconsIcon icon={ArrowUp01Icon} size={14} aria-hidden="true" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    type="button"
-                    disabled={index === customFields.length - 1}
-                    aria-label={`Move ${field.label || `question ${index + 1}`} down`}
-                    onClick={() =>
-                      update({ customFields: swapItems(customFields, index, index + 1) })
-                    }
-                  >
-                    <HugeiconsIcon icon={ArrowDown01Icon} size={14} aria-hidden="true" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    type="button"
-                    aria-label={`Remove ${field.label || `field ${index + 1}`}`}
-                    onClick={() =>
-                      update({
-                        customFields: customFields.filter((entry) => entry.id !== field.id),
-                      })
+                      update({ hiddenFields: hiddenFields.filter((entry) => entry.id !== item.id) })
                     }
                   >
                     <HugeiconsIcon icon={Delete02Icon} size={14} aria-hidden="true" />
                   </Button>
                 </div>
-              </div>
-
-              <Field
-                label={field.type === "statement" ? "Statement heading" : "Label"}
-                value={field.label}
-                maxLength={140}
-                onChange={(label) => updateField(field.id, { label })}
-              />
-
-              <SelectField
-                label="Type"
-                value={field.type}
-                options={FIELD_TYPES}
-                onChange={(nextType) => {
-                  const patch = { type: nextType };
-                  if (
-                    (nextType === "select" || nextType === "multiselect") &&
-                    (!Array.isArray(field.options) || field.options.length === 0)
-                  ) {
-                    patch.options = ["Option 1", "Option 2"];
-                  }
-                  if (nextType === "rating") {
-                    patch.min = 1;
-                    patch.max = field.max && field.max <= 10 ? field.max : 5;
-                  }
-                  if (nextType === "nps") {
-                    patch.min = 0;
-                    patch.max = 10;
-                  }
-                  if (nextType === "statement") {
-                    patch.required = false;
-                  }
-                  if (nextType === "hidden") {
-                    patch.required = false;
-                    patch.paramName = field.paramName || field.id;
-                  }
-                  if (nextType === "file") {
-                    patch.maxFileSizeMb = Math.min(field.maxFileSizeMb || 10, maxUploadMb);
-                  }
-                  updateField(field.id, patch);
-                }}
-              />
-
-              {field.type !== "hidden" && (
                 <Field
-                  label={field.type === "statement" ? "Body text" : "Helper description (optional)"}
-                  value={field.description ?? ""}
-                  multiline={field.type === "statement"}
-                  maxLength={280}
-                  onChange={(description) => updateField(field.id, { description })}
-                />
-              )}
-
-              {supportsPlaceholder && (
-                <Field
-                  label="Placeholder"
-                  value={field.placeholder ?? ""}
-                  maxLength={140}
-                  onChange={(placeholder) => updateField(field.id, { placeholder })}
-                />
-              )}
-
-              {presentationMode === "multistep" && field.type !== "hidden" && (
-                <SelectField
-                  label="Step"
-                  value={String(field.step ?? 1)}
-                  options={Array.from({ length: 30 }, (_, idx) => ({
-                    id: String(idx + 1),
-                    label: `Step ${idx + 1}`,
-                  }))}
-                  onChange={(val) => updateField(field.id, { step: Number.parseInt(val, 10) || 1 })}
-                />
-              )}
-
-              {isChoice && (
-                <ListField
-                  label="Options (comma-separated)"
-                  value={field.options}
-                  placeholder="Option 1, Option 2, Option 3"
-                  onChange={(options) =>
-                    updateField(field.id, {
-                      options: options.length > 0 ? options : ["Option 1"],
-                    })
-                  }
-                />
-              )}
-
-              {field.type === "rating" && (
-                <SelectField
-                  label="Scale size"
-                  value={String(field.max ?? 5)}
-                  options={[
-                    { id: "3", label: "3 stars" },
-                    { id: "5", label: "5 stars" },
-                    { id: "7", label: "7 points" },
-                    { id: "10", label: "10 stars" },
-                  ]}
-                  onChange={(val) =>
-                    updateField(field.id, { min: 1, max: Number.parseInt(val, 10) || 5 })
-                  }
-                />
-              )}
-
-              {field.type === "consent" && (
-                <>
-                  <Field
-                    label="Policy link label (optional)"
-                    value={field.consentLinkLabel ?? ""}
-                    maxLength={80}
-                    placeholder="Read Privacy Policy"
-                    onChange={(consentLinkLabel) => updateField(field.id, { consentLinkLabel })}
-                  />
-                  <Field
-                    label="Policy URL (/privacy or https://)"
-                    value={field.consentUrl ?? ""}
-                    maxLength={500}
-                    placeholder="/privacy"
-                    onChange={(consentUrl) => updateField(field.id, { consentUrl })}
-                    onBlur={() =>
-                      updateField(field.id, {
-                        consentUrl: sanitizeConsentUrl(field.consentUrl),
-                      })
-                    }
-                  />
-                </>
-              )}
-
-              {field.type === "file" && (
-                <>
-                  <SelectField
-                    label={`Max file size (plan limit: ${maxUploadMb} MB)`}
-                    value={String(Math.min(field.maxFileSizeMb ?? 10, maxUploadMb))}
-                    options={[1, 5, 10, 25, 50]
-                      .filter((mb) => mb <= maxUploadMb)
-                      .map((mb) => ({ id: String(mb), label: `${mb} MB` }))}
-                    onChange={(val) =>
-                      updateField(field.id, {
-                        maxFileSizeMb: Math.min(Number.parseInt(val, 10) || 10, maxUploadMb),
-                      })
-                    }
-                  />
-                  <ListField
-                    label="Allowed MIME types (empty = PDF, docs & images)"
-                    value={field.allowedMimeTypes}
-                    placeholder="application/pdf, image/png, image/jpeg"
-                    onChange={(allowedMimeTypes) => updateField(field.id, { allowedMimeTypes })}
-                  />
-                </>
-              )}
-
-              {field.type === "hidden" && (
-                <Field
-                  label="Query parameter name"
-                  value={field.paramName ?? ""}
+                  label="URL param name"
+                  value={item.paramName}
                   maxLength={60}
-                  placeholder="utm_campaign"
-                  onChange={(paramName) =>
-                    updateField(field.id, {
-                      paramName: paramName.replace(/[^a-z0-9_-]/gi, ""),
+                  onChange={(paramName) => {
+                    const cleaned = paramName.replace(/[^a-z0-9_-]/gi, "");
+                    if (!cleaned) return;
+                    update({
+                      hiddenFields: hiddenFields.map((entry) =>
+                        entry.id === item.id ? { ...entry, paramName: cleaned } : entry,
+                      ),
+                    });
+                  }}
+                />
+                <Field
+                  label="Fallback value (optional)"
+                  value={item.defaultValue ?? ""}
+                  maxLength={200}
+                  onChange={(defaultValue) =>
+                    update({
+                      hiddenFields: hiddenFields.map((entry) =>
+                        entry.id === item.id ? { ...entry, defaultValue } : entry,
+                      ),
                     })
                   }
                 />
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      <Disclosure title="Hidden URL fields" count={hiddenFields.length}>
-        <div className="flex items-center justify-between gap-2">
-          <p className="m-0 text-micro text-product-text-secondary">
-            Capture UTM tags or source IDs automatically from the form URL.
-          </p>
-          {hiddenFields.length < 20 && (
-            <Button
-              variant="outline"
-              size="sm"
-              type="button"
-              onClick={() =>
-                update({
-                  hiddenFields: [
-                    ...hiddenFields,
-                    { id: makeHiddenId(), paramName: "utm_source", defaultValue: "" },
-                  ],
-                })
-              }
-            >
-              <HugeiconsIcon icon={Add01Icon} size={14} aria-hidden="true" />
-              Add param
-            </Button>
+              </div>
+            ))}
+          </Disclosure>
+          {!settingsOnly && (
+            <Disclosure title="Conditional logic" count={logicRules.length}>
+              <LogicRulesEditor
+                rules={logicRules}
+                fields={customFields}
+                hiddenFields={hiddenFields}
+                endingScreens={endingScreens}
+                onChange={(nextRules) => update({ logicRules: nextRules })}
+              />
+            </Disclosure>
           )}
-        </div>
-        {hiddenFields.map((item, idx) => (
-          <div
-            key={item.id}
-            className="grid gap-2 rounded-md border border-product-border-subtle bg-product-bg-surface p-2.5"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-micro font-semibold text-product-text-secondary">
-                Param {idx + 1}
-              </span>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                type="button"
-                aria-label={`Remove hidden field ${item.paramName || idx + 1}`}
-                onClick={() =>
-                  update({ hiddenFields: hiddenFields.filter((entry) => entry.id !== item.id) })
-                }
-              >
-                <HugeiconsIcon icon={Delete02Icon} size={14} aria-hidden="true" />
-              </Button>
-            </div>
-            <Field
-              label="URL param name"
-              value={item.paramName}
-              maxLength={60}
-              onChange={(paramName) => {
-                const cleaned = paramName.replace(/[^a-z0-9_-]/gi, "");
-                if (!cleaned) return;
-                update({
-                  hiddenFields: hiddenFields.map((entry) =>
-                    entry.id === item.id ? { ...entry, paramName: cleaned } : entry,
-                  ),
-                });
-              }}
+          {(kind === "FORM" || endingScreens.length > 0) && (
+            <Disclosure title="Endings" count={endingScreens.length}>
+              <EndingsEditor
+                isForm={kind === "FORM"}
+                endings={endingScreens}
+                onChange={(nextEndings) => update({ endingScreens: nextEndings })}
+              />
+            </Disclosure>
+          )}
+          <Disclosure title="Schedule & response cap">
+            <LifecycleEditor
+              lifecycle={form.lifecycle}
+              onChange={(lifecycle) => update({ lifecycle })}
             />
-            <Field
-              label="Fallback value (optional)"
-              value={item.defaultValue ?? ""}
-              maxLength={200}
-              onChange={(defaultValue) =>
-                update({
-                  hiddenFields: hiddenFields.map((entry) =>
-                    entry.id === item.id ? { ...entry, defaultValue } : entry,
-                  ),
-                })
+          </Disclosure>
+          <Disclosure title="Verification, consent & protection">
+            <Toggle
+              label="Require marketing consent checkbox"
+              checked={form.requireConsent}
+              onChange={(requireConsent) => update({ requireConsent })}
+            />
+            {form.requireConsent && (
+              <Field
+                label="Consent copy"
+                value={form.consentLabel}
+                multiline
+                onChange={(consentLabel) => update({ consentLabel })}
+              />
+            )}
+            {collectEmail && (
+              <Toggle
+                label="Verify email before accepting"
+                checked={(form.doubleOptIn ?? true) && (form.verification ?? true)}
+                onChange={(doubleOptIn) => update({ doubleOptIn, verification: doubleOptIn })}
+              />
+            )}
+            {collectEmail && (
+              <>
+                <ListField
+                  label="Allowed email domains (comma-separated, empty = all)"
+                  value={form.allowedEmailDomains}
+                  placeholder="company.com, partner.org"
+                  onChange={(allowedEmailDomains) => update({ allowedEmailDomains })}
+                />
+                <ListField
+                  label="Blocked email domains (comma-separated)"
+                  value={form.blockedEmailDomains}
+                  placeholder="competitor.com"
+                  onChange={(blockedEmailDomains) => update({ blockedEmailDomains })}
+                />
+              </>
+            )}
+            <CountryMultiSelect
+              label="Allowed countries (empty = all)"
+              value={form.allowedCountries}
+              onChange={(allowedCountries) => update({ allowedCountries })}
+            />
+            <CountryMultiSelect
+              label="Blocked countries"
+              value={form.blockedCountries}
+              onChange={(blockedCountries) => update({ blockedCountries })}
+            />
+            <Toggle
+              label="Collect phone number field"
+              checked={form.collectPhone === true || form.requirePhone === true}
+              onChange={(collectPhone) =>
+                update(collectPhone ? { collectPhone } : { collectPhone, requirePhone: false })
               }
             />
-          </div>
-        ))}
-      </Disclosure>
-
-      <Disclosure title="Conditional logic" count={logicRules.length}>
-        <LogicRulesEditor
-          rules={logicRules}
-          fields={customFields}
-          hiddenFields={hiddenFields}
-          endingScreens={endingScreens}
-          onChange={(nextRules) => update({ logicRules: nextRules })}
-        />
-      </Disclosure>
-
-      <Disclosure title="Branching ending screens" count={endingScreens.length}>
-        <EndingsEditor
-          endings={endingScreens}
-          onChange={(nextEndings) => update({ endingScreens: nextEndings })}
-        />
-      </Disclosure>
-
-      <Disclosure title="Schedule & response cap">
-        <LifecycleEditor
-          lifecycle={form.lifecycle}
-          onChange={(lifecycle) => update({ lifecycle })}
-        />
-      </Disclosure>
-
-      <Disclosure title="Verification, consent & protection">
-        <Toggle
-          label="Require marketing consent checkbox"
-          checked={form.requireConsent}
-          onChange={(requireConsent) => update({ requireConsent })}
-        />
-        {form.requireConsent && (
-          <Field
-            label="Consent copy"
-            value={form.consentLabel}
-            multiline
-            onChange={(consentLabel) => update({ consentLabel })}
-          />
-        )}
-        {collectEmail && (
-          <Toggle
-            label="Double opt-in (verify email before counting the signup)"
-            checked={(form.doubleOptIn ?? true) && (form.verification ?? true)}
-            onChange={(doubleOptIn) => update({ doubleOptIn, verification: doubleOptIn })}
-          />
-        )}
-        {collectEmail && (
-          <>
-            <ListField
-              label="Allowed email domains (comma-separated, empty = all)"
-              value={form.allowedEmailDomains}
-              placeholder="company.com, partner.org"
-              onChange={(allowedEmailDomains) => update({ allowedEmailDomains })}
+            {(form.collectPhone || form.requirePhone) && (
+              <Toggle
+                label="Require phone number"
+                checked={form.requirePhone === true}
+                onChange={(requirePhone) => update({ requirePhone })}
+              />
+            )}
+            <Toggle
+              label="Bot protection (Cloudflare Turnstile)"
+              checked={form.requireTurnstile === true}
+              onChange={(requireTurnstile) => update({ requireTurnstile })}
             />
-            <ListField
-              label="Blocked email domains (comma-separated)"
-              value={form.blockedEmailDomains}
-              placeholder="competitor.com"
-              onChange={(blockedEmailDomains) => update({ blockedEmailDomains })}
-            />
-          </>
-        )}
-        <CountryMultiSelect
-          label="Allowed countries (empty = all)"
-          value={form.allowedCountries}
-          onChange={(allowedCountries) => update({ allowedCountries })}
-        />
-        <CountryMultiSelect
-          label="Blocked countries"
-          value={form.blockedCountries}
-          onChange={(blockedCountries) => update({ blockedCountries })}
-        />
-        <Toggle
-          label="Collect phone number field"
-          checked={form.collectPhone === true || form.requirePhone === true}
-          onChange={(collectPhone) =>
-            update(collectPhone ? { collectPhone } : { collectPhone, requirePhone: false })
-          }
-        />
-        {(form.collectPhone || form.requirePhone) && (
-          <Toggle
-            label="Require phone number"
-            checked={form.requirePhone === true}
-            onChange={(requirePhone) => update({ requirePhone })}
-          />
-        )}
-        <Toggle
-          label="Bot protection (Cloudflare Turnstile)"
-          checked={form.requireTurnstile === true}
-          onChange={(requireTurnstile) => update({ requireTurnstile })}
-        />
-      </Disclosure>
+          </Disclosure>
+        </>
+      )}{" "}
     </div>
   );
 }

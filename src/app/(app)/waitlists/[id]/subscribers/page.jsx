@@ -15,8 +15,9 @@ function extractFieldDefs(parsed) {
     .map((f) => ({ id: f.id, label: f.label, type: f.type }));
 }
 
-export default async function SubscribersPage({ params }) {
+export default async function SubscribersPage({ params, searchParams }) {
   const { id } = await params;
+  const { response } = await searchParams;
   const { campaign: waitlist, role } = await requireCampaignPage(id, "viewAudience");
   const visibility = await audienceVisibility(prisma, waitlist.workspaceId);
   const [draft, publication, reviewData] = await Promise.all([
@@ -32,7 +33,9 @@ export default async function SubscribersPage({ params }) {
           select: { snapshot: true },
         })
       : null,
-    loadReferralReviews(prisma, id, visibility.where),
+    waitlist.kind === "FORM"
+      ? { reviews: [], failed: false }
+      : loadReferralReviews(prisma, id, visibility.where),
   ]);
   const draftSnapshot = templateSnapshotSchema.safeParse(draft?.templateSnapshot);
   const publishedSnapshot = templateSnapshotSchema.safeParse(
@@ -54,6 +57,8 @@ export default async function SubscribersPage({ params }) {
   return (
     <div className="mt-6">
       <AudienceTable
+        key={typeof response === "string" ? response : ""}
+        responseId={typeof response === "string" ? response : ""}
         waitlist={{ ...waitlist, collectPhone, formFieldDefs }}
         initialReviews={reviewData.reviews}
         initialReviewsFailed={reviewData.failed}

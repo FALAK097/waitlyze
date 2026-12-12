@@ -48,6 +48,7 @@ export function parseAudienceFilters(searchParams) {
 export function audienceWhere(waitListId, scope, filters) {
   const contains = (value) => ({ contains: value });
   const and = [];
+  if (filters.query) and.push({ OR: [{ email: contains(filters.query) }, { id: filters.query }] });
   if (filters.device)
     and.push({
       OR: [{ deviceType: contains(filters.device) }, { device: contains(filters.device) }],
@@ -71,7 +72,6 @@ export function audienceWhere(waitListId, scope, filters) {
     ...(filters.status === "partial" ? { submissionStatus: "PARTIAL" } : {}),
     ...(filters.status === "qualified" ? { submissionStatus: "QUALIFIED" } : {}),
     ...(filters.status === "disqualified" ? { submissionStatus: "DISQUALIFIED" } : {}),
-    ...(filters.query ? { email: contains(filters.query) } : {}),
     ...(filters.country ? { country: contains(filters.country) } : {}),
     ...(filters.city ? { city: contains(filters.city) } : {}),
     ...(filters.source ? { utmSource: contains(filters.source) } : {}),

@@ -18,12 +18,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function WaitlistRowActions({ id, name }) {
+export function WaitlistRowActions({ id, name, kind }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmation, setConfirmation] = useState("");
   const [pending, setPending] = useState(false);
   const router = useRouter();
-  const displayName = name || "Untitled waitlist";
+  const displayName = name || (kind === "FORM" ? "Untitled form" : "Untitled waitlist");
   async function remove(event) {
     event.preventDefault();
     setPending(true);
@@ -34,12 +34,12 @@ export function WaitlistRowActions({ id, name }) {
         setPending(false);
         return;
       }
-      toast.success("Waitlist deleted.");
+      toast.success(kind === "FORM" ? "Form deleted." : "Waitlist deleted.");
       setConfirmOpen(false);
       setConfirmation("");
       router.refresh();
     } catch {
-      toast.error("Could not delete this waitlist. Try again.");
+      toast.error("Could not delete this project. Try again.");
       setPending(false);
     }
   }
@@ -69,7 +69,7 @@ export function WaitlistRowActions({ id, name }) {
         <DialogContent>
           <DialogTitle>Delete {displayName}?</DialogTitle>
           <DialogDescription>
-            This permanently deletes the waitlist, subscribers and analytics. This cannot be undone.
+            This permanently deletes the project and all its data. This cannot be undone.
           </DialogDescription>
           <form onSubmit={remove} className="product-form">
             <div className="product-field">

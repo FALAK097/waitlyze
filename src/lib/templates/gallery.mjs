@@ -20,6 +20,7 @@ export const WAITLIST_TEMPLATE_IDS = [
 ];
 
 export const FORM_TEMPLATE_IDS = [
+  "form-blank",
   "form-beta-application",
   "form-lead-qualification",
   "form-nps-feedback",
@@ -154,6 +155,14 @@ const gallery = {
     seoTitle: "Free Blank Waitlist Landing Page Template",
     seoDescription:
       "Free minimalist blank waitlist landing page template with a clean hero, email verification form, and full visual builder customization.",
+  },
+  "form-blank": {
+    kind: "FORM",
+    presentationMode: "Classic",
+    useCase: "Start with your own questions.",
+    bestFor: ["Custom forms"],
+    seoTitle: "Blank form template",
+    seoDescription: "Create a custom form from scratch.",
   },
   "form-beta-application": {
     kind: "FORM",

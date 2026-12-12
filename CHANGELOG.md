@@ -3,6 +3,9 @@
 ### Waitlists and forms in one workspace
 
 - **Projects for waitlists and forms.** Create and manage waitlists, contact forms, applications, and surveys together, with templates and separate response views.
+- **Question editor.** Start blank, move or duplicate questions, undo changes, and try different paths before publishing.
+- **Wider workspace.** The builder, responses, and analytics use more of the screen, and the side panels collapse on smaller screens.
+- **Clear separation.** Forms and waitlists show only their own navigation, settings, and wording, with Connect available from every project.
 - **Flexible forms.** Choose classic, multi-step, or conversational layouts with richer questions, conditional visibility, lead scoring, custom endings, and opening dates or response caps.
 - **Response details and insights.** Read question answers in respondent profiles, export answer columns, and review rating, choice, and NPS distributions.
 - **Free and Pro.** Free includes one waitlist, three forms, and 500 visible responses per UTC calendar month. Collection continues beyond the limit; Pro unlocks all saved responses.

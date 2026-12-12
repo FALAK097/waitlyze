@@ -650,427 +650,439 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
               Updating analytics…
             </p>
           ) : null}
-          {isForm ? <FormInsightsPanel insights={currentAnalytics.formInsights} /> : null}
-          <section
-            className="@container min-w-0 overflow-hidden rounded-xl border border-product-border-subtle bg-product-bg-surface shadow-xs"
-            aria-labelledby="waitlist-trend-title"
-          >
-            <dl className="m-0 grid grid-cols-3 border-b border-product-border-subtle @min-[33rem]:grid-cols-4 @min-[41.25rem]:grid-cols-5 @min-[49.5rem]:grid-cols-6 @min-[57.75rem]:grid-cols-7">
-              <Metric
-                label="Visitors"
-                value={number.format(summary.visitors)}
-                change={summary.change?.visitors}
-                detail="Distinct stored browsers"
-                hint="Distinct browsers seen in this period. One person on two devices counts twice."
-              />
-              <Metric
-                label="Signups"
-                value={number.format(summary.signups)}
-                change={summary.change?.signups}
-                detail="People who joined"
-                hint="People who joined in this period, confirmed or not."
-              />
-              <Metric
-                label="Conversion"
-                value={conversion}
-                change={summary.change?.conversionRate}
-                detail="Visitors who signed up"
-                hint="Signups divided by visitors. The industry median for waitlists is about 11%."
-                badge={
-                  summary.conversionRate == null ? null : (
-                    <BenchmarkBadge
-                      rate={summary.conversionRate}
-                      benchmark={CONVERSION_MEDIAN_PCT}
-                      note={`Industry median conversion ≈ ${CONVERSION_MEDIAN_PCT}%`}
-                    />
-                  )
-                }
-              />
-              <Metric
-                label="Verification"
-                value={verification}
-                change={summary.change?.verificationRate}
-                detail={`${number.format(summary.verifiedSignups)} verified`}
-                hint="Share of signups who confirmed their email. The industry median is about 55%."
-                badge={
-                  summary.verificationRate == null ? null : (
-                    <BenchmarkBadge
-                      rate={summary.verificationRate}
-                      benchmark={VERIFICATION_MEDIAN_PCT}
-                      note={`Industry median verification ≈ ${VERIFICATION_MEDIAN_PCT}%`}
-                    />
-                  )
-                }
-              />
-              <Metric
-                label="Referrals"
-                value={number.format(referrals?.referred ?? 0)}
-                detail={referralShareLabel}
-                hint="Verified signups who joined through someone's referral link. Counts only while the referral is marked clear or approved."
-              />
-              <Metric
-                label="K-factor"
-                value={kFactorValue}
-                detail={kFactorDetail}
-                hint="Viral coefficient: average new signups generated per signup - invites sent times the share-to-join rate. Above 1.0 means self-sustaining growth."
-              />
-              <Metric
-                label="Points awarded"
-                value={number.format(summary.pointsTotal)}
-                detail={`${number.format(summary.pointsSignup)} join · ${number.format(summary.pointsReferral)} referral`}
-                hint={`Total points issued in this period. A verified signup earns ${SIGNUP_POINTS} points and each verified referral earns the referrer ${REFERRAL_POINTS}.`}
-              />
-            </dl>
-
-            <div className="flex items-center justify-between gap-4 px-4.5 pt-4.25 pb-0.5 max-[600px]:flex-col max-[600px]:items-start">
-              <div>
-                <h3 id="waitlist-trend-title" className="text-sm font-semibold">
-                  Activity
-                </h3>
-                <p className="pt-0.5 text-micro text-product-text-secondary">
-                  {formatDate(currentAnalytics.range.startDate)} –{" "}
-                  {formatDate(currentAnalytics.range.endDate, {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}{" "}
-                  · {timeZone}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 max-[600px]:self-stretch">
-                <div
-                  className="inline-flex items-center gap-0.5 rounded-lg border border-product-border-subtle bg-product-bg-surface p-0.75 max-[600px]:flex-1 [&_button]:inline-flex [&_button]:min-h-9 [&_button]:cursor-pointer [&_button]:items-center [&_button]:gap-1.5 [&_button]:rounded-lg [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-2.5 [&_button]:py-1.5 [&_button]:text-xs [&_button]:font-medium [&_button]:text-product-text-secondary [&_button:hover]:bg-transparent [&_button[aria-pressed=true]]:bg-product-bg-inset [&_button[aria-pressed=true]]:text-product-text-primary"
-                  role="group"
-                  aria-label="Activity display"
-                >
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    aria-pressed={mode === "chart"}
-                    onClick={() => setMode("chart")}
-                  >
-                    <HugeiconsIcon icon={ChartLineData01Icon} aria-hidden="true" />
-                    Chart
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    aria-pressed={mode === "table"}
-                    onClick={() => setMode("table")}
-                  >
-                    Table
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            {mode === "table" ? (
-              <div className={ANALYTICS_TABLE_WRAP}>
-                <Table>
-                  <caption className="sr-only">
-                    Daily visitors and signups from {formatDate(currentAnalytics.range.startDate)}{" "}
-                    to{" "}
-                    {formatDate(currentAnalytics.range.endDate, {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}
-                  </caption>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead scope="col">Date</TableHead>
-                      <TableHead scope="col">Visitors</TableHead>
-                      <TableHead scope="col">Signups</TableHead>
-                      <TableHead scope="col">Verified</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {[...series].reverse().map((day) => (
-                      <TableRow key={day.date}>
-                        <TableHead scope="row">
-                          {formatDate(day.date, {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          })}
-                        </TableHead>
-                        <TableCell>{number.format(day.visitors)}</TableCell>
-                        <TableCell>{number.format(day.signups)}</TableCell>
-                        <TableCell>{number.format(day.verifiedSignups)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            ) : noActivity ? (
-              <div className="grid justify-items-center gap-2 px-5 py-16 text-center text-product-text-secondary">
-                <p className="pb-1.25 font-medium text-product-text-primary">No activity yet</p>
-                <span className="block text-sm">
-                  Share your page to start learning about your audience.
-                </span>
-                <Link
-                  prefetch={false}
-                  href={`/waitlists/${waitListId}`}
-                  className="mt-3 inline-block font-medium text-product-text-primary underline-offset-4"
-                >
-                  Open your page
-                </Link>
-              </div>
-            ) : (
-              <>
-                <div className={ANALYTICS_CHART}>
-                  <EvilAreaChart series={series} formatDate={formatDate} />
-                </div>
-              </>
-            )}
-          </section>
-
-          <section
-            id="waitlist-funnel"
-            className={DATA_PANEL}
-            aria-labelledby="waitlist-funnel-title"
-          >
-            <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
-              <h3 id="waitlist-funnel-title" className="text-sm font-semibold">
-                Funnel
-              </h3>
-            </header>
-            {noActivity ? (
-              <p className="grid h-61.5 place-items-center border-t border-product-border-subtle p-6 text-center text-xs text-product-text-secondary">
-                No funnel data yet. Joins and verifications will appear here once visitors arrive.
-              </p>
-            ) : (
-              <div className="border-t border-product-border-subtle">
-                <FunnelChart data={funnelSteps} showLabels showPercentage showValues />
-              </div>
-            )}
-          </section>
-
-          <div className="grid grid-cols-2 gap-4 max-[840px]:grid-cols-1">
-            <section className={DATA_PANEL} aria-labelledby="waitlist-sources-title">
-              <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
-                <h3 id="waitlist-sources-title" className="text-sm font-semibold">
-                  Acquisition
-                </h3>
-                <PanelMetricSwitch metric={acquisitionMetric} onChange={setAcquisitionMetric} />
-              </header>
-              <DimensionPicker
-                label="Acquisition dimension"
-                value={acquisitionView}
-                onChange={setAcquisitionView}
-                options={[
-                  { label: "Channel", value: "channels" },
-                  { label: "Referrer", value: "referrers" },
-                  { label: "Campaign", value: "campaigns" },
-                  { label: "Source", value: "sources" },
-                ]}
-              />
-              <div className={PANEL_BODY}>
-                {acquisitionView === "channels" ? (
-                  <EvilPieChart
-                    rows={currentAnalytics.sources.channels}
-                    metric={acquisitionMetric}
-                  />
-                ) : (
-                  <RankedBars
-                    rows={acquisition.rows}
-                    empty={acquisition.empty}
-                    kind="acquisition"
-                    metric={acquisitionMetric}
-                  />
-                )}
-              </div>
-            </section>
-
-            <section className={DATA_PANEL} aria-labelledby="waitlist-technology-title">
-              <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
-                <h3 id="waitlist-technology-title" className="text-sm font-semibold">
-                  Technology
-                </h3>
-                <PanelMetricSwitch metric={technologyMetric} onChange={setTechnologyMetric} />
-              </header>
-              <DimensionPicker
-                label="Technology dimension"
-                value={technologyView}
-                onChange={setTechnologyView}
-                options={[
-                  { label: "Browser", value: "browsers" },
-                  { label: "OS", value: "operatingSystems" },
-                  { label: "Device", value: "devices" },
-                ]}
-              />
-              <div className={PANEL_BODY}>
-                <RankedBars
-                  rows={technology.rows}
-                  empty={technology.empty}
-                  kind="technology"
-                  metric={technologyMetric}
-                />
-              </div>
-            </section>
-
-            <section
-              className={`${DATA_PANEL} col-span-full pb-4`}
-              aria-labelledby="waitlist-audience-title"
-            >
-              <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
-                <h3 id="waitlist-audience-title" className="text-sm font-semibold">
-                  Audience
-                </h3>
-                <PanelMetricSwitch metric={audienceMetric} onChange={setAudienceMetric} />
-              </header>
-              <DimensionPicker
-                label="Audience dimension"
-                value={audienceView}
-                onChange={setAudienceView}
-                options={[
-                  { label: "Map", value: "map" },
-                  { label: "Country", value: "countries" },
-                  { label: "Region", value: "regions" },
-                  { label: "City", value: "cities" },
-                ]}
-              />
-              <div
-                className={`${PANEL_BODY} h-auto max-h-none min-h-95 has-[data-analytics-map]:min-h-0`}
+          {isForm ? (
+            <FormInsightsPanel insights={currentAnalytics.formInsights} />
+          ) : (
+            <>
+              <section
+                className="@container min-w-0 overflow-hidden rounded-xl border border-product-border-subtle bg-product-bg-surface shadow-xs"
+                aria-labelledby="waitlist-trend-title"
               >
-                {audienceView === "map" ? (
-                  <EvilWorldMap
-                    countries={currentAnalytics.geo.mapCountries ?? currentAnalytics.geo.countries}
-                    metric={audienceMetric}
+                <dl className="m-0 grid grid-cols-3 border-b border-product-border-subtle @min-[33rem]:grid-cols-4 @min-[41.25rem]:grid-cols-5 @min-[49.5rem]:grid-cols-6 @min-[57.75rem]:grid-cols-7">
+                  <Metric
+                    label="Visitors"
+                    value={number.format(summary.visitors)}
+                    change={summary.change?.visitors}
+                    detail="Distinct stored browsers"
+                    hint="Distinct browsers seen in this period. One person on two devices counts twice."
                   />
-                ) : (
-                  <RankedBars
-                    rows={audience.rows}
-                    empty={audience.empty}
-                    kind={
-                      audienceView === "countries"
-                        ? "country"
-                        : audienceView === "regions"
-                          ? "region"
-                          : "city"
+                  <Metric
+                    label="Signups"
+                    value={number.format(summary.signups)}
+                    change={summary.change?.signups}
+                    detail="People who joined"
+                    hint="People who joined in this period, confirmed or not."
+                  />
+                  <Metric
+                    label="Conversion"
+                    value={conversion}
+                    change={summary.change?.conversionRate}
+                    detail="Visitors who signed up"
+                    hint="Signups divided by visitors. The industry median for waitlists is about 11%."
+                    badge={
+                      summary.conversionRate == null ? null : (
+                        <BenchmarkBadge
+                          rate={summary.conversionRate}
+                          benchmark={CONVERSION_MEDIAN_PCT}
+                          note={`Industry median conversion ≈ ${CONVERSION_MEDIAN_PCT}%`}
+                        />
+                      )
                     }
-                    metric={audienceMetric}
                   />
-                )}
-              </div>
-            </section>
-          </div>
+                  <Metric
+                    label="Verification"
+                    value={verification}
+                    change={summary.change?.verificationRate}
+                    detail={`${number.format(summary.verifiedSignups)} verified`}
+                    hint="Share of signups who confirmed their email. The industry median is about 55%."
+                    badge={
+                      summary.verificationRate == null ? null : (
+                        <BenchmarkBadge
+                          rate={summary.verificationRate}
+                          benchmark={VERIFICATION_MEDIAN_PCT}
+                          note={`Industry median verification ≈ ${VERIFICATION_MEDIAN_PCT}%`}
+                        />
+                      )
+                    }
+                  />
+                  <Metric
+                    label="Referrals"
+                    value={number.format(referrals?.referred ?? 0)}
+                    detail={referralShareLabel}
+                    hint="Verified signups who joined through someone's referral link. Counts only while the referral is marked clear or approved."
+                  />
+                  <Metric
+                    label="K-factor"
+                    value={kFactorValue}
+                    detail={kFactorDetail}
+                    hint="Viral coefficient: average new signups generated per signup - invites sent times the share-to-join rate. Above 1.0 means self-sustaining growth."
+                  />
+                  <Metric
+                    label="Points awarded"
+                    value={number.format(summary.pointsTotal)}
+                    detail={`${number.format(summary.pointsSignup)} join · ${number.format(summary.pointsReferral)} referral`}
+                    hint={`Total points issued in this period. A verified signup earns ${SIGNUP_POINTS} points and each verified referral earns the referrer ${REFERRAL_POINTS}.`}
+                  />
+                </dl>
 
-          {referrals ? (
-            <section className={`${DATA_PANEL} pb-4`} aria-labelledby="waitlist-referrals-title">
-              <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
-                <h3 id="waitlist-referrals-title" className="text-sm font-semibold">
-                  Referrals
-                </h3>
-                <span className="text-micro font-medium text-product-text-secondary">
-                  {referralShareLabel}
-                </span>
-              </header>
-              <div className={`${PANEL_BODY} h-auto max-h-85 min-h-35`}>
-                <div className="grid grid-cols-1 sm:grid-cols-2 [&>div+div]:border-s [&>div+div]:border-product-border-subtle max-[600px]:[&>div+div]:border-s-0 max-[600px]:[&>div+div]:border-t max-[600px]:[&>div+div]:border-product-border-subtle">
+                <div className="flex items-center justify-between gap-4 px-4.5 pt-4.25 pb-0.5 max-[600px]:flex-col max-[600px]:items-start">
                   <div>
-                    <p className={REFERRAL_COL_TITLE}>Organic vs referred</p>
-                    {referralSplit.some((row) => row.signups > 0) ? (
-                      <EvilBarRows rows={referralSplit} kind="acquisition" metric="signups" />
-                    ) : (
-                      <p className={REFERRAL_EMPTY}>No signups in this period.</p>
-                    )}
+                    <h3 id="waitlist-trend-title" className="text-sm font-semibold">
+                      Activity
+                    </h3>
+                    <p className="pt-0.5 text-micro text-product-text-secondary">
+                      {formatDate(currentAnalytics.range.startDate)} –{" "}
+                      {formatDate(currentAnalytics.range.endDate, {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })}{" "}
+                      · {timeZone}
+                    </p>
                   </div>
-                  <div>
-                    <p className={REFERRAL_COL_TITLE}>Top referrers</p>
-                    {referralTop.length ? (
-                      <EvilBarRows rows={referralTop} kind="acquisition" metric="signups" />
-                    ) : (
-                      <p className={REFERRAL_EMPTY}>No referral signups in this period.</p>
-                    )}
+                  <div className="flex flex-wrap items-center gap-2 max-[600px]:self-stretch">
+                    <div
+                      className="inline-flex items-center gap-0.5 rounded-lg border border-product-border-subtle bg-product-bg-surface p-0.75 max-[600px]:flex-1 [&_button]:inline-flex [&_button]:min-h-9 [&_button]:cursor-pointer [&_button]:items-center [&_button]:gap-1.5 [&_button]:rounded-lg [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-2.5 [&_button]:py-1.5 [&_button]:text-xs [&_button]:font-medium [&_button]:text-product-text-secondary [&_button:hover]:bg-transparent [&_button[aria-pressed=true]]:bg-product-bg-inset [&_button[aria-pressed=true]]:text-product-text-primary"
+                      role="group"
+                      aria-label="Activity display"
+                    >
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        aria-pressed={mode === "chart"}
+                        onClick={() => setMode("chart")}
+                      >
+                        <HugeiconsIcon icon={ChartLineData01Icon} aria-hidden="true" />
+                        Chart
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        aria-pressed={mode === "table"}
+                        onClick={() => setMode("table")}
+                      >
+                        Table
+                      </Button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </section>
-          ) : null}
 
-          {!isForm ? <FormInsightsPanel insights={currentAnalytics.formInsights} /> : null}
-
-          {emailsEnabled ? (
-            <section className={`${DATA_PANEL} pb-4`} aria-labelledby="waitlist-emails-title">
-              <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
-                <h3 id="waitlist-emails-title" className="text-sm font-semibold">
-                  Email delivery
-                </h3>
-                <span className="text-micro font-medium text-product-text-secondary">
-                  {currentAnalytics.emails.length}{" "}
-                  {currentAnalytics.emails.length === 1 ? "send" : "sends"}
-                </span>
-              </header>
-              <p className="max-w-prose px-4 pb-3.5 text-xs text-product-text-secondary">
-                Delivery results for broadcasts sent during this period.
-              </p>
-              {currentAnalytics.emails.length ? (
-                <>
-                  <EmailDeliveryChart emails={currentAnalytics.emails} formatDate={formatDate} />
+                {mode === "table" ? (
                   <div className={ANALYTICS_TABLE_WRAP}>
-                    <table className={ANALYTICS_TABLE}>
-                      <caption className="sr-only">Broadcast delivery outcomes by send</caption>
-                      <thead>
-                        <tr>
-                          <th scope="col">Broadcast</th>
-                          <th scope="col">Total</th>
-                          <th scope="col">Delivered</th>
-                          <th scope="col">Failed</th>
-                          <th scope="col">In progress</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {currentAnalytics.emails.map((email) => (
-                          <tr key={email.id}>
-                            <th scope="row">
-                              {email.name}
-                              <span>
-                                {email.sentAt
-                                  ? formatDate(email.sentAt.slice(0, 10), {
-                                      month: "short",
-                                      day: "numeric",
-                                      year: "numeric",
-                                    })
-                                  : "-"}
-                              </span>
-                            </th>
-                            <td>{number.format(email.total)}</td>
-                            <td>
-                              {number.format(email.delivered)}
-                              {email.deliveredRate == null ? "" : ` · ${email.deliveredRate}%`}
-                            </td>
-                            <td>{number.format(email.failed)}</td>
-                            <td>
-                              {number.format(
-                                Math.max(email.total - email.delivered - email.failed, 0),
-                              )}
-                            </td>
-                          </tr>
+                    <Table>
+                      <caption className="sr-only">
+                        Daily visitors and signups from{" "}
+                        {formatDate(currentAnalytics.range.startDate)} to{" "}
+                        {formatDate(currentAnalytics.range.endDate, {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        })}
+                      </caption>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead scope="col">Date</TableHead>
+                          <TableHead scope="col">Visitors</TableHead>
+                          <TableHead scope="col">Signups</TableHead>
+                          <TableHead scope="col">Verified</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {[...series].reverse().map((day) => (
+                          <TableRow key={day.date}>
+                            <TableHead scope="row">
+                              {formatDate(day.date, {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              })}
+                            </TableHead>
+                            <TableCell>{number.format(day.visitors)}</TableCell>
+                            <TableCell>{number.format(day.signups)}</TableCell>
+                            <TableCell>{number.format(day.verifiedSignups)}</TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
-                </>
-              ) : (
-                <div className="grid min-h-52 content-center justify-items-center gap-2 border-t border-product-border-subtle px-5 py-10 text-center text-xs text-product-text-secondary">
-                  <p className="font-medium text-product-text-primary">
-                    No broadcasts were sent in this period.
+                ) : noActivity ? (
+                  <div className="grid justify-items-center gap-2 px-5 py-16 text-center text-product-text-secondary">
+                    <p className="pb-1.25 font-medium text-product-text-primary">No activity yet</p>
+                    <span className="block text-sm">
+                      Share your page to start learning about your audience.
+                    </span>
+                    <Link
+                      prefetch={false}
+                      href={`/waitlists/${waitListId}`}
+                      className="mt-3 inline-block font-medium text-product-text-primary underline-offset-4"
+                    >
+                      Open your page
+                    </Link>
+                  </div>
+                ) : (
+                  <>
+                    <div className={ANALYTICS_CHART}>
+                      <EvilAreaChart series={series} formatDate={formatDate} />
+                    </div>
+                  </>
+                )}
+              </section>
+
+              <section
+                id="waitlist-funnel"
+                className={DATA_PANEL}
+                aria-labelledby="waitlist-funnel-title"
+              >
+                <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
+                  <h3 id="waitlist-funnel-title" className="text-sm font-semibold">
+                    Funnel
+                  </h3>
+                </header>
+                {noActivity ? (
+                  <p className="grid h-61.5 place-items-center border-t border-product-border-subtle p-6 text-center text-xs text-product-text-secondary">
+                    No funnel data yet. Joins and verifications will appear here once visitors
+                    arrive.
                   </p>
-                  <span>
-                    Once a broadcast goes out, delivered and failed recipients will appear here.
-                  </span>
-                  <Link
-                    prefetch={false}
-                    href={`/waitlists/${waitListId}/emails/broadcasts`}
-                    className="mt-1 inline-block font-medium text-product-text-primary underline-offset-4 hover:underline"
+                ) : (
+                  <div className="border-t border-product-border-subtle">
+                    <FunnelChart data={funnelSteps} showLabels showPercentage showValues />
+                  </div>
+                )}
+              </section>
+
+              <div className="grid grid-cols-2 gap-4 max-[840px]:grid-cols-1">
+                <section className={DATA_PANEL} aria-labelledby="waitlist-sources-title">
+                  <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
+                    <h3 id="waitlist-sources-title" className="text-sm font-semibold">
+                      Acquisition
+                    </h3>
+                    <PanelMetricSwitch metric={acquisitionMetric} onChange={setAcquisitionMetric} />
+                  </header>
+                  <DimensionPicker
+                    label="Acquisition dimension"
+                    value={acquisitionView}
+                    onChange={setAcquisitionView}
+                    options={[
+                      { label: "Channel", value: "channels" },
+                      { label: "Referrer", value: "referrers" },
+                      { label: "Campaign", value: "campaigns" },
+                      { label: "Source", value: "sources" },
+                    ]}
+                  />
+                  <div className={PANEL_BODY}>
+                    {acquisitionView === "channels" ? (
+                      <EvilPieChart
+                        rows={currentAnalytics.sources.channels}
+                        metric={acquisitionMetric}
+                      />
+                    ) : (
+                      <RankedBars
+                        rows={acquisition.rows}
+                        empty={acquisition.empty}
+                        kind="acquisition"
+                        metric={acquisitionMetric}
+                      />
+                    )}
+                  </div>
+                </section>
+
+                <section className={DATA_PANEL} aria-labelledby="waitlist-technology-title">
+                  <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
+                    <h3 id="waitlist-technology-title" className="text-sm font-semibold">
+                      Technology
+                    </h3>
+                    <PanelMetricSwitch metric={technologyMetric} onChange={setTechnologyMetric} />
+                  </header>
+                  <DimensionPicker
+                    label="Technology dimension"
+                    value={technologyView}
+                    onChange={setTechnologyView}
+                    options={[
+                      { label: "Browser", value: "browsers" },
+                      { label: "OS", value: "operatingSystems" },
+                      { label: "Device", value: "devices" },
+                    ]}
+                  />
+                  <div className={PANEL_BODY}>
+                    <RankedBars
+                      rows={technology.rows}
+                      empty={technology.empty}
+                      kind="technology"
+                      metric={technologyMetric}
+                    />
+                  </div>
+                </section>
+
+                <section
+                  className={`${DATA_PANEL} col-span-full pb-4`}
+                  aria-labelledby="waitlist-audience-title"
+                >
+                  <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
+                    <h3 id="waitlist-audience-title" className="text-sm font-semibold">
+                      Audience
+                    </h3>
+                    <PanelMetricSwitch metric={audienceMetric} onChange={setAudienceMetric} />
+                  </header>
+                  <DimensionPicker
+                    label="Audience dimension"
+                    value={audienceView}
+                    onChange={setAudienceView}
+                    options={[
+                      { label: "Map", value: "map" },
+                      { label: "Country", value: "countries" },
+                      { label: "Region", value: "regions" },
+                      { label: "City", value: "cities" },
+                    ]}
+                  />
+                  <div
+                    className={`${PANEL_BODY} h-auto max-h-none min-h-95 has-[data-analytics-map]:min-h-0`}
                   >
-                    View broadcasts
-                  </Link>
-                </div>
-              )}
-            </section>
-          ) : null}
+                    {audienceView === "map" ? (
+                      <EvilWorldMap
+                        countries={
+                          currentAnalytics.geo.mapCountries ?? currentAnalytics.geo.countries
+                        }
+                        metric={audienceMetric}
+                      />
+                    ) : (
+                      <RankedBars
+                        rows={audience.rows}
+                        empty={audience.empty}
+                        kind={
+                          audienceView === "countries"
+                            ? "country"
+                            : audienceView === "regions"
+                              ? "region"
+                              : "city"
+                        }
+                        metric={audienceMetric}
+                      />
+                    )}
+                  </div>
+                </section>
+              </div>
+
+              {referrals ? (
+                <section
+                  className={`${DATA_PANEL} pb-4`}
+                  aria-labelledby="waitlist-referrals-title"
+                >
+                  <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
+                    <h3 id="waitlist-referrals-title" className="text-sm font-semibold">
+                      Referrals
+                    </h3>
+                    <span className="text-micro font-medium text-product-text-secondary">
+                      {referralShareLabel}
+                    </span>
+                  </header>
+                  <div className={`${PANEL_BODY} h-auto max-h-85 min-h-35`}>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 [&>div+div]:border-s [&>div+div]:border-product-border-subtle max-[600px]:[&>div+div]:border-s-0 max-[600px]:[&>div+div]:border-t max-[600px]:[&>div+div]:border-product-border-subtle">
+                      <div>
+                        <p className={REFERRAL_COL_TITLE}>Organic vs referred</p>
+                        {referralSplit.some((row) => row.signups > 0) ? (
+                          <EvilBarRows rows={referralSplit} kind="acquisition" metric="signups" />
+                        ) : (
+                          <p className={REFERRAL_EMPTY}>No signups in this period.</p>
+                        )}
+                      </div>
+                      <div>
+                        <p className={REFERRAL_COL_TITLE}>Top referrers</p>
+                        {referralTop.length ? (
+                          <EvilBarRows rows={referralTop} kind="acquisition" metric="signups" />
+                        ) : (
+                          <p className={REFERRAL_EMPTY}>No referral signups in this period.</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              ) : null}
+
+              {emailsEnabled ? (
+                <section className={`${DATA_PANEL} pb-4`} aria-labelledby="waitlist-emails-title">
+                  <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
+                    <h3 id="waitlist-emails-title" className="text-sm font-semibold">
+                      Email delivery
+                    </h3>
+                    <span className="text-micro font-medium text-product-text-secondary">
+                      {currentAnalytics.emails.length}{" "}
+                      {currentAnalytics.emails.length === 1 ? "send" : "sends"}
+                    </span>
+                  </header>
+                  <p className="max-w-prose px-4 pb-3.5 text-xs text-product-text-secondary">
+                    Delivery results for broadcasts sent during this period.
+                  </p>
+                  {currentAnalytics.emails.length ? (
+                    <>
+                      <EmailDeliveryChart
+                        emails={currentAnalytics.emails}
+                        formatDate={formatDate}
+                      />
+                      <div className={ANALYTICS_TABLE_WRAP}>
+                        <table className={ANALYTICS_TABLE}>
+                          <caption className="sr-only">Broadcast delivery outcomes by send</caption>
+                          <thead>
+                            <tr>
+                              <th scope="col">Broadcast</th>
+                              <th scope="col">Total</th>
+                              <th scope="col">Delivered</th>
+                              <th scope="col">Failed</th>
+                              <th scope="col">In progress</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {currentAnalytics.emails.map((email) => (
+                              <tr key={email.id}>
+                                <th scope="row">
+                                  {email.name}
+                                  <span>
+                                    {email.sentAt
+                                      ? formatDate(email.sentAt.slice(0, 10), {
+                                          month: "short",
+                                          day: "numeric",
+                                          year: "numeric",
+                                        })
+                                      : "-"}
+                                  </span>
+                                </th>
+                                <td>{number.format(email.total)}</td>
+                                <td>
+                                  {number.format(email.delivered)}
+                                  {email.deliveredRate == null ? "" : ` · ${email.deliveredRate}%`}
+                                </td>
+                                <td>{number.format(email.failed)}</td>
+                                <td>
+                                  {number.format(
+                                    Math.max(email.total - email.delivered - email.failed, 0),
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="grid min-h-52 content-center justify-items-center gap-2 border-t border-product-border-subtle px-5 py-10 text-center text-xs text-product-text-secondary">
+                      <p className="font-medium text-product-text-primary">
+                        No broadcasts were sent in this period.
+                      </p>
+                      <span>
+                        Once a broadcast goes out, delivered and failed recipients will appear here.
+                      </span>
+                      <Link
+                        prefetch={false}
+                        href={`/waitlists/${waitListId}/emails/broadcasts`}
+                        className="mt-1 inline-block font-medium text-product-text-primary underline-offset-4 hover:underline"
+                      >
+                        View broadcasts
+                      </Link>
+                    </div>
+                  )}
+                </section>
+              ) : null}
+            </>
+          )}{" "}
         </>
       ) : null}
     </section>

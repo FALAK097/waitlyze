@@ -13,7 +13,8 @@ import { PhoneInput } from "@/components/reui/phone-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { evaluateFormLogic } from "@/lib/campaigns/form-rules.mjs";
+import { evaluateFormLogic, makeFormSteps, pickHiddenFields } from "@/lib/campaigns/form-rules.mjs";
+import { describeRule } from "@/lib/campaigns/logic-review.mjs";
 import { cn } from "@/lib/utils";
 import { collectAttribution } from "@/utils/attribution";
 
@@ -443,8 +444,8 @@ function SignupFormInner({
         if (fromUrl) map[key] = fromUrl.slice(0, 500);
       }
     }
-    return map;
-  }, [formConfig.hiddenFields, customFields, searchParams]);
+    return pickHiddenFields({ hiddenFields: map }, formConfig);
+  }, [formConfig, customFields, searchParams]);
 
   // Restore local draft and URL query prefill once after mount
   useEffect(() => {
@@ -802,9 +803,69 @@ function SignupFormInner({
     );
   }
 
+  const trace = preview && (
+    <div className="mb-3">
+      <details className="mb-4 rounded-lg border border-wl-input-border p-3 text-left text-sm text-wl-text">
+        <summary className="cursor-pointer font-semibold">
+          Preview path · {logic.bonusPoints} points
+        </summary>
+        <ol className="my-3 list-decimal space-y-1 pl-5">
+          {(isStepFlow
+            ? makeFormSteps({
+                customFields: visibleCustomFields,
+                presentationMode,
+                collectEmail,
+                collectPhone,
+                requireConsent: formConfig.requireConsent,
+              })
+            : [{ id: "form", fields: visibleCustomFields }]
+          ).map((step) => (
+            <li key={step.id}>
+              {step.fields.map((field) => field.label).join(" · ") || "Contact details"}
+            </li>
+          ))}
+        </ol>
+        {(formConfig.logicRules || [])
+          .filter((rule) => logic.matchedIds.includes(rule.id))
+          .map((rule) => (
+            <p key={rule.id}>{describeRule(formConfig, rule)}</p>
+          ))}
+        <p>Tags · {logic.tags.join(", ") || "None"}</p>
+        <p>
+          Ending ·{" "}
+          {formConfig.endingScreens?.find((item) => item.id === logic.endingId)?.title ||
+            statusPage.heading}
+          {logic.disqualified ? " · Disqualified" : ""}
+        </p>
+      </details>
+      <div className="flex justify-end gap-2">
+        {result && (
+          <Button variant="outline" type="button" size="sm" onClick={() => setResult(null)}>
+            Back
+          </Button>
+        )}
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            setResult(null);
+            setAnswers({});
+            setPhone("");
+            setEmail("");
+            setMarketingConsent(false);
+            setResetKey((key) => key + 1);
+          }}
+        >
+          Reset
+        </Button>
+      </div>
+    </div>
+  );
   if (result) {
     return (
       <div className="rounded-lg p-2" style={embedStyle}>
+        {trace}
         <SignupResult
           result={result}
           statusPage={statusPage}
@@ -838,6 +899,7 @@ function SignupFormInner({
   if (isStepFlow) {
     return (
       <div className="w-full">
+        {trace}
         {overflowNotice}
         <ConversationalForm
           key={resetKey}
@@ -875,6 +937,7 @@ function SignupFormInner({
         void submitPayload(event.currentTarget);
       }}
     >
+      {trace}
       {overflowNotice}
       {collectEmail ? (
         <>

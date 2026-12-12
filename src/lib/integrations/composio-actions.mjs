@@ -51,9 +51,14 @@ export async function queueComposioActions(db, { waitListId, trigger, eventKey, 
   if (payload.signUpId && !(await canExposeSignup(db, waitListId, payload.signUpId))) return false;
   const waitList = await db.waitList.findUnique({
     where: { id: waitListId },
-    select: { workspaceId: true, status: true },
+    select: { workspaceId: true, status: true, kind: true },
   });
-  if (!waitList || waitList.status !== "PUBLISHED") return false;
+  if (
+    !waitList ||
+    waitList.status !== "PUBLISHED" ||
+    (waitList.kind === "FORM" && trigger !== "VERIFIED_SIGNUP")
+  )
+    return false;
 
   const actions = await db.waitlistComposioAction.findMany({
     where: {
@@ -156,6 +161,8 @@ async function executeComposioToolForAction({ action, context }) {
   try {
     result = await session.execute(action.toolSlug, arguments_);
   } catch (error) {
+    if ([401, 403].includes(error?.status ?? error?.statusCode))
+      throw domainError("CONNECTION_INVALID");
     // A timed-out append may already have reached the spreadsheet.
     if (error?.status === 429 || error?.statusCode === 429) throw domainError("RATE_LIMITED");
     throw domainError("DELIVERY_UNCERTAIN");
@@ -166,6 +173,11 @@ async function executeComposioToolForAction({ action, context }) {
   ) {
     throw domainError("RATE_LIMITED");
   }
+  if (
+    result?.resultType === "failed" &&
+    [401, 403].includes(result.data?.statusCode ?? result.data?.status_code)
+  )
+    throw domainError("CONNECTION_INVALID");
   if (result?.blockReason?.type === "response_blocked") throw domainError("DELIVERY_UNCERTAIN");
   if (result?.resultType !== "completed") throw domainError("ACTION_EXECUTION_NOT_COMPLETED");
   return result;
@@ -309,10 +321,7 @@ export async function deliverComposioAction(db, event, now = new Date()) {
   return { ok: true };
 }
 
-export async function testComposioAction(
-  db,
-  { workspaceId, actionId, actorEmail = "", now = new Date() },
-) {
+export async function testComposioAction(db, { workspaceId, actionId, now = new Date() }) {
   const action = await db.waitlistComposioAction.findFirst({
     where: { id: actionId, workspaceId },
     include: {
@@ -341,13 +350,16 @@ export async function testComposioAction(
     return { ok: false, status: 400, error: "This automation connection is invalid." };
   }
 
-  const sampleEmail =
-    typeof actorEmail === "string" && actorEmail.includes("@")
-      ? actorEmail.trim()
-      : "alex@example.com";
+  const sampleEmail = "sample@example.com";
+  const answer = new Map();
+  for (const [, key] of JSON.stringify(action.arguments).matchAll(
+    /\{\{\s*answer\.([\w-]+)\s*\}\}/g,
+  )) {
+    answer.set(key, "Sample " + key);
+  }
   const context = {
-    answer: new Map(),
-    response: { id: "sample-response", email: sampleEmail },
+    answer,
+    response: { id: "sample-" + crypto.randomUUID(), email: sampleEmail },
     subscriber: {
       email: sampleEmail,
       name: "Alex Rivera (Test)",
