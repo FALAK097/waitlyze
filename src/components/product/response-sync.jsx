@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -12,29 +13,25 @@ const base = "/api/settings/integrations/composio";
 const hint = "m-0 text-xs leading-relaxed text-product-text-secondary";
 
 export function ResponseMapping({ workspaceId, projectId, sheets, onApply, onCopy }) {
-  const [fields, setFields] = useState(null);
-  const [error, setError] = useState("");
   const [url, setUrl] = useState("");
   const [tab, setTab] = useState("");
-  useEffect(() => {
-    const controller = new AbortController();
-    const query = new URLSearchParams({ workspaceId, projectId });
-    fetch(`${base}/fields?${query}`, { signal: controller.signal })
-      .then(async (response) => {
-        const body = await response.json();
-        if (!response.ok) throw new Error(body.error);
-        setFields(body.fields);
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) setError(err.message || "Could not load questions.");
-      });
-    return () => controller.abort();
-  }, [workspaceId, projectId]);
+  const { data: fields, error } = useQuery({
+    queryKey: ["composio-fields", workspaceId, projectId],
+    queryFn: async ({ signal }) => {
+      const query = new URLSearchParams({ workspaceId, projectId });
+      const response = await fetch(`${base}/fields?${query}`, { signal });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Could not load questions.");
+      return body.fields;
+    },
+    gcTime: 0,
+    retry: false,
+  });
 
   if (error)
     return (
       <p role="alert" className={hint}>
-        {error}
+        {error.message}
       </p>
     );
   if (!fields)
