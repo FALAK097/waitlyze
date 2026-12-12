@@ -87,7 +87,7 @@ If you enable the `response.reviewed` webhook, an approval or decline sends the 
 
 ## Delivery and files
 
-In **Form → Notifications**, choose whether to email workspace owners and enter up to five other recipients. Publish to apply changes. These emails include answers. Only add people authorized to read them.
+In **Form → Notifications**, choose whether to email workspace owners and enter up to five other recipients. Publish to apply changes. Instant notices can include answers, tags and the respondent’s email. Turn off response details for a link only. Daily summaries show counts without answers after midnight UTC. Choose qualified responses only to limit notifications to responses that earned points without being disqualified.
 
 For Notion, share the database with the connected account. Under **Connect**, choose the database link or ID, enter the title column for the response ID and match any answers to text columns by name. Test the paused automation before enabling it.
 

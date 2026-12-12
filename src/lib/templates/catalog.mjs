@@ -451,6 +451,9 @@ export function publicSnapshot(snapshot) {
   const form = { ...snapshot.form };
   delete form.notifyEmails;
   delete form.notifyOwners;
+  delete form.noticeFrequency;
+  delete form.noticeQualifiedOnly;
+  delete form.noticeDetails;
   return { ...snapshot, form };
 }
 
@@ -472,6 +475,9 @@ export const templateFormSchema = z
     enableReviews: z.boolean().optional(),
     // Who hears about new responses. Owners are emailed unless this is false.
     notifyOwners: z.boolean().optional(),
+    noticeFrequency: z.enum(["instant", "daily"]).optional(),
+    noticeQualifiedOnly: z.boolean().optional(),
+    noticeDetails: z.boolean().optional(),
     notifyEmails: z.array(z.string().trim().toLowerCase().email().max(254)).max(5).optional(),
     editHours: z.number().int().min(1).max(720).optional(),
     editableIds: z.array(z.string().max(40)).max(60).optional(),

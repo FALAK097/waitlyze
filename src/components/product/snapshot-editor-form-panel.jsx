@@ -754,8 +754,31 @@ export function FormPanel({
                 hint="Owners and admins can assign, approve or decline submitted responses."
               />
               <Disclosure title="Notifications">
+                <SelectField
+                  label="Email frequency"
+                  value={form.noticeFrequency ?? "instant"}
+                  options={[
+                    { id: "instant", label: "Each response" },
+                    { id: "daily", label: "Daily summary (UTC)" },
+                  ]}
+                  onChange={(noticeFrequency) => update({ noticeFrequency })}
+                />
                 <Toggle
-                  label="Email workspace owners about each response"
+                  label="Qualified responses only"
+                  checked={!!form.noticeQualifiedOnly}
+                  hint="Only responses that earn points and pass your rules qualify."
+                  onChange={(noticeQualifiedOnly) => update({ noticeQualifiedOnly })}
+                />
+                {form.noticeFrequency !== "daily" && (
+                  <Toggle
+                    label="Include response details"
+                    checked={form.noticeDetails !== false}
+                    hint="Includes the respondent’s email, tags and answers."
+                    onChange={(noticeDetails) => update({ noticeDetails })}
+                  />
+                )}
+                <Toggle
+                  label="Email workspace owners"
                   checked={form.notifyOwners !== false}
                   onChange={(notifyOwners) => update({ notifyOwners })}
                 />
@@ -779,9 +802,7 @@ export function FormPanel({
                     Enter up to five valid email addresses, separated by commas.
                   </p>
                 ) : (
-                  <p className="text-caption">
-                    Recipients see response details. Separate addresses with commas.
-                  </p>
+                  <p className="text-caption">Separate addresses with commas.</p>
                 )}
               </Disclosure>
               <Disclosure title="Response edits">

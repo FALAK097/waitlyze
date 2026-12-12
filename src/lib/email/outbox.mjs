@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { renderSubscriberVerification } from "../../emails/render.jsx";
 import { getWorkspaceEntitlements } from "../billing/plans.mjs";
 import { checkFormLifecycle, getPublishedFormConfig } from "../campaigns/form-rules.mjs";
-import { notifyBroadcastSummary } from "../emails/founder-notifications.mjs";
+import { notifyBroadcastSummary, responseSummary } from "../emails/founder-notifications.mjs";
 import { digest } from "../forms/access.mjs";
 import { deliverChatNotification } from "../integrations/chat-notifiers.mjs";
 import { deliverComposioAction } from "../integrations/composio-actions.mjs";
@@ -566,7 +566,22 @@ async function dispatchFounderNotice(db, event, sendPlatform, now, attempt, resu
     return;
   }
   try {
-    const response = await sendPlatform({ to, subject, html, text, idempotencyKey });
+    const summary =
+      raw.kind === "form-digest"
+        ? await responseSummary(db, event.waitListId, to, raw.digestDay)
+        : null;
+    if (raw.kind === "form-digest" && !summary) {
+      await db.outboxEvent.delete({ where: { id: event.id } });
+      result.skipped++;
+      return;
+    }
+    const response = await sendPlatform({
+      to,
+      subject,
+      html: summary ? `<p>${summary}</p>${html}` : html,
+      text: summary ? `${summary}\n\n${text}` : text,
+      idempotencyKey,
+    });
     if (response?.error) throw response.error;
     const providerMessageId = response?.data?.id || response?.id;
     await db.outboxEvent.update({

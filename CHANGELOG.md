@@ -10,7 +10,7 @@
 - **Response details and insights.** Read question answers in respondent profiles, export answer columns, and review rating, choice, and NPS distributions.
 - **Free and Pro.** Free includes one waitlist, three forms, and 500 visible responses per UTC calendar month. Collection continues beyond the limit; Pro unlocks all saved responses.
 - **Import questions.** Bring questions from Google Forms or Typeform, preview JSON, Markdown or CSV, and save an unpublished draft.
-- **Response notifications.** Choose who receives new responses by email for each form.
+- **Response notifications.** Choose recipients, send instant alerts or a daily summary, and limit emails to qualified responses or hide answers.
 - **Notion.** Match questions to database columns and test a sample page before turning on delivery.
 - **Private files.** When private storage is available, restrict new downloads to people who can view responses.
 - **Event registration.** Limit places per choice, release reservations and offer qualified respondents a booking link.

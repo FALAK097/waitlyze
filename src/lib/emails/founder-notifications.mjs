@@ -49,7 +49,7 @@ const clean = (value) =>
 // matching idempotency key.
 export async function enqueueFounderNotice(
   db,
-  { kind, waitListId, to, subject, html, text, idempotencyKey },
+  { kind, waitListId, to, subject, html, text, idempotencyKey, availableAt, digestDay },
 ) {
   const recipient = String(to || "")
     .trim()
@@ -62,9 +62,11 @@ export async function enqueueFounderNotice(
     create: {
       eventKey,
       type: "FOUNDER_NOTICE_REQUESTED",
+      ...(availableAt ? { availableAt } : {}),
       ...(waitListId ? { waitListId } : {}),
       payload: {
         kind,
+        ...(digestDay ? { digestDay } : {}),
         to: recipient,
         subject: clean(subject),
         html,
@@ -156,7 +158,7 @@ export async function maybeNotifySignupMilestone(db, waitListId, { signupId } = 
     if (!MILESTONE_COUNTS.has(count)) return false;
     const waitList = await db.waitList.findUnique({
       where: { id: waitListId },
-      select: { name: true, status: true, workspaceId: true, showReferrals: true },
+      select: { kind: true, name: true, status: true, workspaceId: true, showReferrals: true },
     });
     if (!waitList || waitList.status !== "PUBLISHED") return false;
     // Deterministic event id: concurrent trips of the same milestone count
@@ -207,6 +209,7 @@ export async function maybeNotifySignupMilestone(db, waitListId, { signupId } = 
       }).catch(() => {});
     }
 
+    if (waitList.kind === "FORM") return false;
     const waitlistName = waitList.name || "Your waitlist";
     // A deterministic outbox key avoids duplicate milestone pings when
     // concurrent signups observe the same count.
@@ -338,6 +341,35 @@ function formatAnswerText(val) {
   return String(val ?? "-");
 }
 
+// Recheck access and delivery preferences when the queued summary becomes due.
+export async function responseSummary(db, waitListId, recipient, day) {
+  const project = await db.waitList.findUnique({
+    where: { id: waitListId },
+    select: { workspaceId: true },
+  });
+  if (!project) return null;
+  const config = await getPublishedFormConfig(db, waitListId);
+  if (config?.noticeFrequency !== "daily") return null;
+  const owners =
+    config.notifyOwners === false ? [] : await workspaceOwners(db, project.workspaceId);
+  if (![...owners, ...(config.notifyEmails ?? [])].some((to) => to.toLowerCase() === recipient))
+    return null;
+  // Count delivery-eligible submissions on their submission day. Draft creation
+  // and later email verification can both fall on different days.
+  const count = await db.outboxEvent.count({
+    where: {
+      waitListId,
+      type: "FORM_DIGEST_ENTRY",
+      eventKey: {
+        startsWith: `form-entry:${waitListId}:${day}:${config.noticeQualifiedOnly ? "QUALIFIED:" : ""}`,
+      },
+    },
+  });
+  return count
+    ? `${day} (UTC) · ${count} ${config.noticeQualifiedOnly ? "qualified " : ""}${count === 1 ? "response" : "responses"}`
+    : null;
+}
+
 export async function maybeNotifyNewSubmission(db, waitListId, signUpId) {
   try {
     if (!waitListId || !signUpId) return false;
@@ -396,21 +428,52 @@ export async function maybeNotifyNewSubmission(db, waitListId, signUpId) {
     const text = `New response on ${formName} (${respondentLabel}).${tags ? `\nTags: ${tags}` : ""}${answerLines ? `\n\n${answerLines}` : ""}\n\nView response: ${viewUrl}`;
 
     const config = await getPublishedFormConfig(db, waitListId);
-    if (!config) return false;
-    const notice = {
-      kind: "form-submission",
-      waitListId,
-      subject,
-      html,
-      text,
-      idempotencyKey: `form-submission:${signUpId}`,
-    };
+    if (!config || (config.noticeQualifiedOnly && signUp.submissionStatus !== "QUALIFIED"))
+      return false;
+    const daily = config.noticeFrequency === "daily";
+    const day = new Date().toISOString().slice(0, 10);
+    const notice =
+      daily || config.noticeDetails === false
+        ? {
+            kind: daily ? "form-digest" : "form-submission",
+            waitListId,
+            subject: daily ? `Daily responses for ${formName}` : `New response on ${formName}`,
+            html: `<p><a href="${viewUrl}">View responses for ${escapeNoticeHtml(formName)}</a></p>`,
+            text: `View responses for ${formName}: ${viewUrl}`,
+            ...(daily ? { digestDay: day, availableAt: new Date(Date.parse(day) + 86400000) } : {}),
+            idempotencyKey: daily
+              ? `form-digest:${waitListId}:${day}`
+              : `form-submission:${signUpId}`,
+          }
+        : {
+            kind: "form-submission",
+            waitListId,
+            subject,
+            html,
+            text,
+            idempotencyKey: `form-submission:${signUpId}`,
+          };
     let queued = 0;
     const owners =
       config.notifyOwners === false ? [] : await workspaceOwners(db, waitList.workspaceId);
     const recipients = new Set(
       [...owners, ...(config.notifyEmails ?? [])].map((email) => email.toLowerCase()),
     );
+    if (daily && recipients.size) {
+      const eventKey = `form-entry:${waitListId}:${day}:${signUp.submissionStatus}:${signUpId}`;
+      await db.outboxEvent.upsert({
+        where: { eventKey },
+        update: {},
+        create: {
+          eventKey,
+          waitListId,
+          type: "FORM_DIGEST_ENTRY",
+          status: "DELIVERED",
+          processedAt: new Date(),
+          payload: {},
+        },
+      });
+    }
     for (const to of recipients) {
       try {
         if (await enqueueFounderNotice(db, { ...notice, to })) queued += 1;
