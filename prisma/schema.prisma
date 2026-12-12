@@ -58,6 +58,7 @@ enum LaunchRehearsalStatus {
 }
 
 model WaitList {
+  visits                    FormVisit[]
   responseViews             ResponseView[]
   status                    CampaignStatus                @default(DRAFT)
   publicSlug                String?                       @unique
@@ -187,6 +188,10 @@ model WaitListPublicationRevision {
 }
 
 model SignUp {
+  flowHash                String?                 @unique
+  canceledAt              DateTime?
+  seats                   ChoiceSeat[]
+  review                  ApplicationReview?
   id                      String                  @id @default(cuid())
   uniqueUserId            String
   referralCode            String                  @unique @default(uuid())
@@ -1316,4 +1321,43 @@ model ResponseView {
 
   @@unique([userId, waitListId, name])
   @@map("response_views")
+}
+
+model FormVisit {
+  id         String   @id
+  waitListId String
+  revision   Int
+  reached    Json
+  lastStep   String
+  startedAt  DateTime
+  updatedAt  DateTime
+  waitList   WaitList @relation(fields: [waitListId], references: [id], onDelete: Cascade)
+
+  @@index([waitListId, startedAt])
+  @@map("form_visits")
+}
+
+model ApplicationReview {
+  signupId   String @id
+  state      String
+  assigneeId String?
+  notes      String
+  history    Json
+  version    Int
+  signup     SignUp @relation(fields: [signupId], references: [id], onDelete: Cascade)
+
+  @@index([assigneeId])
+  @@map("application_reviews")
+}
+
+model ChoiceSeat {
+  signupId   String
+  waitListId String
+  fieldId    String
+  choiceKey  String
+  signup     SignUp @relation(fields: [signupId], references: [id], onDelete: Cascade)
+
+  @@id([signupId, fieldId, choiceKey])
+  @@index([waitListId, fieldId, choiceKey])
+  @@map("choice_seats")
 }

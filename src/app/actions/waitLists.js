@@ -9,6 +9,7 @@ import {
   DraftCreationError,
   RESERVED_WAITLIST_SLUGS,
 } from "@/lib/campaigns/create-draft.mjs";
+import { inspectImport } from "@/lib/forms/portable.mjs";
 import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import { isTemplateId } from "@/lib/templates/gallery.mjs";
@@ -31,6 +32,7 @@ export async function createWaitlistDraft({
   showReferrals,
   kind,
   presentationMode,
+  importSource,
 }) {
   try {
     await requireAuth();
@@ -38,6 +40,12 @@ export async function createWaitlistDraft({
     if (!user?.id || !workspace?.id) {
       return { ok: false, message: "Sign in to continue." };
     }
+    const imported = importSource ? inspectImport(importSource.format, importSource.source) : null;
+    if (
+      imported &&
+      (!imported.valid || kind !== "FORM" || blueprintId || templateId !== "form-blank")
+    )
+      return { ok: false, message: imported.errors[0] || "Choose a blank form to import." };
     const existingDraft = creationKey
       ? await prisma.waitList.findFirst({
           where: { creationKey, workspaceId: workspace.id },
@@ -162,14 +170,14 @@ export async function createWaitlistDraft({
         publicSlug,
         templateId: effectiveTemplateId,
         ...(kind ? { kind } : {}),
-        ...(presentationMode ? { presentationMode } : {}),
+        ...(!imported && presentationMode ? { presentationMode } : {}),
         creationKey,
         ...(claimedWaitListId && !existingDraft ? { id: claimedWaitListId } : {}),
         ...(typeof effectiveShowReferrals === "boolean"
           ? { showReferrals: effectiveShowReferrals }
           : {}),
       },
-      { blueprint },
+      { blueprint, importedForm: imported?.form },
     );
 
     if (blueprint && claimedWaitListId && draft.id !== claimedWaitListId) {

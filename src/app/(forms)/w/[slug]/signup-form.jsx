@@ -13,6 +13,7 @@ import {
   clearLocal,
 } from "@/components/forms/private-response";
 import { RichFieldInput } from "@/components/forms/rich-field-inputs";
+import { useFormVisit } from "@/components/forms/use-form-visit";
 import { ReferralCockpitExtras } from "@/components/product/referral-cockpit";
 import { ShareButtons } from "@/components/product/share-buttons";
 import { StatusBadge } from "@/components/product/waitlist-page-content";
@@ -349,6 +350,7 @@ function SignupResult({
       {safeCta && result.buttonLabel ? (
         <div className="mb-4">
           <a
+            referrerPolicy="no-referrer"
             href={safeCta}
             className="inline-flex h-12 items-center justify-center rounded-wl bg-wl-button px-6 text-sm font-bold text-wl-button-text no-underline transition hover:opacity-90"
           >
@@ -409,12 +411,13 @@ function ClosedBanner({ heading, body, embedStyle }) {
 }
 
 function SignupFormInner({
+  revision,
   initialDraft,
   slug,
   waitListId,
   kind = "WAITLIST",
   showReferrals,
-  formConfig,
+  formConfig: originalForm,
   statusPage,
   brand,
   turnstileSiteKey = "",
@@ -423,6 +426,38 @@ function SignupFormInner({
   lifecycle = null,
   preview = false,
 }) {
+  const [full, setFull] = useState({});
+  const refreshChoices = useCallback(
+    async (signal) => {
+      if (
+        preview ||
+        kind !== "FORM" ||
+        !originalForm.customFields?.some((f) => Object.keys(f.capacities || {}).length)
+      )
+        return;
+      const r = await fetch("/api/v1/forms/availability?id=" + encodeURIComponent(waitListId), {
+        signal,
+      });
+      if (r.ok) {
+        const data = await r.json();
+        if (!signal?.aborted) setFull(data);
+      }
+    },
+    [preview, kind, originalForm, waitListId],
+  );
+  useEffect(() => {
+    const controller = new AbortController();
+    refreshChoices(controller.signal).catch(() => {});
+    return () => controller.abort();
+  }, [refreshChoices]);
+  const formConfig = useMemo(
+    () => ({
+      ...originalForm,
+      customFields: originalForm.customFields?.map((f) => ({ ...f, fullKeys: full[f.id] || [] })),
+    }),
+    [originalForm, full],
+  );
+  const [activeStep, setActiveStep] = useState(null);
   const emailId = useId();
   const referralId = useId();
   const resultTitleId = useId();
@@ -564,18 +599,36 @@ function SignupFormInner({
     if (sessionRef.current) return sessionRef.current;
     const tokenKey = `waitlyze:draft:${waitListId}:token`;
     let hypeSession = crypto.randomUUID();
+    let visitId = initialDraft?.visitId || crypto.randomUUID();
     let resumeToken = initialDraft?.token || crypto.randomUUID();
     try {
       hypeSession = localStorage.getItem("hypeSession") || hypeSession;
       resumeToken = initialDraft?.token || localStorage.getItem(tokenKey) || resumeToken;
       localStorage.setItem("hypeSession", hypeSession);
       localStorage.setItem(tokenKey, resumeToken);
+      if (kind === "FORM") {
+        visitId = initialDraft?.visitId || localStorage.getItem(tokenKey + ":visit") || visitId;
+        localStorage.setItem(tokenKey + ":visit", visitId);
+      }
     } catch {
       // Third-party embeds may have no storage access.
     }
-    sessionRef.current = { hypeSession, resumeToken };
+    sessionRef.current = { hypeSession, resumeToken, visitId };
     return sessionRef.current;
-  }, [waitListId, initialDraft]);
+  }, [waitListId, initialDraft, kind]);
+  const reach = useFormVisit({
+    waitListId,
+    revision,
+    session,
+    enabled:
+      kind === "FORM" &&
+      !preview &&
+      !result &&
+      hydratedDraft &&
+      !searchParams.has("test") &&
+      !searchParams.has("preview"),
+    step: isStepFlow ? activeStep : "page",
+  });
 
   useEffect(() => {
     if (!hydratedDraft || busy || result || compact || typeof window === "undefined")
@@ -595,7 +648,7 @@ function SignupFormInner({
     const timer = setTimeout(async () => {
       await pendingSave.current;
       if (cancelled) return;
-      const { hypeSession, resumeToken } = session();
+      const { hypeSession, resumeToken, visitId } = session();
       const hasAnyAnswer = Object.keys(answers).length > 0 || email.trim().length > 0;
       if (!hasAnyAnswer) return;
       const serialized = visibleCustomFields
@@ -609,6 +662,7 @@ function SignupFormInner({
           waitListId,
           hypeSession,
           resumeToken,
+          visitId,
           phone,
           step,
           email: email.trim(),
@@ -706,7 +760,7 @@ function SignupFormInner({
     setBusy(true);
     try {
       const draftKey = `waitlyze:draft:${waitListId}`;
-      const { hypeSession, resumeToken } = session();
+      const { hypeSession, resumeToken, visitId } = session();
       const serializedAnswers = visibleCustomFields
         .filter((field) => field.type !== "statement")
         .map((field) => ({ id: field.id, value: answers[field.id] }));
@@ -718,6 +772,7 @@ function SignupFormInner({
         body: JSON.stringify({
           ...(collectEmail && email.trim() ? { email: email.trim() } : {}),
           marketingConsent,
+          visitId,
           waitListId,
           hypeSession,
           ...(collectPhone && phone.trim() ? { phone: phone.trim() } : {}),
@@ -733,6 +788,7 @@ function SignupFormInner({
       });
       const data = await response.json();
       if (!response.ok) {
+        if (data.code === "CHOICE_FULL") await refreshChoices().catch(() => {});
         if (typeof window !== "undefined" && window.turnstile) {
           try {
             window.turnstile.reset();
@@ -748,11 +804,16 @@ function SignupFormInner({
         sessionRef.current = null;
         localStorage.removeItem(draftKey);
         localStorage.removeItem(`${draftKey}:token`);
+        localStorage.removeItem(draftKey + ":token:visit");
       } catch {
         // Ignore cleanup errors
       }
 
-      if (!data.editToken && statusPage.postSignupBehavior === "no-change") {
+      if (
+        !data.signUp?.endingScreen?.bookingOnly &&
+        !data.editToken &&
+        statusPage.postSignupBehavior === "no-change"
+      ) {
         if (formElement) formElement.reset();
         setEmail("");
         setPhone("");
@@ -764,6 +825,7 @@ function SignupFormInner({
       }
 
       if (
+        !data.signUp?.endingScreen?.bookingOnly &&
         !data.editToken &&
         typeof data.signUp?.redirectUrl === "string" &&
         data.signUp.redirectUrl
@@ -1025,6 +1087,8 @@ function SignupFormInner({
         {trace}
         {overflowNotice}
         <ConversationalForm
+          onReach={reach}
+          onActiveStep={setActiveStep}
           initialStep={step}
           resumed={!!initialDraft}
           onStepChange={setStep}
@@ -1057,10 +1121,13 @@ function SignupFormInner({
 
   return (
     <form
+      onInputCapture={reach}
+      onClickCapture={reach}
       className={cn("w-full text-wl-text", compact && "flex items-end gap-2")}
       style={embedStyle}
       onSubmit={(event) => {
         event.preventDefault();
+        reach();
         void submitPayload(event.currentTarget);
       }}
     >

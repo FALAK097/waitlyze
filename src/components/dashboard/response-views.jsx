@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 const labels = {
+  mine: "My reviews",
   question: "Question",
   answer: "Exact answer",
   min: "Minimum",
@@ -18,7 +19,7 @@ const labels = {
   from: "From",
   until: "Through",
 };
-export function ResponseViews({ id, fields, config, onApply }) {
+export function ResponseViews({ reviewsEnabled, id, fields, config, onApply }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [draft, setDraft] = useState(config);
@@ -67,6 +68,18 @@ export function ResponseViews({ id, fields, config, onApply }) {
   );
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2">
+      {reviewsEnabled && (
+        <Button
+          size="sm"
+          variant={config.extra.mine ? "secondary" : "outline"}
+          aria-pressed={!!config.extra.mine}
+          onClick={() =>
+            onApply({ ...config, extra: { ...config.extra, mine: config.extra.mine ? "" : "1" } })
+          }
+        >
+          My reviews
+        </Button>
+      )}
       <Sheet
         open={open}
         onOpenChange={(v) => {
@@ -206,8 +219,13 @@ export function ResponseViews({ id, fields, config, onApply }) {
           key={key}
           className="max-w-52 truncate rounded-md bg-product-bg-inset px-2 py-1 text-caption"
         >
-          {labels[key]} ·{" "}
-          {key === "question" ? fields.find((f) => f.id === value)?.label || "Removed" : value}
+          {labels[key]}
+          {key !== "mine" && " · "}
+          {key === "question"
+            ? fields.find((f) => f.id === value)?.label || "Removed"
+            : key === "mine"
+              ? ""
+              : value}
         </span>
       ))}
       {(entries.length > 0 || config.query || config.filter !== "all") && (

@@ -1,13 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 
-function QuestionBreakdownCard({ question }) {
-  const [textFilter, setTextFilter] = useState("");
-
+function QuestionBreakdownCard({ question, waitListId }) {
   if (Array.isArray(question.options)) {
     const sorted = [...question.options].sort((a, b) => b.count - a.count);
     return (
@@ -112,15 +109,6 @@ function QuestionBreakdownCard({ question }) {
     );
   }
 
-  const recent = Array.isArray(question.recentResponses) ? question.recentResponses : [];
-  const needle = textFilter.trim().toLowerCase();
-  const filtered = needle
-    ? recent.filter(
-        (item) =>
-          item.value.toLowerCase().includes(needle) || item.email.toLowerCase().includes(needle),
-      )
-    : recent;
-
   return (
     <article className="grid gap-3 rounded-xl border border-product-border-subtle bg-product-bg-surface p-4 shadow-xs">
       <header className="flex items-start justify-between gap-3">
@@ -129,28 +117,13 @@ function QuestionBreakdownCard({ question }) {
           {question.responseCount} {question.responseCount === 1 ? "reply" : "replies"}
         </span>
       </header>
-      {recent.length > 3 && (
-        <Input
-          type="search"
-          placeholder="Search answers…"
-          value={textFilter}
-          onChange={(event) => setTextFilter(event.target.value)}
-        />
-      )}
-      {filtered.length === 0 ? (
-        <p className="m-0 text-xs text-product-text-secondary">No matching responses.</p>
-      ) : (
-        <ul className="m-0 grid max-h-56 list-none gap-2 overflow-y-auto p-0">
-          {filtered.map((item, idx) => (
-            <li
-              key={`${item.email}-${idx}`}
-              className="rounded-lg border border-product-border-subtle bg-product-bg-inset/50 px-3 py-2 text-xs"
-            >
-              <p className="m-0 font-medium break-words text-product-text-primary">{item.value}</p>
-              <p className="mt-1 mb-0 text-product-text-secondary">{item.email}</p>
-            </li>
-          ))}
-        </ul>
+      {waitListId && question.responseCount > 0 && (
+        <Link
+          className="w-fit text-sm underline underline-offset-4"
+          href={`/waitlists/${waitListId}/subscribers?question=${encodeURIComponent(question.id)}`}
+        >
+          View responses
+        </Link>
       )}
     </article>
   );
@@ -186,9 +159,9 @@ export function FormInsightsPanel({ insights }) {
             Response summary
           </h3>
         </div>
-        {funnel.completionRate != null ? (
-          <Badge variant="secondary">{funnel.completionRate}% completion rate</Badge>
-        ) : null}
+        <p className="text-xs text-product-text-secondary">
+          Breakdowns use up to 2,500 recent visible entries.
+        </p>
       </header>
 
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -199,7 +172,7 @@ export function FormInsightsPanel({ insights }) {
           </p>
         </div>
         <div className="rounded-lg border border-product-border-subtle bg-product-bg-inset/40 px-3 py-2.5">
-          <p className="m-0 text-xs text-product-text-secondary">Started</p>
+          <p className="m-0 text-xs text-product-text-secondary">Entries</p>
           <p className="mt-0.5 mb-0 text-lg font-semibold tabular-nums">
             {(funnel.started ?? 0).toLocaleString()}
           </p>
@@ -238,7 +211,11 @@ export function FormInsightsPanel({ insights }) {
       {questions.length > 0 && (
         <div className="grid gap-4 md:grid-cols-2">
           {questions.map((question) => (
-            <QuestionBreakdownCard key={question.id} question={question} />
+            <QuestionBreakdownCard
+              key={question.id}
+              question={question}
+              waitListId={insights.progress?.waitListId}
+            />
           ))}
         </div>
       )}

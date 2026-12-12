@@ -21,6 +21,7 @@ export const metadata = { title: "Builder" };
 
 export default async function WaitListsEditPage(props) {
   const { id } = await props.params;
+  const { question } = await props.searchParams;
   const { campaign: waitList, role, workspace } = await requireCampaignPage(id, "editCampaign");
   const canPublish = ["OWNER", "ADMIN"].includes(role);
 
@@ -70,6 +71,7 @@ export default async function WaitListsEditPage(props) {
       ) : null}
       <SnapshotPageBuilder
         waitList={{
+          initialQuestion: typeof question === "string" ? question : null,
           id: waitList.id,
           kind: waitList.kind,
           name: waitList.name,

@@ -78,6 +78,7 @@ import { EXPORT_COLUMNS, IMPORT_TEMPLATE_CSV } from "@/lib/audience-query.mjs";
 import { dashboardQueryKeys } from "@/lib/dashboard-query-keys";
 import { formatProductDate } from "@/lib/product-date.mjs";
 
+import { ApplicationReview } from "./application-review";
 import { ResponseViews } from "./response-views";
 
 const PAGE_SIZE = 25;
@@ -181,6 +182,7 @@ function SortHeaderButton({ label, active, direction, onToggle, actionLabel }) {
 export function AudienceTable({
   waitlist,
   responseId = "",
+  initialQuestion = "",
   initialReviews = [],
   initialReviewsFailed = false,
   canManage = false,
@@ -208,7 +210,7 @@ export function AudienceTable({
   const queryClient = useQueryClient();
   const isJoinedSort = sort === "joined_asc" || sort === "joined_desc";
   const cursor = isJoinedSort ? (cursors[pageIndex] ?? null) : null;
-  const [extra, setExtra] = useState({});
+  const [extra, setExtra] = useState(initialQuestion ? { question: initialQuestion } : {});
   const extraQuery = new URLSearchParams(extra).toString();
   const criteria = `${status}\u0000${search}\u0000${sort}\u0000${deliveryFilter}\u0000${extraQuery}`;
   const { data, error, isFetching, isPending, refetch } = useQuery({
@@ -682,6 +684,11 @@ export function AudienceTable({
               >
                 {displayLabel}
               </Button>
+              {row.original.reviewState && (
+                <span className="text-caption text-product-text-secondary">
+                  {row.original.reviewState}
+                </span>
+              )}
               {isForm && (
                 <span className="order-last grid w-full gap-1 px-1 text-xs text-product-text-secondary sm:hidden">
                   {row.original.customFields
@@ -1090,6 +1097,7 @@ export function AudienceTable({
         <>
           {isForm && (
             <ResponseViews
+              reviewsEnabled={canManage && flags.reviewsEnabled}
               id={waitlist.id}
               fields={formFieldDefs}
               config={{ query, filter, columns: visibleCustomIds, extra }}
@@ -1641,6 +1649,14 @@ export function AudienceTable({
                         </div>
                       )}
                     </dl>
+                    {isForm && canManage && profile.submissionStatus !== "PARTIAL" && (
+                      <ApplicationReview
+                        key={profile.id}
+                        id={waitlist.id}
+                        response={profile.id}
+                        onSaved={invalidateDashboardData}
+                      />
+                    )}
                     {isForm && profile.editRevision > 0 && (
                       <details className="my-3 text-sm">
                         <summary>

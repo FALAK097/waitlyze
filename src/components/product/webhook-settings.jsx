@@ -78,6 +78,7 @@ export function WebhookSettings({
   const [rows, setRows] = useState(initialData?.data || []);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
+  const [decisions, setDecisions] = useState(false);
   const [includeSubscriberData, setIncludeSubscriberData] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [sheetId, setSheetId] = useState(null);
@@ -181,12 +182,15 @@ export function WebhookSettings({
     const created = await call("", "POST", {
       name,
       url,
-      events: isForm ? [...events.slice(0, 2), "response.updated"] : events,
+      events: isForm
+        ? [...events.slice(0, 2), "response.updated", ...(decisions ? ["response.reviewed"] : [])]
+        : events,
       includeSubscriberData,
     });
     if (created) {
       setName("");
       setUrl("");
+      setDecisions(false);
       setIncludeSubscriberData(false);
       setAddOpen(false);
     }
@@ -551,6 +555,24 @@ export function WebhookSettings({
                   </p>
                 </div>
                 <div className="product-field">
+                  <div className="flex items-start gap-3">
+                    {isForm && (
+                      <div className="grid gap-1">
+                        <label className="flex items-center gap-2 text-sm">
+                          <Checkbox
+                            checked={decisions}
+                            onCheckedChange={setDecisions}
+                            disabled={controlsDisabled}
+                          />
+                          Send application decisions
+                        </label>
+                        <p className="text-caption text-product-text-secondary">
+                          Preview · Response ID, decision and version only. Notes and answers stay
+                          private.
+                        </p>
+                      </div>
+                    )}
+                  </div>
                   <div className="flex items-start gap-3">
                     <Checkbox
                       id="webhook-add-subscriber-data"

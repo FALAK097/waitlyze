@@ -18,12 +18,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
+import { importReport } from "@/lib/forms/portable.mjs";
 import {
   getGalleryMeta,
   isTemplateId,
   listGalleryMetaByKind,
   templateKind,
 } from "@/lib/templates/gallery.mjs";
+
+import { ImportPreview } from "./forms/import-preview";
 
 const WAITLIST_OPTIONS = listGalleryMetaByKind("WAITLIST");
 const FORM_OPTIONS = listGalleryMetaByKind("FORM");
@@ -118,6 +121,12 @@ export function CreateWaitlistDialog({
     () => initialBlueprint?.creationKey || crypto.randomUUID(),
   );
 
+  const [source, setSource] = useState({ format: "json", source: "" });
+  const importing = kind === "FORM" && templateId === "import";
+  const report = useMemo(
+    () => (importing ? importReport(source.format, source.source) : null),
+    [source, importing],
+  );
   const suggestedSlug = useMemo(() => slugify(name), [name]);
   const currentSlug = slugTouched ? slug : suggestedSlug;
   const slugHint =
@@ -199,7 +208,7 @@ export function CreateWaitlistDialog({
   async function submit(event) {
     event.preventDefault();
     const publicSlug = slugify(currentSlug);
-    if (busy || !name.trim() || publicSlug.length < 3) return;
+    if ((importing && !report.valid) || busy || !name.trim() || publicSlug.length < 3) return;
     setBusy(true);
     setError("");
     setBlueprintUnavailable(false);
@@ -210,7 +219,8 @@ export function CreateWaitlistDialog({
         description: description.trim(),
         publicSlug,
         creationKey,
-        templateId,
+        templateId: importing ? "form-blank" : templateId,
+        importSource: importing ? source : undefined,
         kind,
         presentationMode,
         blueprintId: activeBlueprint?.id || null,
@@ -348,6 +358,7 @@ export function CreateWaitlistDialog({
                   onChange={(event) => selectTemplate(event.target.value)}
                   className="h-11 w-full min-w-0 rounded-md border border-product-border-subtle bg-product-bg-surface px-3 text-sm text-product-text-primary"
                 >
+                  {kind === "FORM" && <option value="import">Import questions</option>}
                   {availableTemplates.map((item) => (
                     <option key={item.id} value={item.id}>
                       {TEMPLATE_LABELS[item.id] || item.id} — {item.useCase}
@@ -357,7 +368,8 @@ export function CreateWaitlistDialog({
               </div>
             )}
 
-            {kind === "FORM" && (
+            {importing && <ImportPreview value={source} onChange={setSource} report={report} />}
+            {kind === "FORM" && !importing && (
               <div className="grid gap-2">
                 <span className="text-caption font-semibold">Presentation style</span>
                 <div className="grid grid-cols-3 gap-2">
@@ -507,12 +519,19 @@ export function CreateWaitlistDialog({
                 size="lg"
                 disabled={
                   busy ||
+                  (importing && !report.valid) ||
                   !name.trim() ||
                   slugify(currentSlug).length < 3 ||
                   slugStatus.state !== "available"
                 }
               >
-                {busy ? "Creating…" : kind === "FORM" ? "Create form" : "Create waitlist"}
+                {busy
+                  ? "Creating…"
+                  : importing
+                    ? "Create unpublished draft"
+                    : kind === "FORM"
+                      ? "Create form"
+                      : "Create waitlist"}
                 {!busy && <HugeiconsIcon icon={ArrowRight01Icon} aria-hidden="true" />}
               </Button>
             </div>

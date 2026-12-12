@@ -26,6 +26,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { dashboardQueryKeys } from "@/lib/dashboard-query-keys";
 import { SIGNUP_POINTS, REFERRAL_POINTS } from "@/lib/referrals/points.mjs";
 
+import { ProgressPanel } from "./forms/progress-panel";
 import { number } from "./waitlist-analytics-formatters";
 import {
   EmailDeliveryChart,
@@ -651,7 +652,13 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
             </p>
           ) : null}
           {isForm ? (
-            <FormInsightsPanel insights={currentAnalytics.formInsights} />
+            <>
+              <ProgressPanel
+                progress={currentAnalytics.formInsights?.progress}
+                timeZone={timeZone}
+              />
+              <FormInsightsPanel insights={currentAnalytics.formInsights} />
+            </>
           ) : (
             <>
               <section

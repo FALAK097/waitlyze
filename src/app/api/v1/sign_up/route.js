@@ -197,6 +197,10 @@ export const POST = async (req) => {
       uniqueUserId: hypeSession,
       email: typeof body.email === "string" ? body.email : "",
       marketingConsent: body.marketingConsent === true,
+      visitId:
+        typeof body.visitId === "string" && /^[a-f0-9-]{36}$/.test(body.visitId)
+          ? body.visitId
+          : undefined,
       offerEdit: true,
       signupProtection: turnstileVerified ? "turnstile" : "none",
       device,
@@ -241,6 +245,14 @@ export const POST = async (req) => {
       signUp: legacySignupResponse({ ...signUp, totalSignups }, { includeReferralCode: true }),
     });
   } catch (error) {
+    if (String(error).includes("CHOICE_FULL"))
+      return NextResponse.json(
+        {
+          code: "CHOICE_FULL",
+          message: "That choice just filled up. Choose another option to continue.",
+        },
+        { status: 409 },
+      );
     if (error instanceof FormClosedError)
       return NextResponse.json(
         {

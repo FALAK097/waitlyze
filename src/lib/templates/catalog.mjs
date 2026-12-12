@@ -321,6 +321,9 @@ const customFieldSchema = z.strictObject({
   consentUrl: href.default(""),
   consentLinkLabel: text(80).default(""),
   // Address: optional list of accepted countries (ISO 3166-1 alpha-2).
+  capacities: z
+    .record(z.string().regex(/^[a-zA-Z0-9_-]{1,60}$/), z.number().int().min(1).max(1000000))
+    .optional(),
   optionKeys: z.array(z.string().min(1).max(60)).max(40).optional(),
   group: z
     .strictObject({
@@ -428,6 +431,7 @@ const endingScreenSchema = z.strictObject({
   title: text(140),
   body: text(600).default(""),
   buttonLabel: text(40).default(""),
+  bookingOnly: z.boolean().optional(),
   buttonUrl: redirectUrl,
   showReferralCard: z.boolean().default(false),
 });
@@ -456,6 +460,7 @@ export const templateFormSchema = z
       .default("unique_email"),
     collectEmail: z.boolean().default(true),
     requireEmail: z.boolean().default(true),
+    enableReviews: z.boolean().optional(),
     editHours: z.number().int().min(1).max(720).optional(),
     editableIds: z.array(z.string().max(40)).max(60).optional(),
     enablePartialSubmissions: z.boolean().default(false),
@@ -529,6 +534,17 @@ export const templateFormSchema = z
           code: "custom",
           message: "Each choice needs a unique key.",
           path: ["customFields", index, "optionKeys"],
+        });
+      if (
+        field.capacities &&
+        (!["select", "multiselect"].includes(field.type) ||
+          new Set(field.options).size !== field.options.length ||
+          Object.keys(field.capacities).some((k) => !field.optionKeys?.includes(k)))
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["customFields", index],
+          message: "Limits need a matching choice.",
         });
       const rules = field.validation;
       if (rules?.format === "custom" && !isSafePattern(rules.pattern))

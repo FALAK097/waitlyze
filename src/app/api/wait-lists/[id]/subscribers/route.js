@@ -94,6 +94,16 @@ async function getAccess(request, id) {
     }
   }
   return {
+    reviewer:
+      publication?.snapshot?.form?.enableReviews &&
+      (await prisma.workspaceMember.findFirst({
+        where: {
+          workspaceId: access.waitlist.workspaceId,
+          userId: access.user.id,
+          role: { in: ["OWNER", "ADMIN"] },
+        },
+        select: { userId: true },
+      })),
     scope: access.scope,
     visibility,
     ...access.waitlist,
@@ -464,6 +474,7 @@ async function* streamRankedPositions(sql, { batchSize = 500 } = {}) {
 
 function responseFilter(params, access, filters) {
   const get = (k) => params.get(k)?.trim() || "";
+  const mine = get("mine");
   const field = get("question"),
     answer = get("answer"),
     tag = get("tag"),
@@ -471,7 +482,7 @@ function responseFilter(params, access, filters) {
     until = get("until");
   const numeric = ["min", "max", "score", "maxScore"];
   if (
-    ![field, answer, tag, from, until, ...numeric.map(get)].some(Boolean) &&
+    ![mine, field, answer, tag, from, until, ...numeric.map(get)].some(Boolean) &&
     filters.status !== "completed"
   )
     return null;
@@ -487,6 +498,12 @@ function responseFilter(params, access, filters) {
   )
     return false;
   const clauses = [];
+  if (mine) {
+    if (!access.reviewer || mine !== "1") return false;
+    clauses.push(
+      Prisma.sql`EXISTS(SELECT 1 FROM application_reviews r WHERE r.signupId=signup.id AND r.assigneeId=${access.reviewer.userId})`,
+    );
+  }
   if (from) clauses.push(Prisma.sql`date(signup.createdAt)>=${from}`);
   if (until) clauses.push(Prisma.sql`date(signup.createdAt)<=${until}`);
   if (tag)
@@ -497,7 +514,10 @@ function responseFilter(params, access, filters) {
   if (get("maxScore"))
     clauses.push(Prisma.sql`signup.qualificationScore<=${Number(get("maxScore"))}`);
   if (field) {
-    const test = [Prisma.sql`json_extract(a.value,'$.id')=${field}`];
+    const test = [
+      Prisma.sql`json_extract(a.value,'$.id')=${field}`,
+      Prisma.sql`coalesce(json_extract(a.value,'$.value'),'') NOT IN ('','[]')`,
+    ];
     if (answer)
       test.push(
         Prisma.sql`EXISTS(SELECT 1 FROM json_each(a.value,'$.value') v WHERE lower(v.value)=lower(${answer}))`,
@@ -809,7 +829,17 @@ export async function GET(request, { params }) {
           )
         : positions,
     ]);
+    const reviews = access.reviewer
+      ? await prisma.applicationReview.findMany({
+          where: { signupId: { in: pageRows.map((r) => r.id) } },
+          select: { signupId: true, state: true },
+        })
+      : [];
     const page = pageRows.map((row) => ({
+      reviewState:
+        access.reviewer && row.submissionStatus !== "PARTIAL"
+          ? reviews.find((r) => r.signupId === row.id)?.state || "Unreviewed"
+          : undefined,
       ...row,
       referredBy:
         row.referredBy?.[0]?.referredBy &&
@@ -821,6 +851,7 @@ export async function GET(request, { params }) {
       position: pagePositions.get(row.id) ?? null,
     }));
     const flags = {
+      reviewsEnabled: !!access.reviewer,
       projectKind: access.kind || "WAITLIST",
       formFieldDefs: access.formFieldDefs || [],
       showReferrals: access.showReferrals,

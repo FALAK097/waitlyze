@@ -14,16 +14,27 @@ export const defaultGroup = () => ({
   columns: [{ id: uid(), label: "Name", type: "text" }],
 });
 
-function Choices({ field, update }) {
+function Choices({ field, update, isForm }) {
   const [paste, setPaste] = useState("");
   const [error, setError] = useState("");
   const keys = field.options.map((_, i) => field.optionKeys?.[i] || field.id + "-" + i);
   function save(options) {
-    const retained = options.map((option) => field.options.indexOf(option));
+    const renamed =
+      options.length === field.options.length &&
+      options.filter((v, j) => v !== field.options[j]).length === 1;
+    const retained = options.map((option, i) => (renamed ? i : field.options.indexOf(option)));
     const optionKeys = retained.map((old, i) =>
       old >= 0 ? keys[old] : !retained.includes(i) && keys[i] ? keys[i] : uid(),
     );
-    update({ options, optionKeys });
+    update({
+      options,
+      optionKeys,
+      capacities: field.capacities
+        ? Object.fromEntries(
+            Object.entries(field.capacities).filter(([key]) => optionKeys.includes(key)),
+          )
+        : undefined,
+    });
   }
   function importChoices() {
     const labels = paste
@@ -46,6 +57,34 @@ function Choices({ field, update }) {
   }
   return (
     <>
+      {isForm && (
+        <details>
+          <summary className="cursor-pointer text-caption font-medium">
+            Limit places per choice
+          </summary>
+          <div className="mt-2 grid gap-2">
+            {field.options.map((label, i) => (
+              <label className="flex items-center justify-between gap-2 text-caption" key={keys[i]}>
+                <span className="wrap-anywhere">{label}</span>
+                <Input
+                  className="w-24"
+                  type="number"
+                  min="1"
+                  max="1000000"
+                  placeholder="No limit"
+                  value={field.capacities?.[keys[i]] ?? ""}
+                  onChange={(e) => {
+                    const capacities = { ...field.capacities };
+                    if (e.target.value) capacities[keys[i]] = Number(e.target.value);
+                    else delete capacities[keys[i]];
+                    update({ optionKeys: keys, capacities });
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+        </details>
+      )}
       <OptionList options={field.options} onChange={save} />
       <details>
         <summary className="cursor-pointer text-caption">Paste choices or CSV</summary>
@@ -72,7 +111,7 @@ function Choices({ field, update }) {
     </>
   );
 }
-export function FieldSettings({ field, update }) {
+export function FieldSettings({ field, update, isForm }) {
   const rules = field.validation || {};
   const change = (patch) => update({ validation: { ...rules, ...patch } });
   const number = (label, key, value, save) => (
@@ -142,7 +181,7 @@ export function FieldSettings({ field, update }) {
     );
   }
   if (["select", "multiselect"].includes(field.type))
-    return <Choices field={field} update={update} />;
+    return <Choices isForm={isForm} field={field} update={update} />;
   if (field.type === "address")
     return (
       <CountryMultiSelect

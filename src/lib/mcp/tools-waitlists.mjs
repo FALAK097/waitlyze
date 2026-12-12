@@ -30,6 +30,7 @@ import {
 import { runLaunchRehearsal } from "@/lib/campaigns/launch-rehearsal.mjs";
 import { pauseCampaign, publishCampaign, rollbackCampaign } from "@/lib/campaigns/publication.mjs";
 import { parseJsonStringArray } from "@/lib/db/sqlite-helpers.mjs";
+import { importReport } from "@/lib/forms/portable.mjs";
 import { CHAT_TRIGGERS } from "@/lib/integrations/chat-notifiers.mjs";
 import {
   assertScope,
@@ -248,6 +249,21 @@ export function registerWaitlistMcpTools(server, authContext) {
       }),
   );
 
+  server.registerTool(
+    "waitlyze_validate_form_import",
+    {
+      title: "Validate a form import",
+      description:
+        "Preview a portable form without creating a project. Use JSON version 1, a Markdown list or CSV questions.",
+      inputSchema: { format: z.enum(["json", "markdown", "csv"]), source: z.string().max(128000) },
+      annotations: { readOnlyHint: true, destructiveHint: false },
+    },
+    ({ format, source }) =>
+      runTool(async () => {
+        assertScope(authContext, "waitlist:read");
+        return importReport(format, source);
+      }),
+  );
   server.registerTool(
     "waitlyze_create_form",
     {

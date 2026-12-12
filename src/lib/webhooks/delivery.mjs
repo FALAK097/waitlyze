@@ -46,6 +46,7 @@ export const WEBHOOK_EVENT_TYPES = Object.freeze([
   "signup.created",
   "signup.verified",
   "response.updated",
+  "response.reviewed",
   "referral.completed",
   "milestone.reached",
 ]);
@@ -257,7 +258,11 @@ export async function deliverWebhook(
       return { paused: true };
     }
     let payload = delivery.payload;
-    if (delivery.subscription.includeSubscriberData && !payload?.data?.subscriber) {
+    if (
+      payload.type !== "response.reviewed" &&
+      delivery.subscription.includeSubscriberData &&
+      !payload?.data?.subscriber
+    ) {
       const subscriber = await resolveWebhookSubscriber(prisma, payload);
       if (subscriber) payload = { ...payload, data: { ...payload.data, subscriber } };
     } else if (!delivery.subscription.includeSubscriberData && payload?.data?.subscriber) {

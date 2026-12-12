@@ -6,6 +6,7 @@ import {
   sanitizeCustomFieldAnswers,
 } from "@/lib/campaigns/form-rules.mjs";
 import { answerMap, digest, editableFields } from "@/lib/forms/access.mjs";
+import { capacityConflict, fullChoices } from "@/lib/forms/availability.mjs";
 import prisma from "@/lib/prisma";
 import { consumePublicBudget, PublicRateLimitError } from "@/lib/security/public-rate-limit.mjs";
 import { enqueueWebhookEvent } from "@/lib/webhooks/delivery.mjs";
@@ -42,6 +43,8 @@ export async function POST(request) {
     ...(draft
       ? { resumeTokenHash: digest(token), submissionStatus: "PARTIAL", draftExpiresAt: { gt: now } }
       : {
+          canceledAt: null,
+          review: { isNot: { state: "Approved" } },
           editHash: digest(token),
           editUntil: { gt: now },
           submissionStatus: { in: ["COMPLETED", "QUALIFIED", "DISQUALIFIED"] },
@@ -93,6 +96,7 @@ export async function POST(request) {
       hiddenFields: row.hiddenFields,
       email: row.email,
       phone: row.phone,
+      visitId: row.draftState.visitId,
       step: row.draftState.step,
       expires: row.draftExpiresAt,
       reminder: row.draftState.reminder,
@@ -109,6 +113,7 @@ export async function POST(request) {
   if (!fields.length) return unavailable();
   if (operation !== "correct")
     return json({
+      full: await fullChoices(prisma, waitListId, { customFields: fields }, row.id),
       ids: fields.map((f) => f.id),
       revision: row.editRevision,
       expires: row.editUntil,
@@ -154,29 +159,36 @@ export async function POST(request) {
     ids: changes.map((f) => f.id),
   };
   const { logic } = result;
-  const updated = await prisma.signUp.updateMany({
-    where: {
-      ...where,
-      id: row.id,
-      editRevision: row.editRevision,
-      waitList: { kind: "FORM", status: "PUBLISHED", publishedRevision: revision },
-    },
-    data: {
-      customFields: result.answers,
-      qualificationScore: logic.bonusPoints,
-      tags: row.tags?.includes("overflow-waitlist")
-        ? [...new Set([...logic.tags, "overflow-waitlist"])]
-        : logic.tags,
-      endingId: logic.endingId,
-      submissionStatus: logic.disqualified
-        ? "DISQUALIFIED"
-        : logic.bonusPoints > 0
-          ? "QUALIFIED"
-          : "COMPLETED",
-      editRevision: { increment: 1 },
-      editHistory: [...(row.editHistory || []), history],
-    },
-  });
+  const updated = await prisma.signUp
+    .updateMany({
+      where: {
+        ...where,
+        id: row.id,
+        editRevision: row.editRevision,
+        waitList: { kind: "FORM", status: "PUBLISHED", publishedRevision: revision },
+      },
+      data: {
+        customFields: result.answers,
+        qualificationScore: logic.bonusPoints,
+        tags: row.tags?.includes("overflow-waitlist")
+          ? [...new Set([...logic.tags, "overflow-waitlist"])]
+          : logic.tags,
+        endingId: logic.endingId,
+        submissionStatus: logic.disqualified
+          ? "DISQUALIFIED"
+          : logic.bonusPoints > 0
+            ? "QUALIFIED"
+            : "COMPLETED",
+        editRevision: { increment: 1 },
+        editHistory: [...(row.editHistory || []), history],
+      },
+    })
+    .catch(async (error) => {
+      if (await capacityConflict(error, prisma, waitListId, form, result.answers)) return null;
+      throw error;
+    });
+  if (!updated)
+    return json({ message: "That choice is full. Your original reservation is unchanged." }, 409);
   if (!updated.count) return conflict();
   await enqueueWebhookEvent(prisma, {
     waitListId,

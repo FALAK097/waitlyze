@@ -105,6 +105,8 @@ export async function createDraft(db, actorId, workspaceId, rawInput, options = 
     ? applyBlueprintToSnapshot(baseSnapshot, blueprintPayload)
     : baseSnapshot;
 
+  if (options.importedForm && resolvedKind === "FORM")
+    snapshot = { ...snapshot, form: options.importedForm };
   const presentationMode =
     input.presentationMode ||
     (resolvedKind === "FORM"
@@ -122,8 +124,8 @@ export async function createDraft(db, actorId, workspaceId, rawInput, options = 
         ...snapshot.form,
         presentationMode: formPresentation,
         layout: "stacked",
-        verification: false,
-        doubleOptIn: false,
+        verification: options.importedForm?.verification ?? false,
+        doubleOptIn: options.importedForm?.doubleOptIn ?? false,
       },
     };
   }

@@ -17,7 +17,7 @@ function extractFieldDefs(parsed) {
 
 export default async function SubscribersPage({ params, searchParams }) {
   const { id } = await params;
-  const { response } = await searchParams;
+  const { response, question } = await searchParams;
   const { campaign: waitlist, role } = await requireCampaignPage(id, "viewAudience");
   const visibility = await audienceVisibility(prisma, waitlist.workspaceId);
   const [draft, publication, reviewData] = await Promise.all([
@@ -57,7 +57,8 @@ export default async function SubscribersPage({ params, searchParams }) {
   return (
     <div className="mt-6">
       <AudienceTable
-        key={typeof response === "string" ? response : ""}
+        key={JSON.stringify([response, question])}
+        initialQuestion={formFieldDefs.some((f) => f.id === question) ? question : ""}
         responseId={typeof response === "string" ? response : ""}
         waitlist={{ ...waitlist, collectPhone, formFieldDefs }}
         initialReviews={reviewData.reviews}

@@ -1,6 +1,7 @@
 import { audienceVisibility } from "../billing/audience-visibility.mjs";
 import { toSqliteIso } from "../db/sqlite-helpers.mjs";
 import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "../templates/catalog.mjs";
+import { formProgress } from "./form-progress.mjs";
 
 const MAX_DAYS = 90;
 
@@ -827,7 +828,6 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
     },
     select: {
       id: true,
-      email: true,
       customFields: true,
       submissionStatus: true,
       qualificationScore: true,
@@ -868,7 +868,7 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
         );
         if (!match || match.value == null || match.value === "") continue;
         if (Array.isArray(match.value) && match.value.length === 0) continue;
-        answers.push({ value: match.value, email: row.email || "", createdAt: row.createdAt });
+        answers.push({ value: match.value });
       }
 
       if (["select", "multiselect", "checkbox", "consent"].includes(field.type)) {
@@ -877,6 +877,11 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
         for (const a of answers) {
           const vals = Array.isArray(a.value) ? a.value : [String(a.value)];
           for (const v of vals) {
+            if (
+              !optionCounts.has(v) &&
+              !(["checkbox", "consent"].includes(field.type) && /^(yes|no|true|false)$/i.test(v))
+            )
+              continue;
             optionCounts.set(v, (optionCounts.get(v) || 0) + 1);
           }
         }
@@ -939,18 +944,14 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
         label: field.label,
         type: field.type,
         responseCount: answers.length,
-        recentResponses: answers.slice(0, 25).map((a) => ({
-          value:
-            typeof a.value === "object"
-              ? a.value?.name || a.value?.url || "Attachment"
-              : String(a.value),
-          email: a.email || "Anonymous",
-          createdAt: a.createdAt instanceof Date ? a.createdAt.toISOString() : a.createdAt,
-        })),
       };
     });
 
   return {
+    progress:
+      waitlist?.kind === "FORM"
+        ? await formProgress(db, { waitListId, waitlist, inRange, visibility })
+        : undefined,
     projectKind: waitlist?.kind || "WAITLIST",
     funnel: {
       views: visitors,

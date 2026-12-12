@@ -22,6 +22,7 @@ export function clearLocal(id) {
     const key = "waitlyze:draft:" + id;
     localStorage.removeItem(key);
     localStorage.removeItem(key + ":token");
+    localStorage.removeItem(key + ":token:visit");
   } catch {
     /* Storage may be blocked in embeds. */
   }
@@ -201,7 +202,7 @@ export function PrivateResponse({ waitListId, formConfig, children }) {
             .map((field) => (
               <RichFieldInput
                 key={field.id}
-                field={field}
+                field={{ ...field, fullKeys: record.full?.[field.id] }}
                 value={answers[field.id]}
                 waitListId={waitListId}
                 onChange={(value) => setAnswers((prev) => ({ ...prev, [field.id]: value }))}

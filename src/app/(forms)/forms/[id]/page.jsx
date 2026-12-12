@@ -147,6 +147,7 @@ export default async function WaitListsPreviewPage(props) {
                 waitListId={id}
                 kind={structured.kind || "WAITLIST"}
                 showReferrals={structured.showReferrals}
+                revision={structured.publishedRevision}
                 formConfig={{
                   ...snapshot.form,
                   enablePartialSubmissions: Boolean(

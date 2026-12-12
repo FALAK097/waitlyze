@@ -9,6 +9,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 
 import { CountryMultiSelect } from "@/components/reui/country-multi-select";
 import { Button } from "@/components/ui/button";
+import { portableForm } from "@/lib/forms/portable.mjs";
 
 import { EndingsEditor } from "./forms/endings-editor";
 import { FieldSettings, defaultGroup } from "./forms/field-settings";
@@ -458,6 +459,9 @@ export function FormPanel({
                   onChange={(nextType) => {
                     const patch = {
                       type: nextType,
+                      capacities: ["select", "multiselect"].includes(nextType)
+                        ? field.capacities
+                        : undefined,
                       validation: undefined,
                       maxLength: undefined,
                       group: nextType === "group" ? field.group || defaultGroup() : undefined,
@@ -526,6 +530,7 @@ export function FormPanel({
                 )}
 
                 <FieldSettings
+                  isForm={kind === "FORM"}
                   key={field.id}
                   field={field}
                   update={(patch) => updateField(field.id, patch)}
@@ -708,49 +713,76 @@ export function FormPanel({
             </Disclosure>
           )}
           {kind === "FORM" && (
-            <Disclosure title="Response edits">
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onClick={() => {
+                  const url = URL.createObjectURL(
+                    new Blob([JSON.stringify(portableForm(form), null, 2)], {
+                      type: "application/json",
+                    }),
+                  );
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "questions.json";
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                }}
+              >
+                Export questions as JSON
+              </Button>
               <Toggle
-                label="Allow corrections"
-                checked={Boolean(form.editHours)}
-                onChange={(enabled) =>
-                  update({ editHours: enabled ? 24 : undefined, editableIds: [] })
-                }
+                label="Review applications"
+                checked={!!form.enableReviews}
+                onChange={(enableReviews) => update({ enableReviews })}
+                hint="Owners and admins can assign, approve or decline submitted responses."
               />
-              {form.editHours && (
-                <>
-                  <SelectField
-                    label="Edit window"
-                    value={String(form.editHours)}
-                    options={[
-                      { id: "1", label: "1 hour" },
-                      { id: "24", label: "1 day" },
-                      { id: "168", label: "7 days" },
-                      { id: "720", label: "30 days" },
-                    ]}
-                    onChange={(v) => update({ editHours: Number(v) })}
-                  />
-                  <p className="text-caption">
-                    Choose what people can change using their private link.
-                  </p>
-                  {customFields
-                    .filter((f) => !["hidden", "statement", "consent", "file"].includes(f.type))
-                    .map((f) => (
-                      <Toggle
-                        key={f.id}
-                        label={f.label}
-                        checked={form.editableIds?.includes(f.id) || false}
-                        onChange={(value) =>
-                          update({
-                            editableIds: value
-                              ? [...(form.editableIds || []), f.id]
-                              : (form.editableIds || []).filter((id) => id !== f.id),
-                          })
-                        }
-                      />
-                    ))}
-                </>
-              )}
-            </Disclosure>
+              <Disclosure title="Response edits">
+                <Toggle
+                  label="Allow corrections"
+                  checked={Boolean(form.editHours)}
+                  onChange={(enabled) =>
+                    update({ editHours: enabled ? 24 : undefined, editableIds: [] })
+                  }
+                />
+                {form.editHours && (
+                  <>
+                    <SelectField
+                      label="Edit window"
+                      value={String(form.editHours)}
+                      options={[
+                        { id: "1", label: "1 hour" },
+                        { id: "24", label: "1 day" },
+                        { id: "168", label: "7 days" },
+                        { id: "720", label: "30 days" },
+                      ]}
+                      onChange={(v) => update({ editHours: Number(v) })}
+                    />
+                    <p className="text-caption">
+                      Choose what people can change using their private link.
+                    </p>
+                    {customFields
+                      .filter((f) => !["hidden", "statement", "consent", "file"].includes(f.type))
+                      .map((f) => (
+                        <Toggle
+                          key={f.id}
+                          label={f.label}
+                          checked={form.editableIds?.includes(f.id) || false}
+                          onChange={(value) =>
+                            update({
+                              editableIds: value
+                                ? [...(form.editableIds || []), f.id]
+                                : (form.editableIds || []).filter((id) => id !== f.id),
+                            })
+                          }
+                        />
+                      ))}
+                  </>
+                )}
+              </Disclosure>
+            </>
           )}
           <Disclosure title="Schedule & response cap">
             <LifecycleEditor

@@ -207,11 +207,20 @@ export async function POST(req) {
       resumeTokenHash: tokenDigest(token),
       draftExpiresAt: expires,
       draftState: {
+        visitId:
+          existing?.draftState?.visitId ||
+          (typeof body.visitId === "string" && /^[a-f0-9-]{36}$/.test(body.visitId)
+            ? body.visitId
+            : null),
         revision: waitlist.publishedRevision,
         step: Math.max(0, Math.min(60, Number.parseInt(body.step, 10) || 0)),
         reminder,
       },
     };
+    if (data.draftState.visitId)
+      data.flowHash = tokenDigest(
+        waitListId + ":" + waitlist.publishedRevision + ":" + data.draftState.visitId,
+      );
     let id = existing?.id;
     if (existing) {
       const updated = await prisma.signUp.updateMany({

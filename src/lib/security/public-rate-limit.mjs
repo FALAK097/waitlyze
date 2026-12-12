@@ -24,6 +24,8 @@ export function publicClientIdentity(headers) {
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const policies = {
+  formAvailability: { global: [1000000, DAY], campaign: [200000, DAY], client: [600, HOUR] },
+  formVisit: { global: [1000000, DAY], campaign: [200000, DAY], client: [600, HOUR] },
   // Autosaves must never consume the final submission or verification email budget.
   draft: {
     global: [500000, DAY],

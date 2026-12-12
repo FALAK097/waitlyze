@@ -87,6 +87,7 @@ export default async function PublicWaitlistPage({ params }) {
         <SignupForm
           slug={slug}
           waitListId={page.waitList.id}
+          revision={page.waitList.publishedRevision}
           kind={page.waitList.kind || "WAITLIST"}
           showReferrals={page.waitList.showReferrals}
           formConfig={{

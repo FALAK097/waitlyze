@@ -260,7 +260,7 @@ export function SnapshotPageBuilder({
   );
   const isForm = waitList.kind === "FORM";
   const [panel, setPanel] = useState(isForm ? "questions" : "blocks");
-  const [questionId, setQuestionId] = useState(null);
+  const [questionId, setQuestionId] = useState(waitList.initialQuestion || null);
   const fields = snapshot.form.customFields || [];
   const active = fields.find((f) => f.id === questionId) || fields[0];
   const [drawer, setDrawer] = useState(null);

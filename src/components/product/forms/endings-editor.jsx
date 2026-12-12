@@ -91,8 +91,21 @@ export function EndingsEditor({ endings = [], onChange, isForm }) {
             onChange={(body) => updateEnding(ending.id, { body })}
           />
 
+          {isForm && (
+            <Toggle
+              label="Booking link for qualified responses"
+              checked={!!ending.bookingOnly}
+              onChange={(bookingOnly) =>
+                updateEnding(ending.id, {
+                  bookingOnly,
+                  buttonLabel: ending.buttonLabel || "Book a time",
+                })
+              }
+              hint="Only people with a positive score who qualify see this link. Scheduling happens on the booking site."
+            />
+          )}
           <Field
-            label="CTA button label (optional)"
+            label="Button text (optional)"
             value={ending.buttonLabel ?? ""}
             maxLength={40}
             placeholder="Book a call"
@@ -100,7 +113,7 @@ export function EndingsEditor({ endings = [], onChange, isForm }) {
           />
 
           <Field
-            label="CTA button URL (/path or https://)"
+            label={ending.bookingOnly ? "Booking URL (https://)" : "Button URL (/path or https://)"}
             value={ending.buttonUrl ?? ""}
             maxLength={500}
             placeholder="https://cal.com/your-team"

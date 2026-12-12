@@ -15,6 +15,7 @@ import {
   maybeNotifySignupMilestone,
 } from "../emails/founder-notifications.mjs";
 import { editableFields, privateKey } from "../forms/access.mjs";
+import { capacityConflict } from "../forms/availability.mjs";
 import { FraudLimitError, evaluateSignupFraud, silentSignupShape } from "../fraud/gates.mjs";
 import { queueVerifiedChatNotifications } from "../integrations/chat-notifiers.mjs";
 import { normalizeSignupEmail } from "../normalize-email.mjs";
@@ -70,9 +71,12 @@ function resolvedSubmissionPolicy(formConfig, waitlist) {
   return "unique_email";
 }
 
-function resolveEndingScreen(formConfig, endingId) {
+function resolveEndingScreen(formConfig, endingId, status) {
   if (!endingId || !Array.isArray(formConfig?.endingScreens)) return null;
-  return formConfig.endingScreens.find((item) => item.id === endingId) || null;
+  const ending = formConfig.endingScreens.find((item) => item.id === endingId);
+  if (ending?.bookingOnly && (status !== "QUALIFIED" || !ending.buttonUrl?.startsWith("https://")))
+    return { ...ending, buttonUrl: "", buttonLabel: "" };
+  return ending || null;
 }
 
 function buildRedirectContext(rawEmail, phone, hiddenFields, answers) {
@@ -300,6 +304,9 @@ export async function createCampaignSignup(
   let signUp;
   let resolvedKind = "WAITLIST";
   let formConfigRef = null;
+  let reservedWorkspace;
+  let flowHash;
+  let candidateAnswers;
 
   try {
     const waitlist = await db.waitList.findUnique({
@@ -383,6 +390,7 @@ export async function createCampaignSignup(
     });
     if (fieldsResult.error) throw new TypeError(fieldsResult.error);
 
+    candidateAnswers = fieldsResult.answers;
     const logic = fieldsResult.logic;
     const tags = [...logic.tags];
     if (lifecycle.overflowWaitlist && !tags.includes("overflow-waitlist")) {
@@ -416,7 +424,11 @@ export async function createCampaignSignup(
           ...existing,
           signupOutcome: "returning",
           redirectUrl: pipedRedirectUrl,
-          endingScreen: resolveEndingScreen(formConfig, existing.endingId),
+          endingScreen: resolveEndingScreen(
+            formConfig,
+            existing.endingId,
+            existing.submissionStatus,
+          ),
         };
       } else {
         throw new DuplicateSignupError();
@@ -461,6 +473,10 @@ export async function createCampaignSignup(
             ? "QUALIFIED"
             : "COMPLETED";
 
+        flowHash =
+          resolvedKind === "FORM" && input.visitId
+            ? tokenDigest(input.waitListId + ":" + waitlist.publishedRevision + ":" + input.visitId)
+            : null;
         const editable =
           resolvedKind === "FORM" && formConfig.editHours && input.offerEdit === true
             ? editableFields(formConfig)
@@ -500,6 +516,14 @@ export async function createCampaignSignup(
           if (partial && partial.draftExpiresAt && partial.draftExpiresAt <= now)
             throw new TypeError("Draft expired. Start again.");
           if (partial) {
+            if (partial.draftState?.visitId)
+              flowHash = tokenDigest(
+                input.waitListId +
+                  ":" +
+                  waitlist.publishedRevision +
+                  ":" +
+                  partial.draftState.visitId,
+              );
             createdSignup = await db.signUp.update({
               where: {
                 id: partial.id,
@@ -516,6 +540,7 @@ export async function createCampaignSignup(
                 hiddenFields: Object.keys(hiddenFields).length ? hiddenFields : null,
                 endingId: logic.endingId || null,
                 ...editAccess,
+                flowHash,
                 resumeTokenHash: null,
                 draftState: null,
                 draftExpiresAt: null,
@@ -531,9 +556,11 @@ export async function createCampaignSignup(
         if (!createdSignup) {
           const freeAudienceVisible =
             (await reserveSignupVisibilitySlots(db, workspaceId, 1, now)) > 0;
+          reservedWorkspace = workspaceId;
           createdSignup = await db.signUp.create({
             data: {
               ...editAccess,
+              flowHash,
               uniqueUserId: input.uniqueUserId,
               email: rawEmail,
               emailNormalized,
@@ -573,6 +600,8 @@ export async function createCampaignSignup(
           });
         }
 
+        reservedWorkspace = null;
+        candidateAnswers = null;
         await enqueueWebhookEvent(db, {
           waitListId: input.waitListId,
           eventType: "signup.created",
@@ -686,11 +715,35 @@ export async function createCampaignSignup(
           analyticsEvents,
           signupOutcome: "created",
           redirectUrl: pipedRedirectUrl,
-          endingScreen: resolveEndingScreen(formConfig, created?.endingId),
+          endingScreen: resolveEndingScreen(
+            formConfig,
+            created?.endingId,
+            created?.submissionStatus,
+          ),
         };
       }
     }
   } catch (error) {
+    if (reservedWorkspace)
+      await db.workspace.updateMany({
+        where: {
+          id: reservedWorkspace,
+          signupUsageMonth: now.toISOString().slice(0, 7),
+          monthlySignupUsageCount: { gt: 0 },
+        },
+        data: { monthlySignupUsageCount: { decrement: 1 }, signupUsageCount: { decrement: 1 } },
+      });
+    if (
+      candidateAnswers &&
+      (await capacityConflict(error, db, input.waitListId, formConfigRef, candidateAnswers))
+    )
+      throw new Error("CHOICE_FULL");
+    if (
+      flowHash &&
+      isUniqueConstraintError(error) &&
+      (await db.signUp.findUnique({ where: { flowHash }, select: { id: true } }))
+    )
+      throw new TypeError("This response was already submitted.");
     if (!isUniqueConstraintError(error)) throw error;
     const committed =
       typeof input.email === "string" && input.email.trim()
@@ -704,7 +757,7 @@ export async function createCampaignSignup(
         ...committed,
         signupOutcome: "returning",
         redirectUrl: resolveSuccessRedirect(cfg),
-        endingScreen: resolveEndingScreen(cfg, committed.endingId),
+        endingScreen: resolveEndingScreen(cfg, committed.endingId, committed.submissionStatus),
       };
     } else if (committed) throw new DuplicateSignupError();
     else throw error;

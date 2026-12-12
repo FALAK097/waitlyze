@@ -140,6 +140,7 @@ export default async function PublicHostedFormPage({ params }) {
           waitListId={page.waitList.id}
           kind={page.waitList.kind || "FORM"}
           showReferrals={page.waitList.showReferrals}
+          revision={page.waitList.publishedRevision}
           formConfig={{
             ...snapshot.form,
             enablePartialSubmissions: Boolean(

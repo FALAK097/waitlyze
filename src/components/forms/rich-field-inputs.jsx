@@ -37,7 +37,9 @@ function moveRadio(event) {
   if (!offset) return;
   event.preventDefault();
   const radios = Array.from(
-    event.currentTarget.closest('[role="radiogroup"]').querySelectorAll('[role="radio"]'),
+    event.currentTarget
+      .closest('[role="radiogroup"]')
+      .querySelectorAll('[role="radio"]:not(:disabled)'),
   );
   const next =
     radios[(radios.indexOf(event.currentTarget) + offset + radios.length) % radios.length];
@@ -523,6 +525,8 @@ function FieldBody({
         <RepeatingGroup {...{ field, value, onChange, inputClass, errorId }} />
       </div>
     );
+  const full = (option) =>
+    field.fullKeys?.includes(field.optionKeys?.[field.options.indexOf(option)]);
   const searchable = field.options?.length > 8;
   const searchBox = searchable ? (
     <Input
@@ -547,12 +551,21 @@ function FieldBody({
                 key={option}
                 type="button"
                 role="radio"
-                tabIndex={(options.includes(value) ? selected : idx === 0) ? 0 : -1}
+                disabled={full(option)}
+                tabIndex={
+                  (
+                    options.includes(value) && !full(value)
+                      ? selected
+                      : idx === options.findIndex((o) => !full(o))
+                  )
+                    ? 0
+                    : -1
+                }
                 onKeyDown={moveRadio}
                 aria-checked={selected}
                 onClick={() => onChange(option)}
                 className={cn(
-                  "flex items-center justify-between gap-3 rounded-wl border px-4 py-3 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",
+                  "flex items-center justify-between gap-3 rounded-wl border px-4 py-3 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent disabled:cursor-not-allowed disabled:opacity-60",
                   selected
                     ? "border-wl-button bg-wl-button text-wl-button-text"
                     : "border-wl-input-border bg-wl-input text-wl-input-text hover:border-wl-button",
@@ -571,7 +584,10 @@ function FieldBody({
                       {idx + 1}
                     </span>
                   ) : null}
-                  <span>{option}</span>
+                  <span>
+                    {option}
+                    {full(option) ? " (Full)" : ""}
+                  </span>
                 </span>
                 {selected ? (
                   <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} aria-hidden="true" />
@@ -604,8 +620,9 @@ function FieldBody({
           >
             <option value="">{field.placeholder || "Choose an option"}</option>
             {options.map((option) => (
-              <option key={option} value={option}>
+              <option key={option} value={option} disabled={full(option)}>
                 {option}
+                {full(option) ? " · Full" : ""}
               </option>
             ))}
           </select>
@@ -643,6 +660,7 @@ function FieldBody({
               <button
                 key={option}
                 type="button"
+                disabled={!active && full(option)}
                 aria-pressed={active}
                 onClick={() => toggle(option)}
                 className={cn(
@@ -652,7 +670,10 @@ function FieldBody({
                     : "border-wl-input-border bg-wl-input text-wl-input-text hover:border-wl-button",
                 )}
               >
-                <span>{option}</span>
+                <span>
+                  {option}
+                  {full(option) ? " · Full" : ""}
+                </span>
                 {active ? (
                   <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} aria-hidden="true" />
                 ) : null}

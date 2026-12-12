@@ -26,6 +26,8 @@ export function ConversationalForm({
   initialStep = 0,
   resumed = false,
   onStepChange,
+  onActiveStep,
+  onReach,
   waitListId,
   formConfig,
   brand,
@@ -98,9 +100,10 @@ export function ConversationalForm({
     steps.length > 0 ? Math.round(((safeIndex + (started ? 1 : 0)) / steps.length) * 100) : 100;
 
   useEffect(() => {
+    onActiveStep?.(started ? currentStep?.id : null);
     onStepChange?.(safeIndex);
     if (started) stepRef.current?.focus({ preventScroll: true });
-  }, [started, currentStep?.id, safeIndex, onStepChange]);
+  }, [started, currentStep?.id, safeIndex, onStepChange, onActiveStep]);
 
   const validateCurrentStep = useCallback(() => {
     if (!currentStep) return true;
@@ -206,7 +209,8 @@ export function ConversationalForm({
     const number = index < 0 ? Number(event.key) : index + 1;
     if (field.type === "select" && field.options?.[number - 1] !== undefined) {
       event.preventDefault();
-      handleFieldChange(field, field.options[number - 1]);
+      if (!field.fullKeys?.includes(field.optionKeys?.[number - 1]))
+        handleFieldChange(field, field.options[number - 1]);
     } else if (field.type === "rating" && index < 0 && number <= (field.max || 5)) {
       event.preventDefault();
       handleFieldChange(field, number);
@@ -246,6 +250,9 @@ export function ConversationalForm({
 
   return (
     <form
+      onInputCapture={onReach}
+      onClickCapture={onReach}
+      onSubmitCapture={onReach}
       onSubmit={(event) => {
         event.preventDefault();
         goNext();
