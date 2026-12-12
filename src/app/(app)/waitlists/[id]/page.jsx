@@ -87,6 +87,9 @@ export default async function WaitListsEditPage(props) {
           customDomain: domain,
           canRemoveBranding: entitlements.removeBranding,
           canPartialSubmissions: entitlements.partialSubmissions,
+          privateUploadsAvailable: Boolean(
+            env.R2_PRIVATE_BUCKET_NAME && env.R2_PRIVATE_BUCKET_NAME !== env.R2_BUCKET_NAME,
+          ),
           maxUploadMb: entitlements.maxUploadMb,
         }}
         saveDraftPage={saveDraftPage}

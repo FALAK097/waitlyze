@@ -162,7 +162,7 @@ function FileUploadField({ id, field, value, onChange, waitListId }) {
     }
   }
 
-  if (value && typeof value === "object" && value.url) {
+  if (value && typeof value === "object" && value.key) {
     return (
       <div className="flex items-center justify-between gap-3 rounded-wl border border-wl-input-border bg-wl-input px-4 py-3 text-sm text-wl-input-text">
         <div className="flex min-w-0 items-center gap-2.5">

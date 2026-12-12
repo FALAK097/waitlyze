@@ -135,7 +135,12 @@ export async function POST(req) {
         answers.push({ id, type, label, value, columns: group.columns });
         continue;
       }
-      if (type === "file" && (!value.key || !value.url || typeof value.name !== "string"))
+      if (
+        type === "file" &&
+        (!value.key ||
+          (!value.url && !value.key.startsWith("form-uploads/private/")) ||
+          typeof value.name !== "string")
+      )
         return invalid();
       if (type === "multiselect") {
         if (!Array.isArray(value) || value.some((v) => typeof v !== "string")) return invalid();

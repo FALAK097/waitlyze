@@ -53,6 +53,20 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     categoryName: "Spreadsheets & databases",
   },
   {
+    slug: "googleforms",
+    name: "Google Forms",
+    description: "Import questions from a Google form.",
+    categorySlug: "spreadsheets",
+    categoryName: "Spreadsheets & databases",
+  },
+  {
+    slug: "typeform",
+    name: "Typeform",
+    description: "Import questions from a Typeform.",
+    categorySlug: "spreadsheets",
+    categoryName: "Spreadsheets & databases",
+  },
+  {
     slug: "notion",
     name: "Notion",
     description:

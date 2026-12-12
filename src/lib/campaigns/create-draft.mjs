@@ -105,8 +105,18 @@ export async function createDraft(db, actorId, workspaceId, rawInput, options = 
     ? applyBlueprintToSnapshot(baseSnapshot, blueprintPayload)
     : baseSnapshot;
 
-  if (options.importedForm && resolvedKind === "FORM")
+  if (options.importedForm && resolvedKind === "FORM") {
     snapshot = { ...snapshot, form: options.importedForm };
+    const thanks = options.useImportedThanks && snapshot.form.endingScreens[0];
+    if (thanks) {
+      snapshot.statusPage = {
+        ...snapshot.statusPage,
+        heading: thanks.title.slice(0, 120),
+        body: thanks.body.slice(0, 500),
+      };
+      snapshot.form = { ...snapshot.form, endingScreens: [] };
+    }
+  }
   const presentationMode =
     input.presentationMode ||
     (resolvedKind === "FORM"

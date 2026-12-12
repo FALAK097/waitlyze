@@ -172,7 +172,8 @@ export function ComposioIntegrationsPanel({
   const formSelected = waitlists.some(
     (item) => item.id === appliesToWaitlistId && item.kind === "FORM",
   );
-  const guided = openToolkit === "googlesheets" && Boolean(appliesToWaitlistId) && !advanced;
+  const hasMapping = ["googlesheets", "notion"].includes(openToolkit);
+  const guided = hasMapping && Boolean(appliesToWaitlistId) && !advanced;
   const [trigger, setTrigger] = useState(TRIGGERS[0][0]);
   const [requiresMarketingConsent, setRequiresMarketingConsent] = useState(false);
   const [toolSearch, setToolSearch] = useState("");
@@ -772,8 +773,9 @@ export function ComposioIntegrationsPanel({
     drawerSessionRef.current += 1;
     setEditingActionId(action.id);
     setAdvanced(
-      action.toolSlug !== "GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND" ||
-        action.trigger !== "VERIFIED_SIGNUP",
+      !["GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND", "NOTION_INSERT_ROW_DATABASE"].includes(
+        action.toolSlug,
+      ) || action.trigger !== "VERIFIED_SIGNUP",
     );
     setMapped(false);
     setSelectedConnectionId(action.connectionId);
@@ -1230,7 +1232,9 @@ export function ComposioIntegrationsPanel({
                               <p className="m-0 text-sm font-medium text-product-text-primary capitalize">
                                 {action.toolSlug === "GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND"
                                   ? "Add a row to Google Sheets"
-                                  : prettyTool(action.toolSlug)}
+                                  : action.toolSlug === "NOTION_INSERT_ROW_DATABASE"
+                                    ? "Add a page to Notion"
+                                    : prettyTool(action.toolSlug)}
                               </p>
                               <p className="mt-0.5 mb-0 text-xs text-product-text-secondary">
                                 {scopeLabel} ·{" "}
@@ -1434,6 +1438,7 @@ export function ComposioIntegrationsPanel({
                       mapping={argumentsDirty ? argumentsText : ""}
                       isForm={formSelected}
                       onDirty={() => setMapped(false)}
+                      notion={openToolkit === "notion"}
                       sheets={openToolkit === "googlesheets"}
                       advanced={advanced}
                       onCopy={copyToken}
@@ -1446,13 +1451,19 @@ export function ComposioIntegrationsPanel({
                         )
                           return;
                         setMapped(true);
-                        const slug = "GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND";
+                        const slug =
+                          openToolkit === "notion"
+                            ? "NOTION_INSERT_ROW_DATABASE"
+                            : "GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND";
                         setTrigger("VERIFIED_SIGNUP");
                         setToolSlug(slug);
                         setSelectedToolMeta(
                           tools.find((item) => item.slug === slug) || {
                             slug,
-                            name: "Append values to spreadsheet",
+                            name:
+                              openToolkit === "notion"
+                                ? "Add a page to Notion"
+                                : "Append values to spreadsheet",
                           },
                         );
                         setArgumentsDirty(true);
@@ -1462,13 +1473,13 @@ export function ComposioIntegrationsPanel({
                       }}
                     />
                   )}
-                  {!appliesToWaitlistId && openToolkit === "googlesheets" && (
+                  {!appliesToWaitlistId && hasMapping && (
                     <p className="m-0 text-xs text-product-text-secondary">
-                      Choose a project above to map its questions to spreadsheet columns.
+                      Choose a project above to map its questions to columns.
                     </p>
                   )}
 
-                  {openToolkit === "googlesheets" && appliesToWaitlistId && (
+                  {hasMapping && appliesToWaitlistId && (
                     <Button
                       type="button"
                       size="sm"

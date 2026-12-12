@@ -386,6 +386,7 @@ export async function createCampaignSignup(
 
     const hiddenFields = pickHiddenFields(input, formConfig);
     const fieldsResult = sanitizeCustomFieldAnswers(formConfig, input.customFields, {
+      waitListId: input.waitListId,
       hiddenFields,
     });
     if (fieldsResult.error) throw new TypeError(fieldsResult.error);

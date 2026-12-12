@@ -368,7 +368,14 @@ export function CreateWaitlistDialog({
               </div>
             )}
 
-            {importing && <ImportPreview value={source} onChange={setSource} report={report} />}
+            {importing && (
+              <ImportPreview
+                workspaceId={workspaceId}
+                value={source}
+                onChange={setSource}
+                report={report}
+              />
+            )}
             {kind === "FORM" && !importing && (
               <div className="grid gap-2">
                 <span className="text-caption font-semibold">Presentation style</span>

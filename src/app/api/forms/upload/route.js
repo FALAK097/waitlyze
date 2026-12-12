@@ -106,11 +106,16 @@ export async function POST(req) {
     const safeName = String(file.name || `upload.${ext}`)
       .replace(/[^a-zA-Z0-9._-]/g, "_")
       .slice(0, 120);
-    const key = `form-uploads/${waitListId}/${nanoid()}.${ext}`;
+    const bucket = field.privateUpload ? env.R2_PRIVATE_BUCKET_NAME : env.R2_BUCKET_NAME;
+    if (!bucket || (field.privateUpload && bucket === env.R2_BUCKET_NAME))
+      return NextResponse.json({ error: "Private file storage is unavailable." }, { status: 503 });
+    const key = field.privateUpload
+      ? `form-uploads/private/${waitListId}/${field.id}/${nanoid()}.${ext}`
+      : `form-uploads/${waitListId}/${nanoid()}.${ext}`;
 
     await r2.send(
       new PutObjectCommand({
-        Bucket: env.R2_BUCKET_NAME,
+        Bucket: bucket,
         Key: key,
         Body: buffer,
         ContentType: mime,
@@ -118,7 +123,7 @@ export async function POST(req) {
       }),
     );
 
-    const url = `${env.NEXT_PUBLIC_R2_PUBLIC_URL}/${key}`;
+    const url = field.privateUpload ? "" : `${env.NEXT_PUBLIC_R2_PUBLIC_URL}/${key}`;
     return NextResponse.json({
       key,
       url,

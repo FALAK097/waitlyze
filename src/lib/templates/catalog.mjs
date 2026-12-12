@@ -315,6 +315,7 @@ const customFieldSchema = z.strictObject({
   min: z.number().int().min(0).max(100).optional(),
   max: z.number().int().min(1).max(100).optional(),
   maxLength: z.number().int().min(1).max(10000).optional(),
+  privateUpload: z.boolean().optional(),
   allowedMimeTypes: z.array(z.string().max(80)).max(12).default([]),
   maxFileSizeMb: z.number().min(1).max(50).default(10),
   paramName: z.string().max(60).default(""),
@@ -445,6 +446,14 @@ const formLifecycleSchema = z.strictObject({
   closedBody: text(500).default("This form is no longer accepting new responses."),
 });
 
+// The editor stores delivery preferences in revisions. Respondents never need them.
+export function publicSnapshot(snapshot) {
+  const form = { ...snapshot.form };
+  delete form.notifyEmails;
+  delete form.notifyOwners;
+  return { ...snapshot, form };
+}
+
 export const templateFormSchema = z
   .strictObject({
     fields: z.tuple([z.literal("email")]).default(["email"]),
@@ -461,6 +470,9 @@ export const templateFormSchema = z
     collectEmail: z.boolean().default(true),
     requireEmail: z.boolean().default(true),
     enableReviews: z.boolean().optional(),
+    // Who hears about new responses. Owners are emailed unless this is false.
+    notifyOwners: z.boolean().optional(),
+    notifyEmails: z.array(z.string().trim().toLowerCase().email().max(254)).max(5).optional(),
     editHours: z.number().int().min(1).max(720).optional(),
     editableIds: z.array(z.string().max(40)).max(60).optional(),
     enablePartialSubmissions: z.boolean().default(false),

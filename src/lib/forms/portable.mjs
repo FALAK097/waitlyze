@@ -3,6 +3,8 @@ import { z } from "zod";
 
 import { reviewLogic } from "../campaigns/logic-review.mjs";
 import { snapshotTemplate, templateFormSchema } from "../templates/catalog.mjs";
+import { convertGoogleForm } from "./google-import.mjs";
+import { convertTypeform, ImportError } from "./typeform-import.mjs";
 
 const settings = [
   "presentationMode",
@@ -37,13 +39,15 @@ export function portableForm(form) {
 }
 const definition = z.strictObject({
   version: z.literal(1),
-  questions: z.array(z.unknown()).min(1).max(60),
+  questions: z.array(z.unknown()).max(60),
   rules: z.array(z.unknown()).optional(),
   endings: z.array(z.unknown()).optional(),
   settings: z.record(z.string(), z.unknown()).optional(),
 });
 function parseSource(format, source) {
   if (format === "json") return JSON.parse(source);
+  if (format === "googleforms") return convertGoogleForm(JSON.parse(source));
+  if (format === "typeform") return convertTypeform(JSON.parse(source));
   if (format === "markdown") {
     const lines = source
       .trim()
@@ -89,14 +93,19 @@ export function inspectImport(format, source) {
   let parsed;
   try {
     parsed = definition.safeParse(parseSource(format, source));
-  } catch {
-    return fail("Check the format against the example.");
+  } catch (error) {
+    return fail(
+      error instanceof ImportError ? error.message : "Check the format against the example.",
+    );
   }
   if (!parsed.success)
     return fail(
       "Use version 1 with 1–60 questions. Remove unsupported settings, assets, payments and credentials.",
     );
   const { questions, rules = [], endings = [], settings: options = {} } = parsed.data;
+  const provider = format === "typeform" || format === "googleforms";
+  if (!questions.length && !(provider && options.collectEmail))
+    return fail("Include at least one question.");
   if (Object.keys(options).some((k) => !settings.includes(k)))
     return fail("Remove unsupported settings. Connections and credentials cannot be imported.");
   if (
@@ -153,7 +162,20 @@ export function inspectImport(format, source) {
   return {
     valid: true,
     errors: [],
-    questions: form.customFields.map(({ id, label, type, required, options }) => ({
+    questions: [
+      ...(provider && form.collectEmail
+        ? [
+            {
+              id: "email",
+              label: form.label,
+              type: "email",
+              required: form.requireEmail,
+              options: [],
+            },
+          ]
+        : []),
+      ...form.customFields,
+    ].map(({ id, label, type, required, options }) => ({
       id,
       label,
       type,

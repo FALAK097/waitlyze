@@ -610,6 +610,7 @@ export function SnapshotPageBuilder({
     form: snapshot.form,
     kind: waitList.kind,
     canPartialSubmissions: Boolean(waitList.canPartialSubmissions),
+    privateUploadsAvailable: waitList.privateUploadsAvailable,
     maxUploadMb: waitList.maxUploadMb ?? 10,
     update: (value) => updateRoot("form", value),
   };

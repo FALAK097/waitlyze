@@ -19,6 +19,8 @@ function destination(args) {
   return typeof id === "string" && /^[\w-]{20,}$/.test(id) ? id : "";
 }
 export function testDescription(action) {
+  if (action?.toolSlug === "NOTION_INSERT_ROW_DATABASE")
+    return "Create one sample page in the selected Notion database?";
   const id = destination(action?.arguments);
   return id
     ? `Add one sample row to ${action.arguments.range} in spreadsheet ${id}? This writes to Google Sheets.`
@@ -59,6 +61,7 @@ export function ResponseMapping({
   workspaceId,
   projectId,
   sheets,
+  notion,
   onApply,
   onCopy,
   mapping,
@@ -104,6 +107,16 @@ export function ResponseMapping({
       <p role="status" className={hint}>
         Loading published questions…
       </p>
+    );
+  if (notion && !advanced)
+    return (
+      <NotionMapping
+        initial={initial}
+        fields={fields}
+        onApply={onApply}
+        onDirty={onDirty}
+        isForm={isForm}
+      />
     );
   if (!sheets || advanced)
     return fields.length ? (
@@ -380,5 +393,94 @@ export function DeliveryLog({ workspaceId, actionId }) {
         onConfirm={() => load(retry)}
       />
     </details>
+  );
+}
+
+function NotionMapping({ initial, fields, onApply, onDirty, isForm }) {
+  const [url, setUrl] = useState(
+    typeof initial.database_id === "string" ? initial.database_id : "",
+  );
+  const [names, setNames] = useState(() =>
+    Object.fromEntries(
+      (Array.isArray(initial.properties) ? initial.properties : [])
+        .filter((p) => typeof p?.value === "string" && typeof p.name === "string")
+        .map((p) => [p.value, p.name]),
+    ),
+  );
+  const id = url
+    .trim()
+    .split(/[?#]/)[0]
+    .replace(/\/$/, "")
+    .split("/")
+    .pop()
+    .match(/(?:^|-)([0-9a-f]{32}|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i)?.[1];
+  const rows = [
+    { token: "{{response.id}}", label: isForm ? "Response ID (title)" : "Signup ID (title)" },
+    { token: "{{response.email}}", label: "Email" },
+    ...fields.map((f) => ({ token: "{{answer." + f.id + "}}", label: f.label })),
+  ];
+  const properties = rows
+    .map(({ token }, i) => ({
+      name: (names[token] ?? (i === 0 ? "Name" : "")).trim(),
+      type: i === 0 ? "title" : "rich_text",
+      value: token,
+    }))
+    .filter((p) => p.name);
+  const duplicate = new Set(properties.map((p) => p.name.toLowerCase())).size !== properties.length;
+  return (
+    <div className="grid min-w-0 gap-3 rounded-lg border border-product-border-subtle bg-product-bg-inset p-3">
+      <Label htmlFor="notion-url">Notion database link or ID</Label>
+      <Input
+        id="notion-url"
+        placeholder="https://www.notion.so/…"
+        value={url}
+        onChange={(e) => {
+          setUrl(e.target.value);
+          onDirty();
+        }}
+      />
+      {url && !id && (
+        <p role="alert" className={hint}>
+          Paste the database link, including its ID.
+        </p>
+      )}
+      <p className={hint}>
+        Share the database with your connection. Enter its title column and any text columns you
+        want to fill. Leave the rest blank.
+      </p>
+      {rows.map(({ token, label }, i) => (
+        <label key={token} className="grid min-w-0 gap-1 text-xs font-medium wrap-anywhere">
+          {label}
+          <Input
+            value={names[token] ?? (i === 0 ? "Name" : "")}
+            maxLength={100}
+            placeholder={i === 0 ? "Title column" : "Text column (optional)"}
+            onChange={(e) => {
+              setNames({ ...names, [token]: e.target.value });
+              onDirty();
+            }}
+          />
+        </label>
+      ))}
+      {duplicate && (
+        <p role="alert" className={hint}>
+          Use a different column for each answer.
+        </p>
+      )}
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={
+          !id ||
+          duplicate ||
+          properties[0]?.type !== "title" ||
+          properties.some((p) => /[{}]/.test(p.name))
+        }
+        onClick={() => onApply({ database_id: id, properties })}
+      >
+        Apply mapping
+      </Button>
+    </div>
   );
 }

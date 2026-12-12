@@ -9,6 +9,7 @@ import {
   waitlistPublishedText,
 } from "@/emails/text.mjs";
 import { FREE_VISIBLE_SIGNUPS, getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
+import { getPublishedFormConfig } from "@/lib/campaigns/form-rules.mjs";
 import { env } from "@/lib/env.mjs";
 import { queueChatNotification } from "@/lib/integrations/chat-notifiers.mjs";
 import { POSTHOG_EVENTS } from "@/lib/posthog/events.mjs";
@@ -394,14 +395,29 @@ export async function maybeNotifyNewSubmission(db, waitListId, signUpId) {
     const html = `<p><strong>${escapeNoticeHtml(respondentLabel)}</strong> submitted a response on <strong>${escapeNoticeHtml(formName)}</strong>.</p>${tags ? `<p><strong>Tags:</strong> ${escapeNoticeHtml(tags)}</p>` : ""}${answerRowsHtml ? `<table style="border-collapse:collapse;margin:16px 0">${answerRowsHtml}</table>` : ""}<p><a href="${viewUrl}">View full response in Waitlyze</a></p>`;
     const text = `New response on ${formName} (${respondentLabel}).${tags ? `\nTags: ${tags}` : ""}${answerLines ? `\n\n${answerLines}` : ""}\n\nView response: ${viewUrl}`;
 
-    const { queued } = await notifyOwners(db, waitList.workspaceId, {
+    const config = await getPublishedFormConfig(db, waitListId);
+    if (!config) return false;
+    const notice = {
       kind: "form-submission",
       waitListId,
       subject,
       html,
       text,
       idempotencyKey: `form-submission:${signUpId}`,
-    });
+    };
+    let queued = 0;
+    const owners =
+      config.notifyOwners === false ? [] : await workspaceOwners(db, waitList.workspaceId);
+    const recipients = new Set(
+      [...owners, ...(config.notifyEmails ?? [])].map((email) => email.toLowerCase()),
+    );
+    for (const to of recipients) {
+      try {
+        if (await enqueueFounderNotice(db, { ...notice, to })) queued += 1;
+      } catch (error) {
+        console.error("Response notice failed", error?.message || "unknown error");
+      }
+    }
     return queued > 0;
   } catch (error) {
     console.error("Form submission notice failed", error?.message || "unknown error");

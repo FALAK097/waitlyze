@@ -35,6 +35,12 @@ Your name,text,yes,
 Session,select,yes,Morning|Afternoon
 ```
 
+For **Google Forms** or **Typeform**, owners and admins can load a form by edit link or ID with one connected account for that app. You can also paste a form definition. Existing responses, grading, branching and media stay in the source app. Review questions and validation before publishing.
+
+Google Forms accepts the JSON from the Forms API (`forms.get`). Text, standard choices, full dates, sections, ratings and scales carry over. Email collection creates an email field without requiring a Google login. Grids, file uploads and choices with a write-in option need manual setup.
+
+Typeform accepts the JSON from Typeform's Create API (`GET /forms/{form_id}`). Short and long text, email, number, yes or no, choices, dropdown, rating, opinion scale, date, phone, website, file upload, legal and statement questions carry over, along with the welcome and thank-you screens. Groups are flattened. Payment, matrix, ranking, scheduling and address questions are listed so you can remove them first. Logic jumps are not imported.
+
 Choose **Export questions** in the builder to keep IDs, rules and endings. The JSON format uses version 1. Only `version` and `questions` are required at the top level.
 
 ```json
@@ -59,7 +65,7 @@ Choose **Export questions** in the builder to keep IDs, rules and endings. The J
 
 Optional settings include `presentationMode`, `submissionPolicy`, `collectEmail`, `requireEmail`, `collectPhone`, `requirePhone`, `requireConsent`, `consentLabel`, `welcomeTitle`, `welcomeBody`, `welcomeButtonText`, `buttonText`, `showProgressBar`, `hiddenFields`, `label`, `placeholder`, `verification` and `doubleOptIn`. Review any outgoing links before publishing. Configure reviews, connections and notifications separately. Keep credentials, payments, external assets and response data out of the file.
 
-To preview without creating a project, send `format` and `source` to `POST /api/v1/forms/validate` with `campaigns:read` access or call `waitlyze_validate_form_import` with read access. Use `json`, `markdown` or `csv` and pass the source as a string. Check `valid` and `errors` before using the question preview and rule and ending counts.
+To preview without creating a project, send `format` and `source` to `POST /api/v1/forms/validate` with `campaigns:read` access or call `waitlyze_validate_form_import` with read access. Use `json`, `markdown`, `csv` or `typeform` and pass the source as a string. Check `valid` and `errors` before using the question preview and rule and ending counts.
 
 ## Reservations and booking links
 
@@ -78,3 +84,11 @@ Collection counts use response creation dates and include locked submissions. Th
 Enable reviews on a form and publish it. Owners and admins can assign a response to one reviewer, add private notes and record a decision. **My reviews** shows responses assigned to you. Approval closes the edit link. A decision leaves email verification unchanged.
 
 If you enable the `response.reviewed` webhook, an approval or decline sends the response ID, decision and version. Use the response ID and version to ignore repeated events. Review notes stay private. Waitlyze does not email applicants about these decisions.
+
+## Delivery and files
+
+In **Form → Notifications**, choose whether to email workspace owners and enter up to five other recipients. Publish to apply changes. These emails include answers. Only add people authorized to read them.
+
+For Notion, share the database with the connected account. Under **Connect**, choose the database link or ID, enter the title column for the response ID and match any answers to text columns by name. Test the paused automation before enabling it.
+
+Private downloads require a separate R2 bucket with public access disabled. Set `R2_PRIVATE_BUCKET_NAME` and grant the app read and write access. Enable **Private downloads** on the file question and publish. New private files open from the response drawer. Existing public URLs remain public.

@@ -6,7 +6,11 @@ import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
 import { checkFormLifecycle } from "@/lib/campaigns/form-rules.mjs";
 import { env } from "@/lib/env.mjs";
 import prisma from "@/lib/prisma";
-import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "@/lib/templates/catalog.mjs";
+import {
+  publicSnapshot,
+  sanitizeLegacySnapshotForRead,
+  templateSnapshotSchema,
+} from "@/lib/templates/catalog.mjs";
 
 import { ImpressionTracker } from "../../w/[slug]/impression-tracker";
 import { SignupForm } from "../../w/[slug]/signup-form";
@@ -120,7 +124,7 @@ export default async function WaitListsPreviewPage(props) {
       const entitlements = await getWorkspaceEntitlements(prisma, structured.workspaceId);
       const lifecycle = checkFormLifecycle(parsed.data.form, structured._count?.signUps ?? 0);
       const embedSnapshot = {
-        ...parsed.data,
+        ...publicSnapshot(parsed.data),
         sections: [
           {
             id: "embed-form",

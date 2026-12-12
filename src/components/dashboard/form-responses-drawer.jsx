@@ -27,7 +27,7 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function AnswerValue({ entry, def }) {
+function AnswerValue({ entry, def, responseId }) {
   const val = entry.value;
   if (Array.isArray(val) && val[0]?.values)
     return (
@@ -56,8 +56,21 @@ function AnswerValue({ entry, def }) {
     return <span className="text-product-text-secondary">-</span>;
   }
 
-  if (typeof val === "object" && !Array.isArray(val) && val.url) {
-    const safeUrl = SAFE_DOWNLOAD_RE.test(String(val.url)) ? String(val.url) : null;
+  const privateFile =
+    entry.type === "file" &&
+    typeof val.key === "string" &&
+    val.key.startsWith("form-uploads/private/");
+  if (typeof val === "object" && !Array.isArray(val) && (val.url || privateFile)) {
+    const safeUrl = privateFile
+      ? "/api/forms/download?" +
+        new URLSearchParams({
+          project: val.key.split("/")[2],
+          response: responseId,
+          field: entry.id,
+        })
+      : SAFE_DOWNLOAD_RE.test(String(val.url))
+        ? String(val.url)
+        : null;
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-product-border-subtle bg-product-bg-inset px-3 py-2">
         <div className="min-w-0">
@@ -176,7 +189,7 @@ export function FormResponsesDrawerSection({ profile, fieldDefs = [] }) {
                   {def?.label || entry?.label || entry?.id || `Question ${idx + 1}`}
                 </dt>
                 <dd className="m-0 text-product-text-primary">
-                  <AnswerValue entry={entry} def={def} />
+                  <AnswerValue responseId={profile.id} entry={entry} def={def} />
                 </dd>
               </div>
             );

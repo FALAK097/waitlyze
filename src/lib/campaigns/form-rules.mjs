@@ -445,6 +445,19 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
       value = normalizeMultiSelectValue(value);
     } else if (field.type === "file") {
       value = sanitizeFileAnswer(value);
+      if (
+        value &&
+        field.privateUpload &&
+        (options.waitListId || value.key !== "form-uploads/preview")
+      ) {
+        if (
+          !value.key.startsWith("form-uploads/private/") ||
+          value.url ||
+          (options.waitListId &&
+            !value.key.startsWith(`form-uploads/private/${options.waitListId}/${field.id}/`))
+        )
+          return reject(field, "Upload the file again.");
+      }
     } else if (field.type === "address") {
       parts = normalizeAddress(value) || undefined;
       value = parts && !addressIsEmpty(parts) ? formatAddress(parts) : "";

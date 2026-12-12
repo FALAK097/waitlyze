@@ -14,6 +14,7 @@ const COMPOSIO_LOGOS = new Map([
   ["dropbox", "https://logos.composio.dev/api/dropbox"],
   ["google_chat", "https://logos.composio.dev/api/google_chat"],
   ["googlecalendar", "https://logos.composio.dev/api/googlecalendar"],
+  ["googleforms", "https://logos.composio.dev/api/googleforms"],
   ["googlesheets", "https://logos.composio.dev/api/googlesheets"],
   ["hubspot", "https://logos.composio.dev/api/hubspot"],
   ["intercom", "https://logos.composio.dev/api/intercom"],
@@ -30,6 +31,7 @@ const COMPOSIO_LOGOS = new Map([
   ["sendgrid", "https://logos.composio.dev/api/sendgrid"],
   ["slack", "https://logos.composio.dev/api/slack"],
   ["telegram", "https://logos.composio.dev/api/telegram"],
+  ["typeform", "https://logos.composio.dev/api/typeform"],
   ["zoho", "https://logos.composio.dev/api/zoho"],
 ]);
 

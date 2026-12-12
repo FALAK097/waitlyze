@@ -177,7 +177,11 @@ export async function createWaitlistDraft({
           ? { showReferrals: effectiveShowReferrals }
           : {}),
       },
-      { blueprint, importedForm: imported?.form },
+      {
+        blueprint,
+        importedForm: imported?.form,
+        useImportedThanks: importSource?.format === "typeform",
+      },
     );
 
     if (blueprint && claimedWaitListId && draft.id !== claimedWaitListId) {

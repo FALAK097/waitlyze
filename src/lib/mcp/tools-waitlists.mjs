@@ -254,8 +254,11 @@ export function registerWaitlistMcpTools(server, authContext) {
     {
       title: "Validate a form import",
       description:
-        "Preview a portable form without creating a project. Use JSON version 1, a Markdown list or CSV questions.",
-      inputSchema: { format: z.enum(["json", "markdown", "csv"]), source: z.string().max(128000) },
+        "Preview a portable form without creating a project. Use JSON version 1, Markdown, CSV, Typeform or Google Forms definitions.",
+      inputSchema: {
+        format: z.enum(["json", "markdown", "csv", "typeform", "googleforms"]),
+        source: z.string().max(128000),
+      },
       annotations: { readOnlyHint: true, destructiveHint: false },
     },
     ({ format, source }) =>

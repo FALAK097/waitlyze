@@ -102,6 +102,7 @@ export function FormPanel({
   update,
   kind = "WAITLIST",
   canPartialSubmissions = false,
+  privateUploadsAvailable = false,
   maxUploadMb = 10,
   focusId,
   settingsOnly = false,
@@ -577,6 +578,19 @@ export function FormPanel({
 
                 {field.type === "file" && (
                   <>
+                    {kind === "FORM" && (
+                      <Toggle
+                        label="Private downloads"
+                        checked={Boolean(field.privateUpload)}
+                        disabled={!privateUploadsAvailable && !field.privateUpload}
+                        hint={
+                          privateUploadsAvailable
+                            ? "Only people with access to responses can download new files."
+                            : "A separate private storage bucket is required."
+                        }
+                        onChange={(privateUpload) => updateField(field.id, { privateUpload })}
+                      />
+                    )}
                     <SelectField
                       label={`Max file size (plan limit: ${maxUploadMb} MB)`}
                       value={String(Math.min(field.maxFileSizeMb ?? 10, maxUploadMb))}
@@ -739,6 +753,37 @@ export function FormPanel({
                 onChange={(enableReviews) => update({ enableReviews })}
                 hint="Owners and admins can assign, approve or decline submitted responses."
               />
+              <Disclosure title="Notifications">
+                <Toggle
+                  label="Email workspace owners about each response"
+                  checked={form.notifyOwners !== false}
+                  onChange={(notifyOwners) => update({ notifyOwners })}
+                />
+                <ListField
+                  label={
+                    form.notifyOwners === false
+                      ? "Recipients (up to 5)"
+                      : "Other recipients (up to 5)"
+                  }
+                  value={form.notifyEmails ?? []}
+                  placeholder="team@example.com"
+                  onChange={(entries) =>
+                    update({
+                      notifyEmails: [...new Set(entries.map((email) => email.toLowerCase()))],
+                    })
+                  }
+                />
+                {form.notifyEmails?.length > 5 ||
+                form.notifyEmails?.some((email) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ? (
+                  <p role="alert" className="text-caption text-product-danger-text">
+                    Enter up to five valid email addresses, separated by commas.
+                  </p>
+                ) : (
+                  <p className="text-caption">
+                    Recipients see response details. Separate addresses with commas.
+                  </p>
+                )}
+              </Disclosure>
               <Disclosure title="Response edits">
                 <Toggle
                   label="Allow corrections"
