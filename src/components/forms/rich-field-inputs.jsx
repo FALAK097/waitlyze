@@ -7,7 +7,7 @@ import {
   Upload04Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, useSyncExternalStore } from "react";
 import { getCountries } from "react-phone-number-input";
 import countryLabels from "react-phone-number-input/locale/en.json";
 
@@ -304,11 +304,51 @@ function AddressInput({ id, field, value, onChange, inputClass, invalid, describ
   );
 }
 
-function DateRangeInput({ id, field, value, onChange, inputClass, invalid, describedBy }) {
+function subscribeUtcDay(notify) {
+  let timer;
+  function schedule() {
+    const now = Date.now();
+    const midnight = new Date(now).setUTCHours(24, 0, 0, 0);
+    timer = setTimeout(() => {
+      notify();
+      schedule();
+    }, midnight - now);
+  }
+  schedule();
+  return () => clearTimeout(timer);
+}
+
+const utcDay = () => new Date().toISOString().slice(0, 10);
+const noDay = () => undefined;
+const noSubscription = () => () => {};
+
+function useDateBounds(field) {
+  const limit = field.type === "date" || field.type === "daterange" ? field.dateLimit : undefined;
+  const enabled = limit === "future" || limit === "past";
+  // Leave time-dependent bounds unset until hydration. Validation uses UTC too.
+  const today = useSyncExternalStore(
+    enabled ? subscribeUtcDay : noSubscription,
+    enabled ? utcDay : noDay,
+    noDay,
+  );
+  return {
+    earliest: limit === "future" ? today : undefined,
+    latest: limit === "past" ? today : undefined,
+  };
+}
+
+function DateRangeInput({
+  id,
+  field,
+  value,
+  onChange,
+  inputClass,
+  invalid,
+  describedBy,
+  earliest,
+  latest,
+}) {
   const range = value && typeof value === "object" ? value : {};
-  const today = new Date().toISOString().slice(0, 10);
-  const earliest = field.dateLimit === "future" ? today : undefined;
-  const latest = field.dateLimit === "past" ? today : undefined;
   const control = cn(inputClass, "h-12 min-h-12");
   const shared = { "aria-invalid": invalid || undefined, "aria-describedby": describedBy };
   return (
@@ -378,6 +418,7 @@ function FieldBody({
 }) {
   const baseId = useId();
   const [search, setSearch] = useState("");
+  const { earliest, latest } = useDateBounds(field);
   const inputClass =
     controlClass ||
     "w-full min-w-0 rounded-wl border border-wl-input-border bg-wl-input px-4 text-base text-wl-input-text transition outline-none placeholder:text-wl-muted focus-visible:border-wl-button focus-visible:ring-2 focus-visible:ring-wl-button/20";
@@ -663,6 +704,8 @@ function FieldBody({
       <div className="grid gap-1.5">
         {labelEl}
         <DateRangeInput
+          earliest={earliest}
+          latest={latest}
           id={baseId}
           field={field}
           value={value}
@@ -713,20 +756,8 @@ function FieldBody({
         aria-describedby={errorId}
         autoFocus={autoFocus}
         required={field.required === true}
-        min={
-          field.type === "number" && field.min != null
-            ? field.min
-            : field.type === "date" && field.dateLimit === "future"
-              ? new Date().toISOString().slice(0, 10)
-              : undefined
-        }
-        max={
-          field.type === "number" && field.max != null
-            ? field.max
-            : field.type === "date" && field.dateLimit === "past"
-              ? new Date().toISOString().slice(0, 10)
-              : undefined
-        }
+        min={field.type === "number" ? field.min : earliest}
+        max={field.type === "number" ? field.max : latest}
         maxLength={field.maxLength || 320}
         placeholder={
           field.placeholder ||
