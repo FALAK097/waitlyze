@@ -730,7 +730,7 @@ export async function dispatchPendingOutboxEvents(
       const actionId =
         event.payload && typeof event.payload.actionId === "string" ? event.payload.actionId : "";
       let outcome;
-      if (attempt > 1) {
+      if (event.status === "PROCESSING") {
         outcome = { ok: false, errorCode: "DELIVERY_UNCERTAIN" };
         if (actionId) {
           await db.waitlistComposioAction.updateMany({
@@ -744,16 +744,29 @@ export async function dispatchPendingOutboxEvents(
       } else {
         outcome = await deliverComposioAction(db, event, now);
       }
+      const retry = outcome.errorCode === "RATE_LIMITED" && attempt < MAX_ATTEMPTS;
       await db.outboxEvent.update({
         where: { id: event.id },
         data: {
-          status: outcome.ok ? "DELIVERED" : "FAILED",
-          processedAt: now,
+          status: retry ? "PENDING" : outcome.ok ? "DELIVERED" : "FAILED",
+          ...(retry
+            ? { availableAt: new Date(now.getTime() + RETRY_BASE_MS * 2 ** (attempt - 1)) }
+            : {}),
+          processedAt: retry ? null : now,
           lockedAt: null,
-          payload: { actionId, trigger: event.payload?.trigger },
-          lastErrorCode: outcome.ok ? null : outcome.errorCode || "COMPOSIO_ACTION_FAILED",
+          // Keep only the original reference for a failed delivery, never a copy of answers.
+          ...(outcome.ok ? { payload: { actionId, trigger: event.payload?.trigger } } : {}),
+          lastErrorCode: outcome.skipped
+            ? "SKIPPED_NO_MARKETING_CONSENT"
+            : outcome.ok
+              ? null
+              : outcome.errorCode || "COMPOSIO_ACTION_FAILED",
         },
       });
+      if (retry) {
+        result.retried++;
+        return;
+      }
       if (outcome.ok) result.accepted++;
       else result.failed++;
       return;

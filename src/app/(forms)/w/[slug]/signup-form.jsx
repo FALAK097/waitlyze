@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ConversationalForm } from "@/components/forms/conversational-form";
@@ -396,6 +396,7 @@ function SignupFormInner({
   embedTheme = "light",
   compact = false,
   lifecycle = null,
+  preview = false,
 }) {
   const emailId = useId();
   const referralId = useId();
@@ -448,6 +449,7 @@ function SignupFormInner({
   // Restore local draft and URL query prefill once after mount
   useEffect(() => {
     if (typeof window === "undefined") return;
+    if (preview) return;
     let restoredAnswers = {};
     let restoredEmail = "";
     let restoredPhone = "";
@@ -476,7 +478,13 @@ function SignupFormInner({
     if (urlPhone) restoredPhone = urlPhone.slice(0, 40);
 
     for (const field of customFields) {
-      if (field.type === "file" || field.type === "statement" || field.type === "hidden") continue;
+      if (
+        field.type === "consent" ||
+        field.type === "file" ||
+        field.type === "statement" ||
+        field.type === "hidden"
+      )
+        continue;
       const rawParam =
         (field.paramName ? searchParams.get(field.paramName) : null) ?? searchParams.get(field.id);
       if (rawParam == null || rawParam === "") continue;
@@ -502,17 +510,43 @@ function SignupFormInner({
     if (restoredPhone) setPhone(restoredPhone);
     if (restoredConsent) setMarketingConsent(restoredConsent);
     setHydratedDraft(true);
-  }, [waitListId, searchParams, customFields]);
+  }, [preview, waitListId, searchParams, customFields]);
 
-  // Debounced partial sync for classic single-page mode (ConversationalForm manages its own or shares this effect)
-  useEffect(() => {
-    if (!hydratedDraft || isStepFlow || compact || typeof window === "undefined") return undefined;
-    const draftKey = `waitlyze:draft:${waitListId}`;
-    let resumeToken = localStorage.getItem(`${draftKey}:token`);
-    if (!resumeToken || resumeToken.length < 16) {
-      resumeToken = crypto.randomUUID();
-      localStorage.setItem(`${draftKey}:token`, resumeToken);
+  const logic = useMemo(
+    () => evaluateFormLogic(formConfig, answers, hiddenFieldsMap),
+    [formConfig, answers, hiddenFieldsMap],
+  );
+  const visibleCustomFields = useMemo(
+    () =>
+      customFields.filter(
+        (field) => field.type !== "hidden" && !logic.hiddenFieldIds.has(field.id),
+      ),
+    [customFields, logic.hiddenFieldIds],
+  );
+
+  // Restore before writing, including on step-by-step forms.
+  const sessionRef = useRef(null);
+  const session = useCallback(() => {
+    if (sessionRef.current) return sessionRef.current;
+    const tokenKey = `waitlyze:draft:${waitListId}:token`;
+    let hypeSession = crypto.randomUUID();
+    let resumeToken = crypto.randomUUID();
+    try {
+      hypeSession = localStorage.getItem("hypeSession") || hypeSession;
+      resumeToken = localStorage.getItem(tokenKey) || resumeToken;
+      localStorage.setItem("hypeSession", hypeSession);
+      localStorage.setItem(tokenKey, resumeToken);
+    } catch {
+      // Third-party embeds may have no storage access.
     }
+    sessionRef.current = { hypeSession, resumeToken };
+    return sessionRef.current;
+  }, [waitListId]);
+
+  useEffect(() => {
+    if (!hydratedDraft || busy || result || compact || typeof window === "undefined")
+      return undefined;
+    const draftKey = `waitlyze:draft:${waitListId}`;
     try {
       localStorage.setItem(
         draftKey,
@@ -524,14 +558,10 @@ function SignupFormInner({
     if (!formConfig.enablePartialSubmissions) return undefined;
 
     const timer = setTimeout(() => {
-      let hypeSession = localStorage.getItem("hypeSession");
-      if (!hypeSession) {
-        hypeSession = crypto.randomUUID();
-        localStorage.setItem("hypeSession", hypeSession);
-      }
+      const { hypeSession, resumeToken } = session();
       const hasAnyAnswer = Object.keys(answers).length > 0 || email.trim().length > 0;
       if (!hasAnyAnswer) return;
-      const serialized = customFields
+      const serialized = visibleCustomFields
         .filter((field) => field.type !== "hidden" && field.type !== "statement")
         .map((field) => ({ id: field.id, value: answers[field.id] }));
       fetch("/api/v1/sign_up/partial", {
@@ -550,8 +580,10 @@ function SignupFormInner({
 
     return () => clearTimeout(timer);
   }, [
+    session,
     hydratedDraft,
-    isStepFlow,
+    busy,
+    result,
     compact,
     answers,
     email,
@@ -559,26 +591,15 @@ function SignupFormInner({
     marketingConsent,
     waitListId,
     formConfig.enablePartialSubmissions,
-    customFields,
+    visibleCustomFields,
     hiddenFieldsMap,
   ]);
-
-  const logic = useMemo(
-    () => evaluateFormLogic(formConfig, answers, hiddenFieldsMap),
-    [formConfig, answers, hiddenFieldsMap],
-  );
-  const visibleCustomFields = useMemo(
-    () =>
-      customFields.filter(
-        (field) => field.type !== "hidden" && !logic.hiddenFieldIds.has(field.id),
-      ),
-    [customFields, logic.hiddenFieldIds],
-  );
 
   const turnstileSiteKeyResolved =
     turnstileSiteKey.trim() ||
     (typeof formConfig.turnstileSiteKey === "string" ? formConfig.turnstileSiteKey.trim() : "");
-  const turnstileOn = formConfig.requireTurnstile === true && turnstileSiteKeyResolved !== "";
+  const turnstileOn =
+    !preview && formConfig.requireTurnstile === true && turnstileSiteKeyResolved !== "";
   const embedStyle =
     embedTheme === "dark"
       ? {
@@ -606,6 +627,15 @@ function SignupFormInner({
         return;
       }
     }
+    if (preview) {
+      const ending = formConfig.endingScreens?.find((item) => item.id === logic.endingId);
+      setResult({
+        heading: ending?.title || statusPage.heading,
+        body: ending?.body ?? statusPage.body,
+        notice: "Preview complete. No response was saved.",
+      });
+      return;
+    }
     if (turnstileOn && !turnstileToken) {
       toast.error("Complete the security check and try again.");
       return;
@@ -613,13 +643,8 @@ function SignupFormInner({
 
     setBusy(true);
     try {
-      let hypeSession = localStorage.getItem("hypeSession");
-      if (!hypeSession) {
-        hypeSession = crypto.randomUUID();
-        localStorage.setItem("hypeSession", hypeSession);
-      }
       const draftKey = `waitlyze:draft:${waitListId}`;
-      const resumeToken = localStorage.getItem(`${draftKey}:token`) || undefined;
+      const { hypeSession, resumeToken } = session();
       const serializedAnswers = visibleCustomFields
         .filter((field) => field.type !== "statement")
         .map((field) => ({ id: field.id, value: answers[field.id] }));
@@ -657,6 +682,7 @@ function SignupFormInner({
       }
 
       try {
+        sessionRef.current = null;
         localStorage.removeItem(draftKey);
         localStorage.removeItem(`${draftKey}:token`);
       } catch {
@@ -814,6 +840,7 @@ function SignupFormInner({
       <div className="w-full">
         {overflowNotice}
         <ConversationalForm
+          key={resetKey}
           waitListId={waitListId}
           formConfig={formConfig}
           brand={brand}

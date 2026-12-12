@@ -3,6 +3,7 @@ import {
   ArrowDown01Icon,
   ArrowUp01Icon,
   Delete02Icon,
+  Copy01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
@@ -18,8 +19,8 @@ import { Field, ListField, SelectField, Toggle } from "./snapshot-editor-fields"
 const PRESENTATION_MODES = [
   { id: "landing", label: "Landing page + inline form" },
   { id: "classic", label: "Classic single-page form" },
-  { id: "multistep", label: "Multi-step wizard" },
-  { id: "conversational", label: "Conversational (one question at a time)" },
+  { id: "multistep", label: "Multi-step" },
+  { id: "conversational", label: "Conversational" },
 ];
 
 const SUBMISSION_POLICIES = [
@@ -147,6 +148,15 @@ export function FormPanel({
           onChange={(nextMode) => update({ presentationMode: nextMode })}
         />
 
+        <p className="-mt-1 text-xs leading-relaxed text-product-text-secondary">
+          {presentationMode === "multistep"
+            ? "Assign questions to steps below. Questions with the same step appear together."
+            : presentationMode === "conversational"
+              ? "Show one question at a time. Respondents can go back to change an answer."
+              : presentationMode === "landing"
+                ? "Collect responses alongside your landing page content."
+                : "Show all visible questions on one page."}
+        </p>
         <SelectField
           label="Submission policy"
           value={submissionPolicy}
@@ -301,7 +311,7 @@ export function FormPanel({
                       required: false,
                       placeholder: "",
                       options: [],
-                      step: 1,
+                      step: presentationMode === "multistep" ? customFields.at(-1)?.step || 1 : 1,
                       allowedMimeTypes: [],
                       maxFileSizeMb: Math.min(10, maxUploadMb),
                       paramName: "",
@@ -337,17 +347,43 @@ export function FormPanel({
               key={field.id}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-micro font-semibold text-product-text-secondary">
-                  Q{index + 1} · {field.id}
+                <span
+                  className="min-w-0 truncate text-micro font-semibold text-product-text-secondary"
+                  title={field.id}
+                >
+                  Q{index + 1}
+                  {presentationMode === "multistep" && field.type !== "hidden"
+                    ? ` · Step ${field.step || 1}`
+                    : ""}
                 </span>
                 <div className="flex items-center gap-1">
                   {!isStatic && (
                     <Toggle
-                      label="Req"
+                      label="Required"
                       checked={field.required === true}
                       onChange={(required) => updateField(field.id, { required })}
                     />
                   )}
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={`Duplicate ${field.label || "question"}`}
+                    title="Duplicate question"
+                    disabled={customFields.length >= 60}
+                    onClick={() =>
+                      update({
+                        customFields: customFields.toSpliced(index + 1, 0, {
+                          ...field,
+                          id: makeFieldId("q"),
+                          paramName: "",
+                          label: `${field.label.slice(0, 133)} (copy)`,
+                        }),
+                      })
+                    }
+                  >
+                    <HugeiconsIcon icon={Copy01Icon} size={14} aria-hidden="true" />
+                  </Button>
                   <Button
                     variant="ghost"
                     size="icon-sm"
@@ -452,7 +488,7 @@ export function FormPanel({
                 <SelectField
                   label="Step"
                   value={String(field.step ?? 1)}
-                  options={Array.from({ length: 10 }, (_, idx) => ({
+                  options={Array.from({ length: 30 }, (_, idx) => ({
                     id: String(idx + 1),
                     label: `Step ${idx + 1}`,
                   }))}

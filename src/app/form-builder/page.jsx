@@ -47,7 +47,7 @@ const faqs = [
   ],
   [
     "Does Waitlyze support Typeform-style one-question-at-a-time forms?",
-    "Yes. Pick Conversational mode to present one question per screen with keyboard shortcuts (Enter to advance, 1–9 for choices/ratings), optional welcome screen, and auto-advance.",
+    "Yes. Pick Conversational mode to present one question per screen with keyboard shortcuts (Enter to advance, 1–9 for choices/ratings), an optional welcome screen, and a progress bar.",
   ],
   [
     "Can I use Waitlyze on my existing HTML form?",

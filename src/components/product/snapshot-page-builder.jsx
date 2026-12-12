@@ -49,6 +49,7 @@ import { useRouter } from "next/navigation";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { SignupForm } from "@/app/(forms)/w/[slug]/signup-form";
 import { ColorPicker } from "@/components/reui/color-picker";
 import { UpgradeButton } from "@/components/shared/upgrade-button";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -58,6 +59,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import { FontPicker } from "@/components/ui/font-picker";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -766,7 +768,7 @@ export function SnapshotPageBuilder({
         >
           {[
             ["page", "Hosted page"],
-            ["status", "After signup"],
+            ["status", waitList.kind === "FORM" ? "After submission" : "After signup"],
             ["publish", "Publish & share"],
           ].map(([id, label]) => (
             <Button
@@ -1042,7 +1044,7 @@ export function SnapshotPageBuilder({
             {panel === "templates" && (
               <div className="grid gap-3 px-3 pt-1 pb-6">
                 <p className="px-1 text-micro leading-relaxed text-product-text-secondary">
-                  Use style keeps your blocks, signup form, after-signup states, SEO, logo, and
+                  Use style keeps your blocks, questions, confirmation screens, SEO, logo, and
                   powered-by preference. Replace page changes its blocks, copy, and visual style.
                 </p>
                 {templates.map((template) => (
@@ -1094,6 +1096,34 @@ export function SnapshotPageBuilder({
             data-mobile-mode={mobileMode}
           >
             <div className="flex h-canvas-tools items-center justify-end text-caption text-product-text-secondary">
+              {waitList.kind === "FORM" && (
+                <Dialog>
+                  <DialogTrigger
+                    render={
+                      <Button type="button" variant="outline" size="sm" className="mr-auto" />
+                    }
+                  >
+                    Try form
+                  </DialogTrigger>
+                  <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-2xl">
+                    <DialogTitle>Try your form</DialogTitle>
+                    <DialogDescription>
+                      Check the questions and ending before publishing. Answers stay in this
+                      preview. Files won’t upload.
+                    </DialogDescription>
+                    <WaitlistSignupPreview form={snapshot.form} brand={snapshot.brand}>
+                      <SignupForm
+                        preview
+                        kind="FORM"
+                        formConfig={snapshot.form}
+                        statusPage={snapshot.statusPage}
+                        brand={snapshot.brand}
+                        showReferrals={false}
+                      />
+                    </WaitlistSignupPreview>
+                  </DialogContent>
+                </Dialog>
+              )}
               <TooltipProvider>
                 <div className="flex items-center gap-0.5">
                   <Tooltip>

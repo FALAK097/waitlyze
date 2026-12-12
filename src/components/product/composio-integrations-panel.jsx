@@ -36,7 +36,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  COMPOSIO_ALLOWED_TOKEN_SET,
+  isComposioToken,
   COMPOSIO_TEMPLATE_TOKENS,
   FEATURED_COMPOSIO_BY_SLUG,
   VISIBLE_COMPOSIO_TOOLKITS,
@@ -44,9 +44,10 @@ import {
 } from "@/lib/integrations/composio-presets.mjs";
 
 import { IntegrationGridCard } from "./integration-grid-card";
+import { DeliveryLog, ResponseMapping } from "./response-sync";
 
 const TRIGGERS = [
-  ["VERIFIED_SIGNUP", "Subscriber confirms email"],
+  ["VERIFIED_SIGNUP", "Response or signup is verified"],
   ["MILESTONE_COUNTS", "Signup milestone reached"],
   ["REWARD_TIER_UNLOCKED", "Referral reward unlocked"],
 ];
@@ -100,7 +101,7 @@ function validateArgumentsJson(argumentsText) {
       if (typeof value === "string") {
         for (const match of value.matchAll(TOKEN_SCAN_RE)) {
           const token = match[1].trim();
-          if (!COMPOSIO_ALLOWED_TOKEN_SET.has(token)) {
+          if (!isComposioToken(token)) {
             unknownTokens.add(token);
           }
         }
@@ -200,7 +201,7 @@ export function ComposioIntegrationsPanel({
   }, [toolSearch]);
 
   const waitlistNameById = useMemo(
-    () => new Map(waitlists.map((item) => [item.id, item.name || "Untitled waitlist"])),
+    () => new Map(waitlists.map((item) => [item.id, item.name || "Untitled project"])),
     [waitlists],
   );
 
@@ -1062,7 +1063,7 @@ export function ComposioIntegrationsPanel({
           <SheetHeader>
             <SheetTitle>{activeToolkit?.name || "Integration"}</SheetTitle>
             <SheetDescription>
-              Manage connected accounts and configure automations that run across all waitlists or a
+              Manage connected accounts and configure automations that run across all projects or a
               specific waitlist.
             </SheetDescription>
           </SheetHeader>
@@ -1187,8 +1188,8 @@ export function ComposioIntegrationsPanel({
                   <ul className="m-0 grid list-none gap-2 p-0">
                     {activeToolkitActions.map((action) => {
                       const scopeLabel = action.waitListId
-                        ? waitlistNameById.get(action.waitListId) || "Selected waitlist"
-                        : "All waitlists";
+                        ? waitlistNameById.get(action.waitListId) || "Selected project"
+                        : "All projects";
                       return (
                         <li
                           key={action.id}
@@ -1215,6 +1216,9 @@ export function ComposioIntegrationsPanel({
                               {action.enabled ? "Enabled" : "Paused"}
                             </Badge>
                           </div>
+                          {canManage && (
+                            <DeliveryLog workspaceId={workspaceId} actionId={action.id} />
+                          )}
                           {canManage ? (
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
@@ -1341,17 +1345,17 @@ export function ComposioIntegrationsPanel({
                       disabled={savingAction}
                     >
                       <SelectTrigger id="integration-waitlist" className="w-full">
-                        <SelectValue placeholder="All waitlists">
+                        <SelectValue placeholder="All projects">
                           {appliesToWaitlistId
-                            ? waitlistNameById.get(appliesToWaitlistId) || "Selected waitlist"
-                            : "All waitlists"}
+                            ? waitlistNameById.get(appliesToWaitlistId) || "Selected project"
+                            : "All projects"}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent align="start">
-                        <SelectItem value={ALL_WAITLISTS_VALUE}>All waitlists</SelectItem>
+                        <SelectItem value={ALL_WAITLISTS_VALUE}>All projects</SelectItem>
                         {waitlists.map((waitlist) => (
                           <SelectItem key={waitlist.id} value={waitlist.id}>
-                            {waitlist.name || "Untitled waitlist"}
+                            {waitlist.name || "Untitled project"}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -1361,8 +1365,8 @@ export function ComposioIntegrationsPanel({
                         <AlertDescription>
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span>
-                              Couldn’t load your workspace waitlists. Reload to target a specific
-                              waitlist.
+                              Couldn’t load your workspace projects. Reload to target a specific
+                              project.
                             </span>
                             <Button
                               type="button"
@@ -1377,6 +1381,36 @@ export function ComposioIntegrationsPanel({
                       </Alert>
                     ) : null}
                   </div>
+
+                  {appliesToWaitlistId && (
+                    <ResponseMapping
+                      key={appliesToWaitlistId}
+                      workspaceId={workspaceId}
+                      projectId={appliesToWaitlistId}
+                      sheets={openToolkit === "googlesheets"}
+                      onCopy={copyToken}
+                      onApply={(args) => {
+                        const slug = "GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND";
+                        setTrigger("VERIFIED_SIGNUP");
+                        setToolSlug(slug);
+                        setSelectedToolMeta(
+                          tools.find((item) => item.slug === slug) || {
+                            slug,
+                            name: "Append values to spreadsheet",
+                          },
+                        );
+                        setArgumentsDirty(true);
+                        setArgumentsText(JSON.stringify(args, null, 2));
+                        setActionError("");
+                        toast.success("Columns mapped. Save the automation below.");
+                      }}
+                    />
+                  )}
+                  {!appliesToWaitlistId && openToolkit === "googlesheets" && (
+                    <p className="m-0 text-xs text-product-text-secondary">
+                      Choose a project above to map its questions to spreadsheet columns.
+                    </p>
+                  )}
 
                   <div className="grid gap-1.5">
                     <Label htmlFor="integration-trigger">When this happens</Label>

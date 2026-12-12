@@ -178,6 +178,9 @@ export async function maybeNotifySignupMilestone(db, waitListId, { signupId } = 
         data: {
           eventKey: `posthog:milestone:${waitListId}:${count}`,
           type: "ANALYTICS_MILESTONE_CLAIMED",
+          // This row is the deduplication receipt for inline tracking, not a send job.
+          status: "DELIVERED",
+          processedAt: new Date(),
           waitListId,
           payload: { count },
         },

@@ -27,7 +27,20 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function StarRatingInput({ id, field, value, onChange, showKeys = false }) {
+function moveRadio(event) {
+  const offset = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+  if (!offset) return;
+  event.preventDefault();
+  const radios = Array.from(
+    event.currentTarget.closest('[role="radiogroup"]').querySelectorAll('[role="radio"]'),
+  );
+  const next =
+    radios[(radios.indexOf(event.currentTarget) + offset + radios.length) % radios.length];
+  next.focus();
+  next.click();
+}
+
+function StarRatingInput({ id, field, value, onChange }) {
   const max = Math.min(Math.max(Number(field.max || 5), 3), 10);
   const current = Number(value) || 0;
   return (
@@ -40,17 +53,18 @@ function StarRatingInput({ id, field, value, onChange, showKeys = false }) {
             key={score}
             type="button"
             role="radio"
+            tabIndex={(current >= 1 && current <= max ? selected : idx === 0) ? 0 : -1}
+            onKeyDown={moveRadio}
             aria-checked={selected}
             onClick={() => onChange(score)}
             className={cn(
-              "inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-wl border px-3 text-sm font-semibold transition",
+              "inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-wl border px-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",
               selected
                 ? "border-wl-button bg-wl-button text-wl-button-text"
                 : "border-wl-input-border bg-wl-input text-wl-input-text hover:border-wl-button",
             )}
           >
             <span>{score}</span>
-            {showKeys && score <= 9 ? <span className="text-micro opacity-60">{score}</span> : null}
           </button>
         );
       })}
@@ -62,8 +76,8 @@ function NpsScaleInput({ id, field, value, onChange }) {
   const hasVal = value !== undefined && value !== null && value !== "";
   const current = hasVal ? Number(value) : -1;
   return (
-    <div id={id} role="radiogroup" aria-label={field.label} className="grid gap-2">
-      <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-11">
+    <div id={id} role="radiogroup" aria-label={field.label} className="@container grid gap-2">
+      <div className="grid grid-cols-6 gap-1.5 @min-[28rem]:grid-cols-11">
         {Array.from({ length: 11 }, (_, score) => {
           const selected = current === score;
           return (
@@ -71,10 +85,12 @@ function NpsScaleInput({ id, field, value, onChange }) {
               key={score}
               type="button"
               role="radio"
+              tabIndex={(current >= 0 && current <= 10 ? selected : score === 0) ? 0 : -1}
+              onKeyDown={moveRadio}
               aria-checked={selected}
               onClick={() => onChange(score)}
               className={cn(
-                "flex h-11 items-center justify-center rounded-wl border text-sm font-semibold transition",
+                "flex h-11 items-center justify-center rounded-wl border text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",
                 selected
                   ? "border-wl-button bg-wl-button text-wl-button-text"
                   : "border-wl-input-border bg-wl-input text-wl-input-text hover:border-wl-button",
@@ -85,9 +101,9 @@ function NpsScaleInput({ id, field, value, onChange }) {
           );
         })}
       </div>
-      <div className="flex items-center justify-between text-xs text-wl-muted">
+      <div className="flex items-center justify-between gap-3 text-xs text-wl-muted">
         <span>0 — Not at all likely</span>
-        <span>10 — Extremely likely</span>
+        <span className="text-right">10 — Extremely likely</span>
       </div>
     </div>
   );
@@ -107,6 +123,10 @@ function FileUploadField({ id, field, value, onChange, waitListId }) {
     setUploadError("");
     if (file.size > maxMb * 1024 * 1024) {
       setUploadError(`File exceeds ${maxMb} MB limit.`);
+      return;
+    }
+    if (!waitListId) {
+      onChange({ key: "form-uploads/preview", name: file.name, size: file.size, type: file.type });
       return;
     }
     setUploading(true);
@@ -269,7 +289,13 @@ export function RichFieldInput({
 
   const labelEl = (
     <div className="grid gap-0.5 text-left">
-      <label htmlFor={baseId} className="block text-sm font-bold text-wl-text">
+      <label
+        htmlFor={baseId}
+        className={cn(
+          "block font-bold wrap-anywhere text-wl-text",
+          showShortcuts ? "text-lg leading-snug sm:text-xl" : "text-sm",
+        )}
+      >
         {field.label}
         {field.required ? <span aria-hidden="true"> *</span> : null}
       </label>
@@ -311,10 +337,12 @@ export function RichFieldInput({
                 key={option}
                 type="button"
                 role="radio"
+                tabIndex={(options.includes(value) ? selected : idx === 0) ? 0 : -1}
+                onKeyDown={moveRadio}
                 aria-checked={selected}
                 onClick={() => onChange(option)}
                 className={cn(
-                  "flex items-center justify-between gap-3 rounded-wl border px-4 py-3 text-left text-sm font-medium transition",
+                  "flex items-center justify-between gap-3 rounded-wl border px-4 py-3 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",
                   selected
                     ? "border-wl-button bg-wl-button text-wl-button-text"
                     : "border-wl-input-border bg-wl-input text-wl-input-text hover:border-wl-button",
@@ -400,7 +428,7 @@ export function RichFieldInput({
                 aria-pressed={active}
                 onClick={() => toggle(option)}
                 className={cn(
-                  "flex items-center justify-between gap-2 rounded-wl border px-3.5 py-2.5 text-left text-sm font-medium transition",
+                  "flex items-center justify-between gap-2 rounded-wl border px-3.5 py-2.5 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",
                   active
                     ? "border-wl-button bg-wl-button text-wl-button-text"
                     : "border-wl-input-border bg-wl-input text-wl-input-text hover:border-wl-button",
@@ -422,13 +450,7 @@ export function RichFieldInput({
     return (
       <div className="grid gap-2">
         {labelEl}
-        <StarRatingInput
-          id={baseId}
-          field={field}
-          value={value}
-          onChange={onChange}
-          showKeys={showShortcuts}
-        />
+        <StarRatingInput id={baseId} field={field} value={value} onChange={onChange} />
       </div>
     );
   }

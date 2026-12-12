@@ -1976,7 +1976,7 @@ const definitions = [
         {
           id: "nps-score",
           label: "How likely are you to recommend us to a friend or colleague?",
-          description: "0 = Not at all likely · 10 = Extremely likely",
+          description: "",
           type: "nps",
           required: true,
           min: 0,
@@ -2282,7 +2282,7 @@ export const BLOCK_TYPES = [
   },
   {
     type: "form",
-    label: "Signup form",
+    label: "Form",
     category: "Essentials",
     description: "Email signup form anywhere on the page.",
   },

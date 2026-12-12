@@ -9,10 +9,12 @@ Every Waitlyze workspace includes **Projects** for both **Waitlists** (`/w/[slug
 
 Pick a layout in **Page builder -> Form builder -> Mode & collection**:
 
-- **Conversational**: Presents one question per screen with progress bar, `Enter` to advance, `1-9` shortcuts, and auto-advance on choice/rating/NPS fields.
-- **Multi-step wizard**: Groups questions by `step` (`1-30`) with Back/Continue navigation and final contact step.
+- **Conversational**: Shows one question at a time. Use arrow keys to change a selection, then choose **Continue**. Use **Shift + Enter** to go back outside long text fields.
+- **Multi-step**: Groups questions by `step` (`1-30`) with Back/Continue navigation and final contact step.
 - **Classic single page**: Renders all active fields cleanly on one card.
 - **Landing page**: Displays full page sections (`Hero`, `Features`, `FAQ`) alongside the inline form.
+
+Choose **Try form** in the builder to walk through your draft without saving answers or uploading files. On mobile, open **Preview** first.
 
 ## Field types & collection rules
 
@@ -27,3 +29,12 @@ Waitlyze supports up to **60 fields** across **15 types**: Short text, Long text
 - **Logic rules**: Evaluate `equals`, `not_equals`, `contains`, `gte`, `lte`, `is_checked`, and `is_not_empty` to `show_field`, `hide_field`, `add_points` (`qualificationScore`), `add_tag`, `route_ending`, or `disqualify`.
 - **Schedule & capacity**: Set `maxSubmissions`, `opensAt`, and `closesAt`, and pick between closing submissions or overflowing into waitlist mode.
 - **Form Insights**: View completion funnel, tag counts, choice splits, Net Promoter Score segments, star histograms, and searchable open-text replies under **Insights**.
+
+## Send responses to Google Sheets
+
+1. Open **Settings → Integrations**, connect Google Sheets, and select a published project under **Applies to**.
+2. Paste the spreadsheet link and enter the exact name of an empty tab.
+3. Choose **Copy headings** and paste into cell A1. Choose **Use these columns**, then save the automation.
+4. Test with sample data and enable the automation. Each verified response adds a row with its ID, verification time, email if collected, and answers. Files and hidden fields are excluded.
+
+Column order stays fixed when you reorder questions. To add a new question, update the mapping and headings together. Use **Recent deliveries** to check the latest 20 events. Waitlyze retries rate limits with increasing delays. Check the sheet for the response ID before retrying a failure. If delivery is uncertain, automatic replay stops to prevent duplicates.

@@ -2,6 +2,8 @@ import { integrationLogo } from "./logos.mjs";
 
 export const COMPOSIO_TEMPLATE_TOKENS = Object.freeze([
   ["subscriber.email", "Subscriber email"],
+  ["response.id", "Response ID"],
+  ["response.email", "Response email (blank for anonymous forms)"],
   ["subscriber.name", "Subscriber name"],
   ["subscriber.phone", "Subscriber phone"],
   ["subscriber.marketingConsent", "Current marketing consent (boolean)"],
@@ -20,6 +22,10 @@ export const COMPOSIO_TEMPLATE_TOKENS = Object.freeze([
 ]);
 
 export const COMPOSIO_ALLOWED_TOKEN_SET = new Set(COMPOSIO_TEMPLATE_TOKENS.map(([token]) => token));
+
+export function isComposioToken(token) {
+  return COMPOSIO_ALLOWED_TOKEN_SET.has(token) || /^answer\.[a-zA-Z0-9-]{1,40}$/.test(token);
+}
 
 export const FEATURED_COMPOSIO_CATEGORIES = Object.freeze([
   { slug: "chat", name: "Team chat" },
@@ -42,7 +48,7 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
   {
     slug: "googlesheets",
     name: "Google Sheets",
-    description: "Append verified subscribers, referral counts, and UTM fields to a live sheet.",
+    description: "Send form answers and verified signups to a spreadsheet.",
     categorySlug: "spreadsheets",
     categoryName: "Spreadsheets & databases",
   },

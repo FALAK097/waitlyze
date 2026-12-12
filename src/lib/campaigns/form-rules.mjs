@@ -160,6 +160,43 @@ function matchesRule(rawVal, operator, expectedRaw) {
   return false;
 }
 
+export function makeFormSteps({
+  customFields,
+  presentationMode,
+  collectEmail,
+  collectPhone,
+  requireConsent,
+}) {
+  const steps = [];
+
+  if (presentationMode === "conversational") {
+    for (const field of customFields) {
+      steps.push({ id: `q-${field.id}`, kind: "field", fields: [field] });
+    }
+    if (collectEmail || collectPhone || requireConsent || steps.length === 0) {
+      steps.push({ id: "contact", kind: "contact", fields: [] });
+    }
+    return steps;
+  }
+
+  // Multi-step mode: group by field.step (1..30)
+  const grouped = new Map();
+  for (const field of customFields) {
+    const stepNum = Number.isInteger(field.step) && field.step >= 1 ? field.step : 1;
+    const list = grouped.get(stepNum) || [];
+    list.push(field);
+    grouped.set(stepNum, list);
+  }
+  const sortedKeys = Array.from(grouped.keys()).sort((a, b) => a - b);
+  for (const key of sortedKeys) {
+    steps.push({ id: `step-${key}`, kind: "group", fields: grouped.get(key) });
+  }
+  if (collectEmail || collectPhone || requireConsent || steps.length === 0) {
+    steps.push({ id: "contact", kind: "contact", fields: [] });
+  }
+  return steps;
+}
+
 export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {}) {
   const rules = Array.isArray(form?.logicRules) ? form.logicRules : [];
   const endings = Array.isArray(form?.endingScreens) ? form.endingScreens : [];

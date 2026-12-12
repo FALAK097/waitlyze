@@ -9,6 +9,7 @@ import {
   SocialFollowTasks,
 } from "@/components/product/referral-cockpit";
 import { ShareButtons } from "@/components/product/share-buttons";
+import { makeFormSteps, evaluateFormLogic } from "@/lib/campaigns/form-rules.mjs";
 import { fontFamilyValue, googleFontsStylesheet } from "@/lib/google-fonts.mjs";
 import { socialFollowEntries } from "@/lib/referral-cockpit.mjs";
 import { normalizeRewardsConfig, readRewardTiers } from "@/lib/referrals/rewards-config.mjs";
@@ -1015,24 +1016,44 @@ function SignupPreviewCustomField({ field }) {
   );
 }
 
-export function WaitlistSignupPreview({ form, brand }) {
+export function WaitlistSignupPreview({ form, brand, children }) {
   const fontStylesheet = brand ? googleFontsStylesheet([brand.headingFont, brand.bodyFont]) : null;
-  const customFields = (Array.isArray(form.customFields) ? form.customFields : []).filter(
-    (field) => field.type !== "hidden",
+  const { hiddenFieldIds } = evaluateFormLogic(form);
+  const customFields = (form.customFields || []).filter(
+    (field) => field.type !== "hidden" && !hiddenFieldIds.has(field.id),
   );
-  const showPhone = Boolean(form.collectPhone || form.requirePhone);
-  const collectEmail = form.submissionPolicy !== "anonymous" && form.collectEmail !== false;
-  const presentationMode = form.presentationMode || "classic";
+  const presentationMode = form.presentationMode;
   const isStepFlow = presentationMode === "conversational" || presentationMode === "multistep";
-
+  const phone = Boolean(form.collectPhone || form.requirePhone);
+  const email = form.submissionPolicy !== "anonymous" && form.collectEmail !== false;
+  const steps = isStepFlow
+    ? makeFormSteps({
+        customFields,
+        presentationMode,
+        collectEmail: email,
+        collectPhone: phone,
+        requireConsent: form.requireConsent,
+      })
+    : [];
+  const showContact = !isStepFlow || steps[0].kind === "contact";
+  const collectEmail = showContact && email;
+  const showPhone = showContact && phone;
+  const progress = Math.round(100 / Math.max(steps.length, 1));
+  const welcome = isStepFlow && (form.welcomeTitle || form.welcomeBody);
   return (
     <div
-      className={cn("w-full text-wl-text", brand && "rounded-wl bg-wl-page p-8 font-wl-body")}
+      className={cn(
+        "w-full text-wl-text",
+        brand && "rounded-wl bg-wl-page p-3 font-wl-body sm:p-6",
+      )}
       aria-label="Signup form preview"
       style={
         brand
           ? {
               "--wl-page": brand.pageBackground,
+              "--wl-surface": brand.surfaceColor,
+              "--wl-accent": brand.accentColor,
+              "--wl-input-text": brand.inputTextColor,
               "--wl-text": brand.textColor,
               "--wl-muted": brand.mutedColor,
               "--wl-button": brand.buttonColor,
@@ -1049,37 +1070,54 @@ export function WaitlistSignupPreview({ form, brand }) {
       {fontStylesheet ? (
         <link href={fontStylesheet} rel="stylesheet" precedence="waitlyze-fonts" />
       ) : null}
-      {isStepFlow && form.showProgressBar !== false ? (
-        <div className="mb-4 grid gap-1.5">
-          <div className="flex items-center justify-between text-micro text-wl-muted">
-            <span>
-              {presentationMode === "conversational" ? "Conversational mode" : "Multi-step flow"}
+      {children ??
+        (welcome ? (
+          <div className="grid gap-4 rounded-wl bg-wl-surface p-6 text-left">
+            <strong className="font-wl-heading text-2xl">{form.welcomeTitle}</strong>
+            <span className="text-wl-muted">{form.welcomeBody}</span>
+            <span className="inline-flex min-h-12 items-center justify-self-start rounded-wl bg-wl-button px-5 font-bold text-wl-button-text">
+              {form.welcomeButtonText || "Start"}
             </span>
-            <span>Step 1</span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-wl-input-border">
-            <div className="h-full w-1/3 rounded-full bg-wl-button" />
-          </div>
-        </div>
-      ) : null}
-      <div className="grid gap-3">
-        {collectEmail ? <SignupPreviewEmailRow form={form} /> : null}
-        {showPhone ? <SignupPreviewPhoneField requirePhone={form.requirePhone} /> : null}
-        {customFields.map((field) => (
-          <SignupPreviewCustomField key={field.id} field={field} />
+        ) : (
+          <>
+            {steps.length > 1 && form.showProgressBar !== false ? (
+              <div className="mb-4 grid gap-1.5">
+                <div className="flex items-center justify-between text-micro text-wl-muted">
+                  <span>
+                    {presentationMode === "conversational" ? "Question" : "Step"} 1 of{" "}
+                    {steps.length}
+                  </span>
+                  <span>{progress}%</span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-wl-input-border">
+                  <div
+                    className="h-full w-(--bar-w) rounded-full bg-wl-button"
+                    style={{ "--bar-w": `${progress}%` }}
+                  />
+                </div>
+              </div>
+            ) : null}
+            <div className="grid gap-3">
+              {collectEmail ? <SignupPreviewEmailRow form={form} /> : null}
+              {showPhone ? <SignupPreviewPhoneField requirePhone={form.requirePhone} /> : null}
+              {(steps[0]?.fields ?? customFields).map((field) => (
+                <SignupPreviewCustomField key={field.id} field={field} />
+              ))}
+              {!collectEmail ? (
+                <span className="mt-1 inline-flex h-12 items-center justify-center rounded-wl bg-wl-button px-5 font-bold text-wl-button-text">
+                  {steps.length > 1 ? "Continue" : form.buttonText || "Submit"}
+                </span>
+              ) : null}
+            </div>
+            {showContact && form.requireConsent ? (
+              <div className="mt-3 flex items-start gap-2.5 text-caption leading-relaxed font-normal text-wl-muted">
+                <span className="mt-px size-4 shrink-0 rounded border border-wl-input-border bg-wl-input" />
+                <span>{form.consentLabel}</span>
+              </div>
+            ) : null}
+          </>
         ))}
-        {!collectEmail ? (
-          <span className="mt-1 inline-flex h-12 items-center justify-center rounded-wl bg-wl-button px-5 font-bold text-wl-button-text">
-            {form.buttonText || "Submit"}
-          </span>
-        ) : null}
-      </div>
-      {form.requireConsent ? (
-        <div className="mt-3 flex items-start gap-2.5 text-caption leading-relaxed font-normal text-wl-muted">
-          <span className="mt-px size-4 shrink-0 rounded border border-wl-input-border bg-wl-input" />
-          <span>{form.consentLabel}</span>
-        </div>
-      ) : null}
     </div>
   );
 }

@@ -6,53 +6,15 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { evaluateFormLogic } from "@/lib/campaigns/form-rules.mjs";
+import {
+  evaluateFormLogic,
+  makeFormSteps,
+  sanitizeCustomFieldAnswers,
+  validatePhoneNumber,
+} from "@/lib/campaigns/form-rules.mjs";
 import { cn } from "@/lib/utils";
 
 import { RichFieldInput } from "./rich-field-inputs";
-
-function isAnswerPresent(field, value) {
-  if (field.type === "statement" || field.type === "hidden") return true;
-  if (field.type === "checkbox" || field.type === "consent") return value === true;
-  if (field.type === "multiselect") return Array.isArray(value) && value.length > 0;
-  if (field.type === "rating") return typeof value === "number" && value >= 1;
-  if (field.type === "nps") return value !== "" && value != null && Number.isFinite(Number(value));
-  if (field.type === "file") return Boolean(value && typeof value === "object" && value.key);
-  return typeof value === "string"
-    ? value.trim().length > 0
-    : value != null && String(value).trim().length > 0;
-}
-
-function makeSteps({ customFields, presentationMode, collectEmail, collectPhone, requireConsent }) {
-  const steps = [];
-
-  if (presentationMode === "conversational") {
-    for (const field of customFields) {
-      steps.push({ id: `q-${field.id}`, kind: "field", fields: [field] });
-    }
-    if (collectEmail || collectPhone || requireConsent || steps.length === 0) {
-      steps.push({ id: "contact", kind: "contact", fields: [] });
-    }
-    return steps;
-  }
-
-  // Multi-step mode: group by field.step (1..30)
-  const grouped = new Map();
-  for (const field of customFields) {
-    const stepNum = Number.isInteger(field.step) && field.step >= 1 ? field.step : 1;
-    const list = grouped.get(stepNum) || [];
-    list.push(field);
-    grouped.set(stepNum, list);
-  }
-  const sortedKeys = Array.from(grouped.keys()).sort((a, b) => a - b);
-  for (const key of sortedKeys) {
-    steps.push({ id: `step-${key}`, kind: "group", fields: grouped.get(key) });
-  }
-  if (collectEmail || collectPhone || requireConsent || steps.length === 0) {
-    steps.push({ id: "contact", kind: "contact", fields: [] });
-  }
-  return steps;
-}
 
 /**
  * Interactive Typeform-style conversational and multi-step form runtime with
@@ -92,7 +54,7 @@ export function ConversationalForm({
   const [started, setStarted] = useState(!hasWelcome);
   const [stepIndex, setStepIndex] = useState(0);
   const [stepError, setStepError] = useState("");
-  const autoAdvanceTimerRef = useRef(null);
+  const stepRef = useRef(null);
 
   const rawCustomFields = useMemo(
     () => (Array.isArray(formConfig.customFields) ? formConfig.customFields : []),
@@ -114,7 +76,7 @@ export function ConversationalForm({
 
   const steps = useMemo(
     () =>
-      makeSteps({
+      makeFormSteps({
         customFields: visibleFields,
         presentationMode: mode,
         collectEmail,
@@ -130,81 +92,28 @@ export function ConversationalForm({
   const progressPct =
     steps.length > 0 ? Math.round(((safeIndex + (started ? 1 : 0)) / steps.length) * 100) : 100;
 
-  // Persist local draft & send debounced partial submission if enabled
   useEffect(() => {
-    if (!started || typeof window === "undefined") return undefined;
-    const draftKey = `waitlyze:draft:${waitListId}`;
-    let resumeToken = localStorage.getItem(`${draftKey}:token`);
-    if (!resumeToken || resumeToken.length < 16) {
-      resumeToken = crypto.randomUUID();
-      localStorage.setItem(`${draftKey}:token`, resumeToken);
-    }
-    try {
-      localStorage.setItem(
-        draftKey,
-        JSON.stringify({ answers, email, phone, marketingConsent, updatedAt: Date.now() }),
-      );
-    } catch {
-      // Ignore storage quota errors
-    }
-    if (!formConfig.enablePartialSubmissions) return undefined;
-
-    const timer = setTimeout(() => {
-      let hypeSession = localStorage.getItem("hypeSession");
-      if (!hypeSession) {
-        hypeSession = crypto.randomUUID();
-        localStorage.setItem("hypeSession", hypeSession);
-      }
-      const serialized = visibleFields.map((field) => ({ id: field.id, value: answers[field.id] }));
-      if (serialized.length === 0 && !email) return;
-      fetch("/api/v1/sign_up/partial", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          waitListId,
-          hypeSession,
-          resumeToken,
-          email: email || "",
-          customFields: serialized,
-          hiddenFields: hiddenFieldsMap,
-        }),
-      }).catch(() => {});
-    }, 1200);
-
-    return () => clearTimeout(timer);
-  }, [
-    answers,
-    email,
-    phone,
-    marketingConsent,
-    started,
-    waitListId,
-    formConfig.enablePartialSubmissions,
-    visibleFields,
-    hiddenFieldsMap,
-  ]);
-
-  useEffect(() => {
-    return () => {
-      if (autoAdvanceTimerRef.current) clearTimeout(autoAdvanceTimerRef.current);
-    };
-  }, []);
+    if (started) stepRef.current?.focus({ preventScroll: true });
+  }, [started, currentStep?.id]);
 
   const validateCurrentStep = useCallback(() => {
     if (!currentStep) return true;
-    for (const field of currentStep.fields) {
-      if (field.required && !isAnswerPresent(field, answers[field.id])) {
-        setStepError(`Please complete “${field.label}”.`);
-        return false;
-      }
+    const { error } = sanitizeCustomFieldAnswers(
+      { customFields: currentStep.fields },
+      currentStep.fields.map(({ id }) => ({ id, value: answers[id] })),
+    );
+    if (error) {
+      setStepError(error);
+      return false;
     }
     if (currentStep.kind === "contact") {
       if (requireEmail && !email.trim()) {
         setStepError("Please enter your email address.");
         return false;
       }
-      if (formConfig.requirePhone && !phone.trim()) {
-        setStepError("Please enter your phone number.");
+      const phoneError = validatePhoneNumber(phone, formConfig);
+      if (phoneError) {
+        setStepError(phoneError);
         return false;
       }
       if (formConfig.requireConsent && !marketingConsent) {
@@ -223,9 +132,8 @@ export function ConversationalForm({
     answers,
     requireEmail,
     email,
-    formConfig.requirePhone,
+    formConfig,
     phone,
-    formConfig.requireConsent,
     marketingConsent,
     turnstileRequired,
     turnstileReady,
@@ -238,7 +146,7 @@ export function ConversationalForm({
       setStepError("");
       return;
     }
-    if (!validateCurrentStep()) return;
+    if (!stepRef.current?.closest("form")?.reportValidity() || !validateCurrentStep()) return;
     if (isLastStep) {
       onSubmitFinal();
       return;
@@ -259,53 +167,47 @@ export function ConversationalForm({
   const handleFieldChange = (field, nextValue) => {
     onAnswerChange(field.id, nextValue);
     setStepError("");
-    if (
-      mode === "conversational" &&
-      !isLastStep &&
-      (field.type === "select" || field.type === "rating" || field.type === "nps")
-    ) {
-      if (autoAdvanceTimerRef.current) clearTimeout(autoAdvanceTimerRef.current);
-      autoAdvanceTimerRef.current = setTimeout(() => {
-        setStepIndex((idx) => Math.min(idx + 1, steps.length - 1));
-      }, 180);
-    }
   };
 
+  function handleKeyDown(event) {
+    if (busy || event.defaultPrevented || event.isComposing || event.altKey) return;
+    const target = event.target;
+    if (target.closest("a,select,[role=combobox],[contenteditable=true]")) return;
+    if (event.key === "Enter") {
+      if (target.tagName === "TEXTAREA" && !(event.metaKey || event.ctrlKey)) return;
+      if (!event.shiftKey && target.closest("button,input[type=file]")) return;
+      event.preventDefault();
+      if (!event.repeat) {
+        if (event.shiftKey) goBack();
+        else goNext();
+      }
+      return;
+    }
+    if (
+      target.matches("input,textarea") ||
+      event.metaKey ||
+      event.ctrlKey ||
+      mode !== "conversational"
+    )
+      return;
+    const field = currentStep?.fields[0];
+    if (!field || !/^[1-9a-i]$/i.test(event.key)) return;
+    const index = "abcdefghi".indexOf(event.key.toLowerCase());
+    const number = index < 0 ? Number(event.key) : index + 1;
+    if (field.type === "select" && field.options?.[number - 1] !== undefined) {
+      event.preventDefault();
+      handleFieldChange(field, field.options[number - 1]);
+    } else if (field.type === "rating" && index < 0 && number <= (field.max || 5)) {
+      event.preventDefault();
+      handleFieldChange(field, number);
+    }
+  }
+
+  const formRef = useRef(null);
   useEffect(() => {
-    if (typeof window === "undefined") return undefined;
-    const onKeyDown = (event) => {
-      const target = event.target;
-      const isTextArea = target?.tagName === "TEXTAREA";
-      const isTyping = target?.tagName === "INPUT" || isTextArea || target?.tagName === "SELECT";
-
-      if (event.key === "Enter") {
-        if (isTextArea && !(event.metaKey || event.ctrlKey)) return;
-        event.preventDefault();
-        goNext();
-        return;
-      }
-
-      if (
-        !isTyping &&
-        started &&
-        mode === "conversational" &&
-        currentStep?.kind === "field" &&
-        currentStep.fields.length === 1 &&
-        /^[1-9]$/.test(event.key)
-      ) {
-        const num = Number.parseInt(event.key, 10);
-        const f = currentStep.fields[0];
-        if (f.type === "select" && Array.isArray(f.options) && f.options[num - 1] !== undefined) {
-          event.preventDefault();
-          handleFieldChange(f, f.options[num - 1]);
-        } else if (f.type === "rating" && num <= (f.max || 5)) {
-          event.preventDefault();
-          handleFieldChange(f, num);
-        }
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    const form = formRef.current;
+    form?.addEventListener("keydown", handleKeyDown);
+    return () => form?.removeEventListener("keydown", handleKeyDown);
   });
 
   if (!started) {
@@ -327,36 +229,48 @@ export function ConversationalForm({
             {formConfig.welcomeButtonText || "Start"}
             <HugeiconsIcon icon={ArrowRight01Icon} size={16} aria-hidden="true" />
           </Button>
-          <span className="text-xs text-wl-muted">Press Enter ↵</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div
-      className="grid w-full gap-5 rounded-wl bg-wl-surface p-6 text-left text-wl-text md:p-8"
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        goNext();
+      }}
+      ref={formRef}
+      className="grid w-full min-w-0 gap-5 rounded-wl bg-wl-surface p-4 text-left text-wl-text sm:p-6 md:p-8"
       style={embedStyle}
     >
       {formConfig.showProgressBar !== false && steps.length > 1 ? (
         <div className="grid gap-1.5">
           <div className="flex items-center justify-between text-xs font-medium text-wl-muted">
             <span>
-              Step {safeIndex + 1} of {steps.length}
+              {mode === "conversational" && currentStep.kind === "field" ? "Question" : "Step"}{" "}
+              {safeIndex + 1} of {steps.length}
             </span>
             <span>{progressPct}%</span>
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-wl-input-border">
             <div
-              className="h-full w-(--bar-w) rounded-full bg-wl-button transition-all duration-300"
+              className="h-full w-(--bar-w) rounded-full bg-wl-button motion-safe:transition-[width] motion-safe:duration-300"
               style={{ "--bar-w": `${progressPct}%` }}
             />
           </div>
         </div>
       ) : null}
 
-      <div className="grid gap-4">
-        {currentStep?.fields.map((field, index) => (
+      <div
+        key={currentStep.id}
+        ref={stepRef}
+        tabIndex={-1}
+        role="group"
+        aria-label={`Step ${safeIndex + 1} of ${steps.length}. ${currentStep.fields[0]?.label || "Contact details"}`}
+        className="grid min-w-0 gap-4 wrap-anywhere outline-none motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in motion-safe:slide-in-from-bottom-1"
+      >
+        {currentStep?.fields.map((field) => (
           <RichFieldInput
             key={field.id}
             field={field}
@@ -365,7 +279,6 @@ export function ConversationalForm({
             waitListId={waitListId}
             brand={brand}
             choiceVariant="cards"
-            autoFocus={index === 0 && ["text", "number", "url", "phone"].includes(field.type)}
             showShortcuts={mode === "conversational"}
           />
         ))}
@@ -382,7 +295,6 @@ export function ConversationalForm({
                   id={emailId}
                   type="email"
                   autoComplete="email"
-                  autoFocus={currentStep.fields.length === 0}
                   required={requireEmail}
                   placeholder={formConfig.placeholder || "you@company.com"}
                   value={email}
@@ -413,12 +325,11 @@ export function ConversationalForm({
                 onCheckedChange={onMarketingConsentChange}
               />
             ) : null}
-
-            {turnstileNode}
           </div>
         ) : null}
       </div>
 
+      {isLastStep ? turnstileNode : null}
       {stepError ? (
         <p className="m-0 text-sm font-medium text-red-600" role="alert">
           {stepError}
@@ -428,7 +339,14 @@ export function ConversationalForm({
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <div>
           {(safeIndex > 0 || hasWelcome) && (
-            <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={goBack}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="min-h-11 text-wl-text"
+              disabled={busy}
+              onClick={goBack}
+            >
               <HugeiconsIcon icon={ArrowLeft01Icon} size={15} aria-hidden="true" />
               Back
             </Button>
@@ -437,11 +355,10 @@ export function ConversationalForm({
         <div className="flex items-center gap-3">
           {!isLastStep && <span className="hidden text-xs text-wl-muted sm:inline">Enter ↵</span>}
           <Button
-            type="button"
+            type="submit"
             variant="public-action"
             size="public-action"
             disabled={busy || (isLastStep && turnstileRequired && !turnstileReady)}
-            onClick={goNext}
           >
             {busy ? "Submitting…" : isLastStep ? formConfig.buttonText || "Submit" : "Continue"}
             {!isLastStep ? (
@@ -450,6 +367,6 @@ export function ConversationalForm({
           </Button>
         </div>
       </div>
-    </div>
+    </form>
   );
 }
