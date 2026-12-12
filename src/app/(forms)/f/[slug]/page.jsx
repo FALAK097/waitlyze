@@ -150,6 +150,7 @@ export default async function PublicHostedFormPage({ params }) {
           statusPage={snapshot.statusPage}
           brand={snapshot.brand}
           lifecycle={lifecycle}
+          pageHeading={formSection?.heading || hero?.heading || page.waitList.name || ""}
           turnstileSiteKey={
             snapshot.form.requireTurnstile ? env.TURNSTILE_SITE_KEY?.trim() || "" : ""
           }

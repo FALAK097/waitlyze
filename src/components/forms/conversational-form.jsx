@@ -22,7 +22,10 @@ import { RichFieldInput } from "./rich-field-inputs";
  * live conditional branching, keyboard shortcuts, local draft persistence,
  * and partial submission sync.
  */
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function ConversationalForm({
+  pageHeading = "",
   initialStep = 0,
   resumed = false,
   onStepChange,
@@ -119,8 +122,13 @@ export function ConversationalForm({
     }
     setStepErrorField("");
     if (currentStep.kind === "contact") {
-      if (requireEmail && !email.trim()) {
-        setStepError("Please enter your email address.");
+      const emailValue = email.trim();
+      if ((requireEmail && !emailValue) || (emailValue && !EMAIL_PATTERN.test(emailValue))) {
+        setStepError(
+          emailValue ? "Enter a valid email address." : "Please enter your email address.",
+        );
+        setStepErrorField("email");
+        document.getElementById(emailId)?.focus();
         return false;
       }
       const phoneError = validatePhoneNumber(phone, formConfig);
@@ -144,6 +152,7 @@ export function ConversationalForm({
     answers,
     requireEmail,
     email,
+    emailId,
     formConfig,
     phone,
     marketingConsent,
@@ -158,7 +167,7 @@ export function ConversationalForm({
       setStepError("");
       return;
     }
-    if (!stepRef.current?.closest("form")?.reportValidity() || !validateCurrentStep()) return;
+    if (!validateCurrentStep()) return;
     if (isLastStep) {
       onSubmitFinal();
       return;
@@ -230,7 +239,8 @@ export function ConversationalForm({
         className="grid w-full gap-5 rounded-wl bg-wl-surface p-6 text-left md:p-10"
         style={embedStyle}
       >
-        {formConfig.welcomeTitle ? (
+        {formConfig.welcomeTitle &&
+        formConfig.welcomeTitle.trim().toLowerCase() !== pageHeading.trim().toLowerCase() ? (
           <h2 className="m-0 font-wl-heading text-2xl font-bold text-wl-text">
             {formConfig.welcomeTitle}
           </h2>
@@ -250,6 +260,7 @@ export function ConversationalForm({
 
   return (
     <form
+      noValidate
       onInputCapture={onReach}
       onClickCapture={onReach}
       onSubmitCapture={onReach}
@@ -313,6 +324,8 @@ export function ConversationalForm({
                   id={emailId}
                   type="email"
                   autoComplete="email"
+                  aria-invalid={stepErrorField === "email" ? true : undefined}
+                  aria-describedby={stepErrorField === "email" ? `${emailId}-error` : undefined}
                   required={requireEmail}
                   placeholder={formConfig.placeholder || "you@company.com"}
                   value={email}
@@ -324,6 +337,15 @@ export function ConversationalForm({
                     "h-12 min-h-12 w-full rounded-wl border border-wl-input-border bg-wl-input px-4 text-base text-wl-input-text placeholder:text-wl-muted",
                   )}
                 />
+                {stepErrorField === "email" && stepError ? (
+                  <p
+                    id={`${emailId}-error`}
+                    role="alert"
+                    className="m-0 text-sm font-medium text-red-600"
+                  >
+                    {stepError}
+                  </p>
+                ) : null}
               </div>
             ) : null}
 

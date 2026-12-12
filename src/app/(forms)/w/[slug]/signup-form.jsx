@@ -37,6 +37,8 @@ const control =
 const checkboxControl =
   "mt-px size-4 rounded-sm border-wl-input-border bg-wl-input text-wl-button-text data-checked:border-wl-accent data-checked:bg-wl-accent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent";
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function safeCtaHref(raw) {
   if (typeof raw !== "string") return null;
   const trimmed = raw.trim();
@@ -421,6 +423,7 @@ function SignupFormInner({
   statusPage,
   brand,
   turnstileSiteKey = "",
+  pageHeading = "",
   embedTheme = "light",
   compact = false,
   lifecycle = null,
@@ -466,6 +469,7 @@ function SignupFormInner({
 
   const [busy, setBusy] = useState(false);
   const [fieldError, setFieldError] = useState({ id: "", message: "" });
+  const [emailError, setEmailError] = useState("");
   const [result, setResult] = useState(null);
   const [copied, setCopied] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -724,6 +728,18 @@ function SignupFormInner({
   };
 
   async function submitPayload(formElement = null) {
+    const emailValue = email.trim();
+    if (
+      collectEmail &&
+      ((requireEmail && !emailValue) || (emailValue && !EMAIL_PATTERN.test(emailValue)))
+    ) {
+      setEmailError(
+        emailValue ? "Enter a valid email address." : "Please enter your email address.",
+      );
+      document.getElementById(emailId)?.focus();
+      return;
+    }
+    setEmailError("");
     for (const field of visibleCustomFields) {
       if (field.required && !hasAnswerValue(field, answers[field.id])) {
         setFieldError({ id: field.id, message: `Please complete “${field.label}”.` });
@@ -1087,6 +1103,7 @@ function SignupFormInner({
         {trace}
         {overflowNotice}
         <ConversationalForm
+          pageHeading={pageHeading}
           onReach={reach}
           onActiveStep={setActiveStep}
           initialStep={step}
@@ -1121,6 +1138,7 @@ function SignupFormInner({
 
   return (
     <form
+      noValidate
       onInputCapture={reach}
       onClickCapture={reach}
       className={cn("w-full text-wl-text", compact && "flex items-end gap-2")}
@@ -1160,8 +1178,13 @@ function SignupFormInner({
               autoComplete="email"
               placeholder={formConfig.placeholder}
               required={requireEmail}
+              aria-invalid={emailError ? true : undefined}
+              aria-describedby={emailError ? `${emailId}-error` : undefined}
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                setEmailError("");
+              }}
               maxLength={320}
             />
             {visibleCustomFields.length === 0 || compact ? (
@@ -1175,6 +1198,15 @@ function SignupFormInner({
               </Button>
             ) : null}
           </div>
+          {emailError ? (
+            <p
+              id={`${emailId}-error`}
+              role="alert"
+              className="mt-2 mb-0 text-left text-sm font-medium text-red-600"
+            >
+              {emailError}
+            </p>
+          ) : null}
         </>
       ) : null}
 
