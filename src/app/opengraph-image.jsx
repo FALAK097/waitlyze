@@ -82,7 +82,7 @@ export default function OpenGraphImage() {
             color: "#071b12",
           }}
         >
-          Ask questions. Grow an audience.
+          Build a form. Grow a waitlist.
         </div>
         <div
           style={{
@@ -93,8 +93,8 @@ export default function OpenGraphImage() {
             maxWidth: 960,
           }}
         >
-          Build forms, collect feedback and grow a waitlist. Questions, responses and referrals in
-          one workspace.
+          Collect feedback, applications and requests, or build an audience for your next launch.
+          Create, publish and review responses in one workspace.
         </div>
       </div>
 
