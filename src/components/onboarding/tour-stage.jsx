@@ -58,7 +58,7 @@ function Toolbar({ title, action }) {
 
 function Field({ label, value, muted }) {
   return (
-    <label className="block">
+    <div className="block">
       <span className="block text-[9.5px] font-medium text-product-text-muted">{label}</span>
       <span
         className={cn(
@@ -68,7 +68,7 @@ function Field({ label, value, muted }) {
       >
         {value}
       </span>
-    </label>
+    </div>
   );
 }
 
