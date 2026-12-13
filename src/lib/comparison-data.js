@@ -776,7 +776,7 @@ export const competitors = [
       "E-commerce and newsletter businesses prioritizing legacy bulk email hosting over conversational forms or waitlists.",
     slug: "mailchimp",
     pricingSource: "https://mailchimp.com/pricing/marketing/",
-    logo: "",
+    logo: "/competitors/mailchimp.png",
     category: "Email marketing & CRM",
     price: "$13/mo",
     freePlan: "250 contacts, 500 sends/mo",

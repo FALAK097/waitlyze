@@ -66,7 +66,7 @@ const FLAGSHIP_INTEGRATIONS = [
   {
     name: "Mailchimp",
     category: "Audience sync",
-    logo: "/integrations/mailchimp.png",
+    logo: "/competitors/mailchimp.png",
     description: "Keep launch audiences and campaign tags synced automatically.",
   },
   {
@@ -91,7 +91,7 @@ const CATEGORY_GROUPS = [
       { name: "Postmark", logo: "/integrations/postmark.png" },
       { name: "SendGrid", logo: "/integrations/sendgrid.svg" },
       { name: "Brevo", logo: "/integrations/brevo.png" },
-      { name: "Mailchimp", logo: "/integrations/mailchimp.png" },
+      { name: "Mailchimp", logo: "/competitors/mailchimp.png" },
       { name: "Klaviyo", logo: "/integrations/klaviyo.png" },
     ],
   },

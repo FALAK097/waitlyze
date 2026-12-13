@@ -161,6 +161,7 @@
   line-height: 1.65;
 }
 
+.compare-section + .compare-matchups,
 .compare-section + .compare-methodology,
 .compare-methodology + .compare-cta {
   border-top: 0;
