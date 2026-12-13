@@ -26,13 +26,13 @@ export default function Header() {
     return () => window.removeEventListener("keydown", handleEscape);
   }, [open]);
   const links = [
-    ["Forms", "/form-builder"],
-    ["Waitlists", "/waitlist-software"],
-    ["Demo", "/demo"],
-    ["Templates", "/templates"],
+    ["Features", "/#features"],
+    ["How it works", "/#steps"],
     ["Compare", "/compare"],
-    ["Pricing", "/pricing"],
+    ["Templates", "/templates"],
     ["Tools", "/tools"],
+    ["Pricing", "/#pricing"],
+    ["Blog", "/blog"],
     ["Docs", "/docs"],
   ];
   return (
@@ -46,7 +46,7 @@ export default function Header() {
         >
           <Wordmark />
         </Link>
-        <nav aria-label="Main navigation" className="hidden items-center gap-4 md:flex xl:gap-6">
+        <nav aria-label="Main navigation" className="hidden items-center gap-4 lg:flex xl:gap-6">
           {links.map(([label, href]) => (
             <Link
               href={href}
@@ -65,7 +65,7 @@ export default function Header() {
             </Link>
           ))}
         </nav>
-        <div className="flex shrink-0 items-center gap-1 md:gap-2">
+        <div className="flex shrink-0 items-center gap-1 lg:gap-2">
           <SignupButton
             compact
             className="min-h-9 gap-1 rounded-full border-product-text-primary bg-product-accent-solid px-3 py-1.5 text-[13px] text-product-accent-label hover:bg-product-accent-hover sm:px-4"
@@ -81,7 +81,7 @@ export default function Header() {
             aria-expanded={open}
             aria-controls="wl-mobile-nav"
             onClick={() => setOpen(!open)}
-            className="md:hidden"
+            className="lg:hidden"
           >
             {open ? (
               <HugeiconsIcon icon={Cancel01Icon} size={20} />
@@ -93,7 +93,7 @@ export default function Header() {
       </div>
       <nav
         id="wl-mobile-nav"
-        className={cn("grid gap-1 px-5 pt-2 pb-5 md:hidden", !open && "hidden")}
+        className={cn("grid gap-1 px-5 pt-2 pb-5 lg:hidden", !open && "hidden")}
         aria-label="Mobile navigation"
         hidden={!open}
       >

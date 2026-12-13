@@ -169,8 +169,8 @@ export default function CompareFormsPage() {
               <PrimaryLink href="/tools/form-cost-calculator">
                 Calculate your monthly savings
               </PrimaryLink>
-              <Link className="compare-text-link" href="/demo">
-                Try live interactive demo
+              <Link className="compare-text-link" href="/templates">
+                Explore form templates
               </Link>
             </div>
             <ResearchNote date={RESEARCHED_ON} />
@@ -246,7 +246,7 @@ export default function CompareFormsPage() {
         <ComparisonCta
           title="One flat $15/mo workspace for waitlists and forms."
           copy="Start free with 1 waitlist, 3 forms, and 500 visible responses every month—with unlimited collection."
-          secondary={{ href: "/form-builder", label: "Explore Form Builder" }}
+          secondary={{ href: "/docs/forms", label: "Explore Form Builder" }}
         />
       </main>
     </ComparisonShell>

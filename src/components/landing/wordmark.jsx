@@ -6,7 +6,7 @@ export default function Wordmark() {
         <i className="block h-6 w-1 rounded-sm bg-product-accent-solid" />
         <i className="block h-5 w-1 rounded-sm bg-product-accent-solid" />
       </span>
-      waitlyze<span className="text-product-success-text">.</span>
+      waitlyze
     </span>
   );
 }

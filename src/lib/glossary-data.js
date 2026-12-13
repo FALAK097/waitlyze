@@ -8,7 +8,7 @@ export const GLOSSARY_TERMS = [
       "Conversational forms reduce visual overwhelm on mobile and desktop by breaking intake flows, onboarding questionnaires, and surveys into single focused prompts.",
     howWaitlyzeHelps:
       "Waitlyze supports switching any form between Conversational, Multi-step, Classic, and Landing modes without rebuilding questions.",
-    relatedHref: "/form-builder",
+    relatedHref: "/docs/forms",
   },
   {
     slug: "conditional-logic",
@@ -63,7 +63,7 @@ export const GLOSSARY_TERMS = [
       "Paired with clear sharing prompts, referral waitlists amplify organic word-of-mouth before opening general access.",
     howWaitlyzeHelps:
       "Waitlyze provides hosted waitlist pages, verified referral ledgers, fraud review queues, and position progression.",
-    relatedHref: "/waitlist-software",
+    relatedHref: "/docs/waitlists",
   },
   {
     slug: "hidden-fields",
@@ -129,7 +129,7 @@ export const GLOSSARY_TERMS = [
       "Waitlyze separates transactional verification/receipt emails from opt-in marketing broadcasts cleanly via explicit marketingConsent storage.",
     howWaitlyzeHelps:
       "Enable required consent checkboxes with customizable policy links, suppressions, and clear Data Processing documentation.",
-    relatedHref: "/dpa",
+    relatedHref: "/privacy",
   },
   {
     slug: "custom-domain",

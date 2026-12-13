@@ -46,7 +46,7 @@ const featureGroups = [
     image: PRODUCT_IMAGES.formBuilder,
     alt: "Current Waitlyze form question editor with outline and form settings",
     links: [
-      ["Form builder", "/form-builder"],
+      ["Form builder", "/docs/forms"],
       ["Questions and logic", "/docs/form-logic"],
       ["Templates", "/templates"],
     ],
@@ -59,7 +59,7 @@ const featureGroups = [
     image: PRODUCT_IMAGES.waitlistBuilder,
     alt: "Current Waitlyze waitlist builder showing its launch page and signup form",
     links: [
-      ["Waitlist software", "/waitlist-software"],
+      ["Waitlist software", "/docs/waitlists"],
       ["Referral guide", "/docs/referrals"],
     ],
   },

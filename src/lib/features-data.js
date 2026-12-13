@@ -25,7 +25,7 @@ export const FEATURES_LIST = [
       "Up to 50 rules per form with inline validation inside the visual Form Builder",
     ],
     relatedDoc: "/docs/forms",
-    relatedTool: "/demo",
+    relatedTool: "/templates",
   },
   {
     slug: "file-uploads",
@@ -151,7 +151,7 @@ export const FEATURES_LIST = [
       "Export qualification_score and tags columns straight to CSV or webhooks",
     ],
     relatedDoc: "/docs/forms",
-    relatedTool: "/demo",
+    relatedTool: "/templates",
   },
   {
     slug: "respondent-receipts",

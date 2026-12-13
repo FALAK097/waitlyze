@@ -24,7 +24,7 @@
 - **Response edits.** Choose which answers people can change after submitting and when editing ends.
 - **New questions.** Collect addresses, date ranges, and repeating entries. Paste choices in bulk and customize validation messages.
 - **Google Sheets.** Map form questions to columns, check recent deliveries, and retry failed responses.
-- **Publish and share.** Share hosted forms, use popup and drawer embeds, and explore the interactive demo, form templates, and guides.
+- **Publish and share.** Share hosted forms, use popup and drawer embeds, and explore form templates and guides.
 
 ## v1.0.3 · Dec 05, 2026
 

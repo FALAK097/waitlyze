@@ -15,7 +15,7 @@ export const USE_CASES = [
     ],
     relatedLinks: [
       { label: "Beta Application template", href: "/templates/form-beta-application" },
-      { label: "Conversational form builder", href: "/form-builder" },
+      { label: "Conversational form builder", href: "/docs/forms" },
     ],
   },
   {
@@ -33,7 +33,7 @@ export const USE_CASES = [
       "Track channel K-factor and conversion rates live from first visitor to launch wave",
     ],
     relatedLinks: [
-      { label: "Waitlist software guide", href: "/waitlist-software" },
+      { label: "Waitlist software guide", href: "/docs/waitlists" },
       { label: "Viral growth calculator", href: "/tools/viral-coefficient-calculator" },
     ],
   },
@@ -110,7 +110,7 @@ export const USE_CASES = [
     ],
     relatedLinks: [
       { label: "Job Application template", href: "/templates/form-job-application" },
-      { label: "Security architecture", href: "/security" },
+      { label: "Privacy policy", href: "/privacy" },
     ],
   },
   {

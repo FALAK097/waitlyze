@@ -23,7 +23,6 @@ import FinalCta from "@/components/landing/final-cta";
 import GitHubMark from "@/components/landing/github-mark";
 import { HeroVideo } from "@/components/landing/hero-video";
 import IntegrationsShowcase from "@/components/landing/integrations-showcase";
-import ModeShowcase from "@/components/landing/mode-showcase";
 import Pricing from "@/components/landing/pricing";
 import PublicShell from "@/components/landing/public-shell";
 import SignupButton from "@/components/landing/signup-button";
@@ -31,7 +30,6 @@ import TemplateCards from "@/components/landing/template-cards";
 import { SiteStructuredData } from "@/components/seo/structured-data";
 import { WAITLYZE_PRICING } from "@/lib/billing/pricing.mjs";
 import { getPosts, getReadingMinutes } from "@/lib/blog-source";
-import { PRODUCT_IMAGES } from "@/lib/marketing-images.mjs";
 import { SITE_DESCRIPTION, SITE_TITLE } from "@/lib/site-metadata";
 import { listTemplates } from "@/lib/templates/catalog.mjs";
 
@@ -203,6 +201,7 @@ function TextLink({ href, children }) {
 // Published marketing media is independent of user-upload storage configuration.
 const ASSET_BASE = "https://assets.waitlyze.com";
 const LAUNCH_ASSET_BASE = `${ASSET_BASE}/launch`;
+const ASSET_VER = "v=4";
 
 /** Renders a framed product screenshot. */
 function ProductFrame({ src, alt, tone = "mint", hero = false }) {
@@ -212,8 +211,8 @@ function ProductFrame({ src, alt, tone = "mint", hero = false }) {
         <Image
           src={src}
           alt={alt}
-          width={1440}
-          height={1000}
+          width={1120}
+          height={875}
           sizes={hero ? "(max-width: 1152px) 100vw, 1088px" : "(max-width: 720px) 100vw, 540px"}
           priority={hero}
         />
@@ -224,88 +223,81 @@ function ProductFrame({ src, alt, tone = "mint", hero = false }) {
 
 const featureCards = [
   {
-    title: "Build a form people can finish",
-    copy: "Ask one question at a time, group questions into steps or keep everything on one page. Add only the questions each person needs to see.",
-    image: PRODUCT_IMAGES.formBuilder,
-    alt: "Current Waitlyze form builder with question outline, editing panel and preview",
+    title: "Branded waitlists and forms, built visually",
+    copy: "Publish Typeform-style one-question flows, multi-step intake wizards, or full viral launch pages with 18 question types and branching endings.",
+    image: `${ASSET_BASE}/showcase-builder-4k.png?${ASSET_VER}`,
+    alt: "Waitlyze visual page builder showing blocks, canvas preview, and section properties",
     tone: "mint",
   },
   {
-    title: "Give your next launch a waiting list",
-    copy: "Publish a branded page, collect signups and give people a personal referral link. Track who is helping your audience grow.",
-    image: PRODUCT_IMAGES.waitlistBuilder,
-    alt: "Current Waitlyze waitlist builder with page blocks and signup preview",
+    title: "Responses, lead scoring & fraud review",
+    copy: "Collect unlimited submissions even on Free (500 visible/month), filter by tag or score, review referrals, and export dynamic custom-question CSVs.",
+    image: `${ASSET_BASE}/showcase-subscribers-4k.png?${ASSET_VER}`,
+    alt: "Waitlyze signup manager displaying verified entries, devices, and referral points",
     tone: "blue",
   },
   {
-    title: "Make sense of every response",
-    copy: "Read answers together, filter by question or score, save a view and export the responses you need.",
-    image: PRODUCT_IMAGES.responses,
-    alt: "Waitlyze form response table with sample answers and completion status",
+    title: "Respondent receipts, broadcasts & automated sequences",
+    copy: "Send confirmation links, custom receipts, release waves, and automated sequences to opted-in subscribers through your connected email sender.",
+    image: `${ASSET_BASE}/showcase-emails-4k.png?${ASSET_VER}`,
+    alt: "Waitlyze email broadcast composer showing cohort rollout draft and completed campaign history",
     tone: "sand",
   },
   {
-    title: "See what your answers are telling you",
-    copy: "Review ratings, NPS and choice breakdowns. Compare form starts and completions to find questions worth improving.",
-    image: PRODUCT_IMAGES.insights,
-    alt: "Waitlyze form insights showing sample rating and answer distributions",
+    title: "Form Insights, NPS scoring & K-factor analytics",
+    copy: "Inspect question completion funnels, choice splits, Net Promoter Score segments, referral share rates, and UTM channel breakdown live.",
+    image: `${ASSET_BASE}/showcase-analytics-4k.png?${ASSET_VER}`,
+    alt: "Waitlyze analytics dashboard with visitor-to-signup conversion, K-factor, and 30-day chart",
     tone: "blue",
   },
   {
-    title: "Connect the tools you already use",
-    copy: "Share workspace connections across forms and waitlists. Map answers to spreadsheet columns and check delivery history.",
-    image: PRODUCT_IMAGES.integrations,
-    alt: "Waitlyze project Connect page with integration options",
+    title: "Referral campaign, conditional routing & queue jumps",
+    copy: "Turn advocates into referrers with personal share links, queue positions, and conditional VIP ending screens without switching tools.",
+    image: `${ASSET_BASE}/showcase-referral-4k.png?${ASSET_VER}`,
+    alt: "Waitlyze post-signup referral screen showing live queue position, earned points, and personal share link",
     tone: "mint",
-  },
-  {
-    title: "Publish once, share anywhere",
-    copy: "Share a hosted link or embed your form on your site. Preview changes first and keep your draft private until you publish.",
-    image: PRODUCT_IMAGES.publish,
-    alt: "Waitlyze Share panel with hosted form link and embed options",
-    tone: "sand",
   },
 ];
 
 const steps = [
   {
     number: "01",
-    title: "Choose a starting point",
-    copy: "Create a waitlist or form, choose a template, or import questions from a form you already use.",
-    href: "/templates",
-    link: "Find a template",
-    image: PRODUCT_IMAGES.projects,
-    alt: "Waitlyze Projects workspace with separate waitlists and forms",
+    title: "Design your waitlist or form",
+    copy: "Choose a waitlist or form template, or import existing questions. Customize your page, questions, branding and confirmation screens before publishing.",
+    href: "/docs/page-builder",
+    link: "Explore the page builder",
+    image: `${ASSET_BASE}/showcase-design-4k.png?${ASSET_VER}`,
+    alt: "Waitlyze visual builder showing starter templates, live Nova Studio canvas preview, and brand typography and styling tokens",
     tone: "mint",
   },
   {
     number: "02",
-    title: "Make it yours",
-    copy: "Write your questions, choose a layout and adjust your branding. For waitlists, add your launch details and referral rewards.",
-    href: "/docs/page-builder",
-    link: "Explore the builder",
-    image: PRODUCT_IMAGES.formBuilder,
-    alt: "Current form editor with questions and preview",
-    tone: "blue",
-  },
-  {
-    number: "03",
-    title: "Preview, publish and share",
-    copy: "Try your draft as a visitor, then publish. Send the link or add an embed to your site.",
-    href: "/docs/publishing",
-    link: "See how publishing works",
-    image: PRODUCT_IMAGES.publish,
-    alt: "Form sharing options in the current builder",
+    title: "Publish anywhere in one click",
+    copy: "Go live on a Waitlyze-hosted page, connect your custom domain, embed the widget on your existing site, or collect responses through our API.",
+    href: "/docs/embed",
+    link: "See publishing options",
+    image: `${ASSET_BASE}/showcase-publish-4k.png?${ASSET_VER}`,
+    alt: "Waitlyze publish and share workspace showing hosted page, website embed snippet, server-side API, custom domain, and SEO options",
     tone: "sand",
   },
   {
+    number: "03",
+    title: "Track referrals and queue positions",
+    copy: "Eligible subscribers can see their queue position, point balance, and personal referral link. Enable double opt-in to require email confirmation before referral credit counts; velocity checks also help flag abuse.",
+    href: "/docs/referrals",
+    link: "How referrals work",
+    image: `${ASSET_BASE}/showcase-referrals-analytics-4k.png?${ASSET_VER}`,
+    alt: "Waitlyze global audience map and referrals breakdown showing organic vs referred signups and top referrers leaderboard",
+    tone: "blue",
+  },
+  {
     number: "04",
-    title: "Learn from the response",
-    copy: "Review answers and form completion, or follow waitlist signups and referrals. Export your data or connect it to your tools.",
-    href: "/docs/subscribers",
-    link: "Explore responses",
-    image: PRODUCT_IMAGES.responses,
-    alt: "Current responses workspace with sample submissions",
+    title: "Review responses and grow your audience",
+    copy: "Review form answers, completion rates and question breakdowns, or track waitlist signups and referrals. Export responses and invite supporters in waves.",
+    href: "/docs/analytics",
+    link: "Explore analytics",
+    image: `${ASSET_BASE}/showcase-attribution-4k.png?${ASSET_VER}`,
+    alt: "Waitlyze conversion funnel, acquisition channel breakdown, and visitor device analytics",
     tone: "mint",
   },
 ];
@@ -349,18 +341,10 @@ export default async function LandingPage() {
               launch. Create, publish and review responses in one workspace.
             </p>
             <div className="wl-hero-actions">
-              <SignupButton className="wl-hero-primary">
-                Start free (1 waitlist + 3 forms)
-              </SignupButton>
-              <Link className="wl-source-pill" href="/demo">
-                <span>Try interactive demo</span>
-                <HugeiconsIcon icon={ArrowUpRight01Icon} size={13} aria-hidden="true" />
-              </Link>
+              <SignupButton className="wl-hero-primary">Start free</SignupButton>
               <ConnectAiButton />
             </div>
-            <p className="wl-assurance">
-              Free forever: 1 waitlist, 3 forms, 500 visible responses/mo. No credit card required.
-            </p>
+            <p className="wl-assurance">Free forever. No credit card required.</p>
           </div>
           <div>
             <HeroVideo
@@ -369,39 +353,17 @@ export default async function LandingPage() {
               src={`${LAUNCH_ASSET_BASE}/waitlyze-launch-20c3621c1a04.mp4`}
               captionsSrc="/videos/waitlyze-launch.en.vtt"
             />
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-product-text-secondary">
-              <span>Waitlist launch walkthrough</span>
-              <Link
-                href="/demo"
-                className="font-medium text-product-text-primary underline underline-offset-4"
-              >
-                Try the forms demo
-              </Link>
-            </div>
           </div>
         </section>
-
-        <ModeShowcase />
 
         <section id="features" className="wl-section wl-features" aria-labelledby="features-title">
           <div className="wl-section-heading">
             <p className="wl-eyebrow">FORMS AND WAITLISTS</p>
             <h2 id="features-title">Questions, signups and responses, all in one place.</h2>
             <p>
-              Use the{" "}
-              <Link href="/form-builder" className="underline underline-offset-4">
-                form builder
-              </Link>{" "}
-              to collect answers and the{" "}
-              <Link href="/waitlist-software" className="underline underline-offset-4">
-                waitlist tools
-              </Link>{" "}
-              to grow an audience. Keep the work together and the flows clear.
+              Build a branded waitlist or form, collect responses and connect with your audience.
             </p>
           </div>
-          <p className="mb-5 text-xs text-product-text-secondary">
-            Product screenshots use demonstration data.
-          </p>
           <div className="wl-feature-grid">
             {featureCards.map((feature, index) => (
               <article

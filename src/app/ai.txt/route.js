@@ -19,11 +19,11 @@ Primary jobs: collect feedback, applications and requests with forms; grow a lau
 - Pure Training & Freeloader Scrapers (Bytespider, CCBot, meta-externalagent, Reflectionbot, ElevenlabsCrawler, etc.): DISALLOWED per robots.txt.
 
 ## Product and Workflow Guides
-- Forms: ${SITE_URL}/form-builder and ${SITE_URL}/docs/forms
+- Forms: ${SITE_URL}/docs/forms and ${SITE_URL}/docs/forms
 - Import Google Forms, Typeform, Tally, Jotform, Youform or Fillout: ${SITE_URL}/docs/forms-import
 - Conditional logic: ${SITE_URL}/docs/form-logic
 - Responses, reviews and delivery: ${SITE_URL}/docs/form-responses
-- Waitlists: ${SITE_URL}/waitlist-software and ${SITE_URL}/docs/waitlists
+- Waitlists: ${SITE_URL}/docs/waitlists and ${SITE_URL}/docs/waitlists
 - Templates: ${SITE_URL}/templates
 - Pricing and response visibility: ${SITE_URL}/pricing
 

@@ -28,7 +28,7 @@ const freeFeatures = [
   "Conversational, multi-step, classic, and landing page layouts",
   "All 18 field types, conditional logic, and lead scoring",
   "Inline, popup modal, side drawer, FAB, and existing HTML form embeds",
-  "10 MB Cloudflare R2 file uploads per submission",
+  "10 MB file uploads per submission",
   "Verified referrals, position tracking, and reward tiers",
   "Email broadcasts, receipts, and automations with your own sender",
   "Signed webhooks, dynamic CSV export, and selected integrations",
@@ -40,7 +40,7 @@ const proFeatures = [
   "Unlimited visible and exportable responses every month",
   "Unlimited workspace members",
   "Partial submission draft capture + respondent receipts",
-  "50 MB Cloudflare R2 file uploads per submission",
+  "50 MB file uploads per submission",
   "Remove Waitlyze branding and connect custom domains",
   "Everything in Free — flat per workspace, zero response fees",
 ];

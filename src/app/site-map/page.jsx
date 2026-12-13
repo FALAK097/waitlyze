@@ -23,9 +23,6 @@ export const metadata = {
 
 const mainPages = [
   ["Home", "/"],
-  ["Form builder", "/form-builder"],
-  ["Waitlist software", "/waitlist-software"],
-  ["Interactive demo", "/demo"],
   ["Features", "/features"],
   ["Pricing", "/pricing"],
   ["About", "/about"],
@@ -41,9 +38,6 @@ const mainPages = [
 ];
 
 const companyPages = [
-  ["Security", "/security"],
-  ["DPA overview", "/dpa"],
-  ["Subprocessors", "/subprocessors"],
   ["Support", "/support"],
   ["Privacy policy", "/privacy"],
   ["Terms of service", "/terms"],

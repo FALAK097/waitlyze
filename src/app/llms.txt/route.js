@@ -46,12 +46,11 @@ Waitlyze is the open-source form builder and waitlist software platform for mode
 
 ## What Waitlyze Does
 
-- [Conversational Form Builder](${SITE_URL}/form-builder): Typeform-style 1-by-1, multi-step, classic, and landing forms with 18 field types, conditional logic, lead scoring, R2 uploads, and Form Insights
+- [Conversational Form Builder](${SITE_URL}/docs/forms): Typeform-style 1-by-1, multi-step, classic, and landing forms with 18 field types, conditional logic, lead scoring, file uploads, and Form Insights
 - [Form Imports](${SITE_URL}/docs/forms-import): Import Google Forms, Typeform, Tally, Jotform, Youform and Fillout; preview supported questions and review conversion warnings before creating a draft
 - [Form Logic](${SITE_URL}/docs/form-logic): Conditional questions, scoring and endings
 - [Form Responses](${SITE_URL}/docs/form-responses): Responses, reviews, exports, notifications and delivery logs
-- [Waitlist Software](${SITE_URL}/waitlist-software): Branded /w/slug pages, double opt-in verification, personal referral links, points, queue position, and reward tiers
-- [Interactive Demo](${SITE_URL}/demo): Live 5-tab browser sandbox with zero login required
+- [Waitlist Software](${SITE_URL}/docs/waitlists): Branded /w/slug pages, double opt-in verification, personal referral links, points, queue position, and reward tiers
 - [Launch & Respondent Email](${SITE_URL}/features): Confirmation links, respondent receipts, cohort broadcasts, and automated sequences on Free with your verified Resend sender
 - [Integrations](${SITE_URL}/docs/integrations/overview): Signed webhooks, Composio app automations, Slack/Discord alerts, and Zapier recipes
 - [Templates (${listTemplates().length} layouts)](${SITE_URL}/templates): ${TEMPLATE_COUNTS.waitlists} waitlists and ${TEMPLATE_COUNTS.forms} form templates and blank starters
@@ -59,10 +58,9 @@ Waitlyze is the open-source form builder and waitlist software platform for mode
 
 ## Product, Templates & Playbooks
 
-- [Home](${SITE_URL}): Interactive ModeSwitcher, features, pricing, and FAQ
-- [Form Builder](${SITE_URL}/form-builder): Conversational & multi-step forms without response caps
-- [Waitlist Software](${SITE_URL}/waitlist-software): Referral waitlists, fraud protection, and rollout waves
-- [Interactive Demo](${SITE_URL}/demo): Try Waitlyze live without creating an account
+- [Home](${SITE_URL}): Features, how it works, pricing, and FAQ
+- [Form Builder](${SITE_URL}/docs/forms): Conversational & multi-step forms without response caps
+- [Waitlist Software](${SITE_URL}/docs/waitlists): Referral waitlists, fraud protection, and rollout waves
 - [Features](${SITE_URL}/features): Full platform capabilities and 14 feature deep-dives (/features/*)
 - [Pricing](${SITE_URL}/pricing): Two clean tiers and cost comparison anchor
 - [About](${SITE_URL}/about): Open-source story, product principles, and builder details
@@ -71,7 +69,6 @@ ${templates}
 - [Use Cases (${USE_CASES.length} Playbooks)](${SITE_URL}/use-cases): Workflow guides across beta intake, NPS, events, hiring, and waitlists
 ${useCasesList}
 - [Glossary](${SITE_URL}/glossary): 15 definitions across conversational forms, logic, NPS, and referrals
-- [Security](${SITE_URL}/security), [DPA](${SITE_URL}/dpa), and [Subprocessors](${SITE_URL}/subprocessors)
 - [Changelog](${SITE_URL}/docs/changelog): Release notes and product updates
 
 ## Comparisons & Alternatives

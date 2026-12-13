@@ -50,24 +50,6 @@ export default function PublicShell({ children }) {
                 Explore
               </span>
               <Link
-                href="/form-builder"
-                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
-              >
-                Form builder
-              </Link>
-              <Link
-                href="/waitlist-software"
-                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
-              >
-                Waitlist software
-              </Link>
-              <Link
-                href="/demo"
-                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
-              >
-                Interactive demo
-              </Link>
-              <Link
                 href="/features"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >
@@ -145,16 +127,16 @@ export default function PublicShell({ children }) {
                 </Link>
               ))}
               <Link
-                href="/compare/forms"
-                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
-              >
-                Compare form builders
-              </Link>
-              <Link
                 href="/alternatives"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >
                 All alternatives ({competitors.length})
+              </Link>
+              <Link
+                href="/compare/forms"
+                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+              >
+                Compare form builders
               </Link>
               <Link
                 href="/compare"
@@ -234,24 +216,6 @@ export default function PublicShell({ children }) {
               <span className="mb-2 flex items-center gap-2 text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
                 Good to know
               </span>
-              <Link
-                href="/security"
-                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
-              >
-                Security
-              </Link>
-              <Link
-                href="/dpa"
-                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
-              >
-                DPA
-              </Link>
-              <Link
-                href="/subprocessors"
-                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
-              >
-                Subprocessors
-              </Link>
               <Link
                 href="/privacy"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"

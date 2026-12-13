@@ -24,13 +24,7 @@ function Wordmark({ label = "waitlyze" }) {
     <Text
       style={{ margin: 0, fontSize: 17, fontWeight: 700, letterSpacing: "-0.035em", color: INK }}
     >
-      {label === "waitlyze" ? (
-        <>
-          waitlyze<span style={{ color: "#749e14" }}>.</span>
-        </>
-      ) : (
-        label
-      )}
+      {label === "waitlyze" ? <>waitlyze</> : label}
     </Text>
   );
 }

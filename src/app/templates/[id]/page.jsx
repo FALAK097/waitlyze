@@ -191,7 +191,7 @@ export default async function TemplateDetailPage({ params }) {
                   </strong>{" "}
                   mode, conditional logic support, UTM tracking, and clean CSV export. Explore more{" "}
                   <Link
-                    href="/form-builder"
+                    href="/docs/forms"
                     className="font-medium text-product-text-primary underline underline-offset-4 hover:text-product-success-text"
                   >
                     conversational form features

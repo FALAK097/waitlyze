@@ -36,7 +36,7 @@ export const metadata = {
 const pricingFaqs = [
   [
     "How much does Waitlyze cost?",
-    `Waitlyze has two clear plans. Free costs $0 forever and includes 1 workspace, 1 waitlist, 3 forms, all 18 field types, conditional logic, and 500 visible responses per calendar month (UTC) with unlimited response collection. Pro costs ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year in USD (flat per workspace) and unlocks unlimited waitlists, forms, visible & exportable responses, team members, 50 MB R2 uploads, partial submission capture, custom domains, and branding removal.`,
+    `Waitlyze has two clear plans. Free costs $0 forever and includes 1 workspace, 1 waitlist, 3 forms, all 18 field types, conditional logic, and 500 visible responses per calendar month (UTC) with unlimited response collection. Pro costs ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year in USD (flat per workspace) and unlocks unlimited waitlists, forms, visible & exportable responses, team members, 50 MB file uploads, partial submission capture, custom domains, and branding removal.`,
   ],
   [
     "What happens after 500 responses in a month on Free?",

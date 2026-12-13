@@ -30,7 +30,6 @@ export function BrandLogo({
       </div>
       <div style={{ display: "flex", fontSize: textSize, fontWeight: 800, letterSpacing: -1 }}>
         <span>waitlyze</span>
-        <span style={{ color: "#c8f93f" }}>.</span>
       </div>
     </div>
   );

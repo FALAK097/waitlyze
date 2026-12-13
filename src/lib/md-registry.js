@@ -119,21 +119,6 @@ Waitlyze is built by Falak Gala. Questions or ideas? Email [Falak](mailto:suppor
       path: "/",
       body,
       related: [
-        {
-          title: "Form Builder",
-          path: "/form-builder",
-          description: "Conversational & multi-step forms",
-        },
-        {
-          title: "Waitlist Software",
-          path: "/waitlist-software",
-          description: "Viral waitlists with referrals",
-        },
-        {
-          title: "Interactive Demo",
-          path: "/demo",
-          description: "Try 5 live workflows without login",
-        },
         { title: "Pricing", path: "/pricing", description: "Free and Pro plan details" },
         {
           title: "Templates Gallery",
@@ -155,66 +140,6 @@ Waitlyze is built by Falak Gala. Questions or ideas? Email [Falak](mailto:suppor
     });
   }
 
-  // 1a. /form-builder, /waitlist-software, /demo
-  if (path === "/form-builder") {
-    return buildMarkdownDoc({
-      title: "Conversational Form Builder with Unlimited Collection | Waitlyze",
-      description:
-        "Build conversational, multi-step, and classic forms with 18 field types, conditional logic, R2 uploads, and Form Insights.",
-      path: "/form-builder",
-      updated: "2026-12-11",
-      body: `Waitlyze includes a full conversational and multi-step form builder alongside viral waitlists.\n\n- **Free tier**: 3 forms + 1 waitlist, all 18 question types, conditional logic, 5 embed modes + AnyForm HTML form wrapper, and 500 visible responses per UTC calendar month (unlimited collection—never shuts off).\n- **Pro tier**: ${WAITLYZE_PRICING.pro.monthly.formatted}/mo or ${WAITLYZE_PRICING.pro.annual.formatted}/yr flat per workspace for unlimited forms, unlimited visible/exportable responses, partial submissions, 50 MB Cloudflare R2 uploads, custom domains, and branding removal.\n- **Analytics & Insights**: Real-time completion funnel, NPS net score breakdown, choice bar charts, rating histograms, and dynamic \`cf:<fieldId>\` CSV exports.`,
-      related: [
-        { title: "Interactive Demo", path: "/demo", description: "Try conversational flow live" },
-        {
-          title: "Compare Form Builders",
-          path: "/compare/forms",
-          description: "Waitlyze vs Typeform, Jotform, Fillout, Tally",
-        },
-        {
-          title: "Forms Documentation",
-          path: "/docs/forms",
-          description: "Field types & logic reference",
-        },
-      ],
-    });
-  }
-
-  if (path === "/waitlist-software") {
-    return buildMarkdownDoc({
-      title: "Viral Waitlist Software with Referrals & Analytics | Waitlyze",
-      description:
-        "Launch branded pre-launch waitlists with double opt-in verification, queue positions, viral referrals, fraud review, and BYO email broadcasts.",
-      path: "/waitlist-software",
-      updated: "2026-12-11",
-      body: `Launch branded waitlists at \`/w/[slug]\` or on custom domains with double opt-in confirmation, verified referral links, queue positions, point ledgers, cohort email broadcasts (via your verified Resend sender), and K-factor analytics.\n\nEvery Free workspace includes 1 waitlist + 3 forms and 500 visible responses/month (unlimited collection); Pro (${WAITLYZE_PRICING.pro.monthly.formatted}/mo or ${WAITLYZE_PRICING.pro.annual.formatted}/yr) unlocks unlimited waitlists, full response history, teammates, and custom domains.`,
-      related: [
-        { title: "Templates", path: "/templates", description: "14 launch waitlist templates" },
-        { title: "Compare Waitlists", path: "/compare", description: "Compare 7 waitlist tools" },
-      ],
-    });
-  }
-
-  if (path === "/demo") {
-    return buildMarkdownDoc({
-      title: "Interactive Product Demo | Waitlyze",
-      description:
-        "Test Waitlyze conversational forms, multi-step intake, viral waitlists, conditional scoring logic, and insights without logging in.",
-      path: "/demo",
-      updated: "2026-12-11",
-      body: `Explore Waitlyze's five core product experiences live in the browser without creating an account: Conversational Form (1-by-1 with shortcuts), Multi-step Intake, Waitlist + Referrals, real-time Conditional Logic & Lead Scoring evaluator, and Responses & Form Insights preview.`,
-      related: [
-        { title: "Pricing", path: "/pricing", description: "Free & Pro plans" },
-        {
-          title: "Templates",
-          path: "/templates",
-          description: `${TEMPLATE_COUNTS.total} waitlist and form starters`,
-        },
-      ],
-    });
-  }
-
-  // 1b. Features /features
   if (path === "/features") {
     const body = `Waitlyze brings forms and waitlists into one workspace. Collect feedback, applications and requests, or publish a launch page and grow an audience through referrals.
 
@@ -291,8 +216,8 @@ Explore the [features](${canonical("/features")}) or [pricing](${canonical("/pri
 
 | Plan | Price | Core limits and features |
 | --- | --- | --- |
-| Free | ${WAITLYZE_PRICING.free.formatted} forever | 1 workspace, 1 waitlist + 3 forms, 1 member, 500 visible responses per UTC calendar month (unlimited response collection — never shuts off), all 18 field types, conditional logic, lead scoring, 10 MB R2 uploads, referrals, Form Insights, email tools & receipts with your own sender, CSV export. |
-| Pro monthly | ${WAITLYZE_PRICING.pro.monthly.formatted}/month | Unlimited workspaces, waitlists, forms, visible responses, and teammates, partial draft capture, 50 MB R2 uploads, branding removal, custom domains. |
+| Free | ${WAITLYZE_PRICING.free.formatted} forever | 1 workspace, 1 waitlist + 3 forms, 1 member, 500 visible responses per UTC calendar month (unlimited response collection — never shuts off), all 18 field types, conditional logic, lead scoring, 10 MB file uploads, referrals, Form Insights, email tools & receipts with your own sender, CSV export. |
+| Pro monthly | ${WAITLYZE_PRICING.pro.monthly.formatted}/month | Unlimited workspaces, waitlists, forms, visible responses, and teammates, partial draft capture, 50 MB file uploads, branding removal, custom domains. |
 | Pro annual | ${WAITLYZE_PRICING.pro.annual.formatted}/year (${WAITLYZE_PRICING.pro.annual.monthlyEquivalentFormatted}/month equivalent) | The same Pro features, billed annually |
 
 ## Monthly Free visibility guarantee & important limits
@@ -871,7 +796,7 @@ ${tools.map((t) => `- [${t.title}](${canonical(t.path)}): ${t.targetJob}`).join(
           path: "/tools/form-cost-calculator",
           description: "Model annual savings",
         },
-        { title: "Form Builder", path: "/form-builder", description: "Explore all 18 field types" },
+        { title: "Form Builder", path: "/docs/forms", description: "Explore all 18 field types" },
       ],
     });
   }
@@ -955,46 +880,6 @@ ${tools.map((t) => `- [${t.title}](${canonical(t.path)}): ${t.targetJob}`).join(
     }
   }
 
-  // 10f. Security, DPA, Subprocessors
-  if (path === "/security") {
-    return buildMarkdownDoc({
-      title: "Security & Architecture | Waitlyze",
-      description:
-        "Edge execution on Cloudflare Workers & D1, SHA-256 credential hashing, Turnstile protection, R2 upload filtering, and open-source transparency.",
-      path: "/security",
-      updated: "2026-12-11",
-      body: "Waitlyze enforces HTTPS/TLS transport encryption, role-gated workspace access controls, SHA-256 hashing for wl2_ API keys and partial resume tokens, Cloudflare Turnstile bot checks, HMAC-signed webhooks, CSV formula neutralization, and strict MIME allowlisting on Cloudflare R2 uploads. Source code is open on GitHub. Contact support@waitlyze.com for security reports.",
-      related: [
-        { title: "DPA Overview", path: "/dpa", description: "Controller & processor roles" },
-        {
-          title: "Subprocessors",
-          path: "/subprocessors",
-          description: "Infrastructure & customer integrations",
-        },
-      ],
-    });
-  }
-  if (path === "/dpa") {
-    return buildMarkdownDoc({
-      title: "Data Processing Addendum (DPA) Overview | Waitlyze",
-      description:
-        "Controller/processor responsibilities, respondent export & deletion controls, and contact information.",
-      path: "/dpa",
-      updated: "2026-12-11",
-      body: "Workspace owners act as Data Controllers; Waitlyze acts as Data Processor under configured workspace instructions. Export CSVs, manage suppressions, or delete projects/workspaces anytime via Settings or REST API. Inquiries: support@waitlyze.com.",
-    });
-  }
-  if (path === "/subprocessors") {
-    return buildMarkdownDoc({
-      title: "Subprocessors | Waitlyze",
-      description:
-        "Core infrastructure and optional customer-connected providers used by Waitlyze.",
-      path: "/subprocessors",
-      updated: "2026-12-11",
-      body: "- **Cloudflare (Workers, D1, R2, Turnstile)**: Core compute, SQL storage, attachments, and bot mitigation\n- **Dodo Payments / Polar.sh**: Billing & tax portal for Pro subscriptions\n- **Resend**: Transactional notices and customer-configured BYO email sending\n- **Composio**: Optional workspace-authorized app automations\n- **PostHog**: Product analytics",
-    });
-  }
-
   // 10. Individual Launch Lab tools (/tools/:slug) & Benchmark Research (/research/waitlist-benchmarks)
   const toolMatch = path.match(/^\/tools\/([a-z0-9-]+)$/);
   const matchedTool = toolMatch
@@ -1068,9 +953,6 @@ export function listMarkdownRoutes() {
 
   return [
     { path: "/", title: SITE_TITLE, type: "page" },
-    { path: "/form-builder", title: "Conversational Form Builder", type: "page" },
-    { path: "/waitlist-software", title: "Viral Waitlist Software", type: "page" },
-    { path: "/demo", title: "Interactive Product Demo", type: "page" },
     { path: "/tools", title: "Waitlyze Tools Lab", type: "tools-hub" },
     ...tools.map((t) => ({
       path: t.path,
@@ -1127,9 +1009,6 @@ export function listMarkdownRoutes() {
       title: d.data.title,
       type: "doc",
     })),
-    { path: "/security", title: "Security & Architecture", type: "legal" },
-    { path: "/dpa", title: "Data Processing Addendum", type: "legal" },
-    { path: "/subprocessors", title: "Subprocessors", type: "legal" },
     { path: "/privacy", title: "Privacy Policy", type: "legal" },
     { path: "/terms", title: "Terms of Service", type: "legal" },
     { path: "/refund-policy", title: "Refund Policy", type: "legal" },
