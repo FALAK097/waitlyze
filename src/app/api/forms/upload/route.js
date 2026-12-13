@@ -6,7 +6,7 @@ import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
 import { getPublishedFormConfig } from "@/lib/campaigns/form-rules.mjs";
 import { env } from "@/lib/env.mjs";
 import prisma from "@/lib/prisma";
-import { r2 } from "@/lib/r2";
+import { privateUploadsBucket, r2 } from "@/lib/r2";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { publicClientIdentity } from "@/lib/security/public-rate-limit.mjs";
 
@@ -113,15 +113,23 @@ export async function POST(req) {
       ? `form-uploads/private/${waitListId}/${field.id}/${nanoid()}.${ext}`
       : `form-uploads/${waitListId}/${nanoid()}.${ext}`;
 
-    await r2.send(
-      new PutObjectCommand({
-        Bucket: bucket,
-        Key: key,
-        Body: buffer,
-        ContentType: mime,
-        ContentDisposition: `attachment; filename="${safeName}"`,
-      }),
-    );
+    const disposition = `attachment; filename="${safeName}"`;
+    const privateBucket = field.privateUpload ? privateUploadsBucket() : null;
+    if (privateBucket) {
+      await privateBucket.put(key, buffer, {
+        httpMetadata: { contentType: mime, contentDisposition: disposition },
+      });
+    } else {
+      await r2.send(
+        new PutObjectCommand({
+          Bucket: bucket,
+          Key: key,
+          Body: buffer,
+          ContentType: mime,
+          ContentDisposition: disposition,
+        }),
+      );
+    }
 
     const url = field.privateUpload ? "" : `${env.NEXT_PUBLIC_R2_PUBLIC_URL}/${key}`;
     return NextResponse.json({
