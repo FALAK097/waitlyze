@@ -3,11 +3,16 @@
 import {
   ArrowLeft02Icon,
   ArrowRight02Icon,
+  ArrowRight01Icon,
   Cancel01Icon,
+  FileImportIcon,
+  Task01Icon,
   Tick02Icon,
+  UserGroupIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { TOUR_EASE, TourScene, TourStage } from "@/components/onboarding/tour-stage";
@@ -17,6 +22,39 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { trackClientEvent } from "@/lib/posthog/client";
 import { POSTHOG_EVENTS } from "@/lib/posthog/events.mjs";
 import { cn } from "@/lib/utils";
+
+const PROJECT_PATHS = [
+  ["WAITLIST", "Create a waitlist", "Collect signups and track referrals.", UserGroupIcon],
+  ["FORM", "Create a form", "Start blank or use a template.", Task01Icon],
+  ["FORM&import=1", "Import a form", "Bring questions from another app or file.", FileImportIcon],
+];
+
+/** Project creation choices shown in the Projects empty state. */
+export function ProjectChoices({ onChoose }) {
+  return (
+    <div className="mx-auto grid w-full max-w-md gap-2 text-left">
+      {PROJECT_PATHS.map(([query, title, description, icon]) => (
+        <Button
+          key={query}
+          variant="product-outline"
+          size="project-choice"
+          nativeButton={false}
+          render={<Link href={"/projects/new?kind=" + query} />}
+          onClick={() => onChoose?.(title)}
+        >
+          <HugeiconsIcon icon={icon} aria-hidden="true" className="size-5" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">{title}</span>
+            <span className="block text-caption font-normal text-product-text-secondary">
+              {description}
+            </span>
+          </span>
+          <HugeiconsIcon icon={ArrowRight01Icon} aria-hidden="true" />
+        </Button>
+      ))}
+    </div>
+  );
+}
 
 function BrandMark({ className }) {
   return (
@@ -303,7 +341,7 @@ export function ProductTour({ entry, onClose, open, userName }) {
   }, [goTo, stepIndex]);
 
   function handleOpenChange(nextOpen) {
-    if (!nextOpen) finish("skipped");
+    if (!nextOpen) finish(lastStep ? "completed" : "skipped");
   }
 
   function handleTouchStart(event) {
