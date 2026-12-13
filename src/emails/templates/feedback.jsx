@@ -54,7 +54,7 @@ FeedbackEmail.PreviewProps = {
   label: "Idea",
   feedback:
     "It would be useful to import a CSV of early subscribers.\n\nThis would help teams migrate from another waitlist tool.",
-  page: "/waitlists",
+  page: "/projects",
   submittedAt: "Oct 18, 2026, 2:30 PM",
   hasImage: false,
 };

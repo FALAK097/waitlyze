@@ -145,6 +145,12 @@ export function getDocsSectionTree(tree, section) {
             apiEndpointPage("Award custom points", "POST", "/docs/api/award-points"),
           ],
         },
+        {
+          type: "folder",
+          name: "Form endpoints",
+          defaultOpen: true,
+          children: [sectionPage("Create, publish and read forms", "/docs/api/forms")],
+        },
         sectionPage("CLI", "/docs/api/cli"),
         sectionPage("MCP", "/docs/api/mcp"),
         sectionPage("Custom frontend guide", "/docs/custom-frontend"),

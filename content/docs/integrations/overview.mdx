@@ -3,6 +3,8 @@ title: Integrations
 description: Connect Waitlyze to email, chat, automation, websites, forms, and AI clients.
 ---
 
+To copy questions into a new Waitlyze draft, [import a form](/docs/forms-import). To send future submissions between apps, use an integration.
+
 Waitlyze integrations connect your waitlists to the rest of your launch stack. Send signup and referral events to another service, keep an audience in sync, collect signups on a website you already own, or manage a workspace from an AI client.
 
 Open **Settings → Integrations** to connect provider accounts and manage event automations. Email sending, Slack and Discord notifications, and signed webhooks have their own setup pages. Website builders use the public form embed; external forms can send responses with an automation platform or the API.
@@ -13,6 +15,10 @@ Open **Settings → Integrations** to connect provider accounts and manage event
 <Card title="Collect signups on your site" href="/docs/embed" description="Embed the public Waitlyze form or connect a form builder." />
 <Card title="Connect an AI client" href="/docs/api/mcp" description="Use the Waitlyze MCP server with a compatible assistant or coding agent." />
 </Cards>
+
+Workspace connections can serve forms and waitlists. Choose **All projects** for shared event handling or a specific project when mapping its questions. Referral events belong to waitlists. Form response events do not require a referral queue.
+
+To copy questions into a new form, use [Import a form](/docs/forms-import). To send future responses to another app, use an automation. These are separate workflows.
 
 ## Choose a connection
 
@@ -28,7 +34,7 @@ Open **Settings → Integrations** to connect provider accounts and manage event
 ## How connected app automations work
 
 1. In **Settings → Integrations**, connect a provider and approve its access request. Workspace owners and administrators manage provider connections.
-2. Open **Manage**, choose all waitlists or one waitlist, then select an event and provider action.
+2. Open **Manage**, choose all projects or one project, then select an event and provider action.
 3. Map only the fields the action needs. The builder shows the provider's current input schema.
 4. Save the rule, run **Test**, and inspect the activity log. New rules start paused; enable them after confirming the result.
 
@@ -42,7 +48,7 @@ Automations run for published waitlists. Disconnecting a provider or changing it
 | **Team notifications** | [Slack](/docs/slack), [Discord](/docs/discord), [Microsoft Teams](/docs/integrations/microsoft-teams), [Google Chat](/docs/integrations/google-chat), [Telegram](/docs/integrations/telegram) |
 | **Automation platforms** | [Zapier](/docs/zapier), [Make](/docs/integrations/make), [n8n](/docs/integrations/n8n) |
 | **Website builders** | [Carrd](/docs/integrations/carrd), [Webflow](/docs/integrations/webflow), [Framer](/docs/integrations/framer), [WordPress](/docs/integrations/wordpress), [Squarespace](/docs/integrations/squarespace), [Shopify](/docs/integrations/shopify) |
-| **Form sources** | [Tally](/docs/integrations/tally), [Typeform](/docs/integrations/typeform), [Jotform](/docs/integrations/jotform), [Fillout](/docs/integrations/fillout) |
+| **Form sources** | [Google Forms and Youform imports](/docs/forms-import), [Tally](/docs/integrations/tally), [Typeform](/docs/integrations/typeform), [Jotform](/docs/integrations/jotform), [Fillout](/docs/integrations/fillout) |
 | **Spreadsheets and documents** | [Google Sheets](/docs/integrations/google-sheets), [Notion](/docs/integrations/notion), [Airtable](/docs/integrations/airtable), [Coda](/docs/integrations/coda), [Dropbox](/docs/integrations/dropbox) |
 | **Projects and scheduling** | [Linear](/docs/integrations/linear), [ClickUp](/docs/integrations/clickup), [Asana](/docs/integrations/asana), [Jira](/docs/integrations/jira), [Calendly](/docs/integrations/calendly), [Cal.com](/docs/integrations/cal), [Google Calendar](/docs/integrations/google-calendar) |
 | **Infrastructure** | [Cloudflare](/docs/integrations/cloudflare) |

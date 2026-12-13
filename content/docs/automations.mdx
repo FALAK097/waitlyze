@@ -3,7 +3,7 @@ title: Automations
 description: Five event-driven email recipes, personalization, consent, and delivery logs.
 ---
 
-Automations are event-driven recipes at `/waitlists/[id]/emails/automations`. Each waitlist has five recipes, versioned independently. Save a draft before enabling it; recipes are not enabled automatically.
+Automations are event-driven recipes at `/projects/[id]/emails/automations`. Each waitlist has five recipes, versioned independently. Save a draft before enabling it; recipes are not enabled automatically.
 
 ## The five recipes
 
@@ -45,7 +45,7 @@ Duplicate triggers are deduped by idempotency keys, so retried verifications do 
 
 ## Monitor runs
 
-The Automations page shows recent runs for each recipe. The **Logs** tab at `/waitlists/[id]/emails/logs` brings automation and broadcast activity together. Automation runs show recipient, status, time, and skip or failure reasons; broadcast entries show a delivery summary, not individual recipient error codes. Open a log row to return to its recipe or broadcast. Use this plus [Subscribers](/docs/subscribers) to diagnose “why didn't they get it?” - usually unverified, not opted in, unsubscribed, suppressed, or paused.
+The Automations page shows recent runs for each recipe. The **Logs** tab at `/projects/[id]/emails/logs` brings automation and broadcast activity together. Automation runs show recipient, status, time, and skip or failure reasons; broadcast entries show a delivery summary, not individual recipient error codes. Open a log row to return to its recipe or broadcast. Use this plus [Subscribers](/docs/subscribers) to diagnose “why didn't they get it?” - usually unverified, not opted in, unsubscribed, suppressed, or paused.
 
 ## Next
 

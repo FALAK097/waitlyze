@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { completeOnboarding } from "@/app/actions/onboarding";
@@ -16,14 +16,8 @@ const ProductTour = dynamic(
 const OnboardingContext = createContext(null);
 
 export function OnboardingProvider({ children, initialOpen, userName }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const [entry, setEntry] = useState(initialOpen ? "first_run" : "account_menu");
-
-  useEffect(() => {
-    if (!initialOpen) return;
-    const timer = window.setTimeout(() => setOpen(true), 350);
-    return () => window.clearTimeout(timer);
-  }, [initialOpen]);
 
   const openTour = useCallback(() => {
     setEntry("account_menu");

@@ -20,6 +20,9 @@ import AskAi from "@/components/landing/ask-ai";
 import { ConnectAiButton } from "@/components/landing/connect-ai-button";
 import FAQAccordion from "@/components/landing/faq-accordion";
 import FinalCta from "@/components/landing/final-cta";
+
+import "@/components/landing/forms-features.css";
+import { FormsFeatures } from "@/components/landing/forms-features";
 import GitHubMark from "@/components/landing/github-mark";
 import { HeroVideo } from "@/components/landing/hero-video";
 import IntegrationsShowcase from "@/components/landing/integrations-showcase";
@@ -57,6 +60,10 @@ export const metadata = {
 const github = "https://github.com/FALAK097/waitlyze";
 const faqs = [
   [
+    "Can I import an existing form?",
+    "Yes. Choose New project, then Import. Bring questions from Google Forms, Typeform, Tally, Jotform, Youform or Fillout. Preview the draft before publishing. Responses stay in the original app.",
+  ],
+  [
     "Who is Waitlyze for?",
     "Waitlyze is for SaaS and startup founders collecting an audience before launch. Use a hosted page, an embed, or the server-side API to collect signups, track referrals with optional email confirmation, send launch updates through your own sender, and measure acquisition. It is not designed for restaurant queues or appointment scheduling.",
   ],
@@ -66,7 +73,15 @@ const faqs = [
   ],
   [
     "Is Waitlyze free?",
-    `Yes. Each Free workspace includes one waitlist and access to its first 500 signups. New signups keep being collected after that, but their details require Pro. Deleting a waitlist does not reset the lifetime visibility allowance. Pro is ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year, per workspace. Each Pro workspace has full signup access, unlimited waitlists, and unlimited members; other workspaces keep their own plans.`,
+    `Yes. Each Free workspace includes 1 waitlist, 3 forms, all 18 field types, conditional logic, and up to 500 visible responses per UTC calendar month with unlimited response collection (extra entries stay safely saved and never cut off). Pro is ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year flat per workspace with unlimited workspaces, waitlists, forms, visible & exportable responses, members, partial saves, custom domains, and branding removal.`,
+  ],
+  [
+    "Can I build conversational forms and surveys alongside waitlists?",
+    "Yes. Every workspace manages both Waitlists (/w/slug) and Forms (/f/slug). Switch cleanly between Typeform-style one-question-at-a-time forms, multi-step wizards, classic forms, and full launch landing pages with 18 field types, branching ending screens, and Form Insights.",
+  ],
+  [
+    "What happens after 500 responses in a month on Free?",
+    "Your forms and waitlists stay open and continue saving every submission. Free displays and exports the first 500 responses per calendar month (UTC); hidden responses remain stored and unlock immediately if you upgrade to Pro.",
   ],
   [
     "Will prices change by country?",
@@ -74,55 +89,51 @@ const faqs = [
   ],
   [
     "Do I need a website?",
-    "No. Publish a hosted waitlist page and share its link. You can also embed your published form on your own site.",
+    "No. Publish a hosted waitlist (/w/slug) or form (/f/slug) link, or embed your project anywhere using inline, popup modal, side drawer, floating button, or existing HTML form capture.",
   ],
   [
     "How do referrals work?",
     "When referral sharing is enabled, eligible subscribers receive a personal link. With double opt-in enabled, referred signups must confirm their email before referral credit counts.",
   ],
   [
-    "Can I email my subscribers?",
-    "Yes. Email templates, broadcasts, and automations are available on Free. Connect and verify your own email sender; messages go only to verified subscribers who explicitly opted in.",
+    "Can I email my subscribers and send form receipts?",
+    "Yes. Email templates, respondent confirmation receipts, broadcasts, and automations are available on Free. Connect and verify your own email sender; marketing messages go only to verified subscribers who explicitly opted in.",
   ],
   [
-    "Can I edit a published page?",
+    "Can I edit a published page or form?",
     "Yes. Changes save as drafts. Your live page stays unchanged until you publish again, and you can roll back to an earlier published revision.",
   ],
   [
-    "Can I export my audience?",
-    "Yes. Search and filter subscribers in the dashboard, then export them as CSV.",
+    "Can I export my responses and audience?",
+    "Yes. Filter responses by verification state, partial draft status, qualification score, or source, toggle custom question columns, and export dynamic CSVs anytime.",
   ],
   [
     "What does analytics show?",
-    "See visitors, signups, conversion and verification, plus available breakdowns by source, device, geography and landing page.",
+    "Waitlists track visitors, verified signups, K-factor, and UTM attribution. Forms add Form Insights with question completion funnels, choice splits, Net Promoter Score segments, rating histograms, and lead tags.",
   ],
   [
     "Can my team work together?",
-    "Yes, with Pro. Invite teammates to your workspace and assign permissions for editing, publishing and email work. Free includes one member per workspace.",
+    "Yes, with Pro. Invite unlimited teammates to your workspace and assign permissions across page building, responses, and broadcasts. Free includes one member per workspace.",
   ],
   [
     "Can I use my own domain?",
-    "Yes. Pro includes one custom domain per waitlist, with automatic HTTPS. Your Waitlyze-hosted URL remains available as a fallback, so a custom domain is optional.",
+    "Yes. Pro includes custom domains with automatic HTTPS alongside your fallback Waitlyze URL.",
   ],
   [
     "Do I need a separate email service?",
-    "Connect and verify your own email sender for subscriber email. Email templates, broadcasts, and automations are available on Free; Waitlyze handles account notices and workspace invitations separately.",
+    "Connect and verify your own email sender for subscriber email and respondent receipts. Email templates, broadcasts, and automations are available on Free; Waitlyze handles account notices and workspace invitations separately.",
   ],
   [
     "Which apps can I connect to Waitlyze?",
-    "Connect Slack, Discord, Google Sheets, Notion, Airtable, HubSpot, Mailchimp, and other apps from Settings → Integrations. You can also configure signed webhooks and your email sender there.",
+    "Connect Slack, Discord, Google Sheets, Notion, Airtable, HubSpot, Mailchimp, and other apps from Settings → Integrations, or use signed webhooks and our MCP server.",
   ],
   [
-    "How do I protect my waitlist from bots?",
-    "You can turn on Cloudflare Turnstile for the signup form. Referral credit follows eligibility checks and, when double opt-in is enabled, email confirmation.",
+    "How do I protect my waitlists and forms from bots?",
+    "You can enable Cloudflare Turnstile per project, restrict allowed/blocked email domains or countries, and gate referral credit behind email confirmation and eligibility checks.",
   ],
   [
-    "Can I collect signups through my own form?",
-    "Yes. Use the server-side Signup API with a scoped API key, or embed the published form. Never put a secret API key in browser code.",
-  ],
-  [
-    "What happens if I pause my waitlist?",
-    "Paused waitlists stop accepting new signups. Your published content and subscriber records remain available to manage from your workspace.",
+    "Can I collect submissions through my own HTML form or API?",
+    "Yes. Wrap any existing HTML form with WaitlyzeEmbed.wrapForm, embed inline/modal/drawer/FAB widgets, or POST directly via our REST API.",
   ],
   [
     "Can I cancel Pro or get a refund?",
@@ -133,8 +144,8 @@ const faqs = [
 const moreFeatures = [
   {
     icon: Mail01Icon,
-    title: "Automated welcome & milestone emails",
-    copy: "Connect your own email sender for confirmations, cohort broadcasts, and automated sequences.",
+    title: "Response alerts and launch emails",
+    copy: "Choose form response alerts. Connect an email sender for confirmations, receipts and waitlist broadcasts.",
   },
   {
     icon: ShieldCheckIcon,
@@ -144,7 +155,7 @@ const moreFeatures = [
   {
     icon: WorkflowCircle01Icon,
     title: "Signed webhooks & retry outbox",
-    copy: "Stream real-time signup and referral events to your stack with delivery logs and one-click retries.",
+    copy: "Send response, signup and referral events to your tools, then inspect delivery history.",
   },
   {
     icon: Download01Icon,
@@ -159,12 +170,12 @@ const moreFeatures = [
   {
     icon: WorkHistoryIcon,
     title: "Drafts, revisions & instant rollback",
-    copy: "Edit safely in private drafts, pause signups anytime and roll back to any previously published revision.",
+    copy: "Edit in private drafts, pause submissions and restore an earlier published version.",
   },
   {
     icon: UserGroupIcon,
     title: "Role-based workspace collaboration",
-    copy: "Invite teammates with granular permissions across page editing, subscriber management and broadcasts.",
+    copy: "Invite teammates with granular permissions across page editing, responses, signups and broadcasts.",
   },
   {
     icon: CodeIcon,
@@ -174,7 +185,7 @@ const moreFeatures = [
   {
     icon: Notification01Icon,
     title: "App integrations",
-    copy: "Connect Slack, Discord, Google Sheets, HubSpot, Notion, Airtable, and Linear globally with one-click OAuth and event triggers.",
+    copy: "Use workspace connections for Slack, Google Sheets, Notion and other supported apps.",
   },
 ];
 
@@ -192,8 +203,8 @@ function TextLink({ href, children }) {
 
 // Published marketing media is independent of user-upload storage configuration.
 const ASSET_BASE = "https://assets.waitlyze.com";
-const ASSET_VER = "v=4";
 const LAUNCH_ASSET_BASE = `${ASSET_BASE}/launch`;
+const ASSET_VER = "v=4";
 
 /** Renders a framed product screenshot. */
 function ProductFrame({ src, alt, tone = "mint", hero = false }) {
@@ -215,38 +226,38 @@ function ProductFrame({ src, alt, tone = "mint", hero = false }) {
 
 const featureCards = [
   {
-    title: "Branded waitlist landing page, built visually",
-    copy: "Customize sections, signup fields, brand kit tokens and post-signup confirmation screens with instant desktop and mobile preview.",
+    title: "Branded waitlists and forms, built visually",
+    copy: "Publish Typeform-style one-question flows, multi-step intake wizards, or full viral launch pages with 18 question types and branching endings.",
     image: `${ASSET_BASE}/showcase-builder-4k.png?${ASSET_VER}`,
-    alt: "Waitlyze visual page builder showing blocks, live Nova Studio canvas preview, and section properties",
+    alt: "Waitlyze visual page builder showing blocks, canvas preview, and section properties",
     tone: "mint",
   },
   {
-    title: "Verified subscriber list & fraud review",
-    copy: "Filter signups by verification status, acquisition source, geography and referral points, with one-click CSV import and export.",
+    title: "Responses, lead scoring & fraud review",
+    copy: "Collect unlimited submissions even on Free (500 visible/month), filter by tag or score, review referrals, and export dynamic custom-question CSVs.",
     image: `${ASSET_BASE}/showcase-subscribers-4k.png?${ASSET_VER}`,
-    alt: "Waitlyze signups manager displaying verified subscribers, country flags, acquisition sources, devices, positions, and referral points",
+    alt: "Waitlyze signup manager displaying verified entries, devices, and referral points",
     tone: "blue",
   },
   {
-    title: "Launch email broadcasts & automated sequences",
-    copy: "Send release waves, roadmap updates and automated milestone emails to opted-in subscribers through your connected email sender.",
+    title: "Respondent receipts, broadcasts & automated sequences",
+    copy: "Send confirmation links, custom receipts, release waves, and automated sequences to opted-in subscribers through your connected email sender.",
     image: `${ASSET_BASE}/showcase-emails-4k.png?${ASSET_VER}`,
-    alt: "Waitlyze email broadcast composer showing Beta Cohort 2 rollout draft and completed campaign history",
+    alt: "Waitlyze email broadcast composer showing cohort rollout draft and completed campaign history",
     tone: "sand",
   },
   {
-    title: "Full-funnel attribution & K-factor analytics",
-    copy: "Measure visitors, conversion benchmarks, viral K-factor, referral share rates and channel breakdown in real time.",
+    title: "Form Insights, NPS scoring & K-factor analytics",
+    copy: "Inspect question completion funnels, choice splits, Net Promoter Score segments, referral share rates, and UTM channel breakdown live.",
     image: `${ASSET_BASE}/showcase-analytics-4k.png?${ASSET_VER}`,
-    alt: "Waitlyze analytics dashboard with visitor-to-signup conversion, K-factor, referral points awarded, and 30-day activity chart",
+    alt: "Waitlyze analytics dashboard with visitor-to-signup conversion, K-factor, and 30-day chart",
     tone: "blue",
   },
   {
-    title: "Referral campaign, queue jumps & point ledger",
-    copy: "Turn every verified subscriber into an advocate with personal referral links, live queue position, points and social sharing.",
+    title: "Referral campaign, conditional routing & queue jumps",
+    copy: "Turn advocates into referrers with personal share links, queue positions, and conditional VIP ending screens without switching tools.",
     image: `${ASSET_BASE}/showcase-referral-4k.png?${ASSET_VER}`,
-    alt: "Waitlyze post-signup referral screen showing live queue position, earned points, personal share link, and social channels",
+    alt: "Waitlyze post-signup referral screen showing live queue position, earned points, and personal share link",
     tone: "mint",
   },
 ];
@@ -254,8 +265,8 @@ const featureCards = [
 const steps = [
   {
     number: "01",
-    title: "Design your launch page",
-    copy: "Start from a high-converting template and tailor every block in the visual builder. Configure custom fields, brand styling, and confirmation states before publishing.",
+    title: "Design your waitlist or form",
+    copy: "Choose a waitlist or form template, or import existing questions. Customize your page, questions, branding and confirmation screens before publishing.",
     href: "/docs/page-builder",
     link: "Explore the page builder",
     image: `${ASSET_BASE}/showcase-design-4k.png?${ASSET_VER}`,
@@ -265,7 +276,7 @@ const steps = [
   {
     number: "02",
     title: "Publish anywhere in one click",
-    copy: "Go live on a Waitlyze-hosted page, connect your custom domain, embed the widget on your existing site, or submit signups through our server-side API.",
+    copy: "Go live on a Waitlyze-hosted page, connect your custom domain, embed the widget on your existing site, or collect responses through our API.",
     href: "/docs/embed",
     link: "See publishing options",
     image: `${ASSET_BASE}/showcase-publish-4k.png?${ASSET_VER}`,
@@ -284,8 +295,8 @@ const steps = [
   },
   {
     number: "04",
-    title: "Track attribution & roll out cohorts",
-    copy: "See which channels and referrers drive verified signups, then invite top supporters in waves using targeted email broadcasts or CSV exports.",
+    title: "Review responses and grow your audience",
+    copy: "Review form answers, completion rates and question breakdowns, or track waitlist signups and referrals. Export responses and invite supporters in waves.",
     href: "/docs/analytics",
     link: "Explore analytics",
     image: `${ASSET_BASE}/showcase-attribution-4k.png?${ASSET_VER}`,
@@ -307,7 +318,7 @@ export default async function LandingPage() {
   preload(heroPosterUrl, { as: "image", fetchPriority: "high" });
 
   const featuredTemplates = listTemplates().filter((template) =>
-    ["saas", "creator", "event"].includes(template.id),
+    ["saas", "form-beta-application", "form-nps-feedback"].includes(template.id),
   );
   const latestPosts = getPosts().slice(0, 3);
   const minutes = new Map(
@@ -327,33 +338,34 @@ export default async function LandingPage() {
               <span>See how Waitlyze is built</span>
               <HugeiconsIcon icon={ArrowUpRight01Icon} size={13} aria-hidden="true" />
             </a>
-            <h1 id="hero-title">Waitlist software for everything before launch day.</h1>
+            <h1 id="hero-title">Build a form. Grow a waitlist.</h1>
             <p className="wl-hero-lede">
-              Waitlyze is pre-launch marketing software for founders: build a branded waitlist page,
-              collect verified signups, grow through referrals, send launch emails, and see which
-              channels convert without stitching together separate tools.
+              Collect feedback, applications and requests, or build an audience for your next
+              launch. Create, publish and review responses in one workspace.
             </p>
             <div className="wl-hero-actions">
-              <SignupButton className="wl-hero-primary">Start for free</SignupButton>
+              <SignupButton className="wl-hero-primary">Start free</SignupButton>
               <ConnectAiButton />
             </div>
-            <p className="wl-assurance">
-              Free includes one waitlist and access to the first 500 signups. No credit card
-              required.
-            </p>
+            <p className="wl-assurance">Free forever. No credit card required.</p>
           </div>
-          <HeroVideo
-            poster={`${LAUNCH_ASSET_BASE}/waitlyze-launch-cbda091bb109.webp`}
-            src={`${LAUNCH_ASSET_BASE}/waitlyze-launch-20c3621c1a04.mp4`}
-            captionsSrc="/videos/waitlyze-launch.en.vtt"
-          />
+          <div>
+            <HeroVideo
+              ariaLabel="Waitlist launch walkthrough"
+              poster={`${LAUNCH_ASSET_BASE}/waitlyze-launch-cbda091bb109.webp`}
+              src={`${LAUNCH_ASSET_BASE}/waitlyze-launch-20c3621c1a04.mp4`}
+              captionsSrc="/videos/waitlyze-launch.en.vtt"
+            />
+          </div>
         </section>
 
         <section id="features" className="wl-section wl-features" aria-labelledby="features-title">
           <div className="wl-section-heading">
-            <p className="wl-eyebrow">THE ESSENTIALS</p>
-            <h2 id="features-title">Everything you need to get your first people in.</h2>
-            <p>From the first page to the first signups, keep the whole launch in one place.</p>
+            <p className="wl-eyebrow">FORMS AND WAITLISTS</p>
+            <h2 id="features-title">Questions, signups and responses, all in one place.</h2>
+            <p>
+              Build a branded waitlist or form, collect responses and connect with your audience.
+            </p>
           </div>
           <div className="wl-feature-grid">
             {featureCards.map((feature, index) => (
@@ -368,6 +380,8 @@ export default async function LandingPage() {
             ))}
           </div>
         </section>
+
+        <FormsFeatures />
 
         <section id="steps" className="wl-section wl-steps" aria-labelledby="steps-title">
           <div className="wl-section-heading">

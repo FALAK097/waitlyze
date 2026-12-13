@@ -8,6 +8,7 @@ import PhoneInputPrimitive, { getCountries, getCountryCallingCode } from "react-
 import flags from "react-phone-number-input/flags";
 import enLabels from "react-phone-number-input/locale/en.json";
 
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 // Product-styled phone field with a searchable flag country picker. Values
@@ -173,7 +174,7 @@ function pickDomProps(rest) {
 
 const PhoneTextInput = forwardRef(function PhoneTextInput({ className, ...props }, ref) {
   return (
-    <input
+    <Input
       ref={ref}
       type="tel"
       autoComplete="tel"

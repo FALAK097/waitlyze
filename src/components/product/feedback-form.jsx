@@ -103,8 +103,8 @@ export function FeedbackForm({ user, open, onOpenChange }) {
           </SheetDescription>
         </SheetHeader>
         <form ref={formRef} action={action} className="grid gap-4 overflow-y-auto px-4 pb-4">
-          <input type="hidden" name="label" value={label} />
-          <input type="hidden" name="page" value={page} />
+          <Input type="hidden" name="label" value={label} />
+          <Input type="hidden" name="page" value={page} />
 
           <div className="product-field">
             <Label htmlFor="feedback-name">Name</Label>
@@ -161,7 +161,7 @@ export function FeedbackForm({ user, open, onOpenChange }) {
           </div>
           <div className="product-field">
             <span className="text-sm font-medium">Screenshot (optional)</span>
-            <input
+            <Input
               ref={fileRef}
               className="sr-only"
               type="file"

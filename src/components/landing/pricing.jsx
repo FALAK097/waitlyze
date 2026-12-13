@@ -23,23 +23,26 @@ const PricingCheckoutButton = dynamic(() => import("./pricing-checkout-button"),
 });
 
 const freeFeatures = [
-  "1 workspace with 1 waitlist",
-  "View and export your first 500 signups",
-  "Hosted page and embeddable form",
-  "Page builder and launch templates",
-  "Referral links and queue position",
-  "Analytics and referral reward tiers",
-  "Email templates, broadcasts, and automations with your own sender",
-  "Signed webhooks and selected app integrations",
-  "CSV export and full data ownership",
+  "1 workspace with 1 waitlist + 3 forms",
+  "500 visible responses per month (unlimited collection — never shuts off)",
+  "Conversational, multi-step, classic, and landing page layouts",
+  "All 18 field types, conditional logic, and lead scoring",
+  "Inline, popup modal, side drawer, FAB, and existing HTML form embeds",
+  "10 MB file uploads per submission",
+  "Verified referrals, position tracking, and reward tiers",
+  "Email broadcasts, receipts, and automations with your own sender",
+  "Signed webhooks, dynamic CSV export, and selected integrations",
 ];
 
 const proFeatures = [
   "Unlimited workspaces",
-  "Unlimited waitlists and access to every signup",
+  "Unlimited waitlists and forms",
+  "Unlimited visible and exportable responses every month",
   "Unlimited workspace members",
-  "Everything in Free",
-  "Remove Waitlyze branding and connect a custom domain",
+  "Partial submission draft capture + respondent receipts",
+  "50 MB file uploads per submission",
+  "Remove Waitlyze branding and connect custom domains",
+  "Everything in Free — flat per workspace, zero response fees",
 ];
 
 export default function Pricing({
@@ -177,8 +180,8 @@ export default function Pricing({
               <p className="wl-eyebrow">SIMPLE, WORKSPACE-LEVEL PRICING</p>
               <h2 id="pricing-title">{title}</h2>
               <p>
-                Free covers your first launch, from page to signups. Pro is there when you need
-                unlimited lists, access to every signup, and your own domain.
+                Free gives you 1 waitlist, 3 forms, and 500 visible responses per month—with
+                unlimited collection. Pro removes all limits for one flat workspace price.
               </p>
             </div>
             {intervalToggle}
@@ -249,7 +252,9 @@ export default function Pricing({
                 )}
               </div>
               {availableRegionalPricing?.country && (
-                <button
+                <Button
+                  variant="plain"
+                  size="auto"
                   type="button"
                   onClick={() => setShowLocalCurrency((prev) => !prev)}
                   aria-pressed={!showLocalCurrency}
@@ -268,7 +273,7 @@ export default function Pricing({
                       ? `${availableRegionalPricing.country} · ${availableRegionalPricing.currency}`
                       : `USD · Show ${availableRegionalPricing.currency}`}
                   </span>
-                </button>
+                </Button>
               )}
             </div>
             <div>
@@ -314,14 +319,16 @@ export default function Pricing({
               )}
               {promoActive && interval === "monthly" && (
                 <p className="mt-2 text-sm text-product-text-secondary">
-                  <button
+                  <Button
+                    variant="plain"
+                    size="auto"
                     type="button"
                     onClick={() => setInterval("annual")}
                     className="cursor-pointer text-left font-medium text-product-success-text underline decoration-product-success-text/40 underline-offset-4 hover:decoration-product-success-text"
                   >
                     Black Friday: Switch to Annual for {WAITLYZE_BFCM_PROMO.percentOff}% off (
                     {annualPromoPrice}/year) with code {WAITLYZE_BFCM_PROMO.code}
-                  </button>
+                  </Button>
                 </p>
               )}
             </div>

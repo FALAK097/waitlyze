@@ -6,9 +6,9 @@ import { create } from "zustand";
 const AuthModal = dynamic(() => import("./auth-modal").then((m) => m.AuthModal), { ssr: false });
 
 function sanitizeCallbackUrl(value) {
-  if (typeof value !== "string") return "/waitlists";
+  if (typeof value !== "string") return "/projects";
   const trimmed = value.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return "/waitlists";
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return "/projects";
   return trimmed;
 }
 
@@ -18,7 +18,7 @@ const useAuthModalStore = create((set) => ({
   open: false,
   hasOpened: false,
   returnFocus: null,
-  callbackURL: "/waitlists",
+  callbackURL: "/projects",
   heading: null,
   description: null,
   openAuthModal: (options) => {
@@ -27,7 +27,7 @@ const useAuthModalStore = create((set) => ({
       open: true,
       hasOpened: true,
       returnFocus: document.activeElement,
-      callbackURL: isOptionsObj ? sanitizeCallbackUrl(options.callbackURL) : "/waitlists",
+      callbackURL: isOptionsObj ? sanitizeCallbackUrl(options.callbackURL) : "/projects",
       heading: isOptionsObj && typeof options.heading === "string" ? options.heading : null,
       description:
         isOptionsObj && typeof options.description === "string" ? options.description : null,

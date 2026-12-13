@@ -13,7 +13,7 @@ import { getRelatedTools, getToolBySlug } from "@/lib/tools/registry.mjs";
 
 import { ToolAnalyticsTracker } from "./tool-analytics-tracker";
 
-const CONTAINER = "mx-auto w-full max-w-[1120px] px-5 sm:px-6";
+const CONTAINER = "public-container";
 
 /**
  * Generates self-canonical Next.js metadata for any Launch Lab tool page.
@@ -251,7 +251,7 @@ export function ToolPageShell({ slug, children, extraJsonLd = [] }) {
               href="/tools"
               className="inline-flex items-center gap-1 text-caption font-medium text-product-text-primary underline-offset-4 hover:underline"
             >
-              All 14 free tools
+              All free tools
               <HugeiconsIcon icon={ArrowRight01Icon} size={14} aria-hidden="true" />
             </Link>
           </div>

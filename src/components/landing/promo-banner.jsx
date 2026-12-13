@@ -11,10 +11,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
 import { WAITLYZE_BFCM_PROMO } from "@/lib/billing/pricing.mjs";
 import { useBfcmPromoActive } from "@/lib/billing/use-bfcm-promo-active";
 import { trackClientEvent } from "@/lib/posthog/client";
 import { POSTHOG_EVENTS } from "@/lib/posthog/events.mjs";
+import { projectWidth } from "@/lib/project-layout";
 import { cn } from "@/lib/utils";
 
 const TOP_DISMISS_STORAGE_KEY = `wl_promo_dismissed_${WAITLYZE_BFCM_PROMO.id}`;
@@ -231,8 +233,8 @@ export default function PromoBanner({
           isInline
             ? "max-w-none"
             : isApp
-              ? "max-w-288 px-8 py-2.5 max-[359px]:px-4 max-md:px-5"
-              : "max-w-[1120px] px-5 py-3 sm:px-6 sm:py-2.5",
+              ? cn(projectWidth(pathname), "px-8 py-2.5 max-[359px]:px-4 max-md:px-5")
+              : "public-container py-3 sm:py-2.5",
         )}
       >
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2 text-[13.5px] leading-snug max-sm:flex-none sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2.5 sm:gap-y-1.5">
@@ -254,7 +256,9 @@ export default function PromoBanner({
           </span>
 
           <div className="flex flex-wrap items-center gap-2 sm:contents">
-            <button
+            <Button
+              variant="plain"
+              size="auto"
               type="button"
               onClick={handleCopyCode}
               aria-label={`Copy discount code ${WAITLYZE_BFCM_PROMO.code}`}
@@ -280,30 +284,34 @@ export default function PromoBanner({
                     ? "Clipboard blocked. Select the discount code and copy it manually."
                     : ""}
               </span>
-            </button>
+            </Button>
 
             <PromoCountdown />
           </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-2 max-sm:contents">
-          <button
+          <Button
+            variant="plain"
+            size="auto"
             type="button"
             onClick={handleRedeem}
-            className="inline-flex min-h-8 cursor-pointer items-center justify-center rounded-full bg-product-text-primary px-4 py-1.5 text-xs font-semibold text-product-bg-page transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 max-sm:self-start"
+            className="inline-flex min-h-8 cursor-pointer items-center justify-center rounded-full border border-product-text-primary bg-product-accent-solid px-4 py-1.5 text-xs font-semibold text-product-accent-label transition-opacity hover:bg-product-accent-hover hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 max-sm:self-start"
           >
             {isInline && (redeemedInline || isAnnualSelected) ? "Copy & redeem" : "Redeem now"}
-          </button>
+          </Button>
 
           {!isInline && (
-            <button
+            <Button
+              variant="plain"
+              size="auto"
               type="button"
               onClick={handleDismiss}
               aria-label="Dismiss Black Friday banner"
               className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-product-text-secondary transition-colors hover:bg-product-bg-inset hover:text-product-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 max-sm:absolute max-sm:top-2 max-sm:right-2"
             >
               <HugeiconsIcon icon={Cancel01Icon} size={14} aria-hidden="true" />
-            </button>
+            </Button>
           )}
         </div>
       </div>

@@ -17,14 +17,14 @@ Google's current guidance treats AEO/GEO for Google Search as SEO: indexed, craw
 
 Property: `sc-domain:waitlyze.com`; finalized Web data through 2026-12-09.
 
-| Signal | Observed |
-| --- | ---: |
-| Total search impressions | 2,050 |
-| Clicks | 4 |
-| Average CTR | 0.20% |
-| Google generative AI impressions | 40 |
-| Google generative AI clicks | 0 |
-| Sitemap | 147 submitted URLs; valid, 0 errors and 0 warnings |
+| Signal                           |                                           Observed |
+| -------------------------------- | -------------------------------------------------: |
+| Total search impressions         |                                              2,050 |
+| Clicks                           |                                                  4 |
+| Average CTR                      |                                              0.20% |
+| Google generative AI impressions |                                                 40 |
+| Google generative AI clicks      |                                                  0 |
+| Sitemap                          | 147 submitted URLs; valid, 0 errors and 0 warnings |
 
 The strongest query cluster is `waitlist software` (855 impressions, 0 clicks, average position 40.7), followed by `waitlist landing page examples` (58, position 32.2), `waitlist email template` (47, position 23.1), and `waitlist landing page optimization` (20, position 21.7). These are visibility signals, not evidence of rankings near page one or of demand converting into signups.
 
@@ -34,14 +34,14 @@ The page with the most search visibility is `/blog/best-waitlist-software-for-st
 
 Last 30 days, excluding test accounts, as queried on 2026-12-12:
 
-| Signal | Observed |
-| --- | ---: |
-| Visitors / pageviews / sessions | 330 / 674 / 399 |
-| First-touch organic search visitors / pageviews | 30 / 44 |
-| First-touch referral visitors / pageviews | 29 / 64 |
-| First-touch AI-channel visitors / pageviews | 4 / 9 |
-| First-touch visitors landing on the best-waitlist-software article | 8 |
-| First-touch visitors landing on the homepage | 218 |
+| Signal                                                             |        Observed |
+| ------------------------------------------------------------------ | --------------: |
+| Visitors / pageviews / sessions                                    | 330 / 674 / 399 |
+| First-touch organic search visitors / pageviews                    |         30 / 44 |
+| First-touch referral visitors / pageviews                          |         29 / 64 |
+| First-touch AI-channel visitors / pageviews                        |           4 / 9 |
+| First-touch visitors landing on the best-waitlist-software article |               8 |
+| First-touch visitors landing on the homepage                       |             218 |
 
 This shows that organic search already reaches the site, but volume is small and this view does not establish that SEO visitors signed up. GA4 is not connected in this agent session. The next useful measurement is a page-level join of Search Console clicks with organic sessions and completed signup events, using the same finalized dates. Do not infer signup rate from pageviews.
 

@@ -10,11 +10,14 @@ import {
   RESEARCHED_ON,
   waitlyze,
 } from "@/lib/comparison-data";
+import { FEATURES_LIST, getFeatureBySlug } from "@/lib/features-data";
+import { getGlossaryTerm, GLOSSARY_TERMS } from "@/lib/glossary-data";
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site-metadata";
 import { source } from "@/lib/source";
 import { listTemplates } from "@/lib/templates/catalog.mjs";
-import { getGalleryMeta, isTemplateId } from "@/lib/templates/gallery.mjs";
+import { getGalleryMeta, isTemplateId, TEMPLATE_COUNTS } from "@/lib/templates/gallery.mjs";
 import { getToolBySlug, listTools, TOOLS_UPDATED_DATE } from "@/lib/tools/registry.mjs";
+import { getUseCaseBySlug, USE_CASES } from "@/lib/use-cases-data";
 
 function estimateTokens(text) {
   // Approximate 1 token per 4 characters.
@@ -64,22 +67,18 @@ export async function renderMarkdownRoute(rawPath) {
   // 1. Home /
   if (path === "/") {
     const templates = listTemplates();
-    const body = `Waitlyze is a waitlist builder made by Falak Gala for founders and teams. Build a branded page, publish a hosted page or embed, grow through referrals, send consent-aware email, and learn from audience analytics. Free to use; no credit card required.
+    const body = `Waitlyze is the open-source form builder and waitlist software made by Falak Gala for modern teams. Build conversational forms, multi-step surveys, and viral waitlists from one workspace with unlimited response collection. Free includes 1 waitlist + 3 forms; Pro is ${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year flat per workspace.
 
 ## Core Capabilities
-- **Build and publish**: Start with a template, edit content and brand, preview desktop and mobile, save drafts without changing the live page, then publish, pause, or roll back.
-- **Hosted Pages & Embeds**: Share a hosted page or embed its published form on your site. Pro includes one optional custom domain per waitlist, and the hosted URL remains available.
-- **Referral Sharing and Credit**: When enabled, confirmed subscribers receive personal share links. With double opt-in enabled, referred signups earn credit after email verification; with it disabled, they may earn credit without verification. Review points and queue positions; reward fulfillment is not automatic.
-- **Consent-Aware Email**: Connect your own verified email sender for subscriber confirmations, welcome/reminder/milestone automations, and one-time broadcasts on Free. Marketing email requires verified addresses with explicit opt-in; your provider's charges and limits apply.
-- **Audience Analytics**: See visitors, signups, conversion, verification, acquisition sources, geography, devices, and referral activity. Product screenshots on the homepage show example data, not customer results.
-- **Developer Tools & Integrations**: Server-side Signup API (\`POST /api/waitlist\`), scoped API keys, signed webhooks, Zapier webhook recipes, and supported third-party app automations (Slack, Discord, Google Sheets, HubSpot, Notion, Airtable, Linear, and more).
-- **Workspace Controls**: Invite teammates with role permissions and review publication changes.
-
-The homepage includes the Blank page template as an interactive example waitlist. Its form is a local preview only: it does not collect, store, or send email.
+- **Waitlists & Forms**: Launch branded waitlists (/w/[slug]) and standalone conversational, multi-step, classic, or landing forms (/f/[slug]).
+- **18 Question Types & Logic**: Collect NPS (0-10), star ratings, multi-selects, consent links, R2 file uploads, hidden UTM params, plus up to 50 conditional show/hide, score, tag, disqualify, and ending-route rules.
+- **Unlimited Collection Guarantee**: Free shows 500 responses per UTC calendar month and never drops or shuts off overflow submissions.
+- **Referral Sharing & Credit**: Personal share links, points ledger, queue positions, velocity checks, and reward eligibility tracking. With double opt-in enabled, referred signups earn credit after email verification.
+- **Consent-Aware Email & Apps**: Connect your own verified email sender for confirmation emails, respondent receipts, broadcasts, and automations on Free, alongside signed webhooks and Composio app integrations in **Settings → Integrations**. Your email provider's charges and limits apply.
 
 Explore the [Waitlyze source on GitHub](https://github.com/FALAK097/waitlyze).
 
-## Available Templates (14 Ready-to-Use Layouts)
+## Available Templates (${templates.length} Waitlist & Form Layouts)
 ${templates
   .map(
     (t) =>
@@ -89,43 +88,28 @@ ${templates
 
 ## Frequently Asked Questions
 ### Is Waitlyze free to use?
-Yes. Free includes one workspace with one waitlist, analytics, referral reward tiers, and access to its first 500 signups. Later signups stay saved until upgrade. No credit card is required. Pro is ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year, with unlimited workspaces and full signup access, waitlists, and members in each Pro workspace.
+Yes. Free includes 1 workspace, 1 waitlist, 3 forms, all 18 field types, conditional logic, and up to 500 visible responses per UTC calendar month with unlimited collection. Pro is ${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year flat per workspace for unlimited workspaces, waitlists, forms, visible responses, teammates, partial draft capture, 50 MB uploads, branding removal, and custom domains.
 
 ### Do I need a website or coding skills?
-No. You can visually design your page in the builder and share its hosted URL. If you already have a website, copy the embed snippet from your dashboard.
+No. Publish hosted /w/[slug] waitlists or /f/[slug] forms directly, or embed inline, popup modal, drawer, floating button, or wrap existing HTML forms.
 
 ### How do referrals work?
-When referral sharing is enabled, confirmed subscribers receive a personal link. If double opt-in is enabled, referred signups earn credit after verifying their email. If it is disabled, they may earn credit without verifying. Reward delivery is up to the waitlist owner.
+When referral sharing is enabled, confirmed subscribers receive a personal link. With double opt-in enabled, referred signups earn credit after verifying their email. Reward delivery is up to the project owner.
 
-### Can I email everyone who signs up?
-Connect and verify your own email sender to send confirmations, broadcasts, and automations. These email tools are available on Free and send through your provider account; provider charges and limits apply. Marketing email goes only to verified subscribers who explicitly opted in.
+### Can I email respondents and subscribers?
+Connect and verify your own email sender to send confirmations, respondent receipts, broadcasts, and automations. These email tools are available on Free and send through your provider account; provider charges and limits apply. Marketing email goes only to verified subscribers who explicitly opted in.
 
 ### Can I cancel Pro or get a refund?
 You can cancel renewal from workspace Billing at any time and keep Pro through the paid period. Payments are non-refundable except where applicable law requires otherwise. See the [Refund Policy](/refund-policy).
 
-### Can I change a live page without breaking it?
-Edits save as drafts. Visitors continue seeing the published version until you publish again. You can pause signups or roll back to an earlier published revision.
-
 ### Can I use my own domain?
-Pro includes one custom domain per waitlist with automatic HTTPS. The Waitlyze-hosted page remains available, so connecting a domain is optional.
+Pro includes custom domains with automatic HTTPS. Your Waitlyze-hosted page remains available as a fallback.
 
-### Can I take my subscriber data with me?
-Yes. Search and filter subscribers in your dashboard, then export them as CSV.
+### Can I export my form responses and subscribers?
+Yes. Filter responses by status, verification, or qualification score, toggle custom question columns, and export dynamic CSVs cleanly.
 
-### What happens after someone joins?
-You can require email confirmation before a signup is verified. The after-signup experience can include a personal share link, queue position, and configured referral rewards.
-
-### Can I put the signup form on my own site?
-Yes. Publish your waitlist, then copy its embed snippet into your site. Hosted and embedded forms feed the same waitlist.
-
-### What can I see in analytics?
-Review visitors, signups, conversion, verification, and referral activity, with breakdowns by source, device, geography, and landing page as data arrives.
-
-### Can teammates work on a waitlist?
-Yes, with Pro. Invite teammates to your workspace and assign editing, publishing, and email permissions. Free includes one member per workspace.
-
-### How can I protect the signup form from bots?
-Enable Turnstile verification on the form. Marketing consent is a separate choice for subscribers.
+### How can I protect my waitlists and forms from bots?
+Enable Cloudflare Turnstile per project. Marketing consent is a separate choice for subscribers.
 
 Waitlyze is built by Falak Gala. Questions or ideas? Email [Falak](mailto:support@waitlyze.com).`;
 
@@ -139,10 +123,14 @@ Waitlyze is built by Falak Gala. Questions or ideas? Email [Falak](mailto:suppor
         {
           title: "Templates Gallery",
           path: "/templates",
-          description: "Browse 14 launch templates",
+          description: `Browse ${templates.length} launch & form templates`,
+        },
+        {
+          title: "Compare Form Builders",
+          path: "/compare/forms",
+          description: "Typeform, Jotform, Fillout & Tally",
         },
         { title: "Developer Docs", path: "/docs", description: "API reference and integrations" },
-        { title: "Blog & Guides", path: "/blog", description: "Pre-launch playbooks" },
         {
           title: "Agent Instructions",
           path: "/agent-instructions.md",
@@ -152,12 +140,14 @@ Waitlyze is built by Falak Gala. Questions or ideas? Email [Falak](mailto:suppor
     });
   }
 
-  // 1b. Features /features
   if (path === "/features") {
-    const body = `Waitlyze brings the core jobs of a product launch into one workspace: publish a signup page, grow through verified referrals, manage subscribers, send updates, and measure demand.
+    const body = `Waitlyze brings forms and waitlists into one workspace. Collect feedback, applications and requests, or publish a launch page and grow an audience through referrals.
 
 ## Build and publish
-Create a branded waitlist page with the visual editor, start from a template, and publish a hosted page. Embed the signup form or connect a custom domain when you need it.
+Create a form or waitlist, use a template or import existing questions. Preview your draft before publishing a hosted page or embedding it on your site.
+
+## Ask questions and review answers
+Use classic, conversational or multi-step forms. Add conditional questions and custom endings, then filter responses, inspect ratings and export answers. Import questions from Google Forms, Typeform, Tally, Jotform, Youform or Fillout.
 
 ## Grow through referrals
 Give confirmed subscribers a personal referral link, show their queue position, and award points for eligible referred signups.
@@ -174,12 +164,12 @@ Use embedded forms, the server-side Signup API, your verified email sender, sign
 Read the [pricing details](${canonical("/pricing")}) or [product documentation](${canonical("/docs")}).`;
 
     return buildMarkdownDoc({
-      title: "Waitlist Software Features | Waitlyze",
+      title: "Forms and Waitlist Features | Waitlyze",
       description:
-        "Explore Waitlyze tools for building a branded waitlist, verified referrals, subscriber email, analytics, and integrations.",
+        "Explore Waitlyze forms, questions, response management, branded waitlists, verified referrals, email and integrations.",
       path: "/features",
       body,
-      updated: "2026-11-22",
+      updated: "2026-12-13",
       related: [
         { title: "Pricing", path: "/pricing", description: "Free and Pro plan details" },
         { title: "Templates", path: "/templates", description: "Ready-to-customize launch pages" },
@@ -190,10 +180,10 @@ Read the [pricing details](${canonical("/pricing")}) or [product documentation](
 
   // 1c. About /about
   if (path === "/about") {
-    const body = `Waitlyze is open-source waitlist software for founders who want to publish a launch page, grow through referrals, and understand their audience. It is built and maintained by [Falak Gala](https://falakgala.dev).
+    const body = `Waitlyze is an open-source form builder and waitlist platform for teams who want to collect answers, publish launch pages and grow an audience. It is built and maintained by [Falak Gala](https://falakgala.dev).
 
 ## Why it exists
-A waitlist should help founders understand demand and see which supporters bring in more people. Waitlyze brings the page, referrals, subscriber management, and launch metrics together.
+Teams need a simple way to hear from people. Waitlyze combines form questions, waitlist pages and response management, with referral tools for launches.
 
 ## Built in the open
 The [source code](https://github.com/FALAK097/waitlyze), [release history](${canonical("/docs/changelog")}), and [product documentation](${canonical("/docs")}) are public.
@@ -208,10 +198,10 @@ Explore the [features](${canonical("/features")}) or [pricing](${canonical("/pri
     return buildMarkdownDoc({
       title: "About Waitlyze",
       description:
-        "Learn why Waitlyze was built, who maintains it, and how its open-source waitlist software helps founders prepare for launch.",
+        "Learn why Waitlyze was built, who maintains it, and how its forms and waitlists help teams collect responses and grow an audience.",
       path: "/about",
       body,
-      updated: "2026-11-22",
+      updated: "2026-12-13",
       related: [
         { title: "Features", path: "/features", description: "Waitlist and launch tools" },
         { title: "Pricing", path: "/pricing", description: "Free and Pro plan details" },
@@ -222,34 +212,41 @@ Explore the [features](${canonical("/features")}) or [pricing](${canonical("/pri
 
   // 2. Pricing /pricing
   if (path === "/pricing") {
-    const body = `Waitlyze has a Free plan and a workspace-level Pro plan. Base prices are shown in USD; country-adjusted pricing may be available and applicable taxes are shown at checkout.
+    const body = `Waitlyze has two clean workspace plans: Free and Pro. Base prices are shown in USD; country-adjusted pricing may be available and applicable taxes are shown at checkout.
 
 | Plan | Price | Core limits and features |
 | --- | --- | --- |
-| Free | ${WAITLYZE_PRICING.free.formatted} forever | One workspace, one waitlist, one member, analytics, referral reward tiers, email templates, broadcasts, automations with your own sender, and access to the first 500 signups; later signups remain saved until upgrade. Hosted page, embed, and CSV export are included. |
-| Pro monthly | ${WAITLYZE_PRICING.pro.monthly.formatted}/month | Unlimited workspaces, full signup access, unlimited waitlists and members in each Pro workspace, custom domains, and branding removal |
+| Free | ${WAITLYZE_PRICING.free.formatted} forever | 1 workspace, 1 waitlist + 3 forms, 1 member, 500 visible responses per UTC calendar month (unlimited response collection — never shuts off), all 18 field types, conditional logic, lead scoring, 10 MB file uploads, referrals, Form Insights, email tools & receipts with your own sender, CSV export. |
+| Pro monthly | ${WAITLYZE_PRICING.pro.monthly.formatted}/month | Unlimited workspaces, waitlists, forms, visible responses, and teammates, partial draft capture, 50 MB file uploads, branding removal, custom domains. |
 | Pro annual | ${WAITLYZE_PRICING.pro.annual.formatted}/year (${WAITLYZE_PRICING.pro.annual.monthlyEquivalentFormatted}/month equivalent) | The same Pro features, billed annually |
 
-## Important limits and dependencies
-- Each Free workspace can view and export its first 500 signups. Later signups remain saved but hidden until upgrade. Deleting a waitlist does not reset the lifetime visibility allowance.
-- Subscriber email requires the waitlist owner to connect and verify their own sender. Email tools are included on Free; provider charges and sending limits apply.
-- Pro includes one optional custom domain per waitlist.
-- Waitlyze tracks referrals, milestones, points, and reward eligibility, but the waitlist owner fulfills promised rewards.
-- Paid subscriptions renew for the selected interval until canceled. Cancellation takes effect after the paid period. Payments are non-refundable except where applicable law requires otherwise.
-
-## Which plan fits?
-Choose Free to validate one launch and access its first 500 signups, with analytics, referral reward tiers, and email tools through your own sender. Choose Pro when you need multiple launches, access to every signup, teammates, custom domains, or unbranded pages. If automatic reward fulfillment is central to the campaign, use a separate fulfillment service.`;
+## Monthly Free visibility guarantee & important limits
+- Free lets you view and export up to 500 responses per calendar month (UTC), resetting automatically on the 1st of each month.
+- Each new UTC month grants a fresh allowance for new responses. Previously locked overflow remains locked on Free.
+- Submissions #501+ never bounce or get dropped—they stay securely stored in D1 and unlock immediately if you upgrade to Pro.
+- Subscriber email and respondent receipts require connecting and verifying your own email sender; provider charges and sending limits apply.
+- Unlike Typeform, Jotform, or Fillout, Pro carries zero per-response overage charges.
+- Paid subscriptions renew for the selected interval until canceled. Payments are non-refundable except where applicable law requires otherwise.`;
 
     return buildMarkdownDoc({
       title: "Waitlyze Pricing: Free and Pro Plans",
       description:
-        "Current Waitlyze waitlist software pricing, plan limits, included features, and setup requirements.",
+        "Two clean plans for waitlists and conversational forms: Free (1 waitlist + 3 forms, 500 visible/mo) and Pro ($15/mo or $119/yr unlimited).",
       path: "/pricing",
       body,
-      updated: "2026-11-22",
+      updated: "2026-12-11",
       related: [
         { title: "Waitlyze Home", path: "/", description: "Product overview" },
-        { title: "Compare Tools", path: "/compare", description: "Waitlist software comparison" },
+        {
+          title: "Form Builder Cost Calculator",
+          path: "/tools/form-cost-calculator",
+          description: "Compare annual form SaaS spend",
+        },
+        {
+          title: "Compare Form Builders",
+          path: "/compare/forms",
+          description: "Waitlyze vs Typeform, Jotform, Fillout, Tally",
+        },
         { title: "Refund Policy", path: "/refund-policy", description: "Cancellation and refunds" },
       ],
     });
@@ -393,7 +390,7 @@ ${faqs.map(([q, a]) => `### ${q}\n${a}`).join("\n\n")}`;
   // 3. Templates index /templates
   if (path === "/templates") {
     const templates = listTemplates();
-    const body = `Browse fourteen free waitlist templates designed for SaaS betas, AI previews, newsletters, mobile apps, events, and developer tools.
+    const body = `Browse ${TEMPLATE_COUNTS.waitlists} waitlist and ${TEMPLATE_COUNTS.forms} form templates and blank starters for launches, research, feedback, applications and everyday requests.
 
 | Template | Category | Use Case | Link |
 | --- | --- | --- | --- |
@@ -405,12 +402,12 @@ ${templates
   .join("\n")}
 
 ## Using a Template
-Open any template in Waitlyze, customize the brand colors, fonts, hero headlines, and sections, and publish your page in minutes.`;
+Choose a form or waitlist starter, review its questions and required fields, customize its appearance and try the draft before publishing.`;
 
     return buildMarkdownDoc({
-      title: "Waitlist Templates",
+      title: "Waitlist and Form Templates",
       description:
-        "Fourteen free waitlist templates for SaaS betas, AI launches, newsletters, events, and pre-orders.",
+        "Free waitlist and form templates for launches, feedback, surveys, support, applications and client intake.",
       path: "/templates",
       body,
       related: [
@@ -438,6 +435,15 @@ Open any template in Waitlyze, customize the brand colors, fonts, hero headlines
 **Primary Heading**: ${hero?.heading || template.name}
 **Subheading**: ${hero?.body || template.description}
 
+### Questions and Collection
+${
+  template.kind === "FORM"
+    ? `Email collection: ${template.snapshot.form.collectEmail ? "enabled" : "off (anonymous by default)"}.
+Presentation: ${template.snapshot.form.presentationMode}.
+${template.snapshot.form.customFields.map((field) => `- **${field.label}** (${field.type}${field.required ? "; required" : "; optional"})`).join("\n")}`
+    : "Waitlist signups with optional email verification and referral links."
+}
+
 ### Configured Page Sections
 ${visibleSections}
 
@@ -448,8 +454,9 @@ ${visibleSections}
 
 ### How to Use
 1. Log in to your Waitlyze workspace.
-2. Select **New Waitlist** and pick the **${template.name}** template.
-3. Customize your copy and publish.`;
+2. In **Projects**, choose **${template.kind === "FORM" ? "Create form" : "Create waitlist"}** and pick the **${template.name}** template.
+3. Review ${template.kind === "FORM" ? "the questions, required fields, email collection and ending" : "your page, referral settings and email verification"}.
+4. Preview the draft, then publish from **Share**.`;
 
       return buildMarkdownDoc({
         title: `${meta.seoTitle} | Waitlyze Templates`,
@@ -523,7 +530,11 @@ ${text}${faqs}`;
         updated: postDate,
         related: [
           { title: "All Articles", path: "/blog", description: "Waitlyze Blog index" },
-          { title: "Waitlist Templates", path: "/templates", description: "Browse templates" },
+          {
+            title: "Waitlist and Form Templates",
+            path: "/templates",
+            description: "Browse templates",
+          },
         ],
       });
     }
@@ -571,11 +582,11 @@ ${text}${faqs}`;
           ? "Waitlyze Support"
           : "Refund Policy";
     const body = isPrivacy
-      ? `This policy applies to Waitlyze websites, waitlist pages, dashboards, APIs, and our Model Context Protocol (MCP) integration.
+      ? `This policy applies to Waitlyze websites, form and waitlist pages, dashboards, APIs, and our Model Context Protocol (MCP) integration.
 
 ## 1. Information We Collect
 - **Account and workspace data**: name, email address, authentication records, workspace membership, plan, and billing status.
-- **Campaign and audience data**: waitlist content, subscriber details, consent and verification status, referrals, broadcasts, and analytics.
+- **Campaign and audience data**: form and waitlist content, responses, uploaded files, subscriber details, consent and verification status, referrals, broadcasts, and analytics.
 - **Integration data**: OAuth grants, requested scopes, connected-client details, tool name, execution status, and timing for MCP requests.
 - **Usage, device, and support data**: IP address, browser and device information, features used, security events, and support messages.
 
@@ -603,7 +614,7 @@ Privacy questions and requests can be sent to support@waitlyze.com.`
         ? `Email support@waitlyze.com for product, account, billing, or integration help. We aim to reply within two business days.
 
 ## What to Include
-Include your Waitlyze account email, workspace or waitlist name, what you expected to happen, and any visible error message. Do not send passwords, access tokens, API keys, or webhook secrets.
+Include your Waitlyze account email, workspace and project name, what you expected to happen, and any visible error message. Do not send passwords, access tokens, API keys, or webhook secrets.
 
 ## ChatGPT Plugin Help
 If the Waitlyze plugin cannot connect, disconnect it in ChatGPT and connect it again. Check the requested permissions before approving access. For an unexpected result, include the approximate time and action name without sharing private conversation content.
@@ -617,7 +628,7 @@ For access, correction, export, or deletion requests, email support from the add
 By creating an account or accessing our Platform, you accept and agree to be bound by these Terms, our Privacy Policy, and any other policies or guidelines that we may implement.
 
 ## 2. Description of Service
-Waitlyze provides a platform for creating and managing waitlists that help convert visitors into eager customers. The platform may collect analytics to enhance user experience, which is detailed in our Privacy Policy.
+Waitlyze provides a platform for creating forms, collecting responses, and managing waitlists and referral campaigns. The platform may collect analytics to enhance user experience, which is detailed in our Privacy Policy.
 
 ## 3. Eligibility
 You must be at least 18 years of age or have permission from a legal guardian to use our services. By using the Platform, you confirm that you meet these requirements.
@@ -657,7 +668,7 @@ For questions about these Terms, please contact us at support@waitlyze.com.`
 
 ## Cancel a Subscription
 
-You can cancel renewal at any time from Billing in your workspace settings. Cancellation prevents the next charge; it does not refund the current billing period. Your workspace keeps Pro access until the paid period ends, then returns to the Free plan. Existing waitlists, subscribers, and members are retained, and pending invitations expire. Each Free workspace includes one waitlist, one member, and access to its first 500 signups, even if you keep Pro on another workspace; later signups keep being collected but their details are hidden until upgrade. Separately, if you have no other active Pro workspace, your account is limited to one owned workspace.
+You can cancel renewal at any time from Billing in your workspace settings. Cancellation prevents the next charge; it does not refund the current billing period. Your workspace keeps Pro access until the paid period ends, then returns to the Free plan. Existing waitlists, subscribers, and members are retained, and pending invitations expire. Each Free workspace includes one waitlist, three forms, one member and 500 visible responses per UTC calendar month, even if you keep Pro on another workspace. Collection continues after the limit. Older overflow stays locked until upgrade. Separately, if you have no other active Pro workspace, your account is limited to one owned workspace.
 
 ## Billing Issues
 
@@ -676,7 +687,7 @@ For billing questions, contact [support@waitlyze.com](mailto:support@waitlyze.co
       description: `Waitlyze ${title}`,
       path,
       body,
-      updated: isPrivacy || isTerms || isSupport ? "2026-11-18" : "2026-11-08",
+      updated: "2026-12-13",
       related: [
         { title: "Waitlyze Home", path: "/", description: "Product overview" },
         ...(isPrivacy
@@ -737,19 +748,22 @@ For billing questions, contact [support@waitlyze.com](mailto:support@waitlyze.co
   // 9. Launch Lab Hub (/tools)
   if (path === "/tools") {
     const tools = listTools();
-    const body = `Waitlyze Launch Lab is a suite of 14 free, no-login pre-launch tools covering waitlist landing page audits, viral K-factor compounding, copy generation, referral reward unit economics, queue simulation, beta intake forms, email sequences, UTM tracking, embed configuration, CSV list hygiene, DNS deliverability, and waitlist benchmarks.
+    const body = `Waitlyze Launch Lab is a suite of ${tools.length} free, no-login tools covering waitlist & landing page audits, Typeform/Jotform cost comparisons, NPS calculators, form conversion grading, viral K-factor compounding, copy generation, referral reward economics, queue simulation, beta intake forms, email sequences, UTM tracking, embed configuration, CSV list hygiene, DNS deliverability, and benchmarks.
 
 ## Tools Catalog
 ${tools.map((t) => `- [${t.title}](${canonical(t.path)}): ${t.targetJob}`).join("\n")}`;
     return buildMarkdownDoc({
-      title: "Waitlyze Launch Lab: Free Pre-Launch Waitlist Tools",
-      description:
-        "14 free, no-login waitlist calculators, page graders, copy builders, and DNS/health diagnostics with direct blueprint handoff.",
+      title: "Waitlyze Launch Lab: Free Form & Waitlist Tools",
+      description: `${tools.length} free, no-login calculators, form graders, copy builders, and DNS/health diagnostics with direct blueprint handoff.`,
       path: "/tools",
       body,
       updated: TOOLS_UPDATED_DATE,
       related: [
-        { title: "Waitlist Templates", path: "/templates", description: "14 ready-to-use layouts" },
+        {
+          title: "Templates",
+          path: "/templates",
+          description: `${TEMPLATE_COUNTS.total} waitlist and form starters`,
+        },
         {
           title: "Waitlist Benchmarks",
           path: "/research/waitlist-benchmarks",
@@ -757,6 +771,113 @@ ${tools.map((t) => `- [${t.title}](${canonical(t.path)}): ${t.targetJob}`).join(
         },
       ],
     });
+  }
+
+  // 10b. /compare/forms
+  if (path === "/compare/forms") {
+    return buildMarkdownDoc({
+      title: "Form Builder Comparison (2026): Waitlyze vs Typeform, Jotform, Fillout & Tally",
+      description:
+        "Side-by-side comparison across free submission caps, paid entry plans, custom domain gating, conversational UX, and waitlist referrals.",
+      path: "/compare/forms",
+      updated: RESEARCHED_ON,
+      body: `| Platform | Free limit | Paid entry | Custom domain | Waitlist referrals |
+| --- | --- | --- | --- | --- |
+| Waitlyze | 1 waitlist + 3 forms, 500 visible/mo (unlimited collected) | $15/mo or $119/yr | Pro ($15/mo) | Built-in |
+| Typeform | 10 responses/mo | $29/mo | Plus ($59/mo) | None |
+| Jotform | 5 forms, 100/mo | $39/mo | Enterprise only | None |
+| Fillout | 1,000/mo | $19/mo | Business ($89/mo) | None |
+| Tally | Unlimited basic | $29/mo | Pro ($29/mo) | None |
+| Youform | Unlimited basic | $29/mo | Pro ($29/mo) | None |
+| Google Forms | Unlimited internal | $0 / Workspace | None | None |`,
+      related: [
+        {
+          title: "Form Cost Calculator",
+          path: "/tools/form-cost-calculator",
+          description: "Model annual savings",
+        },
+        { title: "Form Builder", path: "/docs/forms", description: "Explore all 18 field types" },
+      ],
+    });
+  }
+
+  // 10c. Feature deep-dives (/features/:slug)
+  const featureMatch = path.match(/^\/features\/([a-z0-9-]+)$/);
+  if (featureMatch) {
+    const feat = getFeatureBySlug(featureMatch[1]);
+    if (feat) {
+      return buildMarkdownDoc({
+        title: feat.title,
+        description: feat.summary,
+        path: `/features/${feat.slug}`,
+        updated: "2026-12-11",
+        body: `${feat.summary}\n\n## Capabilities\n${feat.highlights.map((h) => `- ${h}`).join("\n")}`,
+        related: [
+          { title: "All Features", path: "/features", description: "Platform feature hub" },
+          { title: "Documentation", path: feat.relatedDoc, description: "Technical guide" },
+        ],
+      });
+    }
+  }
+
+  // 10d. Use cases (/use-cases & /use-cases/:slug)
+  if (path === "/use-cases") {
+    return buildMarkdownDoc({
+      title: "Waitlist & Form Use Cases",
+      description:
+        "Playbooks for SaaS beta applications, startup waitlists, lead scoring, NPS surveys, event capacity, and hiring intake.",
+      path: "/use-cases",
+      updated: "2026-12-11",
+      body: USE_CASES.map(
+        (u) => `- [${u.title}](${canonical(`/use-cases/${u.slug}`)}): ${u.summary}`,
+      ).join("\n"),
+    });
+  }
+  const useCaseMatch = path.match(/^\/use-cases\/([a-z0-9-]+)$/);
+  if (useCaseMatch) {
+    const uc = getUseCaseBySlug(useCaseMatch[1]);
+    if (uc) {
+      return buildMarkdownDoc({
+        title: uc.title,
+        description: uc.summary,
+        path: `/use-cases/${uc.slug}`,
+        updated: "2026-12-11",
+        body: `${uc.summary}\n\n**Recommended mode:** ${uc.recommendedMode}\n\n${uc.bullets.map((b) => `- ${b}`).join("\n")}`,
+        related: uc.relatedLinks.map((l) => ({
+          title: l.label,
+          path: l.href,
+          description: "Playbook resource",
+        })),
+      });
+    }
+  }
+
+  // 10e. Glossary (/glossary & /glossary/:slug)
+  if (path === "/glossary") {
+    return buildMarkdownDoc({
+      title: "Waitlist & Form Builder Glossary",
+      description:
+        "Plain-English definitions across conversational forms, conditional logic, NPS, double opt-in, and K-factor.",
+      path: "/glossary",
+      updated: "2026-12-11",
+      body: GLOSSARY_TERMS.map(
+        (g) => `- **${g.term}** (${canonical(`/glossary/${g.slug}`)}): ${g.shortDefinition}`,
+      ).join("\n"),
+    });
+  }
+  const glossaryMatch = path.match(/^\/glossary\/([a-z0-9-]+)$/);
+  if (glossaryMatch) {
+    const term = getGlossaryTerm(glossaryMatch[1]);
+    if (term) {
+      return buildMarkdownDoc({
+        title: `What Is ${term.term}?`,
+        description: term.shortDefinition,
+        path: `/glossary/${term.slug}`,
+        updated: "2026-12-11",
+        body: `${term.shortDefinition}\n\n## How it works\n${term.details}\n\n## In Waitlyze\n${term.howWaitlyzeHelps}`,
+        related: [{ title: "Glossary", path: "/glossary", description: "All 15 terms" }],
+      });
+    }
   }
 
   // 10. Individual Launch Lab tools (/tools/:slug) & Benchmark Research (/research/waitlist-benchmarks)
@@ -808,7 +929,7 @@ ${faqsMd}`;
         {
           title: "Waitlyze Launch Lab",
           path: "/tools",
-          description: "All 14 free pre-launch tools",
+          description: "Free pre-launch tools",
         },
         {
           title: "Recommended Template",
@@ -832,17 +953,35 @@ export function listMarkdownRoutes() {
 
   return [
     { path: "/", title: SITE_TITLE, type: "page" },
-    { path: "/tools", title: "Waitlyze Launch Lab", type: "tools-hub" },
+    { path: "/tools", title: "Waitlyze Tools Lab", type: "tools-hub" },
     ...tools.map((t) => ({
       path: t.path,
       title: t.title,
       type: t.path.startsWith("/research/") ? "research" : "tool",
     })),
-    { path: "/features", title: "Waitlist Software Features", type: "page" },
+    { path: "/features", title: "Form & Waitlist Software Features", type: "page" },
+    ...FEATURES_LIST.map((f) => ({
+      path: `/features/${f.slug}`,
+      title: f.title,
+      type: "feature",
+    })),
+    { path: "/use-cases", title: "Waitlist & Form Use Cases", type: "page" },
+    ...USE_CASES.map((u) => ({
+      path: `/use-cases/${u.slug}`,
+      title: u.title,
+      type: "use-case",
+    })),
+    { path: "/glossary", title: "Waitlist & Form Glossary", type: "page" },
+    ...GLOSSARY_TERMS.map((g) => ({
+      path: `/glossary/${g.slug}`,
+      title: g.term,
+      type: "glossary",
+    })),
     { path: "/about", title: "About Waitlyze", type: "page" },
     { path: "/pricing", title: "Waitlyze Pricing", type: "page" },
     { path: "/compare", title: "Waitlist Software Comparison", type: "page" },
-    { path: "/alternatives", title: "Waitlist Software Alternatives", type: "page" },
+    { path: "/compare/forms", title: "Form Builder Comparison Matrix", type: "page" },
+    { path: "/alternatives", title: "Waitlist & Form Alternatives", type: "page" },
     ...competitors.map((c) => ({
       path: `/alternatives/${c.slug}`,
       title: `Waitlyze vs ${c.name}`,

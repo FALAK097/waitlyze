@@ -21,8 +21,8 @@ async function revalidatePublication(id) {
     where: { id },
     select: { publicSlug: true },
   });
-  revalidatePath("/waitlists");
-  revalidatePath(`/waitlists/${id}`);
+  revalidatePath("/projects");
+  revalidatePath(`/projects/${id}`);
   if (campaign?.publicSlug) revalidatePath(`/w/${campaign.publicSlug}`);
 }
 

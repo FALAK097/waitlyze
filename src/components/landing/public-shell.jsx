@@ -20,7 +20,7 @@ export default function PublicShell({ children }) {
     >
       <a
         href="#main-content"
-        className="fixed -top-24 left-4 z-100 rounded-md bg-product-text-primary px-5 py-3 text-product-bg-page focus-visible:top-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+        className="fixed -top-24 left-4 z-100 rounded-md border border-product-text-primary bg-product-accent-solid px-5 py-3 text-product-accent-label hover:bg-product-accent-hover focus-visible:top-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
       >
         Skip to content
       </a>
@@ -28,7 +28,7 @@ export default function PublicShell({ children }) {
       <Header />
       {children}
       <footer className="bg-product-bg-page pt-12 pb-6 text-product-text-primary">
-        <div className="mx-auto w-full max-w-[1120px] px-5 sm:px-6">
+        <div className="public-container">
           <div className="relative grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 md:gap-8 lg:grid-cols-7">
             <div className="col-span-2 sm:col-span-3 lg:col-span-2">
               <Link
@@ -39,7 +39,7 @@ export default function PublicShell({ children }) {
                 <Wordmark />
               </Link>
               <p className="mt-5 max-w-52 text-caption leading-relaxed text-product-text-secondary">
-                Made for the quiet work that comes before a big launch.
+                One calm builder for launch waitlists and conversational forms.
               </p>
             </div>
             <nav
@@ -50,40 +50,28 @@ export default function PublicShell({ children }) {
                 Explore
               </span>
               <Link
-                href="/#features"
+                href="/features"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >
                 Features
               </Link>
               <Link
-                href="/features#integrations"
+                href="/use-cases"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >
-                Integrations
+                Use cases
               </Link>
               <Link
-                href="/#steps"
-                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
-              >
-                How it works
-              </Link>
-              <Link
-                href="/#templates"
+                href="/templates"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >
                 Templates
               </Link>
               <Link
-                href="/#pricing"
+                href="/pricing"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >
                 Pricing
-              </Link>
-              <Link
-                href="/#faq"
-                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
-              >
-                FAQs
               </Link>
             </nav>
             <nav
@@ -94,21 +82,13 @@ export default function PublicShell({ children }) {
                 Free tools
               </span>
               {[
+                { label: "Form cost calculator", href: "/tools/form-cost-calculator" },
+                { label: "NPS calculator", href: "/tools/nps-calculator" },
+                { label: "Form conversion grader", href: "/tools/form-conversion-grader" },
                 { label: "Landing page grader", href: "/tools/waitlist-landing-page-grader" },
                 { label: "Viral growth calculator", href: "/tools/viral-coefficient-calculator" },
-                { label: "Template finder", href: "/tools/waitlist-template-finder" },
-                {
-                  label: "Landing page copy builder",
-                  href: "/tools/waitlist-landing-page-generator",
-                },
-                { label: "Referral reward calculator", href: "/tools/referral-reward-calculator" },
-                { label: "Launch readiness checklist", href: "/tools/product-launch-checklist" },
-                {
-                  label: "Email deliverability checker",
-                  href: "/tools/email-deliverability-checker",
-                },
                 { label: "Waitlist benchmarks", href: "/research/waitlist-benchmarks" },
-                { label: "All 14 free tools", href: "/tools" },
+                { label: "All free tools", href: "/tools" },
               ].map((item) => (
                 <Link
                   key={item.href}
@@ -127,21 +107,14 @@ export default function PublicShell({ children }) {
                 Alternatives
               </span>
               {[
+                { name: "Typeform", slug: "typeform" },
+                { name: "Jotform", slug: "jotform" },
+                { name: "Fillout", slug: "fillout" },
+                { name: "Tally", slug: "tally" },
                 { name: "Prefinery", slug: "prefinery" },
                 { name: "GetWaitlist", slug: "getwaitlist" },
                 { name: "Viral Loops", slug: "viral-loops" },
                 { name: "KickoffLabs", slug: "kickofflabs" },
-                { name: "LaunchList", slug: "launchlist" },
-                ...competitors.filter(
-                  (c) =>
-                    ![
-                      "prefinery",
-                      "getwaitlist",
-                      "viral-loops",
-                      "kickofflabs",
-                      "launchlist",
-                    ].includes(c.slug),
-                ),
               ].map(({ name, slug }) => (
                 <Link
                   key={slug}
@@ -156,13 +129,19 @@ export default function PublicShell({ children }) {
                 href="/alternatives"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >
-                All alternatives
+                All alternatives ({competitors.length})
+              </Link>
+              <Link
+                href="/compare/forms"
+                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+              >
+                Compare form builders
               </Link>
               <Link
                 href="/compare"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >
-                Compare tools
+                Compare waitlists
               </Link>
             </nav>
             <nav
@@ -177,6 +156,12 @@ export default function PublicShell({ children }) {
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >
                 Blog
+              </Link>
+              <Link
+                href="/glossary"
+                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+              >
+                Glossary
               </Link>
               <Link
                 href="/rss.xml"

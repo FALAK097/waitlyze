@@ -6,6 +6,7 @@ import { useMemo } from "react";
 
 import { useOpenAuthModal } from "@/components/auth/auth-modal-provider";
 import { DocsTopNav } from "@/components/docs/docs-top-nav";
+import { Button } from "@/components/ui/button";
 import { getDocsSection, getDocsSectionTree } from "@/lib/docs-sections";
 import { gitConfig } from "@/lib/docs-shared";
 
@@ -28,13 +29,13 @@ function SidebarFooter() {
       const { authClient } = await import("@/lib/auth-client");
       const { data } = await authClient.getSession();
       if (data?.session) {
-        router.push("/waitlists");
+        router.push("/projects");
         return;
       }
     } catch {
       // Fall back to opening the auth modal with the waitlists callback.
     }
-    openAuthModal({ callbackURL: "/waitlists" });
+    openAuthModal({ callbackURL: "/projects" });
   }
 
   return (
@@ -53,7 +54,9 @@ function SidebarFooter() {
       <span className="text-sm text-fd-border select-none" aria-hidden="true">
         |
       </span>
-      <button
+      <Button
+        variant="plain"
+        size="auto"
         type="button"
         onClick={handleOpenWaitlists}
         className="flex min-h-8 flex-1 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-caption font-medium text-fd-foreground hover:bg-fd-accent hover:text-fd-accent-foreground"
@@ -72,7 +75,7 @@ function SidebarFooter() {
           <path d="M7 17 17 7" />
           <path d="M8 7h9v9" />
         </svg>
-      </button>
+      </Button>
     </div>
   );
 }
@@ -91,7 +94,7 @@ export function DocsSectionLayout({ tree, children }) {
       themeSwitch={{ enabled: false }}
       containerProps={{
         className:
-          "waitlyze-docs group bg-white min-h-dvh [&_h1]:text-balance [&_h2]:text-balance [&_p]:text-pretty [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-fd-primary",
+          "waitlyze-docs group bg-white min-h-dvh [&_h1]:text-balance [&_h2]:text-balance [&_p]:text-pretty [&_table]:max-w-full [&_table]:overflow-x-auto [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-fd-primary",
         style: { "--fd-header-height": "68px" },
       }}
     >

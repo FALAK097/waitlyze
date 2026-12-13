@@ -4,7 +4,10 @@ import { SITE_URL } from "@/lib/site-metadata";
 const PRIVATE_PATHS = [
   "/api/",
   "/dashboard",
+  "/projects",
   "/waitlists",
+  "/waitlist",
+  "/overview",
   "/settings",
   "/api-keys",
   "/accept-invitation/",
@@ -82,6 +85,9 @@ export async function GET() {
     "Content-Signal: ai-train=yes, search=yes, ai-input=yes",
     "",
     `Agentmap: ${SITE_URL}/.well-known/ard.json`,
+    `# Product and documentation index: ${SITE_URL}/llms.txt`,
+    `# Full product context: ${SITE_URL}/llms-full.txt`,
+    "# Public feature, template and documentation pages are crawlable.",
     "",
     rulesText(
       [...AI_ANSWER_AND_SEARCH_BOTS, ...FOUNDATION_AI_BOTS, ...SOCIAL_PREVIEW_BOTS].join("\n"),

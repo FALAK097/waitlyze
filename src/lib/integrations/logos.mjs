@@ -1,6 +1,10 @@
 // Hosted URLs returned by Composio's toolkit meta.logo (verified 2026-12-05).
 // This snapshot supplies icons before catalog hydration and in the docs sidebar.
 const COMPOSIO_LOGOS = new Map([
+  ["tally", "https://logos.composio.dev/api/tally"],
+  ["jotform", "https://logos.composio.dev/api/jotform"],
+  ["fillout_forms", "https://logos.composio.dev/api/fillout_forms"],
+
   ["airtable", "https://logos.composio.dev/api/airtable"],
   ["asana", "https://logos.composio.dev/api/asana"],
   ["attio", "https://logos.composio.dev/api/attio"],
@@ -14,6 +18,7 @@ const COMPOSIO_LOGOS = new Map([
   ["dropbox", "https://logos.composio.dev/api/dropbox"],
   ["google_chat", "https://logos.composio.dev/api/google_chat"],
   ["googlecalendar", "https://logos.composio.dev/api/googlecalendar"],
+  ["googleforms", "https://logos.composio.dev/api/googleforms"],
   ["googlesheets", "https://logos.composio.dev/api/googlesheets"],
   ["hubspot", "https://logos.composio.dev/api/hubspot"],
   ["intercom", "https://logos.composio.dev/api/intercom"],
@@ -30,6 +35,7 @@ const COMPOSIO_LOGOS = new Map([
   ["sendgrid", "https://logos.composio.dev/api/sendgrid"],
   ["slack", "https://logos.composio.dev/api/slack"],
   ["telegram", "https://logos.composio.dev/api/telegram"],
+  ["typeform", "https://logos.composio.dev/api/typeform"],
   ["zoho", "https://logos.composio.dev/api/zoho"],
 ]);
 
@@ -45,6 +51,12 @@ const LOGO_ALIASES = new Map([
 // Composio currently returns Atlassian's mark for Jira and a different Zoho mark.
 // Jira: official @atlaskit/logo 23.3.3; Zoho: exact SVG supplied by the product owner.
 const LOGO_OVERRIDES = new Map([
+  ["googleforms", "/competitors/google-forms.svg"],
+  ["typeform", "/competitors/typeform.svg"],
+  ["tally", "/competitors/tally.svg"],
+  ["jotform", "/competitors/jotform.svg"],
+  ["fillout_forms", "/competitors/fillout.svg"],
+  ["mailchimp", "/competitors/mailchimp.png"],
   ["jira", "/integrations/jira.svg"],
   ["zoho", "/integrations/zoho.svg"],
   ["webhooks", "/integrations/webhooks.svg"],

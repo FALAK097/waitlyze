@@ -11,7 +11,7 @@ import { requireAuth, requireCampaign, requireCampaignFeature } from "@/lib/work
 import { AccessError } from "@/lib/workspaces/service.mjs";
 
 function refresh(waitListId) {
-  revalidatePath(`/waitlists/${waitListId}/emails/automations`);
+  revalidatePath(`/projects/${waitListId}/emails/automations`);
 }
 
 export async function saveAutomationRecipe({ waitListId, recipeId, data }) {

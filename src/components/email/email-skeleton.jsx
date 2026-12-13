@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { EmailToolsNav } from "./email-tools-nav";
 
 const scope = "min-w-0 bg-white text-product-text-primary";
-const skelPane = "min-w-0 max-w-195 flex flex-col gap-5 lg:flex-1";
+const skelPane = "min-w-0 flex flex-col gap-5 lg:flex-1";
 const skelSplit = "flex flex-col gap-6 md:gap-8 xl:gap-10 lg:flex-row lg:items-start";
 const skelRail =
   "flex w-full shrink-0 flex-col gap-1 max-lg:flex-row max-lg:flex-wrap max-lg:gap-1.5 lg:w-52";

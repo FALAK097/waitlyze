@@ -1,23 +1,35 @@
 ---
 title: Google Sheets
-description: Add waitlist event data to Google Sheets.
+description: "Send form responses or waitlist signups to a spreadsheet with stable answer columns."
 ---
 
-## Account setup
+## Connect your Google account
 
-1. Open `Settings → Integrations` as a workspace owner or administrator.
-2. Click **Connect** on the **Google Sheets** card.
-3. Sign in with Google in your tab and allow sheet access.
-4. Go back to `Settings → Integrations` and click **Manage** on **Google Sheets**.
+An owner or admin opens **Settings → Integrations**, chooses **Google Sheets → Connect** and signs in with an account that can edit the spreadsheet.
 
-## Sheet sync setup
+Connections belong to the workspace. Each automation can apply to all projects or one specific form or waitlist.
 
-1. Pick **All waitlists** or one list under **Applies to**.
-2. Choose an event under **When this happens**.
-3. Pick a row action under **Do this** and map the required fields shown in **Action inputs**.
-4. Set the spreadsheet and sheet identifiers, then map the fields you want to store.
-5. Click **Save automation**.
+## Map a project's questions
 
-## Test and turn on
+1. Open **Manage** on Google Sheets and select a specific project under **Applies to**.
+2. Paste the spreadsheet link and enter the exact name of an empty tab.
+3. Select the questions to include.
+4. Choose **Copy headings** and paste them into cell A1 of that tab.
+5. Choose **Use these columns**, then save the automation.
+6. Choose **Test**, inspect the sample row and enable the automation.
 
-New rules save in a **Paused** state. Click **Test** to add one sample row, inspect your sheet, then switch **Paused** to **Enabled**.
+Keep the suggested A1 starting cell. Broad ranges can place data in unexpected columns when an entire column is empty.
+
+Each eligible response adds its ID, verification time, email if collected and the selected answers. Anonymous forms leave email blank. Files and hidden fields are excluded from the guided mapping.
+
+## Keep the mapping stable
+
+Reordering questions does not reorder existing spreadsheet columns. When adding or removing a question, update both the mapping and headings intentionally.
+
+Corrections update the response in Waitlyze. They do not append a second spreadsheet row automatically. Review already delivered records if an answer changes.
+
+## Review delivery
+
+Open **Recent deliveries** for the latest events. Waitlyze backs off after explicit rate limits. Some failures can be retried. If the result is uncertain, check the sheet for the response ID first. Automatic replay stops for ambiguous results to reduce duplicate rows.
+
+Only responses visible under the workspace's plan are eligible for connected delivery. See [Form responses](/docs/form-responses).

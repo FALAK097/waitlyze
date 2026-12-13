@@ -99,6 +99,13 @@ export async function initClientPostHog() {
         },
       },
       before_send: (event) => {
+        if (
+          event?.properties &&
+          Object.values(event.properties).some(
+            (value) => typeof value === "string" && /(?:draft|edit)\.[a-f0-9]{64}/.test(value),
+          )
+        )
+          return null;
         if (event?.properties) event.properties.environment = process.env.NODE_ENV;
         if (event?.properties?.$current_url) {
           try {
@@ -118,6 +125,7 @@ export async function initClientPostHog() {
                 cleanParams.set(key, value);
               }
             }
+            urlObj.hash = "";
             urlObj.search = cleanParams.toString();
             event.properties.$current_url = urlObj.toString();
           } catch {

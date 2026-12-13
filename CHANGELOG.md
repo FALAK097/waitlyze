@@ -1,3 +1,40 @@
+## v1.5.0 · Dec 13, 2026
+
+- **Consistent layouts and actions.** Public pages align with the navigation. Workspace pages use the available desktop width, with clearer tablet navigation and brand-colored action buttons.
+
+- **Clearer setup and editing.** Replay the product tour, copy agent configuration from compact code blocks, apply distinct form styles, replace template questions, and add multi-step pages from the outline.
+- **Forms from the command line.** List forms, validate imports, create drafts and read responses or insights with the CLI, with a dedicated form API guide.
+
+- **Simpler form logic and previews.** Build follow-ups from plain-language rules and existing answer choices. Builder previews use the same form layout as the published page, and hidden Outline and Settings panels stay hidden after refresh.
+- **Clearer form insights.** See response activity, completion by step, qualification and question results in one dashboard.
+- **Projects as home.** Workspace pages now use `/projects`, with redirects for old bookmarks. Compact project controls, named type icons and the release notice beside feedback keep navigation clear.
+
+### Waitlists and forms in one workspace
+
+- **More form starters.** Use customer feedback, feature request, bug report, client intake, volunteer application and research survey templates. Form templates can be tried before signing in.
+- **Clearer product guides and previews.** Updated the feature pages, product screenshots and getting-started guides for both forms and waitlists.
+
+- **Projects for waitlists and forms.** Create and manage waitlists, contact forms, applications, and surveys together, with templates and separate response views.
+- **Question editor.** Start blank, move or duplicate questions, undo changes, and try different paths before publishing.
+- **Wider workspace.** The builder, responses, and analytics use more of the screen, and the side panels collapse on smaller screens.
+- **Clear separation.** Forms and waitlists show only their own navigation, settings, and wording, with Connect available from every project.
+- **Flexible forms.** Choose classic, multi-step, or conversational layouts with richer questions, conditional visibility, lead scoring, custom endings, and opening dates or response caps.
+- **Response details and insights.** Read question answers in respondent profiles, export answer columns, and review rating, choice, and NPS distributions.
+- **Free and Pro.** Free includes one waitlist, three forms, and 500 visible responses per UTC calendar month. Collection continues beyond the limit; Pro unlocks all saved responses.
+- **Import questions.** Bring questions from Google Forms, Typeform, Tally, Jotform, Youform or Fillout, preview JSON, Markdown or CSV, and save an unpublished draft.
+- **Response notifications.** Choose recipients, send instant alerts or a daily summary, and limit emails to qualified responses or hide answers.
+- **Notion.** Match questions to database columns and test a sample page before turning on delivery.
+- **Private files.** When private storage is available, restrict new downloads to people who can view responses.
+- **Event registration.** Limit places per choice, release reservations and offer qualified respondents a booking link.
+- **Form progress.** Compare starts, completions and exits by step and published version. See how many responses are visible or locked.
+- **Application reviews.** Owners and admins can assign applications, keep private notes and record decisions.
+- **Saved views.** Filter responses by answer, score, tag, or date and save your preferred columns privately.
+- **Save and finish later.** Resume a draft on another device with a private link or request a reminder.
+- **Response edits.** Choose which answers people can change after submitting and when editing ends.
+- **New questions.** Collect addresses, date ranges, and repeating entries. Paste choices in bulk and customize validation messages.
+- **Google Sheets.** Map form questions to columns, check recent deliveries, and retry failed responses.
+- **Publish and share.** Share hosted forms, use popup and drawer embeds, and explore form templates and guides.
+
 ## v1.0.3 · Dec 05, 2026
 
 ### Safer MCP actions and consistent release versions

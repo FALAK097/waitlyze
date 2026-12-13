@@ -37,7 +37,7 @@ export function WaitlistPublishedEmail({ waitlistName, pageUrl, dashboardUrl }) 
 WaitlistPublishedEmail.PreviewProps = {
   waitlistName: "The next launch",
   pageUrl: "https://waitlyze.com/w/the-next-launch",
-  dashboardUrl: "https://waitlyze.com/waitlists/demo",
+  dashboardUrl: "https://waitlyze.com/projects/demo",
 };
 
 export default WaitlistPublishedEmail;

@@ -31,7 +31,7 @@ Show `data.position` (“You're #9 in line”) and, when present, `data.referral
 
 ## 2. When to use the embed instead
 
-If you do **not** need custom logic, skip the API: paste the [embed snippet](/docs/embed) (`data-key-id` is a public waitlist ID, no secret). The embed forwards `?r=CODE` and UTM parameters automatically, sizes itself, and needs no backend. Many teams combine both - embed for the marketing site, API for in-product or mobile flows - because both feed the same waitlist, position engine, and referral graph.
+If you do **not** need custom logic, skip the API: paste the [embed snippet](/docs/embed) (`data-key-id` is a public project ID, no secret). The embed forwards `?r=CODE` and UTM parameters automatically, sizes itself, and needs no backend. Many teams combine both - embed for the marketing site, API for in-product or mobile flows - because both feed the same waitlist, position engine, and referral graph.
 
 ## 3. Turn on referrals
 
@@ -40,7 +40,7 @@ In Waitlist settings → **Referral sharing**, enable sharing ([Referrals](/docs
 - API responses include `referral_code` + `referral_link` for every signup.
 - Pass a friend's code as `referral_code` (API), `?r=CODE` (hosted page), or inherit it from your page URL (embed).
 - Credit is awarded when the invitee verifies and the referral is `CLEAR`/`APPROVED` - gate rewards on the [`referral.completed` webhook](/docs/webhooks), never on signup alone. (Queue positions additionally require the inviter to be verified.)
-- Review flagged referrals in Subscribers → Referral review.
+- Review flagged referrals in Signups → Referral review.
 
 ## 4. Serve it from your domain
 

@@ -69,3 +69,21 @@ waitlyze --base-url http://localhost:3000 status dev@example.com --waitlist <id>
 ## License
 
 MIT
+
+## Forms
+
+Version 1.5 adds form commands. Use this checkout’s `node cli/waitlyze.mjs` while the PR is under review; npm `latest` changes only after a separate package release.
+
+```sh
+waitlyze forms list
+waitlyze forms create --data '{"workspaceId":"WORKSPACE_ID","name":"Feedback","templateId":"form-customer-feedback"}'
+waitlyze forms validate --data-file import.json
+waitlyze forms responses FORM_ID
+waitlyze forms insights FORM_ID
+```
+
+The validation file contains `format` and `source`, for example `{"format":"markdown","source":"# Feedback\n- How was your visit?"}`. Creation needs `campaigns:write`, validation and listing need `campaigns:read`, responses need `audience:read`, and insights need `analytics:read`. Workspace membership and role checks also apply.
+
+Form page editing, publishing and pausing use the compatible `/api/v1/waitlists/{id}/...` project paths via `waitlyze request`. These paths accept both project types. `signup`, `status` and `points` remain waitlist commands. Use the form submission contract in [Form endpoints](/docs/api/forms) for respondent answers.
+
+Keep `WAITLYZE_API_KEY` in the environment or a secret manager. `--data-file` avoids putting response data in shell history. The CLI refuses cross-origin redirects and requires HTTPS except on local loopback instances.

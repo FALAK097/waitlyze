@@ -2,6 +2,8 @@ import { integrationLogo } from "./logos.mjs";
 
 export const COMPOSIO_TEMPLATE_TOKENS = Object.freeze([
   ["subscriber.email", "Subscriber email"],
+  ["response.id", "Response ID"],
+  ["response.email", "Response email (blank for anonymous forms)"],
   ["subscriber.name", "Subscriber name"],
   ["subscriber.phone", "Subscriber phone"],
   ["subscriber.marketingConsent", "Current marketing consent (boolean)"],
@@ -20,6 +22,10 @@ export const COMPOSIO_TEMPLATE_TOKENS = Object.freeze([
 ]);
 
 export const COMPOSIO_ALLOWED_TOKEN_SET = new Set(COMPOSIO_TEMPLATE_TOKENS.map(([token]) => token));
+
+export function isComposioToken(token) {
+  return COMPOSIO_ALLOWED_TOKEN_SET.has(token) || /^answer\.[a-zA-Z0-9-]{1,40}$/.test(token);
+}
 
 export const FEATURED_COMPOSIO_CATEGORIES = Object.freeze([
   { slug: "chat", name: "Team chat" },
@@ -42,29 +48,63 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
   {
     slug: "googlesheets",
     name: "Google Sheets",
-    description: "Append verified subscribers, referral counts, and UTM fields to a live sheet.",
+    description: "Send form answers and verified signups to a spreadsheet.",
+    categorySlug: "spreadsheets",
+    categoryName: "Spreadsheets & databases",
+  },
+  {
+    slug: "googleforms",
+    name: "Google Forms",
+    description: "Import questions from a Google form.",
+    categorySlug: "spreadsheets",
+    categoryName: "Spreadsheets & databases",
+  },
+  {
+    slug: "typeform",
+    name: "Typeform",
+    description: "Import questions from a Typeform.",
+    categorySlug: "spreadsheets",
+    categoryName: "Spreadsheets & databases",
+  },
+  {
+    slug: "tally",
+    name: "Tally",
+    description: "Import questions from Tally.",
+    categorySlug: "spreadsheets",
+    categoryName: "Spreadsheets & databases",
+  },
+  {
+    slug: "jotform",
+    name: "Jotform",
+    description: "Import questions from Jotform.",
+    categorySlug: "spreadsheets",
+    categoryName: "Spreadsheets & databases",
+  },
+  {
+    slug: "fillout_forms",
+    name: "Fillout",
+    description: "Import questions from Fillout.",
     categorySlug: "spreadsheets",
     categoryName: "Spreadsheets & databases",
   },
   {
     slug: "notion",
     name: "Notion",
-    description:
-      "Add waitlist signups, beta applicants, and launch milestones to Notion databases.",
+    description: "Send form answers and signups to a Notion database.",
     categorySlug: "spreadsheets",
     categoryName: "Spreadsheets & databases",
   },
   {
     slug: "airtable",
     name: "Airtable",
-    description: "Sync verified subscribers and referral tiers into Airtable bases.",
+    description: "Create Airtable records from form responses and waitlist signups.",
     categorySlug: "spreadsheets",
     categoryName: "Spreadsheets & databases",
   },
   {
     slug: "slack",
     name: "Slack",
-    description: "Post signup confirmations, milestones, and referral rewards to Slack channels.",
+    description: "Notify Slack about form responses and waitlist signups.",
     categorySlug: "chat",
     categoryName: "Team chat",
   },
@@ -121,7 +161,7 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
   {
     slug: "google_chat",
     name: "Google Chat",
-    description: "Send waitlist activity updates to Google Chat spaces.",
+    description: "Send response and signup updates to Google Chat spaces.",
     categorySlug: "chat",
     categoryName: "Team chat",
   },

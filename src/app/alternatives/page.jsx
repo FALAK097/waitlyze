@@ -1,6 +1,5 @@
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Image from "next/image";
 import Link from "next/link";
 
 import {
@@ -12,6 +11,7 @@ import {
   PrimaryLink,
   ResearchNote,
   StructuredData,
+  ToolLogo,
 } from "@/components/comparison/comparison-shell";
 import { breadcrumbSchema, competitors, RESEARCHED_ON } from "@/lib/comparison-data";
 import { SITE_URL } from "@/lib/site-metadata";
@@ -22,33 +22,62 @@ const crumbs = [
 ];
 
 export const metadata = {
-  title: { absolute: "Best Waitlist Software Alternatives & Pricing (2026) | Waitlyze" },
+  title: { absolute: "Best Waitlist & Form Builder Alternatives (2026) | Waitlyze" },
   description:
-    "Compare Waitlyze with GetWaitlist, LaunchList, Prefinery, KickoffLabs, Viral Loops, and Waitlister on free plans, pricing models, referrals, email, and API access.",
+    "Compare Waitlyze with Typeform, Jotform, Fillout, Tally, GetWaitlist, Prefinery, KickoffLabs, and more on free limits, response caps, conversational UX, referrals, and API access.",
   alternates: {
     canonical: "/alternatives",
     types: {
       "text/markdown": [
-        { url: "/alternatives.md", title: "Waitlist Software Alternatives (Markdown)" },
+        { url: "/alternatives.md", title: "Waitlist & Form Software Alternatives (Markdown)" },
       ],
     },
   },
   openGraph: {
     type: "website",
     url: "/alternatives",
-    title: "Best Waitlist Software Alternatives & Pricing (2026)",
-    description: "A practical guide to choosing the right waitlist platform for your launch.",
+    title: "Best Waitlist & Form Builder Alternatives (2026)",
+    description:
+      "Compare 14 waitlist and conversational form platforms on free limits, pricing models, logic, referrals, and APIs.",
     images: ["/opengraph-image"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Best Waitlist Software Alternatives & Pricing (2026)",
-    description: "A practical guide to choosing the right waitlist platform for your launch.",
+    title: "Best Waitlist & Form Builder Alternatives (2026)",
+    description:
+      "Compare 14 waitlist and conversational form platforms on free limits, pricing models, logic, referrals, and APIs.",
     images: ["/opengraph-image"],
   },
 };
 
+function AlternativeRow({ competitor }) {
+  return (
+    <Link
+      className="compare-tool-link"
+      href={`/alternatives/${competitor.slug}`}
+      key={competitor.slug}
+    >
+      <span className="compare-tool-mark" aria-hidden="true">
+        <ToolLogo tool={competitor} size={32} />
+      </span>
+      <span className="compare-tool-copy">
+        <h3>Waitlyze vs {competitor.name}</h3>
+        <p>
+          <span className="compare-tool-category">{competitor.category}</span>
+          {competitor.bestFor}
+        </p>
+      </span>
+      <span className="compare-tool-meta">
+        From {competitor.price}
+        <HugeiconsIcon className="ml-2 inline" icon={ArrowRight02Icon} size={16} />
+      </span>
+    </Link>
+  );
+}
+
 export default function AlternativesPage() {
+  const waitlistCompetitors = competitors.filter((c) => c.group !== "forms");
+  const formCompetitors = competitors.filter((c) => c.group === "forms");
   return (
     <ComparisonShell>
       <StructuredData
@@ -58,7 +87,7 @@ export default function AlternativesPage() {
             breadcrumbSchema(crumbs),
             {
               "@type": "ItemList",
-              name: "Waitlist software alternatives",
+              name: "Waitlist and form software alternatives",
               itemListElement: competitors.map((competitor, index) => ({
                 "@type": "ListItem",
                 position: index + 1,
@@ -73,20 +102,34 @@ export default function AlternativesPage() {
         <section className="compare-wrap compare-hero">
           <div className="compare-hero-copy">
             <Breadcrumbs items={crumbs} />
-            <Eyebrow>Waitlist alternatives</Eyebrow>
-            <h1 className="compare-title">Find the right waitlist tool.</h1>
+            <Eyebrow>Waitlist & form alternatives</Eyebrow>
+            <h1 className="compare-title">Find the right form or waitlist platform.</h1>
             <p className="compare-lede">
-              Compare dedicated platforms by the parts that shape a real launch: page design,
-              verification, referrals, email, analytics, and how the bill changes as your audience
-              grows.
+              Compare 14 platforms side by side across conversational UX, conditional logic,
+              referral growth, verified email workflows, and predictable flat pricing.
             </p>
             <div className="compare-hero-actions">
-              <PrimaryLink href="/compare">Compare every tool</PrimaryLink>
-              <Link className="compare-text-link" href="/#features">
-                Explore Waitlyze
+              <PrimaryLink href="/compare/forms">Compare form builders</PrimaryLink>
+              <Link className="compare-text-link" href="/compare">
+                Compare waitlist tools
               </Link>
             </div>
             <ResearchNote date={RESEARCHED_ON} />
+          </div>
+        </section>
+
+        <section className="compare-wrap compare-section" aria-labelledby="form-tools">
+          <div className="compare-section-heading">
+            <h2 id="form-tools">Form, survey &amp; landing platforms</h2>
+            <p>
+              Eight widely used form and opt-in tools compared on free response caps, custom
+              domains, conversational UX, and per-response billing traps.
+            </p>
+          </div>
+          <div className="compare-tool-list">
+            {formCompetitors.map((competitor) => (
+              <AlternativeRow key={competitor.slug} competitor={competitor} />
+            ))}
           </div>
         </section>
 
@@ -94,38 +137,13 @@ export default function AlternativesPage() {
           <div className="compare-section-heading">
             <h2 id="dedicated-tools">Dedicated waitlist platforms</h2>
             <p>
-              Six serious alternatives, each useful for a different launch shape. No universal
-              winner, just clearer tradeoffs.
+              Six focused waitlist tools compared by page design, referral verification, email,
+              analytics, and subscriber scaling.
             </p>
           </div>
           <div className="compare-tool-list">
-            {competitors.map((competitor) => (
-              <Link
-                className="compare-tool-link"
-                href={`/alternatives/${competitor.slug}`}
-                key={competitor.slug}
-              >
-                <span className="compare-tool-mark" aria-hidden="true">
-                  <Image
-                    src={competitor.logo}
-                    alt=""
-                    width={32}
-                    height={32}
-                    className="h-8 w-8 object-contain"
-                  />
-                </span>
-                <span className="compare-tool-copy">
-                  <h3>Waitlyze vs {competitor.name}</h3>
-                  <p>
-                    <span className="compare-tool-category">{competitor.category}</span>
-                    {competitor.bestFor}
-                  </p>
-                </span>
-                <span className="compare-tool-meta">
-                  From {competitor.price}
-                  <HugeiconsIcon className="ml-2 inline" icon={ArrowRight02Icon} size={16} />
-                </span>
-              </Link>
+            {waitlistCompetitors.map((competitor) => (
+              <AlternativeRow key={competitor.slug} competitor={competitor} />
             ))}
           </div>
         </section>

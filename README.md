@@ -2,10 +2,14 @@
 
 [![Waitlyze MCP connector on Glama](https://glama.ai/mcp/connectors/com.waitlyze/waitlyze/badges/score.svg)](https://glama.ai/mcp/connectors/com.waitlyze/waitlyze) [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/falak097/waitlyze) [![Listed on MCP Collection](https://mcpcollection.com/badge/waitlyze.svg)](https://mcpcollection.com/server/waitlyze) [![mcptry](https://mcptry.com/badge/io.github.FALAK097/waitlyze)](https://mcptry.com/servers/io.github.FALAK097/waitlyze)
 
-Waitlyze is a viral waitlist platform for founders and creators - launch page, referral loop, email automation, and analytics from a single list. Create a beautiful page in minutes, turn signups into referrers, and launch to a primed audience.
+Waitlyze is an open-source form builder and waitlist platform. Create surveys, applications and feedback forms, or launch a waitlist with referrals. Build, publish and review responses in one workspace.
 
 ## Features
 
+- Form and waitlist builders with templates, private drafts and live previews
+- Classic, multi-step and conversational forms with 18 question types and conditional logic
+- Imports from Google Forms, Typeform, Tally, Jotform, Youform and Fillout
+- Response views, application reviews, CSV export, ratings and NPS insights
 - No-code waitlist designer with templates and brand kit
 - Referral system with ranks, points, rewards, and leaderboard
 - Email builder with templates, broadcasts, and automations (Resend BYOK)

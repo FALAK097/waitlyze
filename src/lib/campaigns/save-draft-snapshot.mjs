@@ -81,9 +81,35 @@ async function persistSnapshot(
       unchanged: true,
     };
   }
+  const PRESENTATION_MAP = {
+    landing: "LANDING_PAGE",
+    classic: "CLASSIC_FORM",
+    multistep: "MULTI_STEP",
+    conversational: "CONVERSATIONAL",
+  };
+  const POLICY_MAP = {
+    unique_email: "UNIQUE_EMAIL",
+    allow_multiple: "ALLOW_MULTIPLE",
+    anonymous: "ANONYMOUS_ALLOWED",
+  };
+  const formPresentation = PRESENTATION_MAP[snapshot.form?.presentationMode];
+  const formPolicy = POLICY_MAP[snapshot.form?.submissionPolicy];
+  const lifecycle = snapshot.form?.lifecycle || {};
+  const opensAt = lifecycle.opensAt ? new Date(lifecycle.opensAt) : null;
+  const closesAt = lifecycle.closesAt ? new Date(lifecycle.closesAt) : null;
+
   const updated = await db.waitList.updateMany({
     where: { ...where, templateRevision: expectedRevision },
-    data: { templateSnapshot: snapshot, templateRevision: { increment: 1 } },
+    data: {
+      templateSnapshot: snapshot,
+      templateRevision: { increment: 1 },
+      ...(formPresentation ? { presentationMode: formPresentation } : {}),
+      ...(formPolicy ? { submissionPolicy: formPolicy } : {}),
+      maxSubmissions: lifecycle.maxSubmissions ?? null,
+      opensAt: opensAt && !Number.isNaN(opensAt.valueOf()) ? opensAt : null,
+      closesAt: closesAt && !Number.isNaN(closesAt.valueOf()) ? closesAt : null,
+      overflowMode: lifecycle.overflowMode === "waitlist" ? "WAITLIST" : "CLOSE",
+    },
   });
   if (updated.count !== 1) {
     const latest = await db.waitList.findFirst({

@@ -1,0 +1,53 @@
+---
+title: Form responses
+description: "Read answers, save views, review applications and choose what happens after a submission."
+---
+
+Open a form's **Responses** tab to see submissions. Select a row to read the answers and response details. Waitlists call this tab **Signups**.
+
+## Find the answers you need
+
+Search, filter by answer, score or tag, and choose the columns that matter to your workflow. Save a view for a set of filters and columns you want to use again. Saved views are private to you.
+
+Export a CSV when you need the answers outside Waitlyze. Question columns follow their field IDs so relabeling a question does not disconnect previous answers. Recheck connected mappings when adding or removing questions.
+
+Free shows 500 responses per UTC calendar month across the workspace. Collection continues after that limit. Older overflow stays locked until Pro unlocks it. A new month starts a fresh allowance for new responses.
+
+## Review applications
+
+Owners and admins can assign an application, keep private review notes and record a decision in the response details. These decisions help organize your team's work. They do not automatically send an acceptance or rejection email.
+
+## Choose response notifications
+
+In Builder's form settings, open **Notifications**.
+
+- Choose instant notices or a daily summary.
+- Email workspace owners or enter up to five recipients.
+- Turn off response details for a link-only notice.
+- Choose qualified responses only if alerts should depend on your scoring rules.
+
+Publish to apply the settings. Daily summaries contain counts without answers and are processed after midnight UTC. Delivery depends on the configured sending service.
+
+Respondent receipts are a separate setting and require a connected email sender. Review what you include before emailing sensitive answers.
+
+## Save progress and allow corrections
+
+Partial responses are available on Pro when enabled. People can resume through a private link. A completed response promotes the saved draft instead of creating a second visibility charge.
+
+If you allow corrections, choose the edit window and editable questions. Private correction links allow access during that window. Corrections update the response. They do not append another Google Sheets row automatically, so review external records if an answer changes after delivery.
+
+## Connect answers to other tools
+
+Open workspace **Settings → Integrations**, then configure an integration. Choose a specific project under **Applies to** when its questions need column mapping.
+
+For Google Sheets, use an empty tab and paste the generated headings into A1. Keep the suggested starting cell. Map questions, save, test with sample data, then enable delivery.
+
+Use **Recent deliveries** to inspect success or an eligible failure. Check the response ID in the destination before retrying an uncertain delivery. Waitlyze stops ambiguous replays to reduce duplicate rows.
+
+See [Google Sheets](/docs/integrations/google-sheets), [Notion](/docs/integrations/notion) and [Integrations](/docs/integrations/overview).
+
+## Files and privacy
+
+Uploads use the project's configured storage. When private downloads are available, authorized teammates open new private files from the response details. Marking a question private does not make an older public file URL private.
+
+See [Workspace and roles](/docs/workspace) for access controls and [Troubleshooting](/docs/troubleshooting) for collection or delivery problems.

@@ -6,8 +6,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
+import { Button } from "@/components/ui/button";
+import { Disclosure } from "@/components/ui/disclosure";
+
 const question =
-  "Help me decide whether Waitlyze fits my pre-launch waitlist. Check its official guide at https://waitlyze.com/agent-instructions.md and docs at https://waitlyze.com/docs if you can access them, and cite what you verify. If you cannot access them, still give a useful assessment based only on this unverified description: Waitlyze is an open-source waitlist builder with hosted pages or embeds, a server-side signup API, verified referrals, consent-aware email, audience analytics, CSV export, webhooks and team roles. Email delivery needs sender setup and opt-in; custom domains need configuration; referral rewards are not automatically fulfilled. Explain good fits, poor fits, and setup-dependent features. Label unverified claims and specific unknowns, but do not stop at a generic verification disclaimer. Open-source does not imply self-hosting. Do not invent pricing, reliability, integrations or customer results.";
+  "Help me decide whether Waitlyze fits my forms and waitlist workflows. Check its official guide at https://waitlyze.com/agent-instructions.md and docs at https://waitlyze.com/docs if you can access them, and cite what you verify. If you cannot access them, still give a useful assessment based only on this unverified description: Waitlyze is an open-source form builder and waitlist platform with hosted pages or embeds, a server-side signup API, form responses, conditional questions, verified waitlist referrals, consent-aware email, audience analytics, CSV export, webhooks and team roles. Email delivery needs sender setup and opt-in; custom domains need configuration; referral rewards are not automatically fulfilled. Explain good fits, poor fits, and setup-dependent features. Label unverified claims and specific unknowns, but do not stop at a generic verification disclaimer. Open-source does not imply self-hosting. Do not invent pricing, reliability, integrations or customer results.";
 
 const assistants = [
   {
@@ -108,14 +111,15 @@ export default function AskAi() {
               ? "Question copied. Paste it into your AI chat."
               : ""}
         </output>
-        <details className="wl-ai-details">
-          <summary>What will it ask?</summary>
-          <p>{question}</p>
-          <button type="button" onClick={copyQuestion}>
-            <HugeiconsIcon icon={copied ? Tick01Icon : Copy01Icon} size={17} aria-hidden="true" />
-            {copied ? "Copied" : "Copy question"}
-          </button>
-        </details>
+        <div className="wl-ai-details">
+          <Disclosure title="What will it ask?" variant="public-faq">
+            <p>{question}</p>
+            <Button variant="plain" size="auto" type="button" onClick={copyQuestion}>
+              <HugeiconsIcon icon={copied ? Tick01Icon : Copy01Icon} size={17} aria-hidden="true" />
+              {copied ? "Copied" : "Copy question"}
+            </Button>
+          </Disclosure>
+        </div>
         <p className="wl-ai-caveat">
           AI can get details wrong. Check the <Link href="/docs">current docs</Link> before
           deciding.

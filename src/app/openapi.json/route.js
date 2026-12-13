@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { FORM_TEMPLATE_IDS } from "@/lib/templates/gallery.mjs";
+
 const BASE_URL = (process.env.BETTER_AUTH_URL || "https://waitlyze.com").replace(/\/$/, "");
 
 function buildSpec() {
@@ -16,9 +18,9 @@ function buildSpec() {
     openapi: "3.1.0",
     info: {
       title: "Waitlyze Public REST API",
-      version: "1.3.0",
+      version: "1.4.0",
       description:
-        "Complete REST API for Waitlyze: high-throughput subscriber signup & lookup, referral points, waitlist lifecycle, hosted page snapshots, form rules, referral fraud review, analytics, email templates/automations/broadcasts, webhooks, custom domains, integrations, and workspaces.",
+        "Complete REST API for Waitlyze: unified Waitlists and Conversational Forms, unlimited response collection (Free shows up to 500 responses/month; Pro unlocks full history), 18 question types, conditional logic & lead scoring, partial submissions, R2 file uploads, referral points, hosted page snapshots, analytics & Form Insights, webhooks, integrations, and workspaces.",
       "x-versioning-policy":
         "The current stable version is v1, versioned in the URL path (/api/v1). Backward-compatible additions (new optional fields, new endpoints) ship without a version bump. Breaking changes ship behind a new /api/vN path. Deprecations are announced on the changelog (https://waitlyze.com/docs/changelog) and signalled mechanically: deprecated responses carry 'Deprecation: true' and a 'Sunset' HTTP date header at least 90 days before removal.",
       "x-rate-limit-policy":
@@ -121,7 +123,7 @@ function buildSpec() {
                 collected: {
                   type: "boolean",
                   description:
-                    "True when the signup was saved beyond Free's first 500 visible signups.",
+                    "True when the signup was saved beyond Free's 500 visible responses per UTC calendar month.",
                 },
                 hidden: {
                   type: "boolean",
@@ -180,7 +182,7 @@ function buildSpec() {
           responses: {
             200: {
               description:
-                "Live subscriber position, points, referral link, and total_signups for visible signups; Free returns 404 for signups beyond its first 500.",
+                "Live subscriber position, points, referral link, and total_signups for visible signups; Free returns 404 for signups beyond its monthly 500-response allowance.",
             },
             404: errResp,
           },
@@ -213,7 +215,7 @@ function buildSpec() {
           responses: {
             201: {
               description:
-                "Subscriber created. For signups beyond Free's first 500, the response contains only a minimal collected/hidden status.",
+                "Subscriber created. For signups beyond Free's monthly 500-response allowance, the response contains only a minimal collected/hidden status.",
             },
             200: {
               description:
@@ -360,14 +362,192 @@ function buildSpec() {
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
         delete: { summary: "Revoke API key", responses: { 200: { description: "Revoked" } } },
       },
-      "/api/v1/waitlists": {
+      "/api/v1/forms": {
         get: {
-          summary: "List waitlists with live totalSignups",
-          responses: { 200: { description: "Waitlists" } },
+          summary: "List Form projects (kind=FORM) with presentationMode and response counts",
+          responses: { 200: { description: "Forms list" } },
         },
         post: {
-          summary: "Create draft waitlist",
-          responses: { 201: { description: "Waitlist created" } },
+          summary: "Create a Form project (Free includes 3 forms + 1 waitlist; Pro unlimited)",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["name"],
+                  properties: {
+                    name: { type: "string" },
+                    templateId: { type: "string", enum: FORM_TEMPLATE_IDS },
+                    presentationMode: {
+                      type: "string",
+                      enum: ["LANDING_PAGE", "CLASSIC_FORM", "MULTI_STEP", "CONVERSATIONAL"],
+                    },
+                    workspaceId: { type: "string" },
+                    description: { type: "string" },
+                    publicSlug: { type: "string" },
+                    creationKey: {
+                      type: "string",
+                      description: "Reuse the key when retrying draft creation.",
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: { 201: { description: "Form project created" }, 403: errResp },
+        },
+      },
+      "/api/v1/forms/{id}/insights": {
+        get: {
+          summary: "Get form response insights (analytics:read)",
+          description:
+            "Aggregates visible responses only, enforcing workspace membership and monthly visibility rules.",
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+            {
+              name: "days",
+              in: "query",
+              schema: { type: "integer", minimum: 1, maximum: 90, default: 30 },
+            },
+            { name: "timeZone", in: "query", schema: { type: "string", default: "UTC" } },
+          ],
+          responses: {
+            200: { description: "Form insights" },
+            401: { description: "Authentication required" },
+            403: { description: "Insufficient scope or role" },
+            404: { description: "Form not found" },
+            429: { description: "Rate limit exceeded" },
+          },
+        },
+      },
+      "/api/v1/forms/validate": {
+        post: {
+          summary: "Preview a form import without creating a project",
+          description:
+            "Requires campaigns:read. Supports Waitlyze JSON, Markdown, question CSV and source app definitions. Returns a preview or actionable validation errors.",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["format", "source"],
+                  properties: {
+                    format: {
+                      type: "string",
+                      enum: [
+                        "json",
+                        "markdown",
+                        "csv",
+                        "googleforms",
+                        "typeform",
+                        "tally",
+                        "jotform",
+                        "youform",
+                        "fillout",
+                      ],
+                    },
+                    source: { type: "string", maxLength: 128000 },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            200: {
+              description: "Import preview, including valid, errors and questions.",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    required: ["success", "data"],
+                    properties: {
+                      success: { type: "boolean", enum: [true] },
+                      data: {
+                        type: "object",
+                        required: ["valid", "errors", "questions"],
+                        properties: {
+                          valid: { type: "boolean" },
+                          errors: { type: "array", items: { type: "string" } },
+                          questions: { type: "array", items: { type: "object" } },
+                          rules: { type: "integer", minimum: 0 },
+                          endings: { type: "integer", minimum: 0 },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            401: errResp,
+            403: errResp,
+            429: errResp,
+          },
+        },
+      },
+      "/api/v1/sign_up": {
+        post: {
+          summary:
+            "Public waitlist signup or form response submission (supports customFields, hiddenFields, branching endings, scoring, and resumeToken promotion)",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["waitListId", "hypeSession"],
+                  properties: {
+                    waitListId: { type: "string" },
+                    hypeSession: { type: "string" },
+                    email: { type: "string", format: "email" },
+                    phone: { type: "string" },
+                    marketingConsent: { type: "boolean" },
+                    resumeToken: { type: "string" },
+                    hiddenFields: { type: "object", additionalProperties: true },
+                    customFields: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: { id: { type: "string" }, value: {} },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            200: { description: "Submission accepted (or promoted from partial draft)" },
+            403: errResp,
+          },
+        },
+      },
+      "/api/v1/sign_up/partial": {
+        post: {
+          summary:
+            "Save partial in-progress response (Pro feature when enablePartialSubmissions is on)",
+          responses: { 200: { description: "Partial progress saved" }, 400: errResp },
+        },
+      },
+      "/api/forms/upload": {
+        post: {
+          summary: "Upload a respondent file attachment to R2 (max 10 MB Free, 50 MB Pro)",
+          responses: {
+            200: { description: "Returns uploaded key, url, name, size, and type" },
+            400: errResp,
+          },
+        },
+      },
+      "/api/v1/waitlists": {
+        get: {
+          summary:
+            "List waitlists and forms (optional ?kind=WAITLIST|FORM filter) with live counts",
+          responses: { 200: { description: "Projects" } },
+        },
+        post: {
+          summary: "Create draft waitlist or form project",
+          responses: { 201: { description: "Project created" } },
         },
       },
       "/api/v1/waitlists/{id}": {
@@ -425,8 +605,9 @@ function buildSpec() {
       "/api/v1/waitlists/{id}/analytics": {
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
         get: {
-          summary: "Get live waitlist funnel, traffic, referral, and geo/device analytics",
-          responses: { 200: { description: "Analytics" } },
+          summary:
+            "Get live waitlist/form funnel, traffic, referral, geo/device analytics, and formInsights (choice splits, NPS score, rating buckets, completion funnel)",
+          responses: { 200: { description: "Analytics & Form Insights" } },
         },
       },
       "/api/v1/waitlists/{id}/subscribers": {

@@ -3,7 +3,7 @@ import { ImageResponse } from "next/og";
 import { BrandLogo } from "@/components/og/brand-logo";
 import { SITE_URL } from "@/lib/site-metadata";
 
-export const alt = "Waitlyze: Build an audience before you launch";
+export const alt = "Waitlyze: Forms and waitlists in one workspace";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -65,7 +65,7 @@ export default function OpenGraphImage() {
           }}
         >
           <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#42634e" }} />
-          <span>Waitlist & Referral Engine</span>
+          <span>Forms & Waitlists</span>
         </div>
       </div>
 
@@ -82,7 +82,7 @@ export default function OpenGraphImage() {
             color: "#071b12",
           }}
         >
-          Build an audience before you launch.
+          Ask questions. Grow an audience.
         </div>
         <div
           style={{
@@ -93,8 +93,8 @@ export default function OpenGraphImage() {
             maxWidth: 960,
           }}
         >
-          Branded waitlist pages, verified referral loops, automated email sequences, and
-          privacy-first analytics.
+          Build forms, collect feedback and grow a waitlist. Questions, responses and referrals in
+          one workspace.
         </div>
       </div>
 
@@ -109,31 +109,28 @@ export default function OpenGraphImage() {
         }}
       >
         <div style={{ display: "flex", gap: 14 }}>
-          {[
-            "14 Launch Templates",
-            "Verified Referrals",
-            "Email Automations",
-            "Embed & Public API",
-          ].map((label) => (
-            <div
-              key={label}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                background: "#ffffff",
-                border: "1px solid #dce4d8",
-                padding: "8px 16px",
-                borderRadius: 10,
-                fontSize: 16,
-                fontWeight: 600,
-                color: "#193422",
-              }}
-            >
-              <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#9fcf28" }} />
-              <span>{label}</span>
-            </div>
-          ))}
+          {["Forms & Surveys", "Verified Referrals", "Response Insights", "Embed & Public API"].map(
+            (label) => (
+              <div
+                key={label}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  background: "#ffffff",
+                  border: "1px solid #dce4d8",
+                  padding: "8px 16px",
+                  borderRadius: 10,
+                  fontSize: 16,
+                  fontWeight: 600,
+                  color: "#193422",
+                }}
+              >
+                <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#9fcf28" }} />
+                <span>{label}</span>
+              </div>
+            ),
+          )}
         </div>
         <div
           style={{

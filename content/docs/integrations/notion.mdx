@@ -1,27 +1,27 @@
 ---
 title: Notion
-description: Add new waitlist signups and growth wins to your Notion pages and tables.
+description: "Match form answers and waitlist signup details to a Notion database."
 ---
 
-## Notion setup
+An owner or admin connects Notion in **Settings → Integrations**. Share the target database with that connection so Waitlyze can access it.
 
-1. Open `Settings → Integrations` as a workspace owner or administrator.
-2. Click **Connect** on the **Notion** card.
-3. Sign in to Notion in your tab and pick the pages to share.
-4. Go back to `Settings → Integrations` and click **Manage** on **Notion**.
+## Map a project to a database
 
-## Rule setup
+1. Open **Manage** on Notion and select a specific project under **Applies to**.
+2. Paste the database link or ID.
+3. Enter the database's title property for the response ID.
+4. Match answers to text properties using their exact names.
+5. Apply the mapping and save the automation.
+6. Test with sample data, inspect the new page in Notion and enable delivery.
 
-1. Pick **All waitlists** or one list under **Applies to**.
-2. Choose **Subscriber confirms email** or **Referral reward unlocked** under **When this happens**. For milestone rules, omit `{{subscriber.*}}` tags.
-3. Pick `NOTION_INSERT_ROW_DATABASE` under **Do this** to add a row to a shared database.
-4. Set `database_id` to that database ID. Map each property with its exact, case-sensitive Notion property name and the matching property type shown by the action schema.
-5. Click **Save automation**.
+The guided mapper writes the response ID to the title and selected answers to text columns. Other property types need compatible inputs through the provider's action schema.
 
-## Map action inputs
+## Use other events
 
-Share the database with the Notion integration before connecting it. `NOTION_INSERT_ROW_DATABASE` accepts properties as a list of `{ name, type, value }` entries. Use the exact property names and types from your database. Use subscriber tokens only with subscriber events. Milestone events expose waitlist and event fields only.
+An automation can apply to all projects or one project. Form submissions and waitlist signup events have different useful fields. Choose the event and map the available tokens.
 
-## Test and turn on
+Referral and milestone events belong to waitlists. A milestone does not expose one respondent's answers. Do not use subscriber-only tokens for a milestone action.
 
-New tasks stay **Paused** at first. Click **Test** to send one trial run, check your page, then flip **Paused** to **Enabled**.
+## Check delivery
+
+Open **Recent deliveries** to inspect failures. Check account access, database sharing, property names and types. Reconnect an expired account before retrying. Verify the response ID in Notion if a delivery result was uncertain.

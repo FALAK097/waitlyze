@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 
 import { WorkspacePlanError } from "@/lib/billing/plans.mjs";
-import { getPublishedFormConfig, pickCustomFields } from "@/lib/campaigns/form-rules.mjs";
+import {
+  getPublishedFormConfig,
+  pickCustomFields,
+  pickHiddenFields,
+} from "@/lib/campaigns/form-rules.mjs";
 import {
   DuplicateSignupError,
+  FormClosedError,
   FraudLimitError,
   InvalidCampaignError,
 } from "@/lib/campaigns/signups.mjs";
@@ -33,6 +38,11 @@ const legacySignupResponse = (signUp, { includeReferralCode = false } = {}) => {
     verified: !!signUp.verifiedAt,
     outcome: signUp.signupOutcome || "created",
     referralCount: Array.isArray(signUp.referrals) ? signUp.referrals.length : 0,
+    submissionStatus: signUp.submissionStatus || "COMPLETED",
+    qualificationScore: signUp.qualificationScore ?? 0,
+    tags: Array.isArray(signUp.tags) ? signUp.tags : [],
+    endingId: signUp.endingId || null,
+    ...(signUp.endingScreen ? { endingScreen: signUp.endingScreen } : {}),
   };
   if (includeReferralCode) response.referralCode = signUp.referralCode;
   // Rewards progress rides along for the cockpit ("X more to unlock").
@@ -92,7 +102,9 @@ export const GET = async (req) => {
 
   const [rewardSummary, totalSignups] = await Promise.all([
     summarizeSignupRewards(prisma, signUp.waitListId, signUp),
-    prisma.signUp.count({ where: { waitListId: signUp.waitListId } }),
+    prisma.signUp.count({
+      where: { waitListId: signUp.waitListId, submissionStatus: { not: "PARTIAL" } },
+    }),
   ]);
   const hideCounts = !rewardSummary?.available || Boolean(rewardSummary.hideCounts);
   const rank = hideCounts ? null : (rewardSummary.position ?? null);
@@ -128,18 +140,16 @@ export const POST = async (req) => {
       typeof body?.waitListId !== "string" ||
       !body.waitListId ||
       body.waitListId.length > 128 ||
-      typeof body.email !== "string" ||
-      body.email.length > 320
+      (body.email !== undefined &&
+        body.email !== null &&
+        (typeof body.email !== "string" || body.email.length > 320))
     )
-      return NextResponse.json(
-        { message: "A valid waitlist and email are required." },
-        { status: 400 },
-      );
+      return NextResponse.json({ message: "A valid project ID is required." }, { status: 400 });
     await consumePublicBudget(prisma, {
       kind: "signup",
       campaignId: body.waitListId,
       headers: req.headers,
-      email: body.email,
+      email: typeof body.email === "string" ? body.email : undefined,
     });
     const { device, deviceType } = await getDeviceInfo();
     const ip = getIpAddress(req);
@@ -185,8 +195,13 @@ export const POST = async (req) => {
 
     let data = {
       uniqueUserId: hypeSession,
-      email: body.email,
+      email: typeof body.email === "string" ? body.email : "",
       marketingConsent: body.marketingConsent === true,
+      visitId:
+        typeof body.visitId === "string" && /^[a-f0-9-]{36}$/.test(body.visitId)
+          ? body.visitId
+          : undefined,
+      offerEdit: true,
       signupProtection: turnstileVerified ? "turnstile" : "none",
       device,
       deviceType,
@@ -200,6 +215,10 @@ export const POST = async (req) => {
       impressionId: impression?.id,
       phone: typeof body.phone === "string" ? body.phone.slice(0, 32) : undefined,
       customFields: pickCustomFields(body),
+      hiddenFields: pickHiddenFields(body, formConfig),
+      ...(typeof body.resumeToken === "string"
+        ? { resumeToken: body.resumeToken.slice(0, 128) }
+        : {}),
       ...pickAttribution(body),
     };
 
@@ -218,13 +237,32 @@ export const POST = async (req) => {
     const signUp = await createSignUp(data, body?.referralId);
     if (signUp.verificationEventKey) await dispatchVerificationNow(signUp.verificationEventKey);
     const totalSignups = await prisma.signUp
-      .count({ where: { waitListId: body.waitListId } })
+      .count({ where: { waitListId: body.waitListId, submissionStatus: { not: "PARTIAL" } } })
       .catch(() => null);
     return NextResponse.json({
       message: "Signed up successfully",
+      ...(signUp.editToken ? { editToken: signUp.editToken, editUntil: signUp.editUntil } : {}),
       signUp: legacySignupResponse({ ...signUp, totalSignups }, { includeReferralCode: true }),
     });
   } catch (error) {
+    if (String(error).includes("CHOICE_FULL"))
+      return NextResponse.json(
+        {
+          code: "CHOICE_FULL",
+          message: "That choice just filled up. Choose another option to continue.",
+        },
+        { status: 409 },
+      );
+    if (error instanceof FormClosedError)
+      return NextResponse.json(
+        {
+          message: error.body,
+          code: error.code,
+          heading: error.heading,
+          body: error.body,
+        },
+        { status: error.status },
+      );
     if (error instanceof WorkspacePlanError)
       return NextResponse.json(
         { message: error.message, error: error.message, code: error.code, feature: error.feature },

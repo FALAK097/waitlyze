@@ -1,0 +1,54 @@
+---
+title: Form endpoints
+description: Create forms, edit their private drafts, publish and read responses through REST API v1.
+---
+
+Forms are supported by the REST API, CLI and MCP. Some shared project endpoints retain `/api/v1/waitlists/{id}` for compatibility; the ID can identify either a waitlist or a form. Waitlist referral and broadcast endpoints are not form features.
+
+## Create and validate
+
+| Endpoint | Purpose | Required scope |
+| --- | --- | --- |
+| `GET /api/v1/forms` | List accessible forms | `campaigns:read` |
+| `POST /api/v1/forms` | Create a private draft | `campaigns:write` |
+| `POST /api/v1/forms/validate` | Preview an import without creating a project | `campaigns:read` |
+| `GET /api/v1/forms/{id}/insights` | Question distributions and completion metrics | `analytics:read` |
+
+```json
+{
+  "workspaceId": "WORKSPACE_ID",
+  "name": "Customer feedback",
+  "templateId": "form-customer-feedback",
+  "presentationMode": "CLASSIC_FORM"
+}
+```
+
+Creation also accepts `MULTI_STEP` or `CONVERSATIONAL`. A template supplies its initial questions. Validation accepts `format` and `source`; source is a definition string, not an arbitrary remote URL. Use the import workflow to authorize a source account before loading a remote form.
+
+## Edit, publish and read
+
+| Endpoint | Purpose | Required scope |
+| --- | --- | --- |
+| `GET /api/v1/waitlists/{id}/page` | Read the form snapshot and revision | `waitlist:read` |
+| `PUT /api/v1/waitlists/{id}/page` | Save an edited snapshot with its expected revision | `waitlist:manage` |
+| `POST /api/v1/waitlists/{id}/rehearsal` | Check publication readiness | `waitlist:manage` |
+| `POST /api/v1/waitlists/{id}/publish` | Publish the reviewed draft | `waitlist:manage` |
+| `POST /api/v1/waitlists/{id}/pause` | Stop accepting submissions | `waitlist:manage` |
+| `GET /api/v1/waitlists/{id}/subscribers` | Read visible responses | `audience:read` |
+| `GET /api/v1/waitlists/{id}/subscribers/export` | Export visible responses | `audience:read` |
+
+Use the [OpenAPI specification](/openapi.json) for exact request fields and pagination. Revision conflicts return 409; reload and review before retrying. A form stays private until explicitly published. The hosted form URL uses `/f/{slug}`.
+
+## Respondent submissions
+
+The public form runtime uses `POST /api/v1/sign_up` with `waitListId` and `customFields`, keyed by the published question IDs. Include `email` when the published form requires it. Anonymous submissions are allowed only when configured on the published form. Required answers, conditional rules, capacity, consent, upload limits and anti-abuse checks still apply.
+
+Do not put a workspace API key in a public frontend. Public submissions do not grant access to response lists or insights. Resume, correction and private file links carry limited capabilities; treat them as secrets and honor their expiry and permissions.
+
+## Access and security
+
+Send a scoped API key as a Bearer token from a trusted server, or use OAuth. Scope checks, workspace membership and role checks apply together. Requests are rate limited; honor 429 and Retry-After. Response lists, exports and insights enforce monthly visibility allowances. No API key grants access to an unrelated workspace.
+
+Use HTTPS, minimize stored answers, and avoid logging credentials or private links. Form import definitions are parsed and validated; source-account authorization is a separate setup step. These protections require appropriate deployment secrets and connected accounts; a local setup does not verify every external provider.
+
+See [CLI](/docs/api/cli), [MCP](/docs/api/mcp), [Form responses](/docs/form-responses) and [API reference](/docs/api/reference).

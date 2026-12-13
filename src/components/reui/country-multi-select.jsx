@@ -8,6 +8,8 @@ import { getCountries } from "react-phone-number-input";
 import flags from "react-phone-number-input/flags";
 import labels from "react-phone-number-input/locale/en.json";
 
+import { Button } from "@/components/ui/button";
+
 function Flag({ code }) {
   const Component = flags[code];
   return Component ? (
@@ -153,13 +155,15 @@ export function CountryMultiSelect({
                   {selected.length ? `${selected.length} selected` : "No restriction"}
                 </span>
                 {selected.length > 0 ? (
-                  <button
+                  <Button
+                    variant="plain"
+                    size="auto"
                     className="min-h-7 rounded-md border-0 bg-transparent px-2 text-micro font-semibold text-product-text-secondary hover:bg-product-bg-inset"
                     type="button"
                     onClick={() => onChange([])}
                   >
                     Clear
-                  </button>
+                  </Button>
                 ) : null}
               </div>
             </Combobox.Popup>

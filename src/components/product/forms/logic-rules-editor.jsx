@@ -1,0 +1,347 @@
+import { Add01Icon, Delete02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Disclosure } from "@/components/ui/disclosure";
+import { reviewLogic, describeRule } from "@/lib/campaigns/logic-review.mjs";
+
+import { Field, PointsField, SelectField } from "../snapshot-editor-fields";
+
+const operators = [
+  { id: "equals", label: "Is" },
+  { id: "not_equals", label: "Is not" },
+  { id: "contains", label: "Contains" },
+  { id: "gte", label: "Is at least" },
+  { id: "lte", label: "Is at most" },
+  { id: "is_checked", label: "Is checked" },
+  { id: "is_not_empty", label: "Has an answer" },
+];
+const basicActions = [
+  { id: "show_field", label: "Show a follow-up question" },
+  { id: "hide_field", label: "Hide a question" },
+  { id: "route_ending", label: "Send to an ending" },
+];
+const advancedActions = [
+  { id: "add_points", label: "Add points" },
+  { id: "add_tag", label: "Add a tag" },
+  { id: "disqualify", label: "Mark as not qualified" },
+];
+
+export function LogicRulesEditor({
+  rules = [],
+  fields = [],
+  hiddenFields = [],
+  endingScreens = [],
+  onChange,
+  onSelect,
+}) {
+  const [editing, setEditing] = useState(null);
+  const questions = fields.filter((f) => !["hidden", "statement"].includes(f.type));
+  const sources = [
+    ...questions.map((f) => ({ id: f.id, label: f.label || "Untitled question" })),
+    ...hiddenFields.map((f) => ({ id: f.paramName || f.id, label: `URL: ${f.paramName || f.id}` })),
+  ];
+  const form = { customFields: fields, logicRules: rules, hiddenFields, endingScreens };
+  const issues = reviewLogic(form);
+  const patch = (id, update) => onChange(rules.map((r) => (r.id === id ? { ...r, ...update } : r)));
+  function add(action = "show_field") {
+    const source =
+      questions.find((f, index) => f.options?.length && index < questions.length - 1) ||
+      questions[0];
+    if (!source) return;
+    const id = `rule-${crypto.randomUUID().slice(0, 8)}`;
+    const target =
+      action === "route_ending"
+        ? endingScreens[0]?.id
+        : (
+            questions[questions.findIndex((f) => f.id === source.id) + 1] ||
+            questions.find((f) => f.id !== source.id)
+          )?.id;
+    onChange([
+      ...rules,
+      {
+        id,
+        fieldId: source.id,
+        operator:
+          source.type === "consent"
+            ? "is_checked"
+            : source.options?.length
+              ? "equals"
+              : "is_not_empty",
+        value: source.options?.[0] || "",
+        action,
+        targetId: target || "",
+        points: action === "add_points" ? 10 : 0,
+        tag: "",
+      },
+    ]);
+    setEditing(id);
+  }
+  function changeAction(rule, action) {
+    const targetId = ["show_field", "hide_field"].includes(action)
+      ? questions.find((f) => f.id !== rule.fieldId)?.id || ""
+      : action === "route_ending"
+        ? endingScreens[0]?.id || ""
+        : "";
+    patch(rule.id, { action, targetId, points: action === "add_points" ? rule.points || 10 : 0 });
+  }
+  return (
+    <div className="grid gap-4">
+      <div className="grid gap-2">
+        <h3 className="text-sm font-medium">Only ask what matters</h3>
+        <p className="text-caption leading-relaxed text-product-text-secondary">
+          Use an answer to show a follow-up or choose a different ending.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={questions.length < 2 || rules.length >= 50}
+            onClick={() => add()}
+          >
+            <HugeiconsIcon icon={Add01Icon} className="size-4" />
+            Ask a follow-up
+          </Button>
+          {endingScreens.length > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={!questions.length || rules.length >= 50}
+              onClick={() => add("route_ending")}
+            >
+              Choose an ending
+            </Button>
+          )}
+        </div>
+        <Disclosure title="More rule types">
+          <div className="flex flex-wrap gap-2 pt-2">
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={!questions.length || rules.length >= 50}
+              onClick={() => add("add_points")}
+            >
+              Score an answer
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={!questions.length || rules.length >= 50}
+              onClick={() => add("add_tag")}
+            >
+              Tag an answer
+            </Button>
+          </div>
+        </Disclosure>
+        {!rules.length && (
+          <p className="rounded-lg bg-product-bg-inset p-3 text-caption leading-relaxed text-product-text-secondary">
+            For example: when someone chooses “Other”, show a question asking them to tell you more.{" "}
+            {questions.length < 2
+              ? "Add two questions to get started."
+              : "Choose Ask a follow-up to build your first rule."}
+          </p>
+        )}
+      </div>
+      {rules.map((rule, index) => {
+        const source = fields.find((f) => f.id === rule.fieldId);
+        const advanced = advancedActions.some((a) => a.id === rule.action);
+        const open = editing === rule.id;
+        const values = source?.options || [];
+        const numeric = ["rating", "nps", "number"].includes(source?.type);
+        const choices = operators.filter((o) =>
+          numeric
+            ? ["equals", "not_equals", "gte", "lte", "is_not_empty"].includes(o.id)
+            : values.length
+              ? ["equals", "not_equals", "contains", "is_not_empty"].includes(o.id)
+              : source?.type === "consent"
+                ? ["is_checked", "equals", "is_not_empty"].includes(o.id)
+                : !["gte", "lte", "is_checked"].includes(o.id),
+        );
+        if (!choices.some((o) => o.id === rule.operator))
+          choices.push(
+            operators.find((o) => o.id === rule.operator) || {
+              id: rule.operator,
+              label: rule.operator,
+            },
+          );
+        const problems = issues.filter((i) => i.id === rule.id);
+        return (
+          <section
+            key={rule.id}
+            className="grid min-w-0 gap-3 rounded-lg border border-product-border-subtle p-3"
+            aria-label={`Logic rule ${index + 1}`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-caption leading-relaxed">{describeRule(form, rule)}</p>
+              <div className="flex shrink-0 gap-1">
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  aria-expanded={open}
+                  onClick={() => setEditing(open ? null : rule.id)}
+                >
+                  {open ? "Done" : "Edit"}
+                </Button>
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={`Remove rule ${index + 1}`}
+                  onClick={() => onChange(rules.filter((r) => r.id !== rule.id))}
+                >
+                  <HugeiconsIcon icon={Delete02Icon} className="size-4" />
+                </Button>
+              </div>
+            </div>
+            {problems.map((p) => (
+              <p
+                key={p.message}
+                role={p.blocking ? "alert" : undefined}
+                className={
+                  p.blocking
+                    ? "text-caption text-product-danger-text"
+                    : "text-caption text-product-text-secondary"
+                }
+              >
+                {p.message}
+              </p>
+            ))}
+            {open && (
+              <div className="grid gap-3 border-t border-product-border-subtle pt-3">
+                <SelectField
+                  label="When someone answers"
+                  value={rule.fieldId}
+                  options={sources}
+                  onChange={(fieldId) => {
+                    const f = fields.find((q) => q.id === fieldId);
+                    patch(rule.id, {
+                      fieldId,
+                      value: f?.options?.[0] || "",
+                      operator: f?.options?.length ? "equals" : "is_not_empty",
+                      targetId:
+                        rule.targetId === fieldId
+                          ? questions.find((q) => q.id !== fieldId)?.id || ""
+                          : rule.targetId,
+                    });
+                  }}
+                />
+                <SelectField
+                  label="Their answer"
+                  value={rule.operator}
+                  options={choices}
+                  onChange={(operator) => patch(rule.id, { operator })}
+                />
+                {!["is_checked", "is_not_empty"].includes(rule.operator) &&
+                  (values.length ? (
+                    <SelectField
+                      label="Choose an answer"
+                      value={String(rule.value ?? "")}
+                      options={[
+                        ...new Set([
+                          ...values,
+                          ...(rule.value && !values.includes(rule.value) ? [rule.value] : []),
+                        ]),
+                      ].map((v) => ({ id: v, label: v }))}
+                      onChange={(value) => patch(rule.id, { value })}
+                    />
+                  ) : (
+                    <Field
+                      label={numeric ? "Number" : "Answer to match"}
+                      value={rule.value ?? ""}
+                      placeholder={numeric ? "For example, 5" : "Type an answer"}
+                      onChange={(value) => patch(rule.id, { value })}
+                    />
+                  ))}
+                {!advanced && (
+                  <SelectField
+                    label="Then"
+                    value={rule.action}
+                    options={basicActions.filter(
+                      (a) => a.id !== "route_ending" || endingScreens.length,
+                    )}
+                    onChange={(action) => changeAction(rule, action)}
+                  />
+                )}
+                {["show_field", "hide_field"].includes(rule.action) && (
+                  <>
+                    <SelectField
+                      label="This question"
+                      value={rule.targetId}
+                      options={questions
+                        .filter((f) => f.id !== rule.fieldId)
+                        .map((f) => ({ id: f.id, label: f.label || "Untitled question" }))}
+                      onChange={(targetId) => patch(rule.id, { targetId })}
+                    />
+                    <p className="text-caption text-product-text-secondary">
+                      {rule.action === "show_field"
+                        ? "This follow-up stays hidden until the answer matches."
+                        : "This question stays visible unless the answer matches."}
+                    </p>
+                    {onSelect && (
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() => onSelect(rule.targetId)}
+                      >
+                        Edit this question
+                      </Button>
+                    )}
+                  </>
+                )}
+                {rule.action === "route_ending" && (
+                  <SelectField
+                    label="Ending to show"
+                    value={rule.targetId}
+                    options={endingScreens.map((e) => ({
+                      id: e.id,
+                      label: e.title || "Untitled ending",
+                    }))}
+                    onChange={(targetId) => patch(rule.id, { targetId })}
+                  />
+                )}
+                <Disclosure title="Scoring and tags" defaultOpen={advanced}>
+                  <div className="grid gap-3 pt-2">
+                    <SelectField
+                      label="Action"
+                      value={rule.action}
+                      options={[
+                        ...basicActions.filter(
+                          (a) => a.id !== "route_ending" || endingScreens.length,
+                        ),
+                        ...advancedActions,
+                      ]}
+                      onChange={(action) => changeAction(rule, action)}
+                    />
+                    {rule.action === "add_points" && (
+                      <PointsField
+                        label="Points to add"
+                        unit="points"
+                        value={Number(rule.points || 0)}
+                        onCommit={(points) => patch(rule.id, { points })}
+                      />
+                    )}
+                    {rule.action === "add_tag" && (
+                      <Field
+                        label="Tag"
+                        value={rule.tag || ""}
+                        placeholder="For example, interested"
+                        onChange={(tag) => patch(rule.id, { tag })}
+                      />
+                    )}
+                  </div>
+                </Disclosure>
+              </div>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}

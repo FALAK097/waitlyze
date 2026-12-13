@@ -34,13 +34,13 @@ async function SelectedSettings({
   const canManage = ["OWNER", "ADMIN"].includes(role);
   if (section === "api-keys")
     return (
-      <section className="max-w-190 min-w-0 flex-1" aria-labelledby="settings-panel-heading">
+      <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
         <header className="mb-8">
           <h2 id="settings-panel-heading" className="mb-1.5!">
             API keys
           </h2>
           <p className="text-product-text-secondary">
-            Connect your server to a waitlist. Each key is shown only when you create it.
+            Connect your server to forms and waitlists. Each key is shown only when you create it.
           </p>
         </header>
         {canManage ? (
@@ -54,8 +54,8 @@ async function SelectedSettings({
     );
   if (section === "profile")
     return (
-      <section className="max-w-190 min-w-0 flex-1" aria-labelledby="settings-panel-heading">
-        <header className="mb-9 max-[760px]:mb-6">
+      <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
+        <header className="mb-9 max-md:mb-6">
           <h2 id="settings-panel-heading" className="mb-1.5!">
             Profile
           </h2>
@@ -107,8 +107,8 @@ async function SelectedSettings({
       getWorkspaceEntitlements(prisma, workspace.id),
     ]);
     return (
-      <section className="max-w-190 min-w-0 flex-1" aria-labelledby="settings-panel-heading">
-        <header className="mb-9 max-[760px]:mb-6">
+      <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
+        <header className="mb-9 max-md:mb-6">
           <h2 id="settings-panel-heading" className="mb-1.5!">
             Members
           </h2>
@@ -163,7 +163,7 @@ async function SelectedSettings({
       );
     }
     return (
-      <section className="max-w-190 min-w-0 flex-1" aria-labelledby="settings-panel-heading">
+      <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
         <AuditLog
           events={events.map((event) => ({
             ...event,
@@ -178,8 +178,8 @@ async function SelectedSettings({
   if (section === "workspace") {
     const isOwner = role === "OWNER";
     return (
-      <section className="max-w-190 min-w-0 flex-1" aria-labelledby="settings-panel-heading">
-        <header className="mb-9 max-[760px]:mb-6">
+      <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
+        <header className="mb-9 max-md:mb-6">
           <h2 id="settings-panel-heading" className="mb-1.5!">
             Workspace
           </h2>
@@ -206,8 +206,8 @@ async function SelectedSettings({
     );
   }
   if (section === "billing") {
-    const [subscription, waitlistCount, signupCount, memberCount, entitlements] = await Promise.all(
-      [
+    const [subscription, waitlistCount, formCount, workspaceRow, memberCount, entitlements] =
+      await Promise.all([
         prisma.workspaceSubscription.findUnique({
           where: { workspaceId: workspace.id },
           select: {
@@ -218,17 +218,25 @@ async function SelectedSettings({
             dodoCustomerId: true,
           },
         }),
-        prisma.waitList.count({ where: { workspaceId: workspace.id } }),
-        prisma.workspace
-          .findUnique({
-            where: { id: workspace.id },
-            select: { signupUsageCount: true },
-          })
-          .then((record) => record?.signupUsageCount || 0),
+        prisma.waitList.count({ where: { workspaceId: workspace.id, kind: "WAITLIST" } }),
+        prisma.waitList.count({ where: { workspaceId: workspace.id, kind: "FORM" } }),
+        prisma.workspace.findUnique({
+          where: { id: workspace.id },
+          select: {
+            signupUsageCount: true,
+            monthlySignupUsageCount: true,
+            signupUsageMonth: true,
+          },
+        }),
         prisma.workspaceMember.count({ where: { workspaceId: workspace.id } }),
         getWorkspaceEntitlements(prisma, workspace.id),
-      ],
-    );
+      ]);
+    const currentMonth = new Date().toISOString().slice(0, 7);
+    const monthlyVisibleCount =
+      workspaceRow?.signupUsageMonth === currentMonth
+        ? workspaceRow.monthlySignupUsageCount || 0
+        : 0;
+    const signupCount = workspaceRow?.signupUsageCount || 0;
     const otherOwnedIds = workspaces
       .filter((item) => item.id !== workspace.id && item.members?.[0]?.role === "OWNER")
       .map((item) => item.id);
@@ -259,6 +267,8 @@ async function SelectedSettings({
         cancelAtPeriodEnd={subscription?.cancelAtPeriodEnd === true}
         canManageBilling={role === "OWNER"}
         waitlistCount={waitlistCount}
+        formCount={formCount}
+        monthlyVisibleCount={monthlyVisibleCount}
         signupCount={signupCount}
         memberCount={memberCount}
         hasBillingCustomer={Boolean(
@@ -274,7 +284,7 @@ async function SelectedSettings({
   const [waitlistsResult, webhookCountResult] = await Promise.allSettled([
     prisma.waitList.findMany({
       where: { workspaceId: workspace.id },
-      select: { id: true, name: true },
+      select: { id: true, name: true, kind: true },
       orderBy: { createdAt: "desc" },
     }),
     prisma.webhookSubscription.count({
@@ -320,10 +330,10 @@ export default async function SettingsPage({ searchParams }) {
     ? { ...currentContext, workspace: requestedWorkspace }
     : currentContext;
   return (
-    <div className="mx-auto w-full max-w-280">
-      <div className="flex items-start gap-8 max-[760px]:flex-col max-[760px]:items-stretch max-[760px]:gap-8 lg:gap-12 xl:gap-18">
-        <aside className="sticky top-6 w-52.5 min-w-0 shrink-0 max-[760px]:static max-[760px]:w-full">
-          <h1 className="mt-0! mb-7.5! text-xl! max-[760px]:mb-4!">Settings</h1>
+    <div className="w-full min-w-0">
+      <div className="flex items-start gap-8 max-md:flex-col max-md:items-stretch max-md:gap-8 lg:gap-12 xl:gap-18">
+        <aside className="sticky top-6 w-52.5 min-w-0 shrink-0 max-md:static max-md:w-full">
+          <h1 className="mt-0! mb-7.5! text-xl! max-md:mb-4!">Settings</h1>
           <SettingsSectionNavigation section={section} workspaceId={context.workspace.id} />
         </aside>
         <Suspense key={`${context.workspace.id}:${section}`} fallback={<SettingsPanelSkeleton />}>

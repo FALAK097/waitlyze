@@ -1,12 +1,13 @@
 import { renderToolOgImage } from "@/lib/og-image";
+import { listTools } from "@/lib/tools/registry.mjs";
 
 export const revalidate = false;
 
 export async function GET() {
   return renderToolOgImage({
     title: "Waitlyze Launch Lab",
-    eyebrow: "14 Free Pre-Launch Tools",
+    eyebrow: `${listTools().length} Free Form & Waitlist Tools`,
     subtitle:
-      "Audit your waitlist page, model viral referral math, write launch copy, and carry the result straight into a working campaign.",
+      "Grade forms, compare costs, audit launch pages and turn the results into a private project draft.",
   });
 }

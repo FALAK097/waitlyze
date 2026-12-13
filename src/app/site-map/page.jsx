@@ -4,10 +4,13 @@ import PublicShell from "@/components/landing/public-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getPosts, getTags, MIN_INDEXABLE_TAG_POSTS } from "@/lib/blog-source";
 import { competitors } from "@/lib/comparison-data";
+import { FEATURES_LIST } from "@/lib/features-data";
+import { GLOSSARY_TERMS } from "@/lib/glossary-data";
 import { SITE_URL } from "@/lib/site-metadata";
 import { source } from "@/lib/source";
 import { TEMPLATE_IDS } from "@/lib/templates/gallery.mjs";
 import { listTools } from "@/lib/tools/registry.mjs";
+import { USE_CASES } from "@/lib/use-cases-data";
 
 import "../landing.css";
 
@@ -25,10 +28,13 @@ const mainPages = [
   ["About", "/about"],
   ["Templates", "/templates"],
   ["Free tools", "/tools"],
+  ["Use cases", "/use-cases"],
+  ["Glossary", "/glossary"],
   ["Blog", "/blog"],
   ["Developer docs", "/docs"],
   ["Alternatives", "/alternatives"],
-  ["Compare tools", "/compare"],
+  ["Compare waitlist tools", "/compare"],
+  ["Compare form builders", "/compare/forms"],
 ];
 
 const companyPages = [
@@ -78,11 +84,11 @@ function LinkGroup({ title, items }) {
 export default function SiteMapPage() {
   const groups = [
     ["Main pages", mainPages],
+    ["Feature deep-dives", FEATURES_LIST.map((f) => [f.title, `/features/${f.slug}`])],
+    ["Use cases", USE_CASES.map((u) => [u.title, `/use-cases/${u.slug}`])],
+    ["Glossary", GLOSSARY_TERMS.map((g) => [g.term, `/glossary/${g.slug}`])],
     ["Free tools", listTools().map((tool) => [tool.shortTitle || tool.title, tool.path])],
-    [
-      "Templates",
-      TEMPLATE_IDS.map((id) => [`${titleFromSlug(id)} waitlist template`, `/templates/${id}`]),
-    ],
+    ["Templates", TEMPLATE_IDS.map((id) => [`${titleFromSlug(id)} template`, `/templates/${id}`])],
     [
       "Alternatives",
       competitors.map(({ name, slug }) => [`Waitlyze vs ${name}`, `/alternatives/${slug}`]),
@@ -117,7 +123,7 @@ export default function SiteMapPage() {
           },
         }}
       />
-      <main id="main-content" className="mx-auto w-full max-w-[1120px] px-5 py-16 sm:px-6 lg:py-24">
+      <main id="main-content" className="public-container py-16 lg:py-24">
         <header className="max-w-3xl">
           <p className="wl-eyebrow">SITE MAP</p>
           <h1 className="mt-4 font-product-display text-5xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">

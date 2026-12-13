@@ -189,13 +189,12 @@ export default function ComparePage() {
               </tbody>
             </table>
           </div>
-          <p className="compare-research-note mt-4">
-            Similar names don&apos;t always mean similar depth. Open a focused guide for the
-            tradeoffs behind each row.
-          </p>
         </section>
 
-        <section className="compare-wrap compare-section" aria-labelledby="head-to-head">
+        <section
+          className="compare-wrap compare-section compare-matchups"
+          aria-labelledby="head-to-head"
+        >
           <div className="compare-section-heading">
             <h2 id="head-to-head">Common head-to-head comparisons</h2>
             <p>

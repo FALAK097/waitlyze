@@ -4,6 +4,7 @@ import { isTurnstileConfigured } from "../security/turnstile.mjs";
 import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "../templates/catalog.mjs";
 import { AccessError, campaignScope } from "../workspaces/service.mjs";
 import { requiresDoubleOptIn } from "./form-rules.mjs";
+import { reviewLogic } from "./logic-review.mjs";
 
 export class PublicationConflict extends Error {
   constructor(message = "The page changed before this action completed.") {
@@ -69,6 +70,8 @@ export async function publishCampaign(db, actorId, workspaceId, waitListId, expe
   const entitlements = await getWorkspaceEntitlements(db, page.workspaceId);
   if (!entitlements.removeBranding && snapshot.brand.showPoweredBy === false)
     snapshot = { ...snapshot, brand: { ...snapshot.brand, showPoweredBy: true } };
+  const issue = reviewLogic(snapshot.form).find((issue) => issue.blocking);
+  if (issue) throw new PublicationConflict(issue.message);
   assertTurnstileConfigured(snapshot);
   if (requiresDoubleOptIn(snapshot.form)) {
     await resolveEmailSender(db, { workspaceId: page.workspaceId, waitListId });

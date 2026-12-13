@@ -29,7 +29,7 @@ const logsRunGo =
 const logsEmpty = "m-0 text-caption text-product-text-secondary";
 
 function runHref(waitListId, run) {
-  const root = `/waitlists/${waitListId}/emails`;
+  const root = `/projects/${waitListId}/emails`;
   if (!run.targetId) return root;
   return run.kind === "Broadcast"
     ? `${root}/broadcasts?broadcast=${run.targetId}`

@@ -3,29 +3,39 @@ import { cache } from "react";
 
 export const BILLING_INTERVALS = Object.freeze(["monthly", "annual"]);
 export const FREE_VISIBLE_SIGNUPS = 500;
+export const FREE_WAITLIST_LIMIT = 1;
+export const FREE_FORM_LIMIT = 3;
 
 const PLAN_ENTITLEMENTS = Object.freeze({
   FREE: Object.freeze({
     workspaces: 1,
-    waitlists: 1,
+    waitlists: FREE_WAITLIST_LIMIT,
+    forms: FREE_FORM_LIMIT,
     subscribers: null,
     visibleSubscribers: FREE_VISIBLE_SIGNUPS,
+    visibleSubscribersPerMonth: FREE_VISIBLE_SIGNUPS,
     members: 1,
     analytics: true,
     customDomains: false,
     emailMarketing: true,
     removeBranding: false,
+    maxUploadMb: 10,
+    partialSubmissions: false,
   }),
   PRO: Object.freeze({
     workspaces: null,
     waitlists: null,
+    forms: null,
     subscribers: null,
     visibleSubscribers: null,
+    visibleSubscribersPerMonth: null,
     members: null,
     analytics: true,
     customDomains: true,
     emailMarketing: true,
     removeBranding: true,
+    maxUploadMb: 50,
+    partialSubmissions: true,
   }),
 });
 

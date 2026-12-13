@@ -64,6 +64,15 @@ export async function POST(request) {
   const callbackUrl = new URL("/settings", env.BETTER_AUTH_URL);
   callbackUrl.searchParams.set("section", "integrations");
   callbackUrl.searchParams.set("workspaceId", access.workspace.id);
+  if (
+    typeof body.projectId === "string" &&
+    body.projectId &&
+    (await prisma.waitList.findFirst({
+      where: { id: body.projectId, workspaceId: access.workspace.id },
+      select: { id: true },
+    }))
+  )
+    callbackUrl.searchParams.set("projectId", body.projectId);
   callbackUrl.searchParams.set("composioAttempt", attemptId);
   callbackUrl.searchParams.set("composioToolkit", toolkitSlug);
 

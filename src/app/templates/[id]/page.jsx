@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { SignupForm } from "@/app/(forms)/w/[slug]/signup-form";
 import PublicShell from "@/components/landing/public-shell";
 import SignupButton from "@/components/landing/signup-button";
 import { WaitlistPageContent } from "@/components/product/waitlist-page-content";
@@ -8,7 +9,12 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { UseTemplateButton } from "@/components/templates/use-template-button";
 import { absoluteUrl, breadcrumbNode } from "@/lib/seo-helpers";
 import { listTemplates } from "@/lib/templates/catalog.mjs";
-import { TEMPLATE_IDS, getGalleryMeta, isTemplateId } from "@/lib/templates/gallery.mjs";
+import {
+  TEMPLATE_IDS,
+  getGalleryMeta,
+  isFormTemplateId,
+  isTemplateId,
+} from "@/lib/templates/gallery.mjs";
 
 export function generateStaticParams() {
   return TEMPLATE_IDS.map((id) => ({ id }));
@@ -44,7 +50,7 @@ export async function generateMetadata({ params }) {
   };
 }
 
-const containerClasses = "mx-auto w-full max-w-7xl px-4 sm:px-5 md:px-8 lg:px-12";
+const containerClasses = "public-container";
 const eyebrowClasses =
   "flex items-center gap-2 text-micro font-semibold tracking-widest text-product-text-secondary uppercase";
 
@@ -54,12 +60,16 @@ export default async function TemplateDetailPage({ params }) {
   const template = listTemplates().find((entry) => entry.id === id);
   if (!template) notFound();
   const meta = getGalleryMeta(id);
+  const isForm = template.kind === "FORM" || isFormTemplateId(id);
+  const projectKind = isForm ? "FORM" : "WAITLIST";
+  const customQuestions = Array.isArray(template.snapshot.form?.customFields)
+    ? template.snapshot.form.customFields
+    : [];
   const visibleSections = template.snapshot.sections.filter((section) => section.visible);
   const heroSection = visibleSections.find((section) => section.type === "hero");
-  const currentIndex = TEMPLATE_IDS.indexOf(id);
-  const relatedTemplateIds = [1, 2, 3, 4].map(
-    (offset) => TEMPLATE_IDS[(currentIndex + offset) % TEMPLATE_IDS.length],
-  );
+  const relatedTemplateIds = TEMPLATE_IDS.filter(
+    (candidate) => candidate !== id && isFormTemplateId(candidate) === isForm,
+  ).slice(0, 3);
 
   return (
     <PublicShell>
@@ -104,18 +114,20 @@ export default async function TemplateDetailPage({ params }) {
             {meta.seoTitle}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-normal text-product-text-secondary">
-            {template.description} {meta.useCase}
+            {template.description}
+            {meta.useCase !== template.description ? ` ${meta.useCase}` : ""}
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <UseTemplateButton
               templateId={template.id}
               templateName={template.name}
-              className="inline-flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-md bg-product-text-primary px-6 py-3 text-body font-semibold text-product-bg-page focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+              kind={projectKind}
+              className="inline-flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-md border border-product-text-primary bg-product-accent-solid px-6 py-3 text-body font-semibold text-product-accent-label hover:bg-product-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
             >
-              Use the {template.name} template
+              Use this template free
             </UseTemplateButton>
             <span className="text-micro text-product-text-secondary">
-              Free to use. No credit card needed.
+              Free to use. Includes 500 visible responses/month (unlimited collection).
             </span>
           </div>
         </section>
@@ -126,11 +138,28 @@ export default async function TemplateDetailPage({ params }) {
               snapshot={template.snapshot}
               name={template.name}
               heroHeadingAs="h2"
+              renderSignupForm={
+                isForm
+                  ? () => (
+                      <SignupForm
+                        key={template.id}
+                        preview
+                        showPreviewTrace={false}
+                        kind="FORM"
+                        formConfig={template.snapshot.form}
+                        statusPage={template.snapshot.statusPage}
+                        brand={template.snapshot.brand}
+                        showReferrals={false}
+                      />
+                    )
+                  : undefined
+              }
             />
           </div>
           <p className="mt-3 text-micro text-product-text-secondary">
-            Live preview with the template&apos;s real sections, copy placeholders, and brand style.
-            Your content replaces the placeholders when you build.
+            {isForm
+              ? "Try this form. Preview answers are not saved and files are not uploaded."
+              : "Preview the template’s page sections and brand style. Customize the content when you create your waitlist."}
           </p>
         </section>
 
@@ -154,23 +183,49 @@ export default async function TemplateDetailPage({ params }) {
               ))}
             </ul>
             <p className="mt-5 text-sm leading-relaxed text-product-text-secondary">
-              Every Waitlyze waitlist template includes verified email confirmation, personal
-              referral links, queue-position status pages, UTM source attribution, and custom domain
-              publishing. Read our{" "}
-              <Link
-                href="/blog/waitlist-landing-page-checklist"
-                className="font-medium text-product-text-primary underline underline-offset-4 hover:text-product-success-text"
-              >
-                waitlist landing page checklist
-              </Link>{" "}
-              and{" "}
-              <Link
-                href="/blog/referral-waitlist-guide"
-                className="font-medium text-product-text-primary underline underline-offset-4 hover:text-product-success-text"
-              >
-                referral waitlist guide
-              </Link>{" "}
-              to customize your copy before launch.
+              {isForm ? (
+                <>
+                  Includes {customQuestions.length} pre-built questions in{" "}
+                  <strong className="text-product-text-primary">
+                    {template.snapshot.form?.presentationMode || "classic"}
+                  </strong>{" "}
+                  mode, conditional logic support, UTM tracking, and clean CSV export. Explore more{" "}
+                  <Link
+                    href="/docs/forms"
+                    className="font-medium text-product-text-primary underline underline-offset-4 hover:text-product-success-text"
+                  >
+                    conversational form features
+                  </Link>{" "}
+                  or compare alternatives on{" "}
+                  <Link
+                    href="/compare/forms"
+                    className="font-medium text-product-text-primary underline underline-offset-4 hover:text-product-success-text"
+                  >
+                    our form builder comparison
+                  </Link>
+                  .
+                </>
+              ) : (
+                <>
+                  Every Waitlyze waitlist template includes verified email confirmation, personal
+                  referral links, queue-position status pages, UTM source attribution, and custom
+                  domain publishing. Read our{" "}
+                  <Link
+                    href="/blog/waitlist-landing-page-checklist"
+                    className="font-medium text-product-text-primary underline underline-offset-4 hover:text-product-success-text"
+                  >
+                    waitlist landing page checklist
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    href="/blog/referral-waitlist-guide"
+                    className="font-medium text-product-text-primary underline underline-offset-4 hover:text-product-success-text"
+                  >
+                    referral waitlist guide
+                  </Link>{" "}
+                  to customize your copy before launch.
+                </>
+              )}
             </p>
           </div>
           <div>
@@ -201,26 +256,36 @@ export default async function TemplateDetailPage({ params }) {
                   {heroSection.body}
                 </p>
               )}
-              <p className="mt-2">
-                Form button:{" "}
-                <strong className="text-product-text-primary">
-                  {template.snapshot.form.buttonText}
-                </strong>{" "}
-                (
-                {template.snapshot.form.doubleOptIn
-                  ? "double opt-in email verification"
-                  : "instant signup"}
-                , fields: {template.snapshot.form.fields.join(", ")}). Post-signup confirmation
-                displays a personal referral share link and live queue position. Compare how
-                Waitlyze handles hosted templates against other platforms on our{" "}
-                <Link
-                  href="/compare"
-                  className="font-medium text-product-text-primary underline underline-offset-4 hover:text-product-success-text"
-                >
-                  waitlist software comparison
-                </Link>
-                .
-              </p>
+              {isForm ? (
+                <p className="mt-2">
+                  {template.snapshot.form.collectEmail
+                    ? "Email collection is enabled."
+                    : "Email collection is off, so people can respond anonymously."}{" "}
+                  Review the questions and ending before publishing. Responses appear in your
+                  project’s Responses tab. Learn about{" "}
+                  <Link href="/docs/forms" className="underline underline-offset-4">
+                    building and publishing a form
+                  </Link>
+                  .
+                </p>
+              ) : (
+                <p className="mt-2">
+                  Signup button:{" "}
+                  <strong className="text-product-text-primary">
+                    {template.snapshot.form.buttonText}
+                  </strong>
+                  .{" "}
+                  {template.snapshot.form.doubleOptIn
+                    ? "Email verification is enabled and needs a connected sender."
+                    : "Signups join immediately without email verification."}{" "}
+                  The confirmation page displays a personal referral link and queue position.
+                  Compare platforms on our{" "}
+                  <Link href="/compare" className="underline underline-offset-4">
+                    waitlist software comparison
+                  </Link>
+                  .
+                </p>
+              )}
             </div>
           </div>
         </section>
@@ -233,7 +298,7 @@ export default async function TemplateDetailPage({ params }) {
             id="related-templates-heading"
             className="font-product-display text-section leading-snug font-semibold tracking-tight"
           >
-            Related waitlist templates
+            Related templates
           </h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {relatedTemplateIds.map((relatedId) => {
@@ -280,6 +345,7 @@ export default async function TemplateDetailPage({ params }) {
             <UseTemplateButton
               templateId={template.id}
               templateName={template.name}
+              kind={projectKind}
               className="mt-3 block cursor-pointer text-left text-micro text-product-text-secondary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
             >
               Or open creation with this template preselected →

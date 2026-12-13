@@ -28,7 +28,7 @@ export function StatusPage({
         <Link
           prefetch={false}
           href="/"
-          className="mt-0 mb-12 inline-flex items-center self-start font-product-display text-2xl leading-none font-bold tracking-tighter text-product-text-primary no-underline"
+          className="mt-0 mb-12 inline-flex items-center self-start font-product-display text-2xl leading-none font-semibold tracking-tighter text-product-text-primary no-underline"
           aria-label="Waitlyze home"
         >
           <span className="mr-2 inline-flex h-7 -skew-x-12 items-center gap-1" aria-hidden="true">
@@ -69,7 +69,7 @@ export function StatusPage({
             />
           </svg>
         </div>
-        <h1 id="status-title" className="mb-3! text-2xl! md:text-3xl!">
+        <h1 id="status-title" className="mb-3! text-xl! md:text-3xl!">
           {title}
         </h1>
         <p className="mx-auto! max-w-sm text-product-text-secondary">{description}</p>

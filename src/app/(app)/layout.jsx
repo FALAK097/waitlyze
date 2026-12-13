@@ -7,6 +7,7 @@ import { AppShell, AppShellControls } from "@/components/product/app-shell";
 import { ProductContentSkeleton } from "@/components/product/content-skeleton";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { getOwnedWorkspaceEntitlements, getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
+import { nameInitial } from "@/lib/name-initial.mjs";
 import { PostHogUserSync } from "@/lib/posthog/user-sync";
 import prisma from "@/lib/prisma";
 import { publicFontClasses } from "@/lib/public-fonts";
@@ -15,7 +16,7 @@ import { ReactQueryProvider } from "@/providers/query";
 
 export const metadata = {
   robots: { index: false, follow: false },
-  title: { template: "%s | Waitlyze", default: "Waitlists | Waitlyze" },
+  title: { template: "%s | Waitlyze", default: "Projects | Waitlyze" },
 };
 
 const diceBearStyle = new Style(shapes);
@@ -28,7 +29,7 @@ function AccountAvatar({ id, src, name }) {
   return (
     <Avatar size="sm">
       <AvatarImage src={source} alt="" />
-      <AvatarFallback>{(name || "?").slice(0, 1).toUpperCase()}</AvatarFallback>
+      <AvatarFallback>{nameInitial(name)}</AvatarFallback>
     </Avatar>
   );
 }
@@ -75,7 +76,7 @@ function AppShellControlsFallback() {
         aria-hidden="true"
       />
       <div
-        className="order-3 ms-auto size-11 rounded-full bg-product-bg-inset motion-safe:animate-pulse max-md:order-2"
+        className="order-3 ms-auto size-11 rounded-full bg-product-bg-inset motion-safe:animate-pulse max-lg:order-2"
         aria-hidden="true"
       />
     </>
@@ -84,10 +85,14 @@ function AppShellControlsFallback() {
 
 async function AppLayoutData({ children }) {
   const { user } = await currentWorkspace();
+  const onboarding = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { isOnboarded: true },
+  });
 
   return (
     <div className={`product-ui min-h-dvh bg-product-bg-page ${publicFontClasses}`}>
-      <OnboardingProvider initialOpen={!user.isOnboarded} userName={user.name}>
+      <OnboardingProvider initialOpen={onboarding?.isOnboarded === false} userName={user.name}>
         <ReactQueryProvider>
           <AppShell
             headerControls={
@@ -98,8 +103,8 @@ async function AppLayoutData({ children }) {
           >
             <Suspense
               fallback={
-                <section className="product-ui" aria-label="Loading waitlists">
-                  <ProductContentSkeleton label="Loading waitlists" variant="table" />
+                <section className="product-ui" aria-label="Loading projects">
+                  <ProductContentSkeleton label="Loading projects" variant="table" />
                 </section>
               }
             >
@@ -115,7 +120,7 @@ async function AppLayoutData({ children }) {
 function AppLayoutFallback() {
   return (
     <div className={`product-ui min-h-dvh bg-product-bg-page ${publicFontClasses}`}>
-      <main className="mx-auto w-full max-w-7xl px-5 py-8 md:px-8">
+      <main className="w-full min-w-0 px-5 py-8 md:px-8">
         <ProductContentSkeleton label="Loading your workspace" variant="table" rows={5} />
       </main>
     </div>

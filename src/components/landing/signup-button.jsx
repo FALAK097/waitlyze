@@ -13,7 +13,8 @@ const iconClasses =
   "shrink-0 transition-transform duration-180 group-hover:translate-x-0.5 group-hover:-translate-y-0.5";
 
 export default function SignupButton({
-  children = "Create your waitlist",
+  children = "Start free",
+  callbackURL = "/projects",
   compact = false,
   className = "",
 }) {
@@ -32,7 +33,7 @@ export default function SignupButton({
         {children}
         <HugeiconsIcon icon={ArrowUpRight01Icon} size={18} className={iconClasses} />
       </span>
-      <AuthAction compact={compact} className={className}>
+      <AuthAction callbackURL={callbackURL} compact={compact} className={className}>
         {children}
       </AuthAction>
     </span>

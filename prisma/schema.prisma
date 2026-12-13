@@ -9,6 +9,7 @@ datasource db {
 }
 
 model User {
+  responseViews   ResponseView[]
   id              String   @id @unique @default(cuid())
   email           String   @unique
   name            String?
@@ -57,6 +58,8 @@ enum LaunchRehearsalStatus {
 }
 
 model WaitList {
+  visits                    FormVisit[]
+  responseViews             ResponseView[]
   status                    CampaignStatus                @default(DRAFT)
   publicSlug                String?                       @unique
   templateSnapshot          Json?
@@ -127,6 +130,13 @@ model WaitList {
   // STRICT tightens IP/device velocity caps and widens silent-mode coverage.
   // Validated in code; unknown values fail open to STANDARD.
   fraudMode              String                        @default("STANDARD")
+  kind                   String                        @default("WAITLIST")
+  presentationMode       String                        @default("LANDING_PAGE")
+  submissionPolicy       String                        @default("UNIQUE_EMAIL")
+  maxSubmissions         Int?
+  opensAt                DateTime?
+  closesAt               DateTime?
+  overflowMode           String                        @default("CLOSE")
   impressions            Impression[]
   shareEvents            ShareEvent[]
   launchRehearsals       LaunchRehearsal[]
@@ -144,6 +154,7 @@ model WaitList {
 
   @@unique([workspaceId, creationKey])
   @@index([workspaceId, status])
+  @@index([workspaceId, kind, status])
   @@index([workspaceId, id])
   @@index([userId, workspaceId])
   @@map("wait_lists")
@@ -177,11 +188,29 @@ model WaitListPublicationRevision {
 }
 
 model SignUp {
+  flowHash                String?                 @unique
+  canceledAt              DateTime?
+  seats                   ChoiceSeat[]
+  review                  ApplicationReview?
   id                      String                  @id @default(cuid())
   uniqueUserId            String
   referralCode            String                  @unique @default(uuid())
   email                   String
   emailNormalized         String?
+  dedupeKey               String?
+  submissionStatus        String                  @default("COMPLETED")
+  qualificationScore      Int                     @default(0)
+  tags                    Json?
+  hiddenFields            Json?
+  endingId                String?
+  resumeTokenHash         String?                 @unique
+  draftExpiresAt          DateTime?
+  draftState              Json?
+  editHash                String?                 @unique
+  editUntil               DateTime?
+  editPolicy              Json?
+  editRevision            Int                     @default(0)
+  editHistory             Json?
   device                  String?
   deviceType              String?
   city                    String?
@@ -223,10 +252,13 @@ model SignUp {
   marketingConsentEvents  MarketingConsentEvent[]
   automationRuns          AutomationRun[]
 
-  @@unique([waitListId, emailNormalized])
+  @@unique([waitListId, dedupeKey])
+  @@index([submissionStatus, draftExpiresAt])
+  @@index([waitListId, emailNormalized])
   @@index([waitListId, uniqueUserId])
   @@index([waitListId, createdAt, id])
   @@index([waitListId, freeAudienceVisible, createdAt, id])
+  @@index([waitListId, submissionStatus, createdAt])
   @@index([waitListId, verifiedAt])
   @@index([waitListId, points, id])
   @@index([ipAddress, createdAt])
@@ -908,11 +940,13 @@ model OauthClientAssertion {
 
 // Additive tenancy: personalOwnerId provides an idempotent legacy mapping.
 model Workspace {
-  id                String                 @id @default(cuid())
-  name              String
-  personalOwnerId   String?                @unique
-  signupUsageCount  Int                    @default(0)
-  personalOwner     User?                  @relation("PersonalWorkspace", fields: [personalOwnerId], references: [id], onDelete: Restrict)
+  id                      String                 @id @default(cuid())
+  name                    String
+  personalOwnerId         String?                @unique
+  signupUsageCount        Int                    @default(0)
+  monthlySignupUsageCount Int                    @default(0)
+  signupUsageMonth        String?
+  personalOwner           User?                  @relation("PersonalWorkspace", fields: [personalOwnerId], references: [id], onDelete: Restrict)
   createdAt         DateTime               @default(now())
   updatedAt         DateTime               @updatedAt
   members           WorkspaceMember[]
@@ -1274,4 +1308,56 @@ model ToolBlueprint {
   @@index([toolSlug, createdAt])
   @@index([claimedWaitlistId])
   @@map("tool_blueprints")
+}
+
+model ResponseView {
+  id         String   @id @default(cuid())
+  userId     String
+  waitListId String
+  name       String
+  config     Json
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  waitList   WaitList @relation(fields: [waitListId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, waitListId, name])
+  @@map("response_views")
+}
+
+model FormVisit {
+  id         String   @id
+  waitListId String
+  revision   Int
+  reached    Json
+  lastStep   String
+  startedAt  DateTime
+  updatedAt  DateTime
+  waitList   WaitList @relation(fields: [waitListId], references: [id], onDelete: Cascade)
+
+  @@index([waitListId, startedAt])
+  @@map("form_visits")
+}
+
+model ApplicationReview {
+  signupId   String @id
+  state      String
+  assigneeId String?
+  notes      String
+  history    Json
+  version    Int
+  signup     SignUp @relation(fields: [signupId], references: [id], onDelete: Cascade)
+
+  @@index([assigneeId])
+  @@map("application_reviews")
+}
+
+model ChoiceSeat {
+  signupId   String
+  waitListId String
+  fieldId    String
+  choiceKey  String
+  signup     SignUp @relation(fields: [signupId], references: [id], onDelete: Cascade)
+
+  @@id([signupId, fieldId, choiceKey])
+  @@index([waitListId, fieldId, choiceKey])
+  @@map("choice_seats")
 }

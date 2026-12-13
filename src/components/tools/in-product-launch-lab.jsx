@@ -7,7 +7,7 @@ import { ToolCopyButton, ToolStatusBadge } from "@/components/tools/tool-ui";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 /**
- * Quiet collapsible banner shown on /waitlists/[id] when a campaign originated
+ * Quiet collapsible banner shown on /projects/[id] when a campaign originated
  * from a Launch Lab ToolBlueprint.
  */
 export function OriginatingBlueprintBanner({ blueprint, toolTitle }) {

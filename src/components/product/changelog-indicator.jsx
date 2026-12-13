@@ -4,7 +4,9 @@ import { ArrowUpRight01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { LATEST_CHANGELOG_VERSION } from "@/lib/changelog";
+import { cn } from "@/lib/utils";
 
 const STORAGE_KEY = "waitlyze_seen_changelog";
 
@@ -39,8 +41,6 @@ export function ChangelogIndicator({ version = LATEST_CHANGELOG_VERSION }) {
     markSeen();
   }
 
-  if (!isVisible) return null;
-
   const versionSlug = version
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
@@ -51,7 +51,12 @@ export function ChangelogIndicator({ version = LATEST_CHANGELOG_VERSION }) {
     <div
       role="status"
       aria-label="New changelog release available"
-      className="hover:bg-product-neutral-200 inline-flex shrink-0 items-center gap-1 rounded-full border border-product-border-subtle bg-product-bg-inset px-2 py-0.5 text-xs text-product-text-primary transition-colors sm:gap-1.5 sm:px-2.5 sm:py-1"
+      aria-hidden={!isVisible}
+      inert={!isVisible}
+      className={cn(
+        "hover:bg-product-neutral-200 inline-flex shrink-0 items-center gap-1 rounded-full border border-product-border-subtle bg-product-bg-inset px-2 py-0.5 text-xs text-product-text-primary transition-colors sm:gap-1.5 sm:px-2.5 sm:py-1",
+        !isVisible && "pointer-events-none invisible",
+      )}
     >
       <a
         href={changelogUrl}
@@ -71,15 +76,17 @@ export function ChangelogIndicator({ version = LATEST_CHANGELOG_VERSION }) {
           className="opacity-75 max-[360px]:hidden"
         />
       </a>
-      <button
+      <Button
+        variant="ghost"
+        size="icon-xs"
         type="button"
         onClick={handleDismiss}
-        className="ml-0.5 inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-product-text-secondary transition-colors hover:text-product-text-primary"
+        className="ml-0.5"
         aria-label={`Dismiss ${version} notification`}
         title="Dismiss until next release"
       >
         <HugeiconsIcon icon={Cancel01Icon} size={11} aria-hidden="true" />
-      </button>
+      </Button>
     </div>
   );
 }

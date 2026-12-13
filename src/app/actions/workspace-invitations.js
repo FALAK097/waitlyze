@@ -448,5 +448,5 @@ export async function acceptWorkspaceInvite(previous, form) {
   });
   await rememberWorkspace(session.user.id, result.workspaceId);
   revalidatePath("/settings");
-  redirect("/waitlists");
+  redirect("/projects");
 }

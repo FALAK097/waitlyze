@@ -26,10 +26,10 @@ const sections = [
   { id: "audit", label: "Audit", icon: HistoryIcon },
 ];
 
-const settingsNavClass = "grid gap-1 max-[760px]:grid-cols-2 max-[760px]:gap-1.5";
+const settingsNavClass = "grid gap-1 max-md:grid-cols-2 max-md:gap-1.5";
 
 const settingsNavLinkClass =
-  "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-item text-product-text-secondary no-underline transition-colors duration-150 hover:bg-product-bg-inset hover:text-product-text-primary max-[760px]:gap-2 max-[760px]:px-2.5";
+  "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-item text-product-text-secondary no-underline transition-colors duration-150 hover:bg-product-bg-inset hover:text-product-text-primary max-md:gap-2 max-md:px-2.5";
 
 export function SettingsSectionNavigation({ section = "profile", workspaceId }) {
   const router = useRouter();

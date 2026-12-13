@@ -1,9 +1,11 @@
 import {
   checkCountryRules,
   checkEmailDomainRules,
+  checkFormLifecycle,
   getPublishedFormConfig,
+  interpolateRedirectUrl,
   pickCustomFields,
-  resolveSuccessRedirect,
+  pickHiddenFields,
   sanitizeCustomFieldAnswers,
   validatePhoneNumber,
 } from "@/lib/campaigns/form-rules.mjs";
@@ -13,25 +15,6 @@ import prisma from "@/lib/prisma";
 import { TurnstileMisconfiguredError, verifyTurnstileToken } from "@/lib/security/turnstile.mjs";
 import { validateSignupEmail } from "@/utils/server/email-validation.mjs";
 
-// Builds the "already signed up" success payload. Duplicates resolve to the
-// existing signup's position + referral link (HTTP 200) instead of erroring,
-// in the exact shape of a fresh signup with outcome "returning" so browser
-// clients render the cockpit identically.
-//
-// Anti-enumeration note: this is deliberately a membership oracle - probing an
-// email reveals whether it joined this waitlist. That is the documented
-// trade-off for the "return my position" UX. It stays sane because (a) the
-// route applies per-email/IP public rate limiting before reaching here, (b)
-// the response reveals nothing beyond what the thank-you page would show its
-// owner (position, referral link), and (c) no cross-waitlist information
-// leaks: unknown emails fall through to normal creation.
-//
-// The payload deliberately omits uniqueUserId: no client consumes it, and it
-// doubles as a referral-attribution identifier, so there is no reason to hand
-// a probing browser someone else's stable identifier.
-// The referral code is only included when the probing browser matches the
-// signup's own browser (uniqueUserId equal) - otherwise the response is
-// position-only, so one browser can't harvest another signup's referral link.
 async function findLegacyUnnormalizedSignup(waitListId, rawEmail, include = undefined) {
   const trimmed = typeof rawEmail === "string" ? rawEmail.trim() : "";
   if (!trimmed) return null;
@@ -52,10 +35,6 @@ async function findLegacyUnnormalizedSignup(waitListId, rawEmail, include = unde
 }
 
 export const duplicateSignupResponse = async (waitListId, email, browserId = "") => {
-  // Canonical lookup: Gmail dots/plus-tags map to one identity (see
-  // normalize-email.mjs). No include/select narrowing: findSignupByEmail
-  // forwards its fourth arg to Prisma `include` (relations only), and we
-  // need the scalar uniqueUserId to let idempotent retries through.
   const existing =
     (await findSignupByEmail(prisma, waitListId, email, {
       referrals: true,
@@ -65,12 +44,16 @@ export const duplicateSignupResponse = async (waitListId, email, browserId = "")
   if (!existing) return null;
   const rank = await getCampaignPosition(prisma, waitListId, existing.id);
   const referrals = Array.isArray(existing.referrals) ? existing.referrals : [];
-  const redirectUrl = resolveSuccessRedirect(await getPublishedFormConfig(prisma, waitListId));
+  const form = await getPublishedFormConfig(prisma, waitListId);
+  const redirectUrl = interpolateRedirectUrl(form, {
+    email: existing.email || "",
+    phone: existing.phone || "",
+  });
   const sameBrowser =
     typeof browserId === "string" && browserId !== "" && existing.uniqueUserId === browserId;
   return Response.json(
     {
-      message: "You're already on this waitlist. Here are your current details.",
+      message: "You're already on this list. Here are your current details.",
       signUp: {
         id: existing.id,
         email: existing.email,
@@ -100,32 +83,14 @@ const checkIfRequestIsValid = async (body, context = {}) => {
     body.hypeSession.length > 256
   ) {
     return Response.json(
-      { message: "A valid waitlist and browser identifier are required." },
+      { message: "A valid project and browser identifier are required." },
       { status: 400 },
     );
   }
-  if (typeof body.email !== "string" || !body.email.trim()) {
-    return Response.json(
-      {
-        message: "Email is required",
-      },
-      {
-        status: 400,
-      },
-    );
+  if (body.email !== undefined && body.email !== null && typeof body.email !== "string") {
+    return Response.json({ message: "Enter a valid email address." }, { status: 400 });
   }
-  const emailError = validateSignupEmail(body.email);
-  if (emailError) {
-    return Response.json({ message: emailError }, { status: 400 });
-  }
-  if (!body.waitListId) {
-    return Response.json(
-      {
-        message: "WaitList ID is required",
-      },
-      { status: 400 },
-    );
-  }
+
   const isValidWaitList = await prisma.waitList.findUnique({
     where: {
       id: body.waitListId,
@@ -145,18 +110,56 @@ const checkIfRequestIsValid = async (body, context = {}) => {
       { status: 400 },
     );
   }
-  // Per-form join rules, enforced pre-DB so rejected signups never touch the
-  // signup transaction. createCampaignSignup re-checks the same rules inside
-  // the transaction as the authority for paths that skip this validator.
+
   const form = await getPublishedFormConfig(prisma, body.waitListId);
+  const rawEmail = typeof body.email === "string" ? body.email.trim() : "";
+  const policy =
+    form?.submissionPolicy ||
+    (isValidWaitList.submissionPolicy === "ANONYMOUS_ALLOWED"
+      ? "anonymous"
+      : isValidWaitList.submissionPolicy === "ALLOW_MULTIPLE"
+        ? "allow_multiple"
+        : "unique_email");
+  const emailOptional =
+    policy === "anonymous" || form?.collectEmail === false || form?.requireEmail === false;
+
+  if (!rawEmail && !emailOptional) {
+    return Response.json({ message: "Email is required" }, { status: 400 });
+  }
+  if (rawEmail) {
+    const emailError = validateSignupEmail(rawEmail);
+    if (emailError) {
+      return Response.json({ message: emailError }, { status: 400 });
+    }
+  }
+
   if (form) {
-    const domainError = checkEmailDomainRules(form, body.email);
-    if (domainError) return Response.json({ message: domainError }, { status: 400 });
+    const activeCount = await prisma.signUp.count({
+      where: { waitListId: body.waitListId, submissionStatus: { not: "PARTIAL" } },
+    });
+    const lifecycle = checkFormLifecycle(form, activeCount);
+    if (!lifecycle.open) {
+      return Response.json(
+        {
+          message: lifecycle.closedBody,
+          code: "FORM_CLOSED",
+          heading: lifecycle.closedHeading,
+          body: lifecycle.closedBody,
+        },
+        { status: 403 },
+      );
+    }
+
+    if (rawEmail) {
+      const domainError = checkEmailDomainRules(form, rawEmail);
+      if (domainError) return Response.json({ message: domainError }, { status: 400 });
+    }
     const countryError = checkCountryRules(form, context.country);
     if (countryError) return Response.json({ message: countryError }, { status: 400 });
     const phoneError = validatePhoneNumber(body.phone, form);
     if (phoneError) return Response.json({ message: phoneError }, { status: 400 });
-    const fields = sanitizeCustomFieldAnswers(form, pickCustomFields(body));
+    const hiddenFields = pickHiddenFields(body, form);
+    const fields = sanitizeCustomFieldAnswers(form, pickCustomFields(body), { hiddenFields });
     if (fields.error) return Response.json({ message: fields.error }, { status: 400 });
     if (form.requireTurnstile) {
       if (typeof body.turnstileToken !== "string" || !body.turnstileToken) {
@@ -177,9 +180,9 @@ const checkIfRequestIsValid = async (body, context = {}) => {
         });
       } catch (error) {
         if (error instanceof TurnstileMisconfiguredError) {
-          console.error("Turnstile misconfigured for waitlist", body.waitListId);
+          console.error("Turnstile misconfigured for project", body.waitListId);
           return Response.json(
-            { message: "Signups are temporarily unavailable. Please try again later." },
+            { message: "Submissions are temporarily unavailable. Please try again later." },
             { status: 500 },
           );
         }
@@ -193,22 +196,30 @@ const checkIfRequestIsValid = async (body, context = {}) => {
       }
     }
   }
+  return { form, waitlist: isValidWaitList, policy };
 };
 
 export const validateRequest = async (body, context = {}) => {
-  const validator = await checkIfRequestIsValid(body, context);
-  // If validator is not null, return the validator
-  if (validator) return validator;
+  const checked = await checkIfRequestIsValid(body, context);
+  if (checked instanceof Response) return checked;
+
+  const { form, waitlist, policy } = checked || {};
+  const effectivePolicy =
+    policy ||
+    form?.submissionPolicy ||
+    (waitlist?.submissionPolicy === "ALLOW_MULTIPLE"
+      ? "allow_multiple"
+      : waitlist?.submissionPolicy === "ANONYMOUS_ALLOWED"
+        ? "anonymous"
+        : "unique_email");
+
+  if (effectivePolicy !== "unique_email") return undefined;
+
   const normalizedEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!normalizedEmail) return undefined;
+
   const existing = await findSignupByEmail(prisma, body.waitListId, body.email);
-  // Legacy rows saved before email normalization carry a null
-  // emailNormalized, which the indexed lookup above cannot see - fall back to
-  // a raw case-insensitive match so those addresses still resolve instead of
-  // erroring or doubling.
   const legacy = existing ?? (await findLegacyUnnormalizedSignup(body.waitListId, body.email));
-  // Same-browser + same-email retries pass through so the transaction can
-  // return them idempotently; any other existing signup resolves here to its
-  // current position + referral link instead of a 403.
   if (
     legacy &&
     !(

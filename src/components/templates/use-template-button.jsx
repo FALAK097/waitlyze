@@ -4,16 +4,19 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { useOpenAuthModal } from "@/components/auth/auth-modal-provider";
+import { Button } from "@/components/ui/button";
 
 /**
  * Navigates to template creation when signed in or opens the sign-in modal
  * with the template callback preserved, avoiding static links to /waitlists.
  */
-export function UseTemplateButton({ templateId, templateName, className, children }) {
+export function UseTemplateButton({ templateId, templateName, kind, className, children }) {
   const router = useRouter();
   const openAuthModal = useOpenAuthModal();
   const [checking, setChecking] = useState(false);
-  const target = `/waitlists/new?template=${encodeURIComponent(templateId)}`;
+  const target = kind
+    ? `/projects/new?template=${encodeURIComponent(templateId)}&kind=${encodeURIComponent(kind)}`
+    : `/projects/new?template=${encodeURIComponent(templateId)}`;
 
   async function handleClick() {
     if (checking) return;
@@ -38,8 +41,15 @@ export function UseTemplateButton({ templateId, templateName, className, childre
   }
 
   return (
-    <button type="button" onClick={handleClick} disabled={checking} className={className}>
+    <Button
+      variant="plain"
+      size="auto"
+      type="button"
+      onClick={handleClick}
+      disabled={checking}
+      className={className}
+    >
       {children}
-    </button>
+    </Button>
   );
 }

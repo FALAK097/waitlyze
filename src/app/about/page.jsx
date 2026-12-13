@@ -13,7 +13,7 @@ const FOUNDER_URL = "https://falakgala.dev";
 export const metadata = {
   title: "About",
   description:
-    "Waitlyze is open-source waitlist software built by Falak Gala for founders who want to build, grow, email, and measure a launch audience.",
+    "Waitlyze is an open-source form builder and waitlist platform built by Falak Gala for founders and teams who want to collect responses and grow an audience.",
   alternates: {
     canonical: "/about",
     types: { "text/markdown": [{ url: "/about.md", title: "About Waitlyze (Markdown)" }] },
@@ -61,15 +61,15 @@ export default function AboutPage() {
           },
         ]}
       />
-      <main id="main-content" className="mx-auto w-full max-w-[1120px] px-5 py-16 sm:px-6 lg:py-24">
+      <main id="main-content" className="public-container py-16 lg:py-24">
         <header className="max-w-3xl">
           <p className="wl-eyebrow">ABOUT WAITLYZE</p>
           <h1 className="mt-4 font-product-display text-5xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">
-            Build an audience before you ask it to show up.
+            Good questions. A growing audience.
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-product-text-secondary">
-            Waitlyze is open-source waitlist software for founders who want to publish a launch
-            page, grow through referrals, and understand their audience.
+            Waitlyze brings forms and waitlists into one workspace. Ask for feedback, collect
+            applications or build an audience for your next launch.
           </p>
         </header>
 
@@ -86,12 +86,12 @@ export default function AboutPage() {
             </h2>
             <div className="mt-5 grid gap-4 leading-relaxed text-product-text-secondary">
               <p>
-                A waitlist should do more than collect email addresses. It should help you
-                understand demand and see which supporters bring in more people.
+                Teams need a simple way to hear from people, whether they are asking for early
+                access, applying for a role or sharing feedback.
               </p>
               <p>
-                Waitlyze brings the page, referrals, subscriber management, and launch metrics
-                together, so you can plan what to send and when to launch.
+                Waitlyze brings questions, published pages and responses together. Waitlists add
+                referrals and queue positions when you are building an audience for a launch.
               </p>
             </div>
           </section>

@@ -2,9 +2,12 @@ import { createHash } from "node:crypto";
 
 import { renderSubscriberVerification } from "../../emails/render.jsx";
 import { getWorkspaceEntitlements } from "../billing/plans.mjs";
-import { notifyBroadcastSummary } from "../emails/founder-notifications.mjs";
+import { checkFormLifecycle, getPublishedFormConfig } from "../campaigns/form-rules.mjs";
+import { notifyBroadcastSummary, responseSummary } from "../emails/founder-notifications.mjs";
+import { digest } from "../forms/access.mjs";
 import { deliverChatNotification } from "../integrations/chat-notifiers.mjs";
 import { deliverComposioAction } from "../integrations/composio-actions.mjs";
+import { decryptIntegrationSecret } from "../integrations/secrets.mjs";
 import { dispatchAutomationStep, processAutomationTrigger } from "./automations.mjs";
 import { emailBrandFromSnapshot } from "./brand.mjs";
 import { queueDueBroadcasts } from "./broadcast-queue.mjs";
@@ -563,7 +566,22 @@ async function dispatchFounderNotice(db, event, sendPlatform, now, attempt, resu
     return;
   }
   try {
-    const response = await sendPlatform({ to, subject, html, text, idempotencyKey });
+    const summary =
+      raw.kind === "form-digest"
+        ? await responseSummary(db, event.waitListId, to, raw.digestDay)
+        : null;
+    if (raw.kind === "form-digest" && !summary) {
+      await db.outboxEvent.delete({ where: { id: event.id } });
+      result.skipped++;
+      return;
+    }
+    const response = await sendPlatform({
+      to,
+      subject,
+      html: summary ? `<p>${summary}</p>${html}` : html,
+      text: summary ? `${summary}\n\n${text}` : text,
+      idempotencyKey,
+    });
     if (response?.error) throw response.error;
     const providerMessageId = response?.data?.id || response?.id;
     await db.outboxEvent.update({
@@ -625,6 +643,10 @@ export async function dispatchPendingOutboxEvents(
   if (!eventKeys && sweepScheduled) {
     try {
       await queueDueBroadcasts(db, now);
+      if (!chatOnly)
+        await db.signUp.deleteMany({
+          where: { submissionStatus: "PARTIAL", draftExpiresAt: { lte: now } },
+        });
     } catch (error) {
       console.error("Scheduled broadcast sweep failed:", error?.message || "unknown error");
     }
@@ -690,6 +712,73 @@ export async function dispatchPendingOutboxEvents(
     result.claimed++;
     const payload = safePayload(event.payload);
     const attempt = event.attempts + 1;
+    if (event.type === "DRAFT_REMINDER") {
+      let status = "DELIVERED";
+      try {
+        const { token, to } = JSON.parse(decryptIntegrationSecret(event.payload.encrypted));
+        const draft = await db.signUp.findFirst({
+          where: {
+            id: event.payload.id,
+            waitListId: event.waitListId,
+            email: to,
+            resumeTokenHash: digest(token),
+            draftExpiresAt: { gt: now },
+            submissionStatus: "PARTIAL",
+            waitList: { status: "PUBLISHED" },
+          },
+          select: {
+            draftState: true,
+            waitList: { select: { publicSlug: true, publishedRevision: true } },
+          },
+        });
+        const form =
+          draft?.draftState?.reminder &&
+          draft.draftState.revision === draft.waitList.publishedRevision
+            ? await getPublishedFormConfig(db, event.waitListId)
+            : null;
+        if (
+          form?.enablePartialSubmissions &&
+          checkFormLifecycle(
+            form,
+            await db.signUp.count({
+              where: { waitListId: event.waitListId, submissionStatus: { not: "PARTIAL" } },
+            }),
+            now,
+          ).open
+        ) {
+          const url = new URL(
+            "/f/" + encodeURIComponent(draft.waitList.publicSlug),
+            process.env.BETTER_AUTH_URL,
+          );
+          url.hash = "resume=" + token;
+          const response = await sendPlatform({
+            to,
+            subject: "Finish your saved form",
+            text:
+              "You requested a reminder. Use this private link to finish or discard your draft: " +
+              url.href,
+            html: `<p>You requested a reminder.</p><a href="${url.href}">Finish or discard your saved form</a>`,
+            idempotencyKey: event.id,
+          });
+          if (response?.error) throw new Error("Delivery failed");
+          result.accepted++;
+        } else result.skipped++;
+      } catch {
+        status = "FAILED";
+        result.failed++;
+      }
+      await db.outboxEvent.update({
+        where: { id: event.id },
+        data: {
+          status,
+          processedAt: now,
+          lockedAt: null,
+          payload: { id: event.payload.id },
+          lastErrorCode: status === "FAILED" ? "REMINDER_FAILED" : null,
+        },
+      });
+      return;
+    }
     if (event.type === "CHAT_NOTIFICATION_REQUESTED") {
       try {
         // Webhook POSTs have no provider idempotency key. Do not retry a
@@ -730,7 +819,7 @@ export async function dispatchPendingOutboxEvents(
       const actionId =
         event.payload && typeof event.payload.actionId === "string" ? event.payload.actionId : "";
       let outcome;
-      if (attempt > 1) {
+      if (event.status === "PROCESSING") {
         outcome = { ok: false, errorCode: "DELIVERY_UNCERTAIN" };
         if (actionId) {
           await db.waitlistComposioAction.updateMany({
@@ -744,16 +833,29 @@ export async function dispatchPendingOutboxEvents(
       } else {
         outcome = await deliverComposioAction(db, event, now);
       }
+      const retry = outcome.errorCode === "RATE_LIMITED" && attempt < MAX_ATTEMPTS;
       await db.outboxEvent.update({
         where: { id: event.id },
         data: {
-          status: outcome.ok ? "DELIVERED" : "FAILED",
-          processedAt: now,
+          status: retry ? "PENDING" : outcome.ok ? "DELIVERED" : "FAILED",
+          ...(retry
+            ? { availableAt: new Date(now.getTime() + RETRY_BASE_MS * 2 ** (attempt - 1)) }
+            : {}),
+          processedAt: retry ? null : now,
           lockedAt: null,
-          payload: { actionId, trigger: event.payload?.trigger },
-          lastErrorCode: outcome.ok ? null : outcome.errorCode || "COMPOSIO_ACTION_FAILED",
+          // Keep only the original reference for a failed delivery, never a copy of answers.
+          ...(outcome.ok ? { payload: { actionId, trigger: event.payload?.trigger } } : {}),
+          lastErrorCode: outcome.skipped
+            ? "SKIPPED_NO_MARKETING_CONSENT"
+            : outcome.ok
+              ? null
+              : outcome.errorCode || "COMPOSIO_ACTION_FAILED",
         },
       });
+      if (retry) {
+        result.retried++;
+        return;
+      }
       if (outcome.ok) result.accepted++;
       else result.failed++;
       return;
@@ -858,6 +960,123 @@ export async function dispatchPendingOutboxEvents(
         return;
       }
       await dispatchOffboard(db, event, send, now, attempt, result);
+      return;
+    }
+    if (event.type === "FORM_SUBMISSION_RECEIPT_REQUESTED" && payload) {
+      const [signup, waitList] = await Promise.all([
+        db.signUp.findUnique({
+          where: { id: payload.signUpId },
+          select: { id: true, email: true, emailNormalized: true, customFields: true },
+        }),
+        db.waitList.findUnique({
+          where: { id: event.waitListId || payload.waitListId },
+          select: { id: true, name: true, status: true, workspaceId: true },
+        }),
+      ]);
+      const recipientEmail = signup?.email?.trim();
+      if (!signup || !recipientEmail || !waitList || waitList.status !== "PUBLISHED") {
+        await db.outboxEvent.update({
+          where: { id: event.id },
+          data: {
+            status: "FAILED",
+            processedAt: now,
+            lockedAt: null,
+            payload: { signUpId: payload.signUpId, waitListId: waitList?.id || event.waitListId },
+            lastErrorCode: "SIGNUP_NOT_SENDABLE",
+          },
+        });
+        result.skipped++;
+        return;
+      }
+      const suppressed =
+        waitList.workspaceId &&
+        (await db.emailSuppression.findUnique({
+          where: {
+            workspaceId_emailNormalized: {
+              workspaceId: waitList.workspaceId,
+              emailNormalized: normalizeEmail(signup.emailNormalized || recipientEmail),
+            },
+          },
+        }));
+      if (suppressed) {
+        await db.outboxEvent.update({
+          where: { id: event.id },
+          data: {
+            status: "FAILED",
+            processedAt: now,
+            lockedAt: null,
+            payload: { signUpId: payload.signUpId, waitListId: waitList.id },
+            lastErrorCode: "RECIPIENT_SUPPRESSED",
+          },
+        });
+        result.skipped++;
+        return;
+      }
+      try {
+        const answers = Array.isArray(signup.customFields) ? signup.customFields : [];
+        const listHtml = answers
+          .map((item) => {
+            const val = Array.isArray(item.value)
+              ? item.value.join(", ")
+              : item.value && typeof item.value === "object"
+                ? item.value.name || item.value.url || "Attachment"
+                : String(item.value ?? "-");
+            return `<tr><td style="padding:8px 12px 8px 0;font-weight:600;border-bottom:1px solid #eceee9">${escapeHtml(item.label || item.id)}</td><td style="padding:8px 0;border-bottom:1px solid #eceee9">${escapeHtml(val)}</td></tr>`;
+          })
+          .join("");
+        const listText = answers
+          .map((item) => {
+            const val = Array.isArray(item.value)
+              ? item.value.join(", ")
+              : item.value && typeof item.value === "object"
+                ? item.value.name || item.value.url || "Attachment"
+                : String(item.value ?? "-");
+            return `${item.label || item.id}: ${val}`;
+          })
+          .join("\n");
+        const title = waitList.name || "Form submission";
+        const html = `<!doctype html><html lang="en"><meta charset="utf-8"><body style="margin:0;background:#f7f8f2;color:#182018;font:15px/1.6 Arial,sans-serif"><main style="max-width:560px;margin:28px auto;padding:28px;background:#fff;border:1px solid #e5e7eb;border-radius:14px"><h1 style="margin:0 0 8px;font-size:20px">Thanks for submitting ${escapeHtml(title)}</h1><p style="margin:0 0 18px;color:#5a655a">Here is a copy of your responses for your records.</p>${listHtml ? `<table style="width:100%;border-collapse:collapse">${listHtml}</table>` : ""}</main></body></html>`;
+        const text = `Thanks for submitting ${title}.\n\n${listText}`;
+        const response = await send({
+          to: recipientEmail,
+          subject: `Copy of your submission: ${title}`,
+          html,
+          text,
+          idempotencyKey: event.eventKey,
+          workspaceId: waitList.workspaceId,
+          waitListId: waitList.id,
+        });
+        if (response?.error) throw response.error;
+        const providerMessageId = response?.data?.id || response?.id || "receipt-sent";
+        await db.outboxEvent.update({
+          where: { id: event.id },
+          data: {
+            status: "DELIVERED",
+            providerMessageId,
+            processedAt: now,
+            lockedAt: null,
+            payload: { signUpId: payload.signUpId, waitListId: waitList.id },
+            lastErrorCode: null,
+          },
+        });
+        result.accepted++;
+      } catch (error) {
+        const canRetry = attempt < MAX_ATTEMPTS && transient(error);
+        const delay = Math.min(RETRY_BASE_MS * 2 ** Math.min(attempt - 1, 6), 60 * 60 * 1000);
+        await db.outboxEvent.update({
+          where: { id: event.id },
+          data: {
+            status: canRetry ? "PENDING" : "FAILED",
+            availableAt: canRetry ? new Date(now.getTime() + delay) : now,
+            processedAt: canRetry ? null : now,
+            lockedAt: null,
+            payload: canRetry ? payload : { signUpId: payload.signUpId, waitListId: waitList.id },
+            lastErrorCode: String(error?.code || "RECEIPT_SEND_FAILED").slice(0, 80),
+          },
+        });
+        if (canRetry) result.retried++;
+        else result.failed++;
+      }
       return;
     }
     if (event.type !== "SIGNUP_VERIFICATION_REQUESTED" || !payload) {

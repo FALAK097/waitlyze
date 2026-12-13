@@ -1,19 +1,22 @@
 import { getPostModifiedDate, getPosts, getTags, MIN_INDEXABLE_TAG_POSTS } from "@/lib/blog-source";
 import { competitors } from "@/lib/comparison-data";
+import { FEATURES_LIST } from "@/lib/features-data";
+import { GLOSSARY_TERMS } from "@/lib/glossary-data";
 import { SITE_URL } from "@/lib/site-metadata";
 import { source } from "@/lib/source";
 import { TEMPLATE_IDS } from "@/lib/templates/gallery.mjs";
 import { listTools, TOOLS_UPDATED_DATE } from "@/lib/tools/registry.mjs";
+import { USE_CASES } from "@/lib/use-cases-data";
 
 // Editorial update dates, not the time a crawler requests this file. Bump
 // SITE_UPDATED when shared marketing, template or docs content changes. Bump
 // HOME_UPDATED for homepage edits and MCP_DOCS_UPDATED for /docs/api/mcp edits.
-const SITE_UPDATED = "2026-11-22";
-const HOME_UPDATED = "2026-12-09";
+const SITE_UPDATED = "2026-12-13";
+const HOME_UPDATED = "2026-12-13";
 const MCP_DOCS_UPDATED = "2026-12-09";
-const SITE_MAP_UPDATED = "2026-11-30";
-const PRIVACY_UPDATED = "2026-11-18";
-const LEGAL_UPDATED = "2026-11-18";
+const SITE_MAP_UPDATED = "2026-12-13";
+const PRIVACY_UPDATED = "2026-12-13";
+const LEGAL_UPDATED = "2026-12-13";
 
 export const revalidate = 3600;
 
@@ -33,11 +36,29 @@ export default function sitemap() {
       priority: tool.priority === "P0" ? 0.8 : 0.7,
     })),
     { url: `${SITE_URL}/features`, lastModified: SITE_UPDATED, priority: 0.9 },
+    ...FEATURES_LIST.map((f) => ({
+      url: `${SITE_URL}/features/${f.slug}`,
+      lastModified: SITE_UPDATED,
+      priority: 0.75,
+    })),
     { url: `${SITE_URL}/pricing`, lastModified: SITE_UPDATED, priority: 0.9 },
     { url: `${SITE_URL}/about`, lastModified: SITE_UPDATED, priority: 0.7 },
     { url: `${SITE_URL}/templates`, lastModified: SITE_UPDATED, priority: 0.8 },
-    { url: `${SITE_URL}/alternatives`, lastModified: "2026-11-09", priority: 0.8 },
-    { url: `${SITE_URL}/compare`, lastModified: "2026-11-09", priority: 0.8 },
+    { url: `${SITE_URL}/alternatives`, lastModified: SITE_UPDATED, priority: 0.8 },
+    { url: `${SITE_URL}/compare`, lastModified: SITE_UPDATED, priority: 0.8 },
+    { url: `${SITE_URL}/compare/forms`, lastModified: SITE_UPDATED, priority: 0.85 },
+    { url: `${SITE_URL}/use-cases`, lastModified: SITE_UPDATED, priority: 0.8 },
+    ...USE_CASES.map((u) => ({
+      url: `${SITE_URL}/use-cases/${u.slug}`,
+      lastModified: SITE_UPDATED,
+      priority: 0.75,
+    })),
+    { url: `${SITE_URL}/glossary`, lastModified: SITE_UPDATED, priority: 0.7 },
+    ...GLOSSARY_TERMS.map((g) => ({
+      url: `${SITE_URL}/glossary/${g.slug}`,
+      lastModified: SITE_UPDATED,
+      priority: 0.65,
+    })),
     { url: `${SITE_URL}/site-map`, lastModified: SITE_MAP_UPDATED, priority: 0.5 },
     ...competitors.map(({ slug }) => ({
       url: `${SITE_URL}/alternatives/${slug}`,

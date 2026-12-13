@@ -54,8 +54,10 @@ export default function RefundPolicyPage() {
       <p>
         You can cancel renewal at any time from Billing in your workspace settings. Cancellation
         prevents the next charge; it does not refund the current billing period. Your workspace
-        keeps Pro access until the paid period ends, then returns to the Free plan. Existing
-        waitlists and subscriber data are retained, and Free-plan limits apply to new activity.
+        keeps Pro access until the paid period ends, then returns to the Free plan. Existing forms,
+        waitlists and response data are retained. Free includes one waitlist, three forms and 500
+        visible responses per UTC calendar month. Collection continues beyond that allowance;
+        previously locked overflow stays locked until upgrade.
       </p>
 
       <h2 id="billing-issues">3. Billing Issues</h2>

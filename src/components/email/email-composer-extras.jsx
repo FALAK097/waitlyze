@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { spamHint } from "@/lib/email/variables.mjs";
 
@@ -92,7 +93,7 @@ export function HtmlSourceEditor({ value, onChange, label = "Email HTML source" 
         {highlightHtml(value)}
         {"\n"}
       </pre>
-      <textarea
+      <Textarea
         className="relative h-full max-h-full min-h-full w-full resize-none overflow-auto bg-transparent p-4 break-words whitespace-pre-wrap text-transparent caret-product-text-primary selection:bg-product-success-bg focus-visible:outline-2 focus-visible:outline-product-success-text [&::-webkit-scrollbar]:hidden"
         aria-label={label}
         value={value}

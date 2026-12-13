@@ -38,6 +38,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { nameInitial } from "@/lib/name-initial.mjs";
 import { formatProductDate } from "@/lib/product-date.mjs";
 
 const ACTION_LABELS = {
@@ -173,7 +174,7 @@ export function AuditLog({ events }) {
     <div className="grid">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div>
-          <h2 id="settings-panel-heading" className="mb-2! text-2xl!">
+          <h2 id="settings-panel-heading" className="mb-2! text-xl!">
             Audit
           </h2>
           <p className="m-0 text-product-text-secondary">
@@ -368,7 +369,7 @@ export function AuditLog({ events }) {
                       <span className="inline-flex min-w-0 items-center gap-2 text-product-text-primary">
                         <Avatar size="sm">
                           <AvatarFallback>
-                            {(event.userName || event.userEmail || "?").slice(0, 1).toUpperCase()}
+                            {nameInitial(event.userName || event.userEmail)}
                           </AvatarFallback>
                         </Avatar>
                         <span className="truncate">{event.userEmail || event.userName}</span>

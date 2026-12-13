@@ -5,7 +5,7 @@ import LegalDocument from "@/components/landing/legal-document";
 export const metadata = {
   title: "Terms of Service",
   description:
-    "Learn about our terms of service, including user responsibilities, acceptable use, and legal requirements for using Waitlyze's waitlist platform.",
+    "Learn about our terms of service, including user responsibilities, acceptable use, and legal requirements for using Waitlyze's forms and waitlist platform.",
   alternates: {
     canonical: "/terms",
     types: { "text/markdown": [{ url: "/terms.md", title: "Terms of Service (Markdown)" }] },
@@ -15,7 +15,7 @@ export const metadata = {
     url: "/terms",
     title: "Terms of Service | Waitlyze",
     description:
-      "Learn about our terms of service, including user responsibilities, acceptable use, and legal requirements for using Waitlyze's waitlist platform.",
+      "Learn about our terms of service, including user responsibilities, acceptable use, and legal requirements for using Waitlyze's forms and waitlist platform.",
     images: ["/opengraph-image"],
   },
 };
@@ -103,9 +103,9 @@ export default function LegalPage() {
 
       <h2 id="description-of-service">2. Description of Service</h2>
       <p>
-        Waitlyze provides a platform for creating and managing waitlists that help convert visitors
-        into eager customers. The platform may collect analytics to enhance user experience, which
-        is detailed in our{" "}
+        Waitlyze provides a platform for creating forms, collecting responses, and managing
+        waitlists and referral campaigns. The platform may collect analytics to enhance user
+        experience, which is detailed in our{" "}
         <Link prefetch={false} href="/privacy">
           Privacy Policy
         </Link>

@@ -27,7 +27,7 @@ async function handleNewUser(user) {
       import("./env.mjs"),
     ]);
     try {
-      const url = new URL("/waitlists", env.BETTER_AUTH_URL).toString();
+      const url = new URL("/projects", env.BETTER_AUTH_URL).toString();
       const props = { name: user.name, url };
       const eventKey = await enqueueFounderNotice(prisma, {
         kind: "welcome",

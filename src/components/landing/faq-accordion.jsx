@@ -14,7 +14,7 @@ export default function FAQAccordion({ items }) {
           key={question}
           className="border-0 not-last:border-0"
         >
-          <AccordionTrigger className="min-h-16 bg-transparent py-5 text-left text-lg font-medium hover:no-underline focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900">
+          <AccordionTrigger className="min-h-16 cursor-pointer bg-transparent py-5 text-left text-lg font-medium hover:no-underline focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900">
             {question}
           </AccordionTrigger>
           <AccordionContent>

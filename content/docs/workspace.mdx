@@ -3,7 +3,7 @@ title: Workspace and roles
 description: "Manage Waitlyze workspace members, invitations, the audit log, and account data exports for your team."
 ---
 
-Workspace controls live at `/settings?section=profile|team|integrations`. Your current workspace scopes the `/waitlists` list, and switching workspaces changes what you see.
+Workspace controls live at `/settings?section=profile|team|integrations`. Your current workspace scopes the `/projects` list, and switching workspaces changes what you see.
 
 ## Roles at a glance
 
@@ -19,7 +19,7 @@ Workspace controls live at `/settings?section=profile|team|integrations`. Your c
 | Delete workspace | Yes | No | No |
 | View audit log | Yes | Yes | Depends on deployment |
 
-Only owners can invite new **admins**. Admins can invite **members**. The first workspace created for an account is a normal workspace: it can have members and invitations, it cannot be deleted, and it counts toward the Free plan's one-workspace limit.
+Only owners can invite new **admins**. Admins can invite **members**. The first workspace created for an account is a normal workspace: it can have members and invitations, it cannot be deleted, and it counts toward the Free plan's limits (1 workspace, 1 waitlist, 3 forms, and 500 visible responses per UTC month with unlimited collection).
 
 ## Profile
 
@@ -64,7 +64,7 @@ Settings → **Integrations** holds your workspace sender, outbound webhooks, an
 
 - **Resend**: Connect your verified Resend domain and delivery webhook for confirmations, broadcasts, and sequences. Email tools are available on Free; provider charges and limits apply. See [Resend setup](/docs/resend).
 - **Webhooks**: Open the **Webhooks** card in **Settings → Integrations**, choose a waitlist inside the drawer, and manage up to five signed endpoints. See [Webhooks](/docs/webhooks).
-- **App automations**: Connect Slack, Discord, Microsoft Teams, Google Chat, Telegram, Postmark, SendGrid, Brevo, Google Sheets, Notion, Airtable, Coda, Mailchimp, Klaviyo, HubSpot, Attio, Pipedrive, Salesforce, Intercom, Linear, ClickUp, Asana, Jira, Calendly, Google Calendar, Cloudflare, and other apps once per workspace, then target **All waitlists** or a single waitlist.
+- **App automations**: Connect Slack, Discord, Microsoft Teams, Google Chat, Telegram, Postmark, SendGrid, Brevo, Google Sheets, Notion, Airtable, Coda, Mailchimp, Klaviyo, HubSpot, Attio, Pipedrive, Salesforce, Intercom, Linear, ClickUp, Asana, Jira, Calendly, Google Calendar, Cloudflare, and other apps once per workspace, then target **All projects** or a single waitlist.
 - **API keys**: Create scoped keys with expiry and rotation in **Settings → API keys**. See [API keys](/docs/api-keys).
 
 Legacy `#developers` hashes on Settings and legacy integration links on waitlist settings redirect to **Settings → Integrations** automatically. Bookmark `/settings?section=integrations` going forward.
@@ -77,7 +77,7 @@ Where available, Settings supports `?section=audit` showing the newest 200 event
 
 - **Account export** (`GET /api/settings/export`, signed in) downloads your profile, memberships, campaigns with templates and recipe versions, keys metadata (never plaintext), integrations status, domains, webhooks, and email templates. Use it before deleting anything.
 - **Delete workspace** (`?section=delete`, owners only) permanently removes the workspace and everything in it. Export first - deletion has no undo. Deleting is blocked while a Pro subscription is active or still paid through, and the account's first workspace cannot be deleted.
-- **Delete waitlist** lives instead in Waitlist settings → Delete waitlist. Export its CSV first. See [Subscribers](/docs/subscribers).
+- **Delete waitlist** lives instead in Project Settings → Delete. Export its CSV first. See [Subscribers](/docs/subscribers).
 
 ## Next
 

@@ -1,8 +1,8 @@
-// Centralized Launch Lab 14-tool registry.
+// Centralized Launch Lab tool registry.
 // Pure data + deterministic lookup helpers: safe to import from server
 // components, client components, sitemap, llms.txt, md-registry, and MCP tools.
 
-export const TOOLS_UPDATED_DATE = "2026-11-22";
+export const TOOLS_UPDATED_DATE = "2026-12-13";
 
 export const TOOL_CATEGORIES = Object.freeze([
   {
@@ -154,108 +154,6 @@ export const TOOLS_REGISTRY = Object.freeze([
         question: "Why did my client-side React or Framer page show missing headings?",
         answer:
           "For security and speed, the grader inspects the initial server-rendered HTML without running JavaScript, which is the same view fast crawlers and many AI fetchers see first. Ensure key H1 and form copy is server-rendered.",
-      },
-    ],
-  },
-  {
-    slug: "waitlist-template-finder",
-    path: "/tools/waitlist-template-finder",
-    title: "Waitlist Template Finder",
-    shortTitle: "Template Finder",
-    category: "copy-forms",
-    priority: "P0",
-    version: "1.0",
-    targetJob:
-      "Match your launch category, visual assets, and referral goal to the best-fit Waitlyze template.",
-    seoTitle: "Free Waitlist Template Finder for Your Launch",
-    seoDescription:
-      "Answer four quick questions about your product category, conversion motion, visual assets, and brand aesthetic to get ranked waitlist template recommendations.",
-    directAnswer:
-      "The Waitlist Template Finder scores all 14 Waitlyze templates across four launch dimensions: product category, conversion motion, visual asset readiness, and brand aesthetic. It ranks your top three layouts deterministically, explains why each section structure fits, and opens your chosen template directly in the Waitlyze builder.",
-    ctaLabel: "Use this template & layout in Waitlyze",
-    recommendedTemplateId: "saas",
-    relatedBlogSlugs: ["waitlist-landing-page-examples", "how-to-build-a-waitlist"],
-    privacyNotice:
-      "All template matching runs deterministically in your browser with no account required.",
-    howItWorks: {
-      heading: "How your best templates are picked",
-      summary:
-        "We score all 14 Waitlyze templates out of 100 based on your four answers so you get a layout that fits your product and the assets you already have.",
-      formula:
-        "Match score (out of 100): Product Type (40) + Visuals You Have (25) + Signup Goal (20) + Style (15).",
-      items: [
-        {
-          label: "Product Type (40 pts)",
-          detail:
-            "Matches page sections to what you are launching, like workflow steps for developer tools or schedule blocks for events.",
-        },
-        {
-          label: "Visuals You Have (25 pts)",
-          detail:
-            "Avoids awkward empty image boxes by prioritizing clean, text-led layouts when you don't have screenshots or a demo video yet.",
-        },
-        {
-          label: "Signup Goal (20 pts)",
-          detail:
-            "Pre-configures referral queues, milestone reward blocks, or extra beta intake questions based on how you want to grow.",
-        },
-        {
-          label: "Look & Feel (15 pts)",
-          detail:
-            "Matches your preferred vibe—clean editorial, dark technical, high-contrast bold, or warm consumer.",
-        },
-      ],
-    },
-    workedExample: {
-      title: "Example match: Text-only developer tool",
-      summary:
-        "A solo founder launching a developer API without screenshots yet, using a referral queue to reward early sharers.",
-      metrics: [
-        { label: "Top pick (#1)", value: "Developer (94% match)" },
-        { label: "Runner-up (#2)", value: "Simple (82% match)" },
-        { label: "Auto-adjustment", value: "Hides empty media block, turns on referrals" },
-        { label: "Suggested form", value: "Email + 1 quick dropdown" },
-      ],
-    },
-    interpretationGuide: [
-      {
-        band: "85–99% · Best match",
-        guidance:
-          "Ready to use right out of the box. Just swap in your product name, headline, and FAQs before publishing.",
-      },
-      {
-        band: "70–84% · Great backup",
-        guidance:
-          "A solid option if you like its visual style more—simply hide any section you don't need yet.",
-      },
-      {
-        band: "Launching with zero visuals?",
-        guidance:
-          "Pick Simple or Blank. A clean, focused headline and email box converts much better than a long page with missing images.",
-      },
-    ],
-    methodology: {
-      author: "Waitlyze Product Team",
-      reviewer: "Falak Gala",
-      updatedAt: TOOLS_UPDATED_DATE,
-      sources: ["Waitlyze 14-template catalog schema (src/lib/templates/catalog.mjs)"],
-      changelog: "v1.0: Deterministic 4-axis scoring across all 14 Waitlyze templates.",
-    },
-    faqs: [
-      {
-        question: "Can I switch templates later after creating my waitlist?",
-        answer:
-          "Yes. Inside the Waitlyze Builder you can swap templates, toggle individual sections on or off, and adjust colors or fonts as a private draft before publishing.",
-      },
-      {
-        question: "Are all 14 waitlist templates free to use?",
-        answer:
-          "Yes. Every template is included on the Waitlyze Free plan, which supports one workspace and one waitlist. You can view the first 500 signups; later signups remain saved until upgrade. No credit card is required.",
-      },
-      {
-        question: "Should I pick a short or long waitlist template?",
-        answer:
-          "Use a short single-screen template when traffic already knows you (social followers, newsletters). Use a structured template with proof and FAQs when visitors arrive cold from search or ads.",
       },
     ],
   },
@@ -1508,6 +1406,242 @@ export const TOOLS_REGISTRY = Object.freeze([
       },
     ],
   },
+  {
+    slug: "form-cost-calculator",
+    path: "/tools/form-cost-calculator",
+    title: "Form Builder Cost Calculator (Typeform vs Jotform vs Fillout vs Waitlyze)",
+    shortTitle: "Form Cost Calculator",
+    category: "copy-forms",
+    priority: "P0",
+    version: "1.0",
+    targetJob:
+      "Compare monthly and annual software bills across Waitlyze, Typeform, Jotform, Fillout, and Tally by submission volume and team seats.",
+    seoTitle: "Free Form Builder Cost Calculator: Compare Typeform, Jotform & Waitlyze (2026)",
+    seoDescription:
+      "Slide monthly submission volume and workspace seats to compare annual spend across Typeform, Jotform, Fillout, Tally, and Waitlyze's flat $15/mo Pro plan.",
+    directAnswer:
+      "The Form Builder Cost Calculator models monthly and annual pricing across Waitlyze, Typeform, Jotform, Fillout, and Tally based on expected monthly submissions, seat count, custom domain needs, and partial submission capture.",
+    ctaLabel: "Build with flat $15/mo Pro pricing",
+    recommendedTemplateId: "form-beta-application",
+    relatedBlogSlugs: ["how-to-build-a-waitlist"],
+    howItWorks: {
+      heading: "How the pricing model works",
+      summary:
+        "Most form tools meter you by monthly response caps or push custom domains onto $59–$89+/mo enterprise tiers, whereas Waitlyze Pro stays a flat $15/month ($119/year) per workspace.",
+      formula:
+        "Annual Cost = Required Tier Monthly Price * 12 (or $119/yr for Waitlyze Pro Annual).",
+      items: [
+        {
+          label: "Monthly submissions",
+          detail:
+            "Matches public volume ceilings across Free, Basic, Silver, Starter, and Pro tiers.",
+        },
+        {
+          label: "Custom domains",
+          detail:
+            "Factors domain & branding removal gates ($15/mo on Waitlyze vs $59 Typeform / $89 Fillout).",
+        },
+      ],
+    },
+    workedExample: {
+      title: "Example: 2,500 monthly responses with a custom domain",
+      summary:
+        "Typeform Plus/Business runs $59–$99/mo ($708–$1,188/yr); Fillout Business runs $89/mo ($1,068/yr); Waitlyze Pro Annual is $119/yr flat.",
+      metrics: [
+        { label: "Waitlyze Pro Annual", value: "$119/yr" },
+        { label: "Typeform Business", value: "$1,188/yr" },
+        { label: "Annual savings", value: "$1,069/yr" },
+      ],
+    },
+    interpretationGuide: [
+      {
+        band: "Under 500 responses/month",
+        guidance:
+          "Waitlyze Free covers 1 waitlist + 3 forms cleanly, and never cuts off submissions if you spike.",
+      },
+      {
+        band: "500–25,000+ responses/month",
+        guidance: "Waitlyze Pro ($15/mo or $119/yr) eliminates response-cap jumps permanently.",
+      },
+    ],
+    methodology: {
+      author: "Waitlyze Product Team",
+      reviewer: "Falak Gala",
+      updatedAt: "2026-12-11",
+      sources: [
+        "Publicly published 2026 pricing pages for Waitlyze, Typeform, Jotform, Fillout, and Tally",
+      ],
+      changelog:
+        "v1.0: Added multi-vendor response volume, custom domain, and partial capture comparison.",
+    },
+    faqs: [
+      {
+        question: "Why does Waitlyze stay $15/mo regardless of response count?",
+        answer:
+          "Waitlyze runs on Cloudflare Workers and D1 edge storage, so collecting 10,000 responses costs fractions of a cent per launch rather than requiring tiered per-response billing.",
+      },
+      {
+        question: "What happens if my Free form gets over 500 responses in a month?",
+        answer:
+          "Every response still saves safely. Free shows 500 visible responses per UTC calendar month; upgrade to Pro anytime to unlock all hidden history immediately.",
+      },
+    ],
+  },
+  {
+    slug: "nps-calculator",
+    path: "/tools/nps-calculator",
+    title: "Net Promoter Score (NPS) & Confidence Calculator",
+    shortTitle: "NPS Calculator",
+    category: "diagnostics",
+    priority: "P0",
+    version: "1.0",
+    targetJob:
+      "Compute exact NPS score (-100 to +100), Promoter/Passive/Detractor percentages, and 95% confidence interval margin of error.",
+    seoTitle: "Free NPS Calculator with Margin of Error & Benchmarks",
+    seoDescription:
+      "Enter counts of Promoters (9–10), Passives (7–8), and Detractors (0–6) to calculate your exact Net Promoter Score, statistical confidence range, and rating band.",
+    directAnswer:
+      "The Waitlyze NPS Calculator computes your Net Promoter Score (% Promoters minus % Detractors on a -100 to +100 scale) alongside a 95% statistical confidence interval so small samples are not misread as major shifts.",
+    ctaLabel: "Run a live NPS survey in Waitlyze",
+    recommendedTemplateId: "form-nps-feedback",
+    relatedBlogSlugs: ["waitlist-metrics-that-matter"],
+    howItWorks: {
+      heading: "How NPS and margin of error work",
+      summary:
+        "Promoters score 9–10, Passives score 7–8, and Detractors score 0–6 on a 0–10 likelihood question.",
+      formula:
+        "NPS = (% Promoters - % Detractors) | 95% MOE = 1.96 * sqrt((p + d - (p - d)^2) / N) * 100.",
+      items: [
+        {
+          label: "Promoters (9–10)",
+          detail: "Loyal enthusiasts most likely to refer teammates and renew.",
+        },
+        {
+          label: "Passives (7–8)",
+          detail:
+            "Satisfied customers neutral on word-of-mouth—excluded from NPS numerator but included in N.",
+        },
+        {
+          label: "Detractors (0–6)",
+          detail: "Unhappy respondents highlighting immediate product or onboarding friction.",
+        },
+      ],
+    },
+    workedExample: {
+      title: "Example: 100 responses (64 Promoters, 22 Passives, 14 Detractors)",
+      summary:
+        "64% - 14% yields an Excellent NPS of +50 with a ±13.6 point 95% confidence interval.",
+      metrics: [
+        { label: "NPS Score", value: "+50" },
+        { label: "95% Confidence Interval", value: "+36 to +64" },
+      ],
+    },
+    interpretationGuide: [
+      {
+        band: "50 or above",
+        guidance:
+          "Strong advocate velocity—consider pairing follow-up endings with referral invites.",
+      },
+      {
+        band: "Below 0",
+        guidance:
+          "Detractors outnumber Promoters—use conditional follow-up text fields to diagnose blockers.",
+      },
+    ],
+    methodology: {
+      author: "Waitlyze Analytics Team",
+      reviewer: "Falak Gala",
+      updatedAt: "2026-12-11",
+      sources: [
+        "Bain & Company standard Net Promoter Score definition and multinomial variance bound",
+      ],
+      changelog: "v1.0: Initial NPS calculator with 95% multinomial confidence interval.",
+    },
+    faqs: [
+      {
+        question: "Does Waitlyze calculate NPS automatically in Form Insights?",
+        answer:
+          "Yes. Every 0–10 NPS question added in Waitlyze calculates Promoter, Passive, and Detractor splits plus Net Promoter Score live in Insights.",
+      },
+    ],
+  },
+  {
+    slug: "form-conversion-grader",
+    path: "/tools/form-conversion-grader",
+    title: "Form Conversion & Drop-Off Grader",
+    shortTitle: "Form Conversion Grader",
+    category: "diagnostics",
+    priority: "P0",
+    version: "1.0",
+    targetJob:
+      "Score any multi-question form setup on cognitive load, progressive UX, mobile friendliness, and partial recovery.",
+    seoTitle: "Free Form Conversion Grader: Boost Survey & Application Completion",
+    seoDescription:
+      "Audit your form's question count, layout mode (conversational vs classic), conditional logic, and mobile friction to get an instant completion grade and actionable fixes.",
+    directAnswer:
+      "The Form Conversion Grader models expected form completion rate and assigns an A–F readiness score based on question fatigue, presentation mode, early email gating, conditional skip rules, and partial draft saving.",
+    ctaLabel: "Create a high-converting form in Waitlyze",
+    recommendedTemplateId: "form-lead-qualification",
+    relatedBlogSlugs: ["waitlist-landing-page-checklist"],
+    howItWorks: {
+      heading: "How your form structure is graded",
+      summary:
+        "Forms lose respondents primarily through excessive visible questions on initial load, dense mobile walls, and missing skip logic.",
+      formula:
+        "Baseline 88 +/- UX mode, question length, mobile alignment, early email friction, skip logic, and partial recovery.",
+      items: [
+        {
+          label: "Progressive presentation",
+          detail:
+            "Conversational 1-by-1 and multi-step flows keep attention focused on one decision at a time.",
+        },
+        {
+          label: "Conditional skip rules",
+          detail: "Hiding irrelevant questions shortens perceived and actual time-to-complete.",
+        },
+        {
+          label: "Partial capture",
+          detail: "Recovers partial leads from started respondents on longer forms.",
+        },
+      ],
+    },
+    workedExample: {
+      title: "Example: 8-question Conversational Lead Intake Form",
+      summary:
+        "Scores 98/100 (Grade A) by using 1-by-1 flow, logic skip rules, and asking email after qualifying questions.",
+      metrics: [
+        { label: "Score", value: "98 / 100 (A)" },
+        { label: "Estimated completion", value: "76%" },
+      ],
+    },
+    interpretationGuide: [
+      {
+        band: "Grade A–B (80–99)",
+        guidance: "Well-paced form structure ready for paid or organic traffic.",
+      },
+      {
+        band: "Grade C–F (below 80)",
+        guidance:
+          "Switch long classic pages to Conversational or Multi-step mode and defer email to the last screen.",
+      },
+    ],
+    methodology: {
+      author: "Waitlyze Growth Team",
+      reviewer: "Falak Gala",
+      updatedAt: "2026-12-11",
+      sources: [
+        "Waitlyze UX friction heuristics and multi-step vs single-page completion modeling",
+      ],
+      changelog: "v1.0: Initial form UX & completion grader.",
+    },
+    faqs: [
+      {
+        question: "When should I pick Conversational vs Classic mode?",
+        answer:
+          "Use Classic single-page mode for 1–3 field waitlist captures; switch to Conversational or Multi-step when asking 4 or more qualifying, NPS, or upload questions.",
+      },
+    ],
+  },
 ]);
 
 const TOOL_BY_SLUG = new Map(TOOLS_REGISTRY.map((tool) => [tool.slug, tool]));
@@ -1545,7 +1679,7 @@ const BLOG_TO_TOOLS = Object.freeze({
     "waitlist-landing-page-grader",
     "waitlist-landing-page-generator",
   ],
-  "waitlist-landing-page-examples": ["waitlist-landing-page-generator", "waitlist-template-finder"],
+  "waitlist-landing-page-examples": ["waitlist-landing-page-generator"],
   "landing-page-seo-for-waitlists": ["waitlist-landing-page-grader"],
   "nextjs-waitlist-seo-guide": ["waitlist-embed-generator", "waitlist-landing-page-grader"],
   "waitlist-launch-day-playbook": ["product-launch-checklist", "email-deliverability-checker"],
@@ -1554,7 +1688,7 @@ const BLOG_TO_TOOLS = Object.freeze({
   "waitlist-email-sequence": ["waitlist-email-generator", "email-deliverability-checker"],
   "waitlist-email-templates": ["waitlist-email-generator"],
   "utm-tracking-for-waitlist-campaigns": ["waitlist-utm-builder"],
-  "how-to-build-a-waitlist": ["waitlist-template-finder", "waitlist-embed-generator"],
+  "how-to-build-a-waitlist": ["waitlist-embed-generator"],
   "common-waitlist-mistakes": ["waitlist-health-check", "waitlist-landing-page-grader"],
   "how-long-should-a-waitlist-run": ["product-launch-checklist", "viral-coefficient-calculator"],
   "waitlist-case-studies-famous-launches": ["waitlist-benchmarks", "viral-coefficient-calculator"],

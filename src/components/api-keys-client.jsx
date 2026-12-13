@@ -14,6 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { ChoiceSelect } from "@/components/ui/choice-select";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
@@ -49,6 +50,9 @@ import {
 } from "@/components/ui/table";
 import { formatProductDate } from "@/lib/product-date.mjs";
 
+const PROJECT_READ_SCOPES = ["waitlist:read", "audience:read", "analytics:read"];
+const PROJECT_MANAGE_SCOPES = [...PROJECT_READ_SCOPES, "waitlist:manage", "audience:write"];
+
 function formatKeyAccess(scopes = []) {
   if (!Array.isArray(scopes) || scopes.length === 0) return "Signups, status, points";
   if (scopes.includes("mcp:write")) return "Full workspace access";
@@ -56,6 +60,8 @@ function formatKeyAccess(scopes = []) {
   if (scopes.every((scope) => scope === "waitlist:read" || scope === "waitlist:write")) {
     return scopes.includes("waitlist:write") ? "Signups, status, points" : "Lookup status";
   }
+  if (scopes.includes("waitlist:manage")) return "Manage project";
+  if (scopes.includes("audience:read")) return "Responses and insights (read only)";
   return scopes.join(", ");
 }
 
@@ -70,6 +76,9 @@ export function ApiKeysClient({ workspaceId = null }) {
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
   const [waitlistId, setWaitlistId] = useState("");
+  const [access, setAccess] = useState("read");
+  const workspaceKey = waitlistId === "workspace";
+  const selectedProject = waitlists.find((project) => project.id === waitlistId);
   const [expiresInDays, setExpiresInDays] = useState("90");
   const [newKey, setNewKey] = useState(null);
   const [reveal, setReveal] = useState(false);
@@ -117,7 +126,8 @@ export function ApiKeysClient({ workspaceId = null }) {
 
   function handleOpenCreate() {
     setName("");
-    setWaitlistId(waitlists[0]?.id || "");
+    setWaitlistId(waitlists[0]?.id || (workspaceId ? "workspace" : ""));
+    setAccess(waitlists[0]?.kind === "WAITLIST" ? "signup" : "read");
     setExpiresInDays("90");
     setNewKey(null);
     setReveal(false);
@@ -139,7 +149,7 @@ export function ApiKeysClient({ workspaceId = null }) {
   async function createKey(event) {
     event.preventDefault();
     if (!waitlistId) {
-      toast.error("Choose a waitlist.");
+      toast.error("Choose a project.");
       return;
     }
     setBusy(true);
@@ -149,7 +159,14 @@ export function ApiKeysClient({ workspaceId = null }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),
-          waitlistId,
+          waitlistId: workspaceKey ? null : waitlistId,
+          scopes: workspaceKey
+            ? [access === "manage" ? "mcp:write" : "mcp:read"]
+            : access === "signup"
+              ? ["waitlist:read", "waitlist:write"]
+              : access === "manage"
+                ? PROJECT_MANAGE_SCOPES
+                : PROJECT_READ_SCOPES,
           ...(workspaceId ? { workspaceId } : {}),
           expiresInDays: expiresInDays === "never" ? null : Number(expiresInDays),
         }),
@@ -206,7 +223,7 @@ export function ApiKeysClient({ workspaceId = null }) {
         {keys.length > 0 && (
           <Button
             onClick={handleOpenCreate}
-            disabled={loading || Boolean(error) || !waitlists.length}
+            disabled={loading || Boolean(error) || (!waitlists.length && !workspaceId)}
             className="cursor-pointer"
           >
             <HugeiconsIcon icon={Add01Icon} size={16} aria-hidden="true" />
@@ -247,18 +264,21 @@ export function ApiKeysClient({ workspaceId = null }) {
       {/* Empty state: No waitlists and no keys */}
       {!loading && !error && !waitlists.length && keys.length === 0 && (
         <div className="flex flex-col items-center justify-center rounded-xl border border-product-border-subtle bg-product-bg-surface px-6 py-12 text-center sm:py-16">
-          <h3 className="text-base font-semibold text-product-text-primary">No waitlists found</h3>
+          <h3 className="text-base font-medium text-product-text-primary">No API keys yet</h3>
           <p className="mt-1.5 max-w-md text-center text-sm text-product-text-secondary">
-            Create a waitlist before generating an API key.
+            {workspaceId
+              ? "Connect an AI client with a workspace key, or create a project for project-specific access."
+              : "Create a form or waitlist before generating a project API key."}
           </p>
-          <div className="mt-5">
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            {workspaceId && <Button onClick={handleOpenCreate}>Create workspace key</Button>}
             <Button
-              variant="outline"
-              render={<Link href="/waitlists/new" />}
               nativeButton={false}
+              variant="outline"
+              render={<Link href="/projects/new" />}
               className="cursor-pointer"
             >
-              Create waitlist
+              Create project
             </Button>
           </div>
         </div>
@@ -275,8 +295,7 @@ export function ApiKeysClient({ workspaceId = null }) {
           />
           <h3 className="text-base font-semibold text-product-text-primary">No API keys yet</h3>
           <p className="mt-1.5 max-w-md text-center text-sm leading-relaxed text-pretty text-product-text-secondary">
-            Create an API key to connect your backend server to create signups, check status, and
-            award custom points.
+            Connect your server or AI client to your forms and waitlists with the access it needs.
           </p>
           <div className="mt-5">
             <Button onClick={handleOpenCreate} className="cursor-pointer">
@@ -307,7 +326,7 @@ export function ApiKeysClient({ workspaceId = null }) {
                   Key
                 </TableHead>
                 <TableHead scope="col" className="w-1/4">
-                  Waitlist
+                  Project
                 </TableHead>
                 <TableHead scope="col" className="w-1/4">
                   Access
@@ -328,7 +347,7 @@ export function ApiKeysClient({ workspaceId = null }) {
                   </TableCell>
                   <TableCell className="text-product-text-secondary">
                     {key.waitlist?.name ||
-                      (key.workspaceId ? "All waitlists (workspace)" : "Unlinked")}
+                      (key.workspaceId ? "All projects (workspace)" : "Unlinked")}
                   </TableCell>
                   <TableCell className="text-product-text-secondary">
                     {formatKeyAccess(key.scopes)}
@@ -416,8 +435,8 @@ export function ApiKeysClient({ workspaceId = null }) {
               <DialogHeader>
                 <DialogTitle>Create API key</DialogTitle>
                 <DialogDescription>
-                  Choose a waitlist to create signups, check status, and award custom points from
-                  your server.
+                  Choose the project and permissions your server or AI client needs. Keep this key
+                  private.
                 </DialogDescription>
               </DialogHeader>
 
@@ -438,22 +457,73 @@ export function ApiKeysClient({ workspaceId = null }) {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="api-key-waitlist">Waitlist</Label>
-                  <Select value={waitlistId} onValueChange={setWaitlistId} disabled={busy}>
+                  <Label htmlFor="api-key-waitlist">Project</Label>
+                  <Select
+                    value={waitlistId}
+                    onValueChange={(id) => {
+                      setWaitlistId(id);
+                      if (
+                        id === "workspace" ||
+                        waitlists.find((project) => project.id === id)?.kind === "FORM"
+                      )
+                        setAccess("read");
+                    }}
+                    disabled={busy}
+                  >
                     <SelectTrigger id="api-key-waitlist" className="w-full">
-                      <SelectValue placeholder="Choose a waitlist">
-                        {waitlists.find((waitlist) => waitlist.id === waitlistId)?.name ||
-                          "Choose a waitlist"}
+                      <SelectValue placeholder="Choose a project">
+                        {workspaceKey
+                          ? "All projects in this workspace"
+                          : selectedProject?.name || "Choose a project"}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
+                      {workspaceId && (
+                        <SelectItem value="workspace">All projects in this workspace</SelectItem>
+                      )}
                       {waitlists.map((waitlist) => (
                         <SelectItem key={waitlist.id} value={waitlist.id}>
-                          {waitlist.name}
+                          {waitlist.name} · {waitlist.kind === "FORM" ? "Form" : "Waitlist"}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="api-key-access">Access</Label>
+                  <ChoiceSelect
+                    id="api-key-access"
+                    value={access}
+                    onValueChange={setAccess}
+                    disabled={busy}
+                    options={[
+                      {
+                        value: "read",
+                        label: workspaceKey
+                          ? "Read-only workspace and MCP"
+                          : "Read responses and insights",
+                      },
+                      {
+                        value: "manage",
+                        label: workspaceKey
+                          ? "Full workspace and MCP access"
+                          : "Manage project and responses",
+                      },
+                      ...(!workspaceKey && selectedProject?.kind !== "FORM"
+                        ? [{ value: "signup", label: "Signup API and response access" }]
+                        : []),
+                    ]}
+                  />
+                  <p className="text-caption text-product-text-secondary">
+                    {access === "manage"
+                      ? workspaceKey
+                        ? "Can publish, delete, send messages and manage workspace data. Choose only for trusted automation."
+                        : "Can edit, publish and pause this project and change its responses."
+                      : access === "signup"
+                        ? "For the waitlist Signup API. Also allows reading and changing this project's responses. Keep this key on your server."
+                        : "Cannot publish, delete, send messages or change project data."}
+                  </p>
                 </div>
 
                 <div className="space-y-1.5">

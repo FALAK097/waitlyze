@@ -13,6 +13,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { CodeBlock } from "@/components/shared/code-block";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -27,7 +29,7 @@ const CONNECTION_PROMPT = `Help me connect this AI assistant to my Waitlyze acco
 
 Follow https://waitlyze.com/docs/api/mcp for this client's setup. Use OAuth and let me complete sign-in and approve access in my browser. If this client cannot connect to a remote MCP server, tell me and suggest a supported option.
 
-Once connected, ask what waitlist I want to manage or analyze. Keep new changes as a draft for my review. Ask before publishing or deleting a waitlist.`;
+Once connected, ask what form or waitlist I want to manage or analyze. Keep new changes as a draft for my review. Ask before publishing or deleting a project.`;
 
 // Assigned once Waitlyze plugin is published in ChatGPT plugin directory.
 const CHATGPT_PLUGIN_URL =
@@ -35,89 +37,11 @@ const CHATGPT_PLUGIN_URL =
 const CLAUDE_CONNECTOR_URL =
   process.env.NEXT_PUBLIC_CLAUDE_CONNECTOR_URL || "/docs/api/mcp#chatgpt-and-claude";
 
-function highlightJsonLine(line) {
-  const tokenPattern = /("(?:\\.|[^"\\])*")(\s*:)?|(-?\d+(?:\.\d+)?)|\b(true|false|null)\b/g;
-  const output = [];
-  let cursor = 0;
-  let tokenIndex = 0;
-
-  for (const match of line.matchAll(tokenPattern)) {
-    if (match.index > cursor) output.push(line.slice(cursor, match.index));
-
-    const [token, quoted, colon, number, literal] = match;
-    if (quoted) {
-      output.push(
-        <span key={`json-${tokenIndex++}`} className={colon ? "text-sky-700" : "text-emerald-700"}>
-          {quoted}
-        </span>,
-      );
-      if (colon) {
-        output.push(
-          <span key={`json-${tokenIndex++}`} className="text-neutral-500">
-            {colon}
-          </span>,
-        );
-      }
-    } else {
-      output.push(
-        <span key={`json-${tokenIndex++}`} className="text-amber-700">
-          {number || literal || token}
-        </span>,
-      );
-    }
-    cursor = match.index + token.length;
-  }
-
-  if (cursor < line.length) output.push(line.slice(cursor));
-  return output;
-}
-
-function highlightShellLine(line) {
-  const tokenPattern =
-    /(\s+|https?:\/\/[^\s]+|--[\w-]+|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s]+)/g;
-  let commandSeen = false;
-
-  return Array.from(line.matchAll(tokenPattern), ([token], tokenIndex) => {
-    if (/^\s+$/.test(token)) return token;
-
-    let className = "text-neutral-800";
-    if (!commandSeen) {
-      commandSeen = true;
-      className = "font-semibold text-sky-700";
-    } else if (token.startsWith("--")) {
-      className = "text-amber-700";
-    } else if (token.startsWith("http")) {
-      className = "text-emerald-700";
-    } else if (["mcp", "add"].includes(token)) {
-      className = "text-sky-600";
-    }
-
-    return (
-      <span key={`shell-${tokenIndex}`} className={className}>
-        {token}
-      </span>
-    );
-  });
-}
-
-function SyntaxHighlightedCode({ code, language }) {
-  return (
-    <code>
-      {code.split("\n").map((line, lineIndex) => (
-        <span key={`${language}-${lineIndex}`} className="block min-h-[1.5em]">
-          {language === "json" ? highlightJsonLine(line) : highlightShellLine(line)}
-        </span>
-      ))}
-    </code>
-  );
-}
-
 export function ConnectAiButton({ className = "" }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState("main"); // "main" | "coding-agents"
   const [selectedClient, setSelectedClient] = useState("cursor");
   const [copiedPrompt, setCopiedPrompt] = useState(false);
-  const [copiedConfig, setCopiedConfig] = useState(false);
 
   const handleOpen = () => {
     trackClientEvent("mcp_connect_clicked", { source: "landing_hero" });
@@ -140,26 +64,11 @@ export function ConnectAiButton({ className = "" }) {
     MCP_CLIENT_CONFIGS.find((c) => c.id === selectedClient) || MCP_CLIENT_CONFIGS[0];
   const copyRawText = activeConfig.command || activeConfig.snippet;
 
-  const handleCopyConfig = async () => {
-    try {
-      await navigator.clipboard.writeText(copyRawText);
-      trackClientEvent("mcp_config_copied", {
-        source: "connect_ai_modal",
-        client: selectedClient,
-        instance_type: "cloud",
-        auth_method: "oauth",
-      });
-      setCopiedConfig(true);
-      toast.success("Configuration copied to clipboard!");
-      setTimeout(() => setCopiedConfig(false), 2000);
-    } catch {
-      toast.error("Failed to copy configuration");
-    }
-  };
-
   return (
     <>
-      <button
+      <Button
+        variant="plain"
+        size="auto"
         type="button"
         onClick={handleOpen}
         className={`wl-secondary-button cursor-pointer ${className}`}
@@ -192,7 +101,7 @@ export function ConnectAiButton({ className = "" }) {
           />
         </span>
         <span className="tracking-tight">Connect your AI</span>
-      </button>
+      </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[92vh] w-[calc(100vw-2rem)] min-w-0 overflow-y-auto rounded-2xl border border-neutral-200/90 bg-white p-5 text-neutral-900 shadow-xl sm:w-full sm:max-w-xl sm:p-6">
@@ -275,7 +184,9 @@ export function ConnectAiButton({ className = "" }) {
                   <HugeiconsIcon icon={ArrowRight01Icon} size={15} aria-hidden="true" />
                 </a>
 
-                <button
+                <Button
+                  variant="plain"
+                  size="auto"
                   type="button"
                   onClick={() => setView("coding-agents")}
                   className="group flex cursor-pointer items-center justify-between rounded-xl border border-neutral-200/90 bg-white p-3.5 text-left transition-all hover:border-neutral-900 hover:shadow-2xs"
@@ -299,7 +210,7 @@ export function ConnectAiButton({ className = "" }) {
                     className="text-neutral-400 transition-colors group-hover:text-neutral-900"
                     aria-hidden="true"
                   />
-                </button>
+                </Button>
               </div>
 
               {/* Conversational Auto-Connect Box */}
@@ -317,35 +228,41 @@ export function ConnectAiButton({ className = "" }) {
                     {CONNECTION_PROMPT}
                   </div>
                 </div>
-                <button
+                <Button
+                  variant="plain"
+                  size="auto"
                   type="button"
                   onClick={handleCopyPrompt}
-                  className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-black active:scale-[0.99]"
+                  className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-product-text-primary bg-product-accent-solid px-4 py-2.5 text-xs font-semibold text-product-accent-label shadow-xs transition-all hover:bg-product-accent-hover active:scale-[0.99]"
                 >
                   <HugeiconsIcon
                     icon={copiedPrompt ? Tick01Icon : Copy01Icon}
                     size={14}
-                    className={copiedPrompt ? "text-emerald-400" : "text-white"}
+                    className={
+                      copiedPrompt ? "text-product-success-text" : "text-product-accent-label"
+                    }
                     aria-hidden="true"
                   />
                   <span>
                     {copiedPrompt ? "Copied connection prompt!" : "Copy connection prompt"}
                   </span>
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
             <div className="mt-4 min-w-0 space-y-3">
               {/* Back to Options Navigation */}
               <div className="flex items-center">
-                <button
+                <Button
+                  variant="plain"
+                  size="auto"
                   type="button"
                   onClick={() => setView("main")}
                   className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-neutral-600 transition-colors hover:text-neutral-900"
                 >
                   <HugeiconsIcon icon={ArrowLeft01Icon} size={14} aria-hidden="true" />
                   <span>Back to all options</span>
-                </button>
+                </Button>
               </div>
 
               {/* Responsive Coding Agent Pill Selector */}
@@ -353,11 +270,13 @@ export function ConnectAiButton({ className = "" }) {
                 {MCP_CLIENT_CONFIGS.map((client) => {
                   const isActive = selectedClient === client.id;
                   return (
-                    <button
+                    <Button
+                      variant="plain"
+                      size="auto"
                       key={client.id}
                       type="button"
                       onClick={() => setSelectedClient(client.id)}
-                      className={`flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg px-1.5 py-1.5 text-xs font-medium transition-all ${
+                      className={`flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg px-1.5 py-1.5 text-xs font-medium transition-all ${
                         isActive
                           ? "border border-neutral-200/80 bg-white font-semibold text-neutral-950 shadow-2xs"
                           : "border border-transparent text-neutral-600 hover:bg-white/60 hover:text-neutral-900"
@@ -370,31 +289,25 @@ export function ConnectAiButton({ className = "" }) {
                         aria-hidden="true"
                       />
                       <span className="truncate">{client.name}</span>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
 
-              {/* Light-style Command / Config Box */}
-              <div className="h-56 w-full min-w-0 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50/80">
-                <pre className="h-full w-full min-w-0 overflow-auto p-3.5 font-mono text-xs leading-relaxed text-neutral-800">
-                  <SyntaxHighlightedCode code={copyRawText} language={activeConfig.language} />
-                </pre>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleCopyConfig}
-                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-black active:scale-[0.99]"
-              >
-                <HugeiconsIcon
-                  icon={copiedConfig ? Tick01Icon : Copy01Icon}
-                  size={14}
-                  className={copiedConfig ? "text-emerald-400" : "text-white"}
-                  aria-hidden="true"
-                />
-                <span>{copiedConfig ? "Copied configuration!" : "Copy configuration"}</span>
-              </button>
+              <CodeBlock
+                code={copyRawText}
+                label={
+                  activeConfig.language === "json" ? "Client configuration · JSON" : "Terminal"
+                }
+                onCopy={() =>
+                  trackClientEvent("mcp_config_copied", {
+                    source: "connect_ai_modal",
+                    client: selectedClient,
+                    instance_type: "cloud",
+                    auth_method: "oauth",
+                  })
+                }
+              />
             </div>
           )}
 

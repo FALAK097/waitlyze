@@ -1,0 +1,221 @@
+.wl-section.wl-forms-detail {
+  padding-block: clamp(40px, 5vw, 64px);
+}
+.wl-forms-detail .wl-forms-heading h2 {
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  line-height: 1.15;
+}
+.wl-forms-detail .wl-forms-heading > p {
+  font-size: 1rem;
+}
+.wl-forms-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 30px 40px;
+  margin-top: 36px;
+}
+.wl-forms-feature {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.wl-forms-feature > svg {
+  margin-top: 2px;
+  color: var(--product-success-text);
+}
+.wl-forms-feature h3,
+.wl-sharing-card h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 520;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+.wl-forms-feature h3 a,
+.wl-sharing-card h3 a {
+  text-underline-offset: 4px;
+}
+.wl-forms-feature h3 a:hover,
+.wl-sharing-card h3 a:hover {
+  text-decoration: underline;
+}
+.wl-forms-feature p,
+.wl-sharing-card > p {
+  margin-top: 7px;
+  color: var(--wl-muted);
+  font-size: 0.91rem;
+  line-height: 1.6;
+}
+.wl-feature-plan {
+  border-radius: 4px;
+  padding: 1px 5px;
+  background: #eef5ef;
+  color: var(--product-success-text);
+  font-family: var(--wl-body), sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+.wl-sharing {
+  margin-top: clamp(48px, 6vw, 72px);
+}
+.wl-sharing-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 28px;
+}
+.wl-sharing-card {
+  min-width: 0;
+}
+.wl-sharing-card h3 {
+  margin-top: 16px;
+}
+.wl-sharing-art {
+  display: flex;
+  min-width: 0;
+  height: 144px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 12px;
+  padding: 16px;
+  color: #234b3b;
+}
+.wl-sharing-art-embed {
+  background: #e9effa;
+}
+.wl-sharing-art-popup {
+  background: #e9f2ed;
+}
+.wl-sharing-art-link {
+  flex-direction: column;
+  gap: 16px;
+  background: #f7f0e4;
+}
+.wl-sharing-art-domain {
+  flex-direction: column;
+  gap: 16px;
+  background: #f0edf8;
+}
+.wl-sharing-browser {
+  width: 100%;
+  max-width: 205px;
+  overflow: hidden;
+  border: 1px solid #183d2f1a;
+  border-radius: 7px;
+  background: #fff;
+}
+.wl-sharing-browser-bar {
+  display: flex;
+  height: 17px;
+  align-items: center;
+  gap: 3px;
+  border-bottom: 1px solid #edf0ee;
+  padding-inline: 7px;
+}
+.wl-sharing-browser-bar i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #cbd4d0;
+}
+.wl-sharing-browser-body {
+  position: relative;
+  padding: 10px 12px;
+}
+.wl-sharing-mini-form {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  font-size: 9px;
+  line-height: 1.2;
+}
+.wl-sharing-mini-form > span {
+  font-size: 11px;
+  font-weight: 500;
+}
+.wl-sharing-mini-input {
+  border: 1px solid #e2e7e4;
+  border-radius: 3px;
+  padding: 5px 6px;
+  color: #6c7c74;
+}
+.wl-sharing-mini-submit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 3px;
+  padding: 5px 6px;
+  background: #c4ff36;
+  color: #183d2f;
+}
+.wl-sharing-art-popup .wl-sharing-browser-body {
+  padding: 8px 24px;
+  background: #e4eae6;
+}
+.wl-sharing-art-popup .wl-sharing-mini-form {
+  border: 1px solid #d9e2dd;
+  border-radius: 5px;
+  padding: 8px;
+  background: #fff;
+  box-shadow: 0 3px 10px #183d2f0a;
+}
+.wl-sharing-page-lines {
+  position: absolute;
+  inset: 16px 10px;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.wl-sharing-page-lines i {
+  height: 4px;
+  border-radius: 2px;
+  background: #c6d3cc;
+}
+.wl-sharing-address {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #183d2f14;
+  border-radius: 6px;
+  padding: 8px;
+  background: #ffffffb3;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.wl-sharing-address > svg {
+  flex-shrink: 0;
+}
+@media (max-width: 1000px) {
+  .wl-forms-grid {
+    gap: 28px;
+  }
+  .wl-sharing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 24px;
+  }
+}
+@media (max-width: 740px) {
+  .wl-forms-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px;
+  }
+}
+@media (max-width: 480px) {
+  .wl-forms-grid,
+  .wl-sharing-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wl-forms-grid {
+    gap: 24px;
+    margin-top: 28px;
+  }
+}

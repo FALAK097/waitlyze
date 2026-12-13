@@ -78,7 +78,7 @@ export function registerLaunchLabMcpTools(server) {
     (args) =>
       jsonResult({
         ...recommendTemplates(args),
-        toolUrl: `${SITE_URL}/tools/waitlist-template-finder`,
+        toolUrl: `${SITE_URL}/templates`,
       }),
   );
 

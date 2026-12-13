@@ -37,7 +37,9 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { signOut } from "@/lib/auth-client";
+import { nameInitial } from "@/lib/name-initial.mjs";
 import { resetClientUser } from "@/lib/posthog/client";
+import { projectWidth } from "@/lib/project-layout";
 import { cn } from "@/lib/utils";
 
 const FeedbackForm = dynamic(() =>
@@ -50,7 +52,7 @@ function WorkspaceAvatar({ name }) {
       className="inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-product-border-subtle bg-product-bg-inset text-xs font-semibold text-product-text-secondary"
       aria-hidden="true"
     >
-      {(name || "?").slice(0, 1).toUpperCase()}
+      {nameInitial(name)}
     </span>
   );
 }
@@ -124,20 +126,20 @@ function WorkspaceSwitcher({
     }
   }
   return (
-    <div className="max-w-75 min-w-0 max-md:max-w-none max-md:flex-1 [&>button]:max-w-full [&>button]:gap-2 [&>button[data-popup-open]_svg:last-child]:rotate-180">
+    <div className="max-w-75 min-w-0 max-lg:max-w-none max-lg:flex-1 [&>button]:max-w-full [&>button]:gap-2 [&>button[data-popup-open]_svg:last-child]:rotate-180">
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={<Button variant="ghost" />}
+          render={<Button variant="workspace-switcher" />}
           disabled={pending}
           aria-label="Switch workspace"
         >
           <WorkspaceAvatar name={current?.name} />
-          <span className="truncate font-medium">
+          <span className="truncate font-medium max-sm:hidden">
             {pending ? "Switching…" : current?.name || "Workspace"}
           </span>
           <HugeiconsIcon
             icon={ArrowDown01Icon}
-            className="text-product-text-secondary transition-transform duration-150"
+            className="text-product-text-secondary transition-transform duration-150 max-sm:hidden"
             aria-hidden="true"
           />
         </DropdownMenuTrigger>
@@ -210,7 +212,8 @@ function AccountMenu({ user, avatar }) {
     }
   }
   return (
-    <div className="order-3 ms-auto flex shrink-0 items-center gap-2 max-md:order-2">
+    <div className="order-3 ms-auto flex shrink-0 items-center gap-1 max-lg:order-2 sm:gap-2">
+      <ChangelogIndicator />
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger
@@ -253,7 +256,7 @@ function AccountMenu({ user, avatar }) {
           <DropdownMenuSeparator />
           <DropdownMenuItem className="cursor-pointer" onClick={openTour}>
             <HugeiconsIcon icon={Compass01Icon} aria-hidden="true" />
-            <span className="flex-1">Take a Tour</span>
+            <span className="flex-1">Product tour</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -327,7 +330,7 @@ export function AppShellControls({
             )}
         </>
       )}
-      <div className="order-1 flex max-w-115 min-w-0 items-center gap-2 max-md:max-w-none max-md:flex-1">
+      <div className="order-1 flex max-w-115 min-w-0 items-center gap-2 max-lg:max-w-none max-lg:flex-1 xl:max-w-80">
         <WorkspaceSwitcher
           workspaces={workspaces}
           selected={selectedWorkspace}
@@ -341,7 +344,8 @@ export function AppShellControls({
             workspaceId={selectedWorkspace}
             canManageBilling={canManageBilling}
             currentPlan="FREE"
-            label="Upgrade"
+            label={<span className="max-sm:sr-only">Upgrade</span>}
+            className="max-sm:size-8 max-sm:shrink-0 max-sm:p-0"
             variant="product-outline"
             size="sm"
           />
@@ -355,7 +359,7 @@ export function AppShellControls({
 export function AppShell({ children, headerControls }) {
   const pathname = usePathname();
   const navLinkClass = cn(
-    "inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-lg px-3 py-2 text-sm whitespace-nowrap text-product-text-secondary no-underline transition-colors duration-150 hover:bg-product-bg-inset hover:text-product-text-primary md:flex-none",
+    "inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-lg px-3 py-2 text-sm whitespace-nowrap text-product-text-secondary no-underline transition-colors duration-150 hover:bg-product-bg-inset hover:text-product-text-primary lg:flex-none",
   );
   return (
     <div className="min-h-dvh bg-white">
@@ -367,10 +371,15 @@ export function AppShell({ children, headerControls }) {
       </a>
       <div id="wl-app-banner-slot" />
       <header className="border-b border-product-border-subtle bg-white">
-        <div className="mx-auto flex min-h-18 max-w-288 items-center gap-4 px-8 py-3 max-[359px]:gap-2 max-[359px]:px-4 max-md:flex-wrap max-md:gap-3 max-md:px-5">
+        <div
+          className={cn(
+            projectWidth(pathname),
+            "relative mx-auto flex min-h-18 items-center gap-2 px-4 py-3 max-lg:flex-wrap sm:gap-3 sm:px-5 lg:gap-4 lg:px-8",
+          )}
+        >
           <Link
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-start rounded-lg"
-            href="/waitlists"
+            className="inline-flex min-h-11 min-w-8 shrink-0 items-center justify-start rounded-lg sm:min-w-11"
+            href="/projects"
             aria-label="Waitlyze home"
           >
             <span className="inline-flex h-6 -skew-x-12 items-center gap-1" aria-hidden="true">
@@ -382,18 +391,18 @@ export function AppShell({ children, headerControls }) {
           <div className="contents">{headerControls}</div>
           <nav
             aria-label="Main navigation"
-            className="order-2 ms-auto flex min-w-0 items-center gap-2 max-md:order-4 max-md:ms-0 max-md:me-0 max-md:w-full max-md:justify-between max-md:gap-1"
+            className="order-2 ms-auto flex min-w-0 items-center gap-2 max-lg:order-4 max-lg:ms-0 max-lg:me-0 max-lg:w-full max-lg:justify-between max-lg:gap-1 xl:absolute xl:left-1/2 xl:-translate-x-1/2"
           >
             <Link
               className={cn(
                 navLinkClass,
-                pathname.startsWith("/waitlists") &&
+                pathname.startsWith("/projects") &&
                   "font-semibold text-product-text-primary underline decoration-product-accent-solid underline-offset-6",
               )}
-              href="/waitlists"
-              aria-current={pathname.startsWith("/waitlists") ? "page" : undefined}
+              href="/projects"
+              aria-current={pathname.startsWith("/projects") ? "page" : undefined}
             >
-              Overview
+              Projects
             </Link>
             <Link
               className={cn(
@@ -406,7 +415,6 @@ export function AppShell({ children, headerControls }) {
             >
               Settings
             </Link>
-            <ChangelogIndicator />
             <Link
               prefetch={false}
               className={navLinkClass}
@@ -423,7 +431,10 @@ export function AppShell({ children, headerControls }) {
       <main
         id="product-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-288 px-8 pt-6 pb-28 max-[359px]:px-4 max-md:px-5"
+        className={cn(
+          projectWidth(pathname),
+          "mx-auto w-full px-8 pt-6 pb-28 max-[359px]:px-4 max-md:px-5",
+        )}
       >
         {children}
       </main>
