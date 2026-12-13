@@ -15,28 +15,21 @@ const ProductTour = dynamic(
 
 const OnboardingContext = createContext(null);
 
-function normalizeVariant(value) {
-  return value === "forms" ? "forms" : "product";
-}
-
 export function OnboardingProvider({ children, initialOpen, userName }) {
   const [open, setOpen] = useState(initialOpen);
   const [entry, setEntry] = useState(initialOpen ? "first_run" : "account_menu");
-  const [variant, setVariant] = useState("product");
 
-  const openTour = useCallback((nextVariant = "product") => {
-    setVariant(normalizeVariant(nextVariant));
+  const openTour = useCallback(() => {
     setEntry("account_menu");
     setOpen(true);
   }, []);
 
   const closeTour = useCallback(
-    async ({ chapterId, outcome, stepId, stepIndex, variant: finishedVariant }) => {
+    async ({ chapterId, outcome, stepId, stepIndex }) => {
       setOpen(false);
       trackClientEvent(POSTHOG_EVENTS.ONBOARDING_TOUR_FINISHED, {
         entry,
         outcome,
-        tour: normalizeVariant(finishedVariant),
         chapter_id: chapterId,
         step_id: stepId,
         step_number: stepIndex + 1,
@@ -57,15 +50,7 @@ export function OnboardingProvider({ children, initialOpen, userName }) {
   return (
     <OnboardingContext.Provider value={value}>
       {children}
-      {open && (
-        <ProductTour
-          open={open}
-          entry={entry}
-          userName={userName}
-          variant={variant}
-          onClose={closeTour}
-        />
-      )}
+      {open && <ProductTour open={open} entry={entry} userName={userName} onClose={closeTour} />}
     </OnboardingContext.Provider>
   );
 }

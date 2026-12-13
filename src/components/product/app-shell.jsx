@@ -8,7 +8,6 @@ import {
   GemIcon,
   Logout01Icon,
   Compass01Icon,
-  Task01Icon,
   Tick01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -255,13 +254,9 @@ function AccountMenu({ user, avatar }) {
             </div>
           </div>
           <DropdownMenuSeparator />
-          <DropdownMenuItem className="cursor-pointer" onClick={() => openTour("product")}>
+          <DropdownMenuItem className="cursor-pointer" onClick={openTour}>
             <HugeiconsIcon icon={Compass01Icon} aria-hidden="true" />
             <span className="flex-1">Product tour</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem className="cursor-pointer" onClick={() => openTour("forms")}>
-            <HugeiconsIcon icon={Task01Icon} aria-hidden="true" />
-            <span className="flex-1">Forms tour</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem

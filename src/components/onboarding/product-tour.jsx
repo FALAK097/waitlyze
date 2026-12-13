@@ -11,7 +11,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { TOUR_EASE, TourScene, TourStage } from "@/components/onboarding/tour-stage";
-import { TOUR_VARIANTS } from "@/components/onboarding/tour-steps";
+import { TOUR_SLIDES } from "@/components/onboarding/tour-steps";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { trackClientEvent } from "@/lib/posthog/client";
@@ -228,9 +228,8 @@ function SlideCopy({ slide, titleId, firstName }) {
   );
 }
 
-export function ProductTour({ entry, onClose, open, userName, variant = "product" }) {
-  const tour = TOUR_VARIANTS[variant] ?? TOUR_VARIANTS.product;
-  const slides = tour.slides;
+export function ProductTour({ entry, onClose, open, userName }) {
+  const slides = TOUR_SLIDES;
   const [stepIndex, setStepIndex] = useState(0);
   const reduceMotion = useReducedMotion();
   const directionRef = useRef(1);
@@ -242,10 +241,6 @@ export function ProductTour({ entry, onClose, open, userName, variant = "product
   const lastStep = stepIndex === slides.length - 1;
   const nextSlide = slides[stepIndex + 1];
   const firstName = userName?.trim()?.split(/\s+/)[0];
-
-  useEffect(() => {
-    setStepIndex(0);
-  }, [variant]);
 
   const goTo = useCallback(
     (nextIndex) => {
@@ -260,32 +255,30 @@ export function ProductTour({ entry, onClose, open, userName, variant = "product
     (outcome) => {
       onClose({
         outcome,
-        variant,
         chapterId: slide.chapter.id,
         stepId: slide.id,
         stepIndex,
       });
     },
-    [onClose, slide.chapter.id, slide.id, stepIndex, variant],
+    [onClose, slide.chapter.id, slide.id, stepIndex],
   );
 
   useEffect(() => {
-    trackClientEvent(POSTHOG_EVENTS.ONBOARDING_TOUR_STARTED, { entry, tour: variant });
+    trackClientEvent(POSTHOG_EVENTS.ONBOARDING_TOUR_STARTED, { entry });
     const id = window.requestAnimationFrame(() => {
       primaryButtonRef.current?.focus({ preventScroll: true });
     });
     return () => window.cancelAnimationFrame(id);
-  }, [entry, variant]);
+  }, [entry]);
 
   useEffect(() => {
     trackClientEvent(POSTHOG_EVENTS.ONBOARDING_TOUR_STEP_VIEWED, {
       entry,
-      tour: variant,
       chapter_id: slide.chapter.id,
       step_id: slide.id,
       step_number: stepIndex + 1,
     });
-  }, [entry, slide.chapter.id, slide.id, stepIndex, variant]);
+  }, [entry, slide.chapter.id, slide.id, stepIndex]);
 
   useEffect(() => {
     function handleKeyDown(event) {
@@ -349,9 +342,7 @@ export function ProductTour({ entry, onClose, open, userName, variant = "product
         overlayClassName="bg-product-text-primary/35 supports-backdrop-filter:backdrop-blur-[2px]"
         className="product-ui flex h-[min(780px,calc(100dvh-2rem))] w-[min(1220px,calc(100vw-2rem))]! max-w-none! gap-0 overflow-hidden rounded-2xl bg-white p-0 shadow-[0_32px_90px_-28px_rgba(0,22,13,0.32)] ring-1 ring-product-border-subtle duration-200 max-[920px]:h-[calc(100dvh-1rem)] max-[920px]:w-[calc(100vw-1rem)]! [@media(max-height:620px)]:h-[calc(100dvh-1rem)]"
       >
-        <DialogTitle className="sr-only">
-          {tour.label} · {slide.chapter.name}
-        </DialogTitle>
+        <DialogTitle className="sr-only">Product tour · {slide.chapter.name}</DialogTitle>
 
         {/* Persistent live region outside AnimatePresence for screen readers */}
         <p aria-live="polite" className="sr-only">
@@ -403,7 +394,7 @@ export function ProductTour({ entry, onClose, open, userName, variant = "product
           >
             <AnimatePresence initial={false} custom={directionRef.current}>
               <motion.div
-                key={`${variant}:${slide.id}`}
+                key={slide.id}
                 custom={directionRef.current}
                 variants={{
                   enter: (direction) => ({
