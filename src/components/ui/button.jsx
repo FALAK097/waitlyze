@@ -9,6 +9,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        "workspace-switcher":
+          "h-8 min-w-8 gap-2 rounded-md bg-transparent px-2 text-product-text-primary hover:bg-product-bg-inset max-sm:w-8 max-sm:gap-0 max-sm:p-0",
         plain: "border-0 bg-transparent text-inherit",
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
         outline:

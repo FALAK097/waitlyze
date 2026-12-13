@@ -1,13 +1,13 @@
 ---
 title: Manage forms and waitlists with MCP
-description: Connect an AI client to Waitlyze and manage your workspace and waitlists with MCP.
+description: Connect an AI client to Waitlyze and manage your workspace, forms and waitlists with MCP.
 ---
 
 Waitlyze's remote MCP server lets compatible AI clients inspect and manage your workspace through natural-language requests. It uses Streamable HTTP at **`https://waitlyze.com/mcp`**. Available tools and actions depend on the account, permissions, and authentication method you connect.
 
 ## Can my coding assistant manage my launch audience?
 
-Yes. Connect a compatible client such as Claude Code, Cursor, or Codex to Waitlyze's remote MCP server. Start by asking it to list your workspaces and waitlists, then inspect the audience or campaign you select. The server exposes the actions your connected account is permitted to use; the client can inspect the live tool definitions before acting.
+Yes. Connect a compatible client such as Claude Code, Cursor, or Codex to Waitlyze's remote MCP server. Start by asking it to list your workspaces and projects, then inspect the form responses or waitlist audience you select. The server exposes the actions your connected account is permitted to use; the client can inspect the live tool definitions before acting.
 
 Try these requests after connecting:
 
@@ -49,21 +49,21 @@ The server accepts `Authorization: Bearer <key>` and `X-Api-Key: <key>`. Keep th
 
 ## Verify the connection
 
-After adding the server, reconnect or restart the client if it requires that. Confirm that **Waitlyze** appears as connected, then ask it to list your workspaces or waitlists. If the client shows a sign-in prompt, finish authorization in the browser and return to the client.
+After adding the server, reconnect or restart the client if it requires that. Confirm that **Waitlyze** appears as connected, then ask it to list your workspaces or projects. If the client shows a sign-in prompt, finish authorization in the browser and return to the client.
 
 For a first task, try:
 
-> List my Waitlyze workspaces and waitlists. Tell me which workspace and waitlist you would use before making any changes.
+> List my Waitlyze workspaces and projects. Tell me which workspace and form or waitlist you would use before making any changes.
 
-Once the client returns your actual workspace and waitlist names, you can ask it to inspect signups, referral performance, or campaign settings. Ask it to explain the planned changes before approving actions that modify live data.
+Once the client returns your actual workspace and project names, you can ask it to inspect form responses, signup trends, referral performance or project settings. Ask it to explain the planned changes before approving actions that modify live data.
 
 ## What you can do
 
 The server exposes tools, resources, prompts, and their input schemas to connected clients. Capabilities include:
 
-- **Workspaces and waitlists:** inspect workspace settings, create and edit waitlists, configure forms and rewards, and manage publishing and domains.
+- **Workspaces and projects:** inspect workspace settings, create and edit forms and waitlists, configure questions and rewards, and manage publishing and domains.
 - **Signups and referrals:** look up and manage subscribers, review referrals, and award configured points.
-- **Analytics:** inspect signups, queue position, referral performance, and campaign analytics.
+- **Analytics:** inspect form completions and answer breakdowns, signup trends, queue position and referral performance.
 - **Email and operations:** manage templates, automations, broadcasts, webhooks, senders, and chat notifications.
 - **Guided workflows:** use built-in prompts for common tasks such as launching a waitlist or diagnosing growth.
 
@@ -71,10 +71,10 @@ The client can list the live tools and read each tool's input schema. Use those 
 
 ## Permissions and safe use
 
-OAuth access is requested for MCP read and write operations. Review the authorization screen before approving. API keys grant only the scopes and workspace or waitlist access selected when you create them. You can remove a connected OAuth client from your account or revoke an API key at any time.
+OAuth access is requested for MCP read and write operations. Review the authorization screen before approving. API keys grant only the scopes and workspace or project access selected when you create them. You can remove a connected OAuth client from your account or revoke an API key at any time.
 
 <Callout type="warn" title="Review consequential actions">
-Keep new waitlists in draft until you are ready to publish. Confirm before publishing or deleting a waitlist, sending or scheduling a broadcast, changing DNS, or making bulk subscriber changes. Subscriber information is private; ask for only the fields needed for the task.
+Keep new forms and waitlists in draft until you are ready to publish. Confirm before publishing or deleting a project, sending or scheduling a broadcast, changing DNS, or making bulk subscriber changes. Subscriber information is private; ask for only the fields needed for the task.
 </Callout>
 
 ## Troubleshooting

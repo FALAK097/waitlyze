@@ -50,6 +50,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { nameInitial } from "@/lib/name-initial.mjs";
 import { formatProductDate } from "@/lib/product-date.mjs";
 
 function formatDate(value) {
@@ -155,13 +156,23 @@ export function TeamAccessSettings({
   currentUserId,
 }) {
   const [memberQuery, setMemberQuery] = useState("");
+  const [requestedPage, setPage] = useState(0);
   const [rowPending, startTransition] = useTransition();
   const [revokeTarget, setRevokeTarget] = useState(null);
   const [removeTarget, setRemoveTarget] = useState(null);
   const [transferTarget, setTransferTarget] = useState(null);
   const needle = memberQuery.trim().toLowerCase();
-  const visibleMembers = members.filter((member) => memberMatches(member, needle));
-  const visibleInvitations = invitations.filter((invite) => invitationMatches(invite, needle));
+  const matchingMembers = members.filter((member) => memberMatches(member, needle));
+  const matchingInvitations = invitations.filter((invite) => invitationMatches(invite, needle));
+  const matchingCount = matchingMembers.length + matchingInvitations.length;
+  const pageCount = Math.max(1, Math.ceil(matchingCount / 25));
+  const page = Math.min(requestedPage, pageCount - 1);
+  const offset = page * 25;
+  const visibleMembers = matchingMembers.slice(offset, offset + 25);
+  const visibleInvitations = matchingInvitations.slice(
+    Math.max(0, offset - matchingMembers.length),
+    Math.max(0, offset + 25 - matchingMembers.length),
+  );
 
   function runRowAction(operation, ...args) {
     startTransition(async () => {
@@ -206,7 +217,10 @@ export function TeamAccessSettings({
   return (
     <div className="grid grid-cols-1 gap-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="max-w-70 min-w-0 flex-1" role="search">
+        <div
+          className="w-full min-w-0 basis-full sm:max-w-70 sm:flex-1 sm:basis-auto"
+          role="search"
+        >
           <Label className="sr-only" htmlFor="team-member-search">
             Search members
           </Label>
@@ -214,7 +228,10 @@ export function TeamAccessSettings({
             id="team-member-search"
             type="search"
             value={memberQuery}
-            onChange={(event) => setMemberQuery(event.target.value)}
+            onChange={(event) => {
+              setMemberQuery(event.target.value);
+              setPage(0);
+            }}
             placeholder="Search"
             autoComplete="off"
             maxLength={120}
@@ -241,13 +258,13 @@ export function TeamAccessSettings({
         </p>
       )}
 
-      <section aria-labelledby="team-members-heading">
+      <section className="min-w-0" aria-labelledby="team-members-heading">
         <h3 id="team-members-heading" className="sr-only">
           Members
         </h3>
         <div
           className={[
-            "relative overflow-x-auto rounded-xl border border-product-border-subtle bg-product-bg-surface no-scrollbar",
+            "relative min-w-0 max-w-full overflow-x-auto rounded-xl border border-product-border-subtle bg-product-bg-surface no-scrollbar",
             "[&_th]:px-5 [&_th]:py-4 [&_th]:text-left",
             "[&_th]:border-b [&_th]:border-product-border-subtle",
             "[&_th:first-child]:w-9/25 [&_th:nth-child(2)]:w-4/25",
@@ -282,12 +299,10 @@ export function TeamAccessSettings({
                         <Avatar aria-hidden="true">
                           <AvatarImage src={member.user.image || member.user.imageUrl} alt="" />
                           <AvatarFallback>
-                            {(member.user.name || member.user.email || "?")
-                              .slice(0, 1)
-                              .toUpperCase()}
+                            {nameInitial(member.user.name || member.user.email)}
                           </AvatarFallback>
                         </Avatar>
-                        <span className="grid min-w-32 flex-1 gap-0.5 wrap-anywhere">
+                        <span className="grid min-w-32 flex-1 gap-0.5 wrap-anywhere whitespace-normal">
                           <strong className="block text-sm font-medium">
                             {label}
                             {isSelf ? " (you)" : ""}
@@ -369,11 +384,9 @@ export function TeamAccessSettings({
                     <TableHead scope="row">
                       <span className="flex min-w-0 items-center gap-3">
                         <Avatar aria-hidden="true">
-                          <AvatarFallback>
-                            {(invite.emailNormalized || "?").slice(0, 1).toUpperCase()}
-                          </AvatarFallback>
+                          <AvatarFallback>{nameInitial(invite.emailNormalized)}</AvatarFallback>
                         </Avatar>
-                        <span className="grid min-w-32 flex-1 gap-0.5 wrap-anywhere">
+                        <span className="grid min-w-32 flex-1 gap-0.5 wrap-anywhere whitespace-normal">
                           <strong className="block text-sm font-medium">
                             {invite.emailNormalized}
                           </strong>
@@ -446,11 +459,40 @@ export function TeamAccessSettings({
             </TableBody>
           </Table>
         </div>
-        <p className="mx-1 mt-3 mb-0 text-caption text-product-text-secondary" aria-live="polite">
-          {visibleMembers.length + visibleInvitations.length} of{" "}
-          {members.length + invitations.length}{" "}
-          {members.length + invitations.length === 1 ? "person" : "people"}
-        </p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-caption text-product-text-secondary" aria-live="polite">
+            {matchingCount > 1
+              ? `${(offset + 1).toLocaleString()}–${Math.min(offset + 25, matchingCount).toLocaleString()}`
+              : String(matchingCount)}{" "}
+            of {matchingCount.toLocaleString()} {matchingCount === 1 ? "person" : "people"}
+            {needle ? " matching your search" : ""}
+          </p>
+          {pageCount > 1 && (
+            <nav className="flex items-center gap-3" aria-label="Team pages">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={page === 0}
+                onClick={() => setPage(page - 1)}
+              >
+                Previous
+              </Button>
+              <span className="text-caption tabular-nums">
+                {page + 1} / {pageCount.toLocaleString()}
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={page + 1 === pageCount}
+                onClick={() => setPage(page + 1)}
+              >
+                Next
+              </Button>
+            </nav>
+          )}
+        </div>
       </section>
       <AlertDialog
         open={Boolean(revokeTarget)}

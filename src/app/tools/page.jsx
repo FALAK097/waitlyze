@@ -5,10 +5,12 @@ import { ToolsHubDirectory } from "@/components/tools/tools-hub-directory";
 import { absoluteUrl, breadcrumbNode } from "@/lib/seo-helpers";
 import { listTools, TOOL_CATEGORIES } from "@/lib/tools/registry.mjs";
 
+const toolCount = listTools().length;
+const toolsTitle = `${toolCount} Free Form & Waitlist Tools | Waitlyze`;
+
 export const metadata = {
-  title: { absolute: "17 Free Form & Waitlist Tools | Waitlyze" },
-  description:
-    "Seventeen free, no-account tools for founders and teams: calculate Typeform/Jotform cost savings, compute Net Promoter Score, grade form conversion, model K-factor, and audit launch pages.",
+  title: { absolute: toolsTitle },
+  description: `${toolCount} free, no-account tools for founders and teams: calculate Typeform/Jotform cost savings, compute Net Promoter Score, grade form conversion, model K-factor, and audit launch pages.`,
   alternates: {
     canonical: "/tools",
     types: {
@@ -18,16 +20,15 @@ export const metadata = {
   openGraph: {
     type: "website",
     url: "/tools",
-    title: "17 Free Form & Waitlist Tools | Waitlyze",
+    title: toolsTitle,
     description:
       "Audits, calculators, and copy builders for conversational forms and pre-launch waitlists. No account required.",
     images: [{ url: "/og/tools", width: 1200, height: 630, alt: "Waitlyze Free Tools" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "17 Free Form & Waitlist Tools | Waitlyze",
-    description:
-      "17 free no-login calculators, form graders, copy builders, and DNS/health diagnostics.",
+    title: toolsTitle,
+    description: `${toolCount} free no-login calculators, form graders, copy builders, and DNS/health diagnostics.`,
     images: ["/og/tools"],
   },
 };
@@ -43,10 +44,9 @@ export default function LaunchLabHubPage() {
         data={[
           {
             "@type": "CollectionPage",
-            name: "14 Free Pre-Launch Waitlist Tools | Waitlyze",
+            name: toolsTitle,
             url: absoluteUrl("/tools"),
-            description:
-              "Fourteen free, no-account waitlist tools for grading pages, modeling viral growth, writing copy, and auditing deliverability.",
+            description: `${toolCount} free, no-account form and waitlist tools for grading pages, comparing costs, modeling growth, and writing copy.`,
             mainEntity: {
               "@type": "ItemList",
               itemListElement: allTools.map((tool, index) => ({

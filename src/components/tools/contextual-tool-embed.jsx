@@ -25,7 +25,7 @@ export function ContextualToolEmbed({ blogSlug }) {
           href="/tools"
           className="inline-flex items-center gap-1 text-caption font-medium text-product-text-secondary underline-offset-4 hover:text-product-text-primary hover:underline"
         >
-          All 14 free tools
+          All free tools
           <HugeiconsIcon icon={ArrowRight01Icon} size={14} aria-hidden="true" />
         </Link>
       </div>

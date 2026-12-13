@@ -40,7 +40,7 @@ async function SelectedSettings({
             API keys
           </h2>
           <p className="text-product-text-secondary">
-            Connect your server to a waitlist. Each key is shown only when you create it.
+            Connect your server to forms and waitlists. Each key is shown only when you create it.
           </p>
         </header>
         {canManage ? (

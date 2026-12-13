@@ -37,6 +37,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { signOut } from "@/lib/auth-client";
+import { nameInitial } from "@/lib/name-initial.mjs";
 import { resetClientUser } from "@/lib/posthog/client";
 import { projectWidth } from "@/lib/project-layout";
 import { cn } from "@/lib/utils";
@@ -51,7 +52,7 @@ function WorkspaceAvatar({ name }) {
       className="inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-product-border-subtle bg-product-bg-inset text-xs font-semibold text-product-text-secondary"
       aria-hidden="true"
     >
-      {(name || "?").slice(0, 1).toUpperCase()}
+      {nameInitial(name)}
     </span>
   );
 }
@@ -128,7 +129,7 @@ function WorkspaceSwitcher({
     <div className="max-w-75 min-w-0 max-lg:max-w-none max-lg:flex-1 [&>button]:max-w-full [&>button]:gap-2 [&>button[data-popup-open]_svg:last-child]:rotate-180">
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={<Button variant="ghost" />}
+          render={<Button variant="workspace-switcher" />}
           disabled={pending}
           aria-label="Switch workspace"
         >
@@ -138,7 +139,7 @@ function WorkspaceSwitcher({
           </span>
           <HugeiconsIcon
             icon={ArrowDown01Icon}
-            className="text-product-text-secondary transition-transform duration-150"
+            className="text-product-text-secondary transition-transform duration-150 max-sm:hidden"
             aria-hidden="true"
           />
         </DropdownMenuTrigger>
@@ -211,7 +212,7 @@ function AccountMenu({ user, avatar }) {
     }
   }
   return (
-    <div className="order-3 ms-auto flex shrink-0 items-center gap-2 max-lg:order-2">
+    <div className="order-3 ms-auto flex shrink-0 items-center gap-1 max-lg:order-2 sm:gap-2">
       <ChangelogIndicator />
       <TooltipProvider>
         <Tooltip>
@@ -373,11 +374,11 @@ export function AppShell({ children, headerControls }) {
         <div
           className={cn(
             projectWidth(pathname),
-            "relative mx-auto flex min-h-18 items-center gap-4 px-8 py-3 max-[359px]:gap-2 max-[359px]:px-4 max-lg:flex-wrap max-lg:gap-3 max-md:px-5",
+            "relative mx-auto flex min-h-18 items-center gap-2 px-4 py-3 max-lg:flex-wrap sm:gap-3 sm:px-5 lg:gap-4 lg:px-8",
           )}
         >
           <Link
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-start rounded-lg"
+            className="inline-flex min-h-11 min-w-8 shrink-0 items-center justify-start rounded-lg sm:min-w-11"
             href="/projects"
             aria-label="Waitlyze home"
           >

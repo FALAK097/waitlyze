@@ -38,6 +38,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { nameInitial } from "@/lib/name-initial.mjs";
 import { formatProductDate } from "@/lib/product-date.mjs";
 
 const ACTION_LABELS = {
@@ -368,7 +369,7 @@ export function AuditLog({ events }) {
                       <span className="inline-flex min-w-0 items-center gap-2 text-product-text-primary">
                         <Avatar size="sm">
                           <AvatarFallback>
-                            {(event.userName || event.userEmail || "?").slice(0, 1).toUpperCase()}
+                            {nameInitial(event.userName || event.userEmail)}
                           </AvatarFallback>
                         </Avatar>
                         <span className="truncate">{event.userEmail || event.userName}</span>

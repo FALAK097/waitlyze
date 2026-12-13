@@ -251,7 +251,7 @@ export function ToolPageShell({ slug, children, extraJsonLd = [] }) {
               href="/tools"
               className="inline-flex items-center gap-1 text-caption font-medium text-product-text-primary underline-offset-4 hover:underline"
             >
-              All 14 free tools
+              All free tools
               <HugeiconsIcon icon={ArrowRight01Icon} size={14} aria-hidden="true" />
             </Link>
           </div>

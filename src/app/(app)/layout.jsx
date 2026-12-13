@@ -7,6 +7,7 @@ import { AppShell, AppShellControls } from "@/components/product/app-shell";
 import { ProductContentSkeleton } from "@/components/product/content-skeleton";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { getOwnedWorkspaceEntitlements, getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
+import { nameInitial } from "@/lib/name-initial.mjs";
 import { PostHogUserSync } from "@/lib/posthog/user-sync";
 import prisma from "@/lib/prisma";
 import { publicFontClasses } from "@/lib/public-fonts";
@@ -28,7 +29,7 @@ function AccountAvatar({ id, src, name }) {
   return (
     <Avatar size="sm">
       <AvatarImage src={source} alt="" />
-      <AvatarFallback>{(name || "?").slice(0, 1).toUpperCase()}</AvatarFallback>
+      <AvatarFallback>{nameInitial(name)}</AvatarFallback>
     </Avatar>
   );
 }

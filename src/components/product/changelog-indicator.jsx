@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { LATEST_CHANGELOG_VERSION } from "@/lib/changelog";
+import { cn } from "@/lib/utils";
 
 const STORAGE_KEY = "waitlyze_seen_changelog";
 
@@ -40,8 +41,6 @@ export function ChangelogIndicator({ version = LATEST_CHANGELOG_VERSION }) {
     markSeen();
   }
 
-  if (!isVisible) return null;
-
   const versionSlug = version
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
@@ -52,7 +51,12 @@ export function ChangelogIndicator({ version = LATEST_CHANGELOG_VERSION }) {
     <div
       role="status"
       aria-label="New changelog release available"
-      className="hover:bg-product-neutral-200 inline-flex shrink-0 items-center gap-1 rounded-full border border-product-border-subtle bg-product-bg-inset px-2 py-0.5 text-xs text-product-text-primary transition-colors sm:gap-1.5 sm:px-2.5 sm:py-1"
+      aria-hidden={!isVisible}
+      inert={!isVisible}
+      className={cn(
+        "hover:bg-product-neutral-200 inline-flex shrink-0 items-center gap-1 rounded-full border border-product-border-subtle bg-product-bg-inset px-2 py-0.5 text-xs text-product-text-primary transition-colors sm:gap-1.5 sm:px-2.5 sm:py-1",
+        !isVisible && "pointer-events-none invisible",
+      )}
     >
       <a
         href={changelogUrl}

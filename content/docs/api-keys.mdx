@@ -1,9 +1,9 @@
 ---
 title: API keys
-description: "Create, store, replace, and revoke per-waitlist API keys for the Waitlyze Signup API and your custom signup frontends."
+description: "Create scoped project or workspace keys for forms, waitlists, REST API and MCP access."
 ---
 
-API keys live in Settings → **API keys**. Workspace owners and admins can create keys for waitlists they manage. Members cannot. The [API reference](/docs/api/reference) lists the public endpoints these keys can use.
+API keys live in Settings → **API keys**. Workspace owners and admins can create keys for projects and workspaces they manage. Members cannot. The [API reference](/docs/api/reference) lists the public endpoints these keys can use.
 
 ## Create and store a key
 
@@ -13,16 +13,16 @@ API keys live in Settings → **API keys**. Workspace owners and admins can crea
 Go to Settings → API keys.
 </Step>
 <Step>
-### Choose a waitlist and expiry
-Name the key and select its waitlist. Choose expiry of 30 days, 90 days, one year, or never. You can create multiple keys for a waitlist so integrations can be rotated without downtime.
+### Choose a project, access and expiry
+Name the key and select a form, a waitlist or all projects in the workspace. Choose read-only access unless the integration needs to make changes. Project management includes publishing; full workspace access also includes sending messages and administrative changes. Waitlists additionally offer a Signup API key. Choose expiry of 30 days, 90 days, one year, or never.
 </Step>
 <Step>
 ### Save the secret once
 Reveal or copy the key before leaving the page. Store it in a server variable such as `WAITLYZE_API_KEY`. Waitlyze stores only its hash and cannot show the plaintext again.
 </Step>
 <Step>
-### Test a signup
-Send a test [Create signup](/docs/api/create-signup) request with the new key and matching `waitlistId`. Confirm `200` before wiring production traffic.
+### Verify the chosen access
+For a form read-only key, request its [insights or responses](/docs/api/forms). For a waitlist Signup API key, send a test [Create signup](/docs/api/create-signup) request with the matching `waitlistId`. Confirm the intended operation succeeds and unrelated projects remain inaccessible.
 </Step>
 </Steps>
 
@@ -31,7 +31,7 @@ Send a test [Create signup](/docs/api/create-signup) request with the new key an
 <Steps>
 <Step>
 ### Create the replacement key
-Create another key for the same waitlist, copy it, and update your server configuration. Existing integrations continue to use the old key until you revoke it.
+Create another key for the same project, copy it, and update your server configuration. Existing integrations continue to use the old key until you revoke it.
 </Step>
 <Step>
 ### Verify and revoke the old key
@@ -44,17 +44,19 @@ Watch for `401` (missed rotation) versus `409`/`429` (app-level, not key) in [Tr
 </Steps>
 
 <Callout type="warn" title="Keep old keys only while rotating">
-More than one key can be active for a waitlist. Revoke an old key once every integration has switched to its replacement.
+More than one key can be active for a project. Revoke an old key once every integration has switched to its replacement.
 </Callout>
 
 ## Scope and access
 
-API keys work on all plans, including Free. Every key uses the `wl2_` prefix and carries explicit scopes plus either a single-waitlist binding or a workspace-wide binding:
+API keys work on all plans, including Free. Every key uses the `wl2_` prefix and carries explicit scopes plus either a single-project binding or a workspace-wide binding:
 
-- **Signup keys** (`waitlist:read`, `waitlist:write`): Create signups on `POST /api/waitlist`, inspect live status and `total_signups` on `GET /api/waitlist`, and credit custom points on `POST /api/waitlist/points`.
+- **Project read-only keys** (`waitlist:read`, `audience:read`, `analytics:read`): Read the linked project, visible responses and insights.
+- **Project management keys** add `waitlist:manage` and `audience:write` for editing, publishing, pausing and response management.
+- **Signup keys** (`waitlist:read`, `waitlist:write`): Create signups on `POST /api/waitlist`, inspect live status and `total_signups` on `GET /api/waitlist`, and credit custom points on `POST /api/waitlist/points`. These legacy scopes also grant response read/write and analytics access on the linked project. They are not submission-only keys; keep them on your server.
 - **Full platform keys** (`waitlist:manage`, `subscribers:read`, `subscribers:write`, `analytics:read`, `emails:read`, `emails:write`, `webhooks:read`, `webhooks:write`, `integrations:write`, `workspace:read`, `workspace:manage`, `mcp:read`, `mcp:write`): Automate REST API v1 (`/api/v1/*`) and MCP (`/mcp`) end-to-end without opening the dashboard.
 
-Waitlist-scoped keys work on the linked waitlist only and cannot access other waitlists or workspace-wide administration. Workspace-scoped keys work across all waitlists in that workspace according to their granted scopes. Expired, revoked, or under-scoped keys return `401` or `403`.
+Project-scoped keys work on the linked form or waitlist only and cannot access other projects or workspace-wide administration. Workspace-scoped keys work across that workspace according to their granted scopes. Expired, revoked, or under-scoped keys return `401` or `403`.
 
 All `/api/waitlist` and `/api/v1` routes report remaining request budget via `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset`. Send the key in `X-Api-Key` or `Authorization: Bearer` headers so secrets stay out of URLs and access logs.
 

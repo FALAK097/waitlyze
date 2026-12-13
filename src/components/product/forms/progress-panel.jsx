@@ -3,6 +3,14 @@ import { useState } from "react";
 
 import { ChoiceSelect } from "@/components/ui/choice-select";
 import { Disclosure } from "@/components/ui/disclosure";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 export function ProgressPanel({ progress, timeZone, showSummary = true }) {
   const [selected, setSelected] = useState("");
@@ -33,25 +41,28 @@ export function ProgressPanel({ progress, timeZone, showSummary = true }) {
         <>
           {showSummary && (
             <p className="text-caption text-product-text-secondary">
-              {"Version " + current.revision} · {current.starts}{" "}
-              {current.starts === 1 ? "start" : "starts"} · {current.completed} completed (
+              {"Version " + current.revision} · {current.starts.toLocaleString()}{" "}
+              {current.starts === 1 ? "start" : "starts"} · {current.completed.toLocaleString()}{" "}
+              completed (
               {current.starts ? Math.round((current.completed / current.starts) * 100) : 0}%) ·{" "}
-              {current.drafts} {current.drafts === 1 ? "draft" : "drafts"}
+              {current.drafts.toLocaleString()} {current.drafts === 1 ? "draft" : "drafts"}
             </p>
           )}
-          <table className="w-full table-fixed text-right text-caption tabular-nums">
-            <thead>
-              <tr>
-                <th className="w-2/5 text-left">Step</th>
-                <th>Reached</th>
-                <th>Completed</th>
-                <th>Left here</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table scrollLabel="Step completion" className="w-full min-w-120 table-fixed text-right">
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col" className="w-2/5 text-left">
+                  Step
+                </TableHead>
+                <TableHead scope="col">Reached</TableHead>
+                <TableHead scope="col">Completed</TableHead>
+                <TableHead scope="col">Left here</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {current.pages.map((p) => (
-                <tr key={p.id} className="border-t border-product-border-subtle">
-                  <th className="py-3 pr-2 text-left font-medium wrap-anywhere">
+                <TableRow key={p.id}>
+                  <TableHead scope="row" className="text-left wrap-anywhere whitespace-normal">
                     {p.field ? (
                       <Link
                         className="underline underline-offset-4"
@@ -64,19 +75,19 @@ export function ProgressPanel({ progress, timeZone, showSummary = true }) {
                     ) : (
                       p.label
                     )}
-                  </th>
-                  <td>{p.reached}</td>
-                  <td>{p.completed}</td>
-                  <td>
-                    {p.exits}
+                  </TableHead>
+                  <TableCell>{p.reached.toLocaleString()}</TableCell>
+                  <TableCell>{p.completed.toLocaleString()}</TableCell>
+                  <TableCell>
+                    {p.exits.toLocaleString()}
                     <span className="block text-product-text-secondary">
                       {p.reached ? Math.round((p.exits / p.reached) * 100) + "%" : "—"}
                     </span>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           <Disclosure title={<>How counts work</>}>
             <p className="mt-2">
               Starts count the first interaction per visit in {timeZone}. Resuming counts once.
@@ -96,13 +107,14 @@ export function ProgressPanel({ progress, timeZone, showSummary = true }) {
       <div className="grid gap-1 border-t border-product-border-subtle pt-3 text-caption">
         <strong>Responses in this period</strong>
         <p>
-          {progress.collected} collected · {progress.visible} visible · {progress.locked} locked
+          {progress.collected.toLocaleString()} collected · {progress.visible.toLocaleString()}{" "}
+          visible · {progress.locked.toLocaleString()} locked
         </p>
         {progress.plan === "FREE" && (
           <p className="text-product-text-secondary">
-            Workspace usage this month, {progress.used} of {progress.limit}. Collection continues
-            after the limit. The allowance resets on {progress.reset} UTC. Earlier locked responses
-            stay locked on Free.
+            Workspace usage this month, {progress.used.toLocaleString()} of{" "}
+            {progress.limit.toLocaleString()}. Collection continues after the limit. The allowance
+            resets on {progress.reset} UTC. Earlier locked responses stay locked on Free.
           </p>
         )}
       </div>

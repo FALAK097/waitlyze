@@ -1,8 +1,8 @@
-// Centralized Launch Lab 14-tool registry.
+// Centralized Launch Lab tool registry.
 // Pure data + deterministic lookup helpers: safe to import from server
 // components, client components, sitemap, llms.txt, md-registry, and MCP tools.
 
-export const TOOLS_UPDATED_DATE = "2026-11-22";
+export const TOOLS_UPDATED_DATE = "2026-12-13";
 
 export const TOOL_CATEGORIES = Object.freeze([
   {
