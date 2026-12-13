@@ -55,7 +55,8 @@ export function assessPublishReadiness(snapshot, options = {}) {
     };
   }
 
-  if (visibleSignupForms(snapshot) === 0)
+  const standalone = options.isForm && snapshot.form?.presentationMode !== "landing";
+  if (!standalone && visibleSignupForms(snapshot) === 0)
     blockers.push({
       id: "no-signup-form",
       title: "No visible form",
@@ -76,7 +77,7 @@ export function assessPublishReadiness(snapshot, options = {}) {
       id: "customer-email-sender-not-connected",
       title: "Connect your email sender",
       detail:
-        "Double opt-in confirmations are sent through your connected email sender. Waitlyze does not send subscriber email through its own account.",
+        "Connect a sender to email confirmation links, or accept signups immediately without verifying addresses.",
       fix: { surface: "email-sender", label: "Connect your email sender" },
     });
 
@@ -90,7 +91,7 @@ export function assessPublishReadiness(snapshot, options = {}) {
     });
 
   const starterCopy = findUnchangedStarterCopy(snapshot);
-  if (starterCopy.length > 0)
+  if (!standalone && starterCopy.length > 0)
     warnings.push({
       id: "starter-copy",
       title: `Starter copy remains in ${starterCopy.length} ${
@@ -109,7 +110,7 @@ export function assessPublishReadiness(snapshot, options = {}) {
       .filter((field) => typeof section[field] === "string" && !section[field].trim())
       .map((field) => `${name} ${field === "heading" ? "headline" : "description"}`);
   });
-  if (emptyCopy.length > 0)
+  if (!standalone && emptyCopy.length > 0)
     warnings.push({
       id: "empty-copy",
       title: `${emptyCopy.length} empty ${emptyCopy.length === 1 ? "field" : "fields"} in visible blocks`,
@@ -118,7 +119,7 @@ export function assessPublishReadiness(snapshot, options = {}) {
     });
 
   const hidden = snapshot.sections.filter((section) => !section.visible);
-  if (hidden.length > 0)
+  if (!standalone && hidden.length > 0)
     warnings.push({
       id: "hidden-blocks",
       title: `${hidden.length} ${hidden.length === 1 ? "block is" : "blocks are"} hidden`,
@@ -135,7 +136,7 @@ export function assessPublishReadiness(snapshot, options = {}) {
       fix: { surface: "design", label: "Fix the colours" },
     });
 
-  if (!snapshot.seo.title.trim())
+  if (!standalone && !snapshot.seo.title.trim())
     warnings.push({
       id: "seo-title",
       title: "No page title",
@@ -143,7 +144,7 @@ export function assessPublishReadiness(snapshot, options = {}) {
       fix: { surface: "seo", label: "Add a title" },
     });
 
-  if (!snapshot.seo.description.trim())
+  if (!standalone && !snapshot.seo.description.trim())
     warnings.push({
       id: "seo-description",
       title: "No page description",
@@ -151,7 +152,7 @@ export function assessPublishReadiness(snapshot, options = {}) {
       fix: { surface: "seo", label: "Add a description" },
     });
 
-  if (!snapshot.seo.image.trim())
+  if (!standalone && !snapshot.seo.image.trim())
     warnings.push({
       id: "seo-image",
       title: "No share image",
@@ -201,7 +202,7 @@ export function assessPublishReadiness(snapshot, options = {}) {
       fix: { surface: "page", label: "Review reward tiers" },
     });
 
-  if (publishedSnapshot && visibleSignupForms(publishedSnapshot) === 0)
+  if (!standalone && publishedSnapshot && visibleSignupForms(publishedSnapshot) === 0)
     warnings.push({
       id: "published-without-form",
       title: "The published page has no visible form",

@@ -237,7 +237,9 @@ export default function DemoSandbox() {
                       "NPS & feedback survey",
                       "Lead qualification",
                     ].map((opt) => (
-                      <button
+                      <Button
+                        variant="plain"
+                        size="auto"
                         key={opt}
                         type="button"
                         onClick={() => {
@@ -252,7 +254,7 @@ export default function DemoSandbox() {
                         )}
                       >
                         {opt}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
@@ -265,7 +267,9 @@ export default function DemoSandbox() {
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {[1, 2, 3, 4, 5].map((star) => (
-                      <button
+                      <Button
+                        variant="plain"
+                        size="auto"
                         key={star}
                         type="button"
                         onClick={() => {
@@ -280,7 +284,7 @@ export default function DemoSandbox() {
                         )}
                       >
                         {star}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
@@ -542,7 +546,9 @@ export default function DemoSandbox() {
             </div>
             <div className="grid gap-2">
               {SAMPLE_RESPONSES.map((row) => (
-                <button
+                <Button
+                  variant="plain"
+                  size="auto"
                   key={row.id}
                   type="button"
                   onClick={() => setSelectedRow(row)}
@@ -558,7 +564,7 @@ export default function DemoSandbox() {
                     <p className="m-0 text-product-text-secondary">{row.role}</p>
                   </div>
                   <Badge variant="outline">{row.state}</Badge>
-                </button>
+                </Button>
               ))}
             </div>
           </div>

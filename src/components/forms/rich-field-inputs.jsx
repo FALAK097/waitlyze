@@ -1,17 +1,17 @@
 "use client";
 
-import {
-  ArrowDown01Icon,
-  Cancel01Icon,
-  CheckmarkCircle02Icon,
-  Upload04Icon,
-} from "@hugeicons/core-free-icons";
+import { Cancel01Icon, CheckmarkCircle02Icon, Upload04Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useId, useMemo, useState, useSyncExternalStore } from "react";
 import { getCountries } from "react-phone-number-input";
 import countryLabels from "react-phone-number-input/locale/en.json";
 
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ChoiceSelect } from "@/components/ui/choice-select";
+import { DateControl } from "@/components/ui/date-control";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { addressCountries } from "@/lib/forms/field-validation.mjs";
 import { cn } from "@/lib/utils";
 
@@ -56,7 +56,9 @@ function StarRatingInput({ id, field, value, onChange }) {
         const score = idx + 1;
         const selected = current === score;
         return (
-          <button
+          <Button
+            variant="ghost"
+            size="auto"
             key={score}
             type="button"
             role="radio"
@@ -72,7 +74,7 @@ function StarRatingInput({ id, field, value, onChange }) {
             )}
           >
             <span>{score}</span>
-          </button>
+          </Button>
         );
       })}
     </div>
@@ -88,7 +90,9 @@ function NpsScaleInput({ id, field, value, onChange }) {
         {Array.from({ length: 11 }, (_, score) => {
           const selected = current === score;
           return (
-            <button
+            <Button
+              variant="ghost"
+              size="auto"
               key={score}
               type="button"
               role="radio"
@@ -104,7 +108,7 @@ function NpsScaleInput({ id, field, value, onChange }) {
               )}
             >
               {score}
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -179,14 +183,16 @@ function FileUploadField({ id, field, value, onChange, waitListId }) {
             ) : null}
           </div>
         </div>
-        <button
+        <Button
+          variant="ghost"
+          size="auto"
           type="button"
           onClick={() => onChange(null)}
           aria-label="Remove uploaded file"
           className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-wl-input-border text-wl-muted hover:text-wl-text"
         >
           <HugeiconsIcon icon={Cancel01Icon} size={14} aria-hidden="true" />
-        </button>
+        </Button>
       </div>
     );
   }
@@ -205,7 +211,7 @@ function FileUploadField({ id, field, value, onChange, waitListId }) {
           {uploading ? "Uploading file…" : "Choose a file or drop it here"}
         </span>
         <span className="text-xs text-wl-muted">Max size {maxMb} MB</span>
-        <input
+        <Input
           id={id}
           type="file"
           accept={accept}
@@ -287,21 +293,17 @@ function AddressInput({ id, field, value, onChange, inputClass, invalid, describ
         value={parts.postalCode || ""}
         onChange={(event) => set("postalCode", event.target.value)}
       />
-      <select
+      <ChoiceSelect
         aria-label="Country"
-        autoComplete="country"
-        className={cn(inputClass, "h-12 sm:col-span-4")}
+        className={cn(inputClass, "min-h-12 sm:col-span-4")}
         value={country}
-        onChange={(event) => set("country", event.target.value)}
+        onValueChange={(value) => set("country", value)}
+        options={[
+          { value: "", label: "Country" },
+          ...countries.map(({ code, name }) => ({ value: code, label: name })),
+        ]}
         {...shared}
-      >
-        <option value="">Country</option>
-        {countries.map(({ code, name }) => (
-          <option key={code} value={code}>
-            {name}
-          </option>
-        ))}
-      </select>
+      />
     </div>
   );
 }
@@ -355,22 +357,22 @@ function DateRangeInput({
   const shared = { "aria-invalid": invalid || undefined, "aria-describedby": describedBy };
   return (
     <div id={id} role="group" aria-label={field.label} className="grid gap-2 sm:grid-cols-2">
-      <label className="grid gap-1 text-xs font-medium text-wl-muted">
+      <label htmlFor={id + "-start"} className="grid gap-1 text-xs font-medium text-wl-muted">
         From
-        <Input
-          type="date"
+        <DateControl
+          id={id + "-start"}
           className={control}
           value={range.start || ""}
           min={earliest}
           max={latest && (!range.end || range.end > latest) ? latest : range.end || undefined}
-          onChange={(event) => onChange({ ...range, start: event.target.value })}
+          onValueChange={(start) => onChange({ ...range, start })}
           {...shared}
         />
       </label>
-      <label className="grid gap-1 text-xs font-medium text-wl-muted">
+      <label htmlFor={id + "-end"} className="grid gap-1 text-xs font-medium text-wl-muted">
         To (included)
-        <Input
-          type="date"
+        <DateControl
+          id={id + "-end"}
           className={control}
           value={range.end || ""}
           max={latest}
@@ -379,7 +381,7 @@ function DateRangeInput({
               ? earliest
               : range.start || undefined
           }
-          onChange={(event) => onChange({ ...range, end: event.target.value })}
+          onValueChange={(end) => onChange({ ...range, end })}
           {...shared}
         />
       </label>
@@ -446,12 +448,11 @@ function FieldBody({
           htmlFor={baseId}
           className="flex cursor-pointer items-start gap-2.5 text-sm leading-relaxed text-wl-text"
         >
-          <input
+          <Checkbox
             id={baseId}
-            type="checkbox"
             checked={Boolean(value)}
             required={field.required === true}
-            onChange={(event) => onChange(event.target.checked)}
+            onCheckedChange={onChange}
             className="mt-1 size-4 shrink-0 cursor-pointer accent-wl-button"
           />
           <span>
@@ -501,7 +502,7 @@ function FieldBody({
     return (
       <div className="grid gap-1.5">
         {labelEl}
-        <textarea
+        <Textarea
           id={baseId}
           aria-invalid={error ? true : undefined}
           aria-describedby={errorId}
@@ -547,7 +548,9 @@ function FieldBody({
           {options.map((option, idx) => {
             const selected = value === option;
             return (
-              <button
+              <Button
+                variant="ghost"
+                size="auto"
                 key={option}
                 type="button"
                 role="radio"
@@ -592,7 +595,7 @@ function FieldBody({
                 {selected ? (
                   <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} aria-hidden="true" />
                 ) : null}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -609,28 +612,23 @@ function FieldBody({
         {labelEl}
         {searchBox}
         <div className="relative">
-          <select
+          <ChoiceSelect
             id={baseId}
             aria-invalid={error ? true : undefined}
             aria-describedby={errorId}
+            aria-label={field.label}
             required={field.required === true}
             value={typeof value === "string" ? value : ""}
-            onChange={(event) => onChange(event.target.value)}
-            className={cn(inputClass, "h-12 appearance-none pr-10")}
-          >
-            <option value="">{field.placeholder || "Choose an option"}</option>
-            {options.map((option) => (
-              <option key={option} value={option} disabled={full(option)}>
-                {option}
-                {full(option) ? " · Full" : ""}
-              </option>
-            ))}
-          </select>
-          <HugeiconsIcon
-            icon={ArrowDown01Icon}
-            size={16}
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-wl-muted"
+            onValueChange={onChange}
+            className={cn(inputClass, "min-h-12")}
+            options={[
+              { value: "", label: field.placeholder || "Choose an option" },
+              ...options.map((option) => ({
+                value: option,
+                disabled: full(option),
+                label: full(option) ? option + " · Full" : option,
+              })),
+            ]}
           />
         </div>
       </div>
@@ -657,7 +655,9 @@ function FieldBody({
           {options.map((option) => {
             const active = selectedValues.includes(option);
             return (
-              <button
+              <Button
+                variant="ghost"
+                size="auto"
                 key={option}
                 type="button"
                 disabled={!active && full(option)}
@@ -677,7 +677,7 @@ function FieldBody({
                 {active ? (
                   <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} aria-hidden="true" />
                 ) : null}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -754,16 +754,30 @@ function FieldBody({
     );
   }
 
+  if (field.type === "date")
+    return (
+      <div className="grid gap-1.5">
+        {labelEl}
+        <DateControl
+          id={baseId}
+          value={value || ""}
+          min={earliest}
+          max={latest}
+          aria-invalid={!!error}
+          aria-describedby={errorId}
+          className={cn(inputClass, "min-h-12")}
+          onValueChange={onChange}
+        />
+      </div>
+    );
   const htmlType =
     field.type === "number"
       ? "number"
-      : field.type === "date"
-        ? "date"
-        : field.type === "url"
-          ? "url"
-          : field.type === "phone"
-            ? "tel"
-            : "text";
+      : field.type === "url"
+        ? "url"
+        : field.type === "phone"
+          ? "tel"
+          : "text";
 
   return (
     <div className="grid gap-1.5">

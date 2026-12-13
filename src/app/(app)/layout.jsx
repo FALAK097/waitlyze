@@ -98,8 +98,8 @@ async function AppLayoutData({ children }) {
           >
             <Suspense
               fallback={
-                <section className="product-ui" aria-label="Loading waitlists">
-                  <ProductContentSkeleton label="Loading waitlists" variant="table" />
+                <section className="product-ui" aria-label="Loading projects">
+                  <ProductContentSkeleton label="Loading projects" variant="table" />
                 </section>
               }
             >

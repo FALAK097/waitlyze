@@ -5,6 +5,9 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
+import { ChoiceSelect } from "@/components/ui/choice-select";
+import { Input } from "@/components/ui/input";
 import { getMcpClientConfigs, normalizeMcpEndpoint } from "@/lib/mcp/client-configs";
 import { trackClientEvent } from "@/lib/posthog/client";
 
@@ -52,29 +55,25 @@ export function McpClientSetup() {
     >
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold">Where is your Waitlyze account?</legend>
-        <div className="flex flex-wrap gap-3 text-sm">
-          {[false, true].map((self) => (
-            <label key={String(self)} className="flex items-center gap-2">
-              <input
-                type="radio"
-                name="waitlyze-instance"
-                checked={selfHosted === self}
-                onChange={() => {
-                  setSelfHosted(self);
-                  setCopied(false);
-                }}
-              />
-              {self ? "Self-hosted" : "Waitlyze Cloud"}
-            </label>
-          ))}
-        </div>
+        <ChoiceSelect
+          aria-label="Waitlyze instance"
+          value={selfHosted ? "self" : "cloud"}
+          onValueChange={(v) => {
+            setSelfHosted(v === "self");
+            setCopied(false);
+          }}
+          options={[
+            { value: "cloud", label: "Waitlyze Cloud" },
+            { value: "self", label: "Self-hosted" },
+          ]}
+        />
       </fieldset>
       {selfHosted && (
         <div className="space-y-2">
           <label htmlFor="waitlyze-instance-url" className="text-sm font-medium">
             Your instance URL
           </label>
-          <input
+          <Input
             id="waitlyze-instance-url"
             type="url"
             value={instanceUrl}
@@ -100,7 +99,9 @@ export function McpClientSetup() {
         className="grid grid-cols-2 gap-1 rounded-xl border border-fd-border bg-fd-secondary p-1 sm:grid-cols-5"
       >
         {configs.map((client) => (
-          <button
+          <Button
+            variant="plain"
+            size="auto"
             key={client.id}
             type="button"
             aria-pressed={selectedClient === client.id}
@@ -116,23 +117,23 @@ export function McpClientSetup() {
           >
             <img src={client.iconSrc} alt="" className="size-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{client.name}</span>
-          </button>
+          </Button>
         ))}
       </div>
       {activeConfig.type === "json" && (
         <label className="flex flex-wrap items-center gap-2 text-sm">
           Authentication
-          <select
+          <ChoiceSelect
             value={auth}
-            onChange={(event) => {
-              setAuth(event.target.value);
+            onValueChange={(v) => {
+              setAuth(v);
               setCopied(false);
             }}
-            className="rounded-lg border border-fd-border bg-fd-background px-3 py-2"
-          >
-            <option value="oauth">OAuth sign-in</option>
-            <option value="api-key">API key fallback</option>
-          </select>
+            options={[
+              { value: "oauth", label: "OAuth sign-in" },
+              { value: "api-key", label: "API key fallback" },
+            ]}
+          />
         </label>
       )}
       {error && (
@@ -145,7 +146,9 @@ export function McpClientSetup() {
           <code>{code}</code>
         </pre>
       </div>
-      <button
+      <Button
+        variant="plain"
+        size="auto"
         type="button"
         onClick={copyConfig}
         disabled={!code}
@@ -153,7 +156,7 @@ export function McpClientSetup() {
       >
         <HugeiconsIcon icon={copied ? Tick01Icon : Copy01Icon} size={16} aria-hidden="true" />
         {copied ? "Copied configuration" : "Copy configuration"}
-      </button>
+      </Button>
       <p className="m-0 text-xs leading-relaxed text-fd-muted-foreground">
         {activeConfig.type === "cli" || auth === "oauth"
           ? "Complete sign-in and review permissions in your browser when the client prompts you. OAuth support depends on your client and instance version."

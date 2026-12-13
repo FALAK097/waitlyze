@@ -3,6 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 import { reviewLogic, describeRule } from "@/lib/campaigns/logic-review.mjs";
 
@@ -207,10 +208,13 @@ export function LogicRulesEditor({
                     <span className="truncate">Edit {f.label}</span>
                   </Button>
                 ))}
-            <details className="text-micro wrap-anywhere">
-              <summary className="cursor-pointer">Advanced IDs</summary>
+            <Disclosure
+              className="wrap-anywhere"
+
+              title={<>Advanced IDs</>}
+            >
               {[rule.id, rule.fieldId, rule.targetId].filter(Boolean).join(" · ")}
-            </details>
+            </Disclosure>
             <SelectField
               label="When answer to"
               value={rule.fieldId}

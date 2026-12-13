@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useRef, useState } from "react";
 
+import { ColorPicker } from "@/components/reui/color-picker";
 import { ToolHandoffCta } from "@/components/tools/tool-handoff-cta";
 import {
   ToolCopyButton,
@@ -11,6 +12,7 @@ import {
 } from "@/components/tools/tool-ui";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trackToolEvent } from "@/lib/tools/analytics";
 import {
@@ -93,13 +95,15 @@ export function EmbedConfiguratorWidget({
             )}
           >
             <span className="truncate">waitlyze.com/w/launch?r=a8f2k9</span>
-            <button
+            <Button
+              variant="plain"
+              size="auto"
               type="button"
               onClick={() => setPreviewPhase("form")}
               className="shrink-0 font-sans text-micro font-medium underline"
             >
               Reset
-            </button>
+            </Button>
           </div>
         </div>
       );
@@ -126,7 +130,7 @@ export function EmbedConfiguratorWidget({
           )}
         >
           {config.showNameField ? (
-            <input
+            <Input
               type="text"
               placeholder="Your name or role"
               className={cn(
@@ -138,7 +142,7 @@ export function EmbedConfiguratorWidget({
               )}
             />
           ) : null}
-          <input
+          <Input
             type="email"
             value={sampleEmail}
             onChange={(e) => setSampleEmail(e.target.value)}
@@ -151,7 +155,9 @@ export function EmbedConfiguratorWidget({
                 : "border-product-border-control bg-white text-product-text-primary",
             )}
           />
-          <button
+          <Button
+            variant="plain"
+            size="auto"
             type="submit"
             style={{ backgroundColor: config.accentColor, color: config.buttonTextColor }}
             className={cn(
@@ -160,7 +166,7 @@ export function EmbedConfiguratorWidget({
             )}
           >
             {config.buttonText}
-          </button>
+          </Button>
         </div>
       </form>
     );
@@ -193,35 +199,27 @@ export function EmbedConfiguratorWidget({
               <Label htmlFor={accentColorId} className="text-caption font-medium">
                 Accent
               </Label>
-              <div className="flex h-10 items-center gap-2 rounded-lg border border-input bg-product-bg-surface px-2.5">
-                <input
-                  id={accentColorId}
-                  type="color"
-                  value={config.accentColor}
-                  onChange={(e) => update("accentColor", e.target.value)}
-                  className="size-6 cursor-pointer rounded border-0 bg-transparent"
-                />
-                <span className="font-product-mono text-micro text-product-text-secondary">
-                  {config.accentColor}
-                </span>
-              </div>
+              <ColorPicker
+                id={accentColorId}
+                format="hex"
+                value={config.accentColor}
+                onValueChange={(value) => {
+                  if (value) update("accentColor", value);
+                }}
+              />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor={buttonTextColorId} className="text-caption font-medium">
                 Button text
               </Label>
-              <div className="flex h-10 items-center gap-2 rounded-lg border border-input bg-product-bg-surface px-2.5">
-                <input
-                  id={buttonTextColorId}
-                  type="color"
-                  value={config.buttonTextColor}
-                  onChange={(e) => update("buttonTextColor", e.target.value)}
-                  className="size-6 cursor-pointer rounded border-0 bg-transparent"
-                />
-                <span className="font-product-mono text-micro text-product-text-secondary">
-                  {config.buttonTextColor}
-                </span>
-              </div>
+              <ColorPicker
+                id={buttonTextColorId}
+                format="hex"
+                value={config.buttonTextColor}
+                onValueChange={(value) => {
+                  if (value) update("buttonTextColor", value);
+                }}
+              />
             </div>
           </div>
           <ToolSegmentedControl
@@ -281,14 +279,16 @@ export function EmbedConfiguratorWidget({
             >
               {config.mode === "modal" || config.mode === "drawer" ? (
                 <div className="text-center">
-                  <button
+                  <Button
+                    variant="plain"
+                    size="auto"
                     type="button"
                     onClick={() => setOverlayOpen(true)}
                     style={{ backgroundColor: config.accentColor, color: config.buttonTextColor }}
                     className={cn("min-h-10 px-5 text-body font-semibold", rClass)}
                   >
                     Preview {config.mode}
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 renderWidgetCard()

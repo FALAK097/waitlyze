@@ -9,6 +9,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        plain: "border-0 bg-transparent text-inherit",
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
@@ -77,6 +78,10 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
+        "project-tab":
+          "min-h-10 min-w-0 gap-1.5 px-1 text-[0.8125rem] max-[360px]:flex-col max-[360px]:py-1.5",
+        "project-choice": "h-auto w-full gap-3 px-4 py-3.5 text-left whitespace-normal",
+        auto: "h-auto p-0",
         default:
           "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         filter: "h-auto min-h-11 px-0 py-2.5 text-sm",

@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -176,22 +177,13 @@ export function ToolSliderField({
           ) : null}
         </div>
       </div>
-      <input
-        type="range"
+      <Slider
         min={min}
         max={max}
         step={step}
         value={value}
-        aria-label={label}
-        onChange={(event) => {
-          const raw = event.target.value.trim();
-          if (!raw) return;
-          const parsed = Number(raw);
-          if (!Number.isNaN(parsed) && Number.isFinite(parsed)) {
-            onChange(Math.min(max, Math.max(min, parsed)));
-          }
-        }}
-        className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-product-bg-inset accent-product-text-primary"
+        label={label}
+        onValueChange={onChange}
       />
       {hint ? (
         <p id={hintId} className="text-micro text-product-text-muted">

@@ -26,7 +26,7 @@ export default async function NewWaitlistPage({ searchParams }) {
     ? resolved.blueprint[0]
     : resolved?.blueprint;
   const cookieBlueprint = verifyBlueprintCookieValue(cookieStore.get(BLUEPRINT_COOKIE_NAME)?.value);
-  const requestedBlueprintId = queryBlueprintId || cookieBlueprint?.id || null;
+  const requestedBlueprintId = queryBlueprintId || (!requestedKind && cookieBlueprint?.id) || null;
   const blueprintRecord = requestedBlueprintId
     ? await getActiveToolBlueprint(prisma, requestedBlueprintId, user.id)
     : null;
@@ -37,7 +37,7 @@ export default async function NewWaitlistPage({ searchParams }) {
     : isTemplateId(template)
       ? template
       : requestedKind === "FORM"
-        ? "form-beta-application"
+        ? "form-blank"
         : "simple";
 
   const initialKind =
@@ -86,6 +86,7 @@ export default async function NewWaitlistPage({ searchParams }) {
       <div className="mt-5">
         <CreateWaitlistDialog
           initialOpen
+          initialImport={resolved?.import === "1" && !initialBlueprint && initialKind === "FORM"}
           initialTemplateId={initialTemplateId}
           initialKind={initialKind}
           initialBlueprint={initialBlueprint}

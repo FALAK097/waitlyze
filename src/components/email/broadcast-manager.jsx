@@ -16,6 +16,7 @@ import {
   sendBroadcastTestEmail,
 } from "@/app/actions/emails";
 import { Button } from "@/components/ui/button";
+import { DateControl } from "@/components/ui/date-control";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -81,8 +82,6 @@ const summaryLabel = "w-27 shrink-0 text-xs text-product-text-secondary";
 const summaryValue = "min-w-0 flex-1 text-body font-medium wrap-anywhere";
 const stats = "m-0 text-caption text-product-text-secondary";
 const sentMessage = "block h-115 w-full rounded-product-control border-0 bg-white";
-const testInput =
-  "h-11 w-45 min-w-0 rounded-product-control border border-product-border-control bg-white px-2.5 text-caption max-sm:w-auto max-sm:flex-1 max-sm:text-base";
 const stepLabel = "m-0 text-micro font-bold tracking-widest text-product-text-secondary uppercase";
 const emptyPane = "max-w-107 py-1.5";
 const emptyPaneTitle = "m-0 mb-1.5! text-section";
@@ -95,18 +94,13 @@ const escapeText = (text) =>
     /[&<>"']/g,
     (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char],
   );
-// Founder-facing zone label for the schedule picker, and a browser-local
-// wall-clock formatter so min/values line up with what datetime-local shows.
+// Show the browser time zone used to interpret scheduled sends.
 const founderTimeZone = () => {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "your local time";
   } catch {
     return "your local time";
   }
-};
-const toLocalInputValue = (date) => {
-  const at = new Date(date);
-  return new Date(at.getTime() - at.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
 const starterContent = (draft) =>
   draft.editorDocument ||
@@ -287,19 +281,16 @@ function SendConfirmations({
           Schedule “{data.subject}” for {preview.count} subscriber
           {preview.count === 1 ? "" : "s"}? Eligibility is re-checked at send time.
         </p>
-        <Input
-          type="datetime-local"
-          className={testInput}
-          aria-label={`Scheduled send time (${founderTimeZone()})`}
+        <DateControl
+          withTime
+          timeZoneLabel="local time"
+          aria-label="Scheduled send time"
           value={scheduleAt}
-          // The minimum is derived from the live clock at render time; it is
-          // intentionally different between the SSR pass and the browser, so
-          // React's hydration warning is suppressed.
-          suppressHydrationWarning
-          min={toLocalInputValue(Date.now() + 5 * 60 * 1000)}
-          onChange={(event) => onScheduleAtChange(event.target.value)}
+          onValueChange={onScheduleAtChange}
         />
-        <span className={hint}>Times are in {founderTimeZone()}.</span>
+        <span className={hint} suppressHydrationWarning>
+          Times are in {founderTimeZone()}.
+        </span>
         <Button type="button" variant="default" onClick={onSchedule} disabled={busy || !scheduleAt}>
           {busyAction === "schedule" ? "Scheduling…" : "Confirm schedule"}
         </Button>

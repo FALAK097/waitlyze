@@ -647,6 +647,26 @@ export function ComposioIntegrationsPanel({
     }
   }
 
+  const [pendingMapping, setPendingMapping] = useState(null);
+  function applyMapping(args) {
+    setMapped(true);
+    const slug =
+      openToolkit === "notion"
+        ? "NOTION_INSERT_ROW_DATABASE"
+        : "GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND";
+    setTrigger("VERIFIED_SIGNUP");
+    setToolSlug(slug);
+    setSelectedToolMeta(
+      tools.find((item) => item.slug === slug) || {
+        slug,
+        name: openToolkit === "notion" ? "Add a page to Notion" : "Append values to spreadsheet",
+      },
+    );
+    setArgumentsDirty(true);
+    setArgumentsText(JSON.stringify(args, null, 2));
+    setActionError("");
+    toast.success("Columns mapped. Save the automation below.");
+  }
   function openToolkitDrawer(toolkitSlug) {
     drawerSessionRef.current += 1;
     activeSaveIdRef.current += 1;
@@ -665,6 +685,7 @@ export function ComposioIntegrationsPanel({
     activeSaveIdRef.current += 1;
     setOpenToolkit("");
     setConfirmDialog(null);
+    setPendingMapping(null);
     setToolSearch("");
     setDebouncedToolSearch("");
     setSavingAction(false);
@@ -1443,33 +1464,9 @@ export function ComposioIntegrationsPanel({
                       advanced={advanced}
                       onCopy={copyToken}
                       onApply={(args) => {
-                        const next = JSON.stringify(args, null, 2);
-                        if (
-                          argumentsDirty &&
-                          next !== argumentsText &&
-                          !window.confirm("Replace your current action inputs with these columns?")
-                        )
-                          return;
-                        setMapped(true);
-                        const slug =
-                          openToolkit === "notion"
-                            ? "NOTION_INSERT_ROW_DATABASE"
-                            : "GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND";
-                        setTrigger("VERIFIED_SIGNUP");
-                        setToolSlug(slug);
-                        setSelectedToolMeta(
-                          tools.find((item) => item.slug === slug) || {
-                            slug,
-                            name:
-                              openToolkit === "notion"
-                                ? "Add a page to Notion"
-                                : "Append values to spreadsheet",
-                          },
-                        );
-                        setArgumentsDirty(true);
-                        setArgumentsText(JSON.stringify(args, null, 2));
-                        setActionError("");
-                        toast.success("Columns mapped. Save the automation below.");
+                        if (argumentsDirty && JSON.stringify(args, null, 2) !== argumentsText)
+                          setPendingMapping(args);
+                        else applyMapping(args);
                       }}
                     />
                   )}
@@ -1707,6 +1704,17 @@ export function ComposioIntegrationsPanel({
         </SheetContent>
       </Sheet>
 
+      <ConfirmDialog
+        open={Boolean(pendingMapping)}
+        onOpenChange={(open) => {
+          if (!open) setPendingMapping(null);
+        }}
+        title="Replace action inputs?"
+        description="These columns will replace the inputs you edited."
+        confirmLabel="Replace inputs"
+        variant="default"
+        onConfirm={() => applyMapping(pendingMapping)}
+      />
       <ConfirmDialog
         open={Boolean(confirmDialog)}
         onOpenChange={(nextOpen) => {

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { reviewLogic } from "../campaigns/logic-review.mjs";
 import { snapshotTemplate, templateFormSchema } from "../templates/catalog.mjs";
 import { convertGoogleForm } from "./google-import.mjs";
+import { convertProvider, providers } from "./import-providers.mjs";
 import { convertTypeform, ImportError } from "./typeform-import.mjs";
 
 const settings = [
@@ -48,6 +49,7 @@ function parseSource(format, source) {
   if (format === "json") return JSON.parse(source);
   if (format === "googleforms") return convertGoogleForm(JSON.parse(source));
   if (format === "typeform") return convertTypeform(JSON.parse(source));
+  if (Object.hasOwn(providers, format)) return convertProvider(format, JSON.parse(source));
   if (format === "markdown") {
     const lines = source
       .trim()
@@ -103,7 +105,7 @@ export function inspectImport(format, source) {
       "Use version 1 with 1–60 questions. Remove unsupported settings, assets, payments and credentials.",
     );
   const { questions, rules = [], endings = [], settings: options = {} } = parsed.data;
-  const provider = format === "typeform" || format === "googleforms";
+  const provider = Object.hasOwn(providers, format);
   if (!questions.length && !(provider && options.collectEmail))
     return fail("Include at least one question.");
   if (Object.keys(options).some((k) => !settings.includes(k)))

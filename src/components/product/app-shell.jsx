@@ -254,7 +254,7 @@ function AccountMenu({ user, avatar }) {
           <DropdownMenuSeparator />
           <DropdownMenuItem className="cursor-pointer" onClick={openTour}>
             <HugeiconsIcon icon={Compass01Icon} aria-hidden="true" />
-            <span className="flex-1">Take a Tour</span>
+            <span className="flex-1">Getting started</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem

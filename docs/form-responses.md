@@ -25,7 +25,7 @@ Subscribe to `response.updated` for corrections. Match `data.signupId` to the or
 
 ## Move questions between forms
 
-In Projects, choose Form and Import. Paste up to 60 questions (128,000 characters), check the preview and choose **Create unpublished draft**. Reusing the same creation key retries the same project. Importing again from a new dialog creates another draft and uses another project slot.
+Import up to 60 questions (128,000 characters) into a private draft. Reusing the same creation key retries the same project. Importing again from a new dialog creates another draft and uses another project slot.
 
 For Markdown, put one text question on each bullet. A trailing `*` marks a required question. For CSV, keep the header and separate choices with `|`.
 
@@ -35,7 +35,11 @@ Your name,text,yes,
 Session,select,yes,Morning|Afternoon
 ```
 
-For **Google Forms** or **Typeform**, owners and admins can load a form by edit link or ID with one connected account for that app. You can also paste a form definition. Existing responses, grading, branching and media stay in the source app. Review questions and validation before publishing.
+Choose **Projects → New project → Import**. Paste a Google Forms editor link, Typeform, Tally, Jotform, Youform or Fillout link. You can also select the app and enter a form ID. Owners and admins can load questions with one connected account for that app in **Settings → Integrations**. Youform uses an API key for this request only.
+
+Alternatively, select the source and upload or paste its form definition as JSON. Waitlyze JSON, Markdown lists and question CSV files also work. Response spreadsheets contain answers and cannot recreate a form.
+
+Review the questions and required fields, choose a name and address, then select **Import draft**. Check the layout and rebuild any branching before publishing. Previous responses, media and grading stay in the original app.
 
 Google Forms accepts the JSON from the Forms API (`forms.get`). Text, standard choices, full dates, sections, ratings and scales carry over. Email collection creates an email field without requiring a Google login. Grids, file uploads and choices with a write-in option need manual setup.
 
@@ -65,7 +69,7 @@ Choose **Export questions** in the builder to keep IDs, rules and endings. The J
 
 Optional settings include `presentationMode`, `submissionPolicy`, `collectEmail`, `requireEmail`, `collectPhone`, `requirePhone`, `requireConsent`, `consentLabel`, `welcomeTitle`, `welcomeBody`, `welcomeButtonText`, `buttonText`, `showProgressBar`, `hiddenFields`, `label`, `placeholder`, `verification` and `doubleOptIn`. Review any outgoing links before publishing. Configure reviews, connections and notifications separately. Keep credentials, payments, external assets and response data out of the file.
 
-To preview without creating a project, send `format` and `source` to `POST /api/v1/forms/validate` with `campaigns:read` access or call `waitlyze_validate_form_import` with read access. Use `json`, `markdown`, `csv` or `typeform` and pass the source as a string. Check `valid` and `errors` before using the question preview and rule and ending counts.
+To preview without creating a project, send `format` and `source` to `POST /api/v1/forms/validate` with `campaigns:read` access or call `waitlyze_validate_form_import` with read access. Use `json`, `markdown`, `csv` `googleforms`, `typeform`, `tally`, `jotform`, `youform` or `fillout` and pass the source as a string. Check `valid` and `errors` before using the question preview and rule and ending counts.
 
 ## Reservations and booking links
 
@@ -88,6 +92,8 @@ If you enable the `response.reviewed` webhook, an approval or decline sends the 
 ## Delivery and files
 
 In **Form → Notifications**, choose whether to email workspace owners and enter up to five other recipients. Publish to apply changes. Instant notices can include answers, tags and the respondent’s email. Turn off response details for a link only. Daily summaries show counts without answers after midnight UTC. Choose qualified responses only to limit notifications to responses that earned points without being disqualified.
+
+For Google Sheets, copy the headings into A1 of an empty tab. Use the suggested A1 starting cell. A broad range like A:D can shift answers if an entire column is empty.
 
 For Notion, share the database with the connected account. Under **Connect**, choose the database link or ID, enter the title column for the response ID and match any answers to text columns by name. Test the paused automation before enabling it.
 

@@ -71,7 +71,7 @@ export async function renderMarkdownRoute(rawPath) {
 
 ## Core Capabilities
 - **Waitlists & Forms**: Launch branded waitlists (/w/[slug]) and standalone conversational, multi-step, classic, or landing forms (/f/[slug]).
-- **15 Question Types & Logic**: Collect NPS (0-10), star ratings, multi-selects, consent links, R2 file uploads, hidden UTM params, plus up to 50 conditional show/hide, score, tag, disqualify, and ending-route rules.
+- **18 Question Types & Logic**: Collect NPS (0-10), star ratings, multi-selects, consent links, R2 file uploads, hidden UTM params, plus up to 50 conditional show/hide, score, tag, disqualify, and ending-route rules.
 - **Unlimited Collection Guarantee**: Free shows 500 responses per UTC calendar month and never drops or shuts off overflow submissions.
 - **Referral Sharing & Credit**: Personal share links, points ledger, queue positions, velocity checks, and reward eligibility tracking. With double opt-in enabled, referred signups earn credit after email verification.
 - **Consent-Aware Email & Apps**: Connect your own verified email sender for confirmation emails, respondent receipts, broadcasts, and automations on Free, alongside signed webhooks and Composio app integrations in **Settings → Integrations**. Your email provider's charges and limits apply.
@@ -88,7 +88,7 @@ ${templates
 
 ## Frequently Asked Questions
 ### Is Waitlyze free to use?
-Yes. Free includes 1 workspace, 1 waitlist, 3 forms, all 15 field types, conditional logic, and up to 500 visible responses per UTC calendar month with unlimited collection. Pro is ${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year flat per workspace for unlimited workspaces, waitlists, forms, visible responses, teammates, partial draft capture, 50 MB uploads, branding removal, and custom domains.
+Yes. Free includes 1 workspace, 1 waitlist, 3 forms, all 18 field types, conditional logic, and up to 500 visible responses per UTC calendar month with unlimited collection. Pro is ${WAITLYZE_PRICING.pro.monthly.formatted}/month or ${WAITLYZE_PRICING.pro.annual.formatted}/year flat per workspace for unlimited workspaces, waitlists, forms, visible responses, teammates, partial draft capture, 50 MB uploads, branding removal, and custom domains.
 
 ### Do I need a website or coding skills?
 No. Publish hosted /w/[slug] waitlists or /f/[slug] forms directly, or embed inline, popup modal, drawer, floating button, or wrap existing HTML forms.
@@ -160,10 +160,10 @@ Waitlyze is built by Falak Gala. Questions or ideas? Email [Falak](mailto:suppor
     return buildMarkdownDoc({
       title: "Conversational Form Builder with Unlimited Collection | Waitlyze",
       description:
-        "Build conversational, multi-step, and classic forms with 15 field types, conditional logic, R2 uploads, and Form Insights.",
+        "Build conversational, multi-step, and classic forms with 18 field types, conditional logic, R2 uploads, and Form Insights.",
       path: "/form-builder",
       updated: "2026-12-11",
-      body: `Waitlyze includes a full conversational and multi-step form builder alongside viral waitlists.\n\n- **Free tier**: 3 forms + 1 waitlist, all 15 question types, conditional logic, 5 embed modes + AnyForm HTML form wrapper, and 500 visible responses per UTC calendar month (unlimited collection—never shuts off).\n- **Pro tier**: ${WAITLYZE_PRICING.pro.monthly.formatted}/mo or ${WAITLYZE_PRICING.pro.annual.formatted}/yr flat per workspace for unlimited forms, unlimited visible/exportable responses, partial submissions, 50 MB Cloudflare R2 uploads, custom domains, and branding removal.\n- **Analytics & Insights**: Real-time completion funnel, NPS net score breakdown, choice bar charts, rating histograms, and dynamic \`cf:<fieldId>\` CSV exports.`,
+      body: `Waitlyze includes a full conversational and multi-step form builder alongside viral waitlists.\n\n- **Free tier**: 3 forms + 1 waitlist, all 18 question types, conditional logic, 5 embed modes + AnyForm HTML form wrapper, and 500 visible responses per UTC calendar month (unlimited collection—never shuts off).\n- **Pro tier**: ${WAITLYZE_PRICING.pro.monthly.formatted}/mo or ${WAITLYZE_PRICING.pro.annual.formatted}/yr flat per workspace for unlimited forms, unlimited visible/exportable responses, partial submissions, 50 MB Cloudflare R2 uploads, custom domains, and branding removal.\n- **Analytics & Insights**: Real-time completion funnel, NPS net score breakdown, choice bar charts, rating histograms, and dynamic \`cf:<fieldId>\` CSV exports.`,
       related: [
         { title: "Interactive Demo", path: "/demo", description: "Try conversational flow live" },
         {
@@ -284,7 +284,7 @@ Explore the [features](${canonical("/features")}) or [pricing](${canonical("/pri
 
 | Plan | Price | Core limits and features |
 | --- | --- | --- |
-| Free | ${WAITLYZE_PRICING.free.formatted} forever | 1 workspace, 1 waitlist + 3 forms, 1 member, 500 visible responses per UTC calendar month (unlimited response collection — never shuts off), all 15 field types, conditional logic, lead scoring, 10 MB R2 uploads, referrals, Form Insights, email tools & receipts with your own sender, CSV export. |
+| Free | ${WAITLYZE_PRICING.free.formatted} forever | 1 workspace, 1 waitlist + 3 forms, 1 member, 500 visible responses per UTC calendar month (unlimited response collection — never shuts off), all 18 field types, conditional logic, lead scoring, 10 MB R2 uploads, referrals, Form Insights, email tools & receipts with your own sender, CSV export. |
 | Pro monthly | ${WAITLYZE_PRICING.pro.monthly.formatted}/month | Unlimited workspaces, waitlists, forms, visible responses, and teammates, partial draft capture, 50 MB R2 uploads, branding removal, custom domains. |
 | Pro annual | ${WAITLYZE_PRICING.pro.annual.formatted}/year (${WAITLYZE_PRICING.pro.annual.monthlyEquivalentFormatted}/month equivalent) | The same Pro features, billed annually |
 
@@ -845,7 +845,7 @@ ${tools.map((t) => `- [${t.title}](${canonical(t.path)}): ${t.targetJob}`).join(
           path: "/tools/form-cost-calculator",
           description: "Model annual savings",
         },
-        { title: "Form Builder", path: "/form-builder", description: "Explore all 15 field types" },
+        { title: "Form Builder", path: "/form-builder", description: "Explore all 18 field types" },
       ],
     });
   }

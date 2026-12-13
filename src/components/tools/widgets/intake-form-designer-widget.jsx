@@ -18,6 +18,7 @@ import {
 } from "@/components/tools/tool-ui";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ChoiceSelect } from "@/components/ui/choice-select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -282,17 +283,14 @@ export function IntakeFormDesignerWidget({
                   )}
                 </Label>
                 {field.type === "select" ? (
-                  <select
+                  <ChoiceSelect
                     aria-label={field.label}
-                    className="h-9 rounded-lg border border-input bg-product-bg-surface px-2.5 text-caption text-product-text-primary"
-                  >
-                    <option value="">{field.placeholder || "Select an option"}</option>
-                    {field.options.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
+                    defaultValue=""
+                    options={[
+                      { value: "", label: field.placeholder || "Select an option" },
+                      ...field.options.map((value) => ({ value, label: value })),
+                    ]}
+                  />
                 ) : field.type === "checkbox" ? (
                   <label className="inline-flex items-center gap-2 text-caption text-product-text-secondary">
                     <Checkbox />

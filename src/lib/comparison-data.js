@@ -92,7 +92,7 @@ export const waitlyze = {
       items: [
         "1 workspace: 1 waitlist + 3 conversational/multi-step forms",
         "500 visible responses/month (unlimited collection, never cuts off)",
-        "All 15 field types, conditional logic, lead scoring & 10 MB uploads",
+        "All 18 field types, conditional logic, lead scoring & 10 MB uploads",
         "Email tools & respondent receipts with your own sender",
       ],
     },
@@ -799,7 +799,7 @@ export const competitors = [
     verdict:
       "Choose Waitlyze when you need conversational intake forms, pre-launch viral waitlists, and flat pricing with BYO Resend.",
     chooseWaitlyze: [
-      "Multi-step & conversational forms with 15 field types and logic rules",
+      "Multi-step & conversational forms with 18 field types and logic rules",
       "Viral waitlists with verified queue jumps and point ledgers",
       "No escalating contact-band bills—flat $15/mo Pro with BYO Resend",
     ],

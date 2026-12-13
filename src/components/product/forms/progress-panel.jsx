@@ -2,6 +2,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { ChoiceSelect } from "@/components/ui/choice-select";
+import { Disclosure } from "@/components/ui/disclosure";
 
 const sample = {
   starts: 100,
@@ -27,18 +29,15 @@ export function ProgressPanel({ progress, timeZone }) {
         <h3 className="font-semibold">Form progress</h3>
         <div className="flex items-center gap-2">
           {versions.length > 1 && (
-            <select
-              className="rounded-md border border-product-border-subtle bg-product-bg-surface p-2"
+            <ChoiceSelect
               aria-label="Published version"
-              value={current?.revision || versions[0].revision}
-              onChange={(e) => setSelected(e.target.value)}
-            >
-              {versions.map((v) => (
-                <option key={v.revision} value={v.revision}>
-                  Version {v.revision}
-                </option>
-              ))}
-            </select>
+              value={String(current?.revision || versions[0].revision)}
+              onValueChange={setSelected}
+              options={versions.map((v) => ({
+                value: String(v.revision),
+                label: "Version " + v.revision,
+              }))}
+            />
           )}
           <Button
             size="sm"
@@ -97,8 +96,7 @@ export function ProgressPanel({ progress, timeZone }) {
               ))}
             </tbody>
           </table>
-          <details className="text-caption text-product-text-secondary">
-            <summary className="cursor-pointer">How counts work</summary>
+          <Disclosure title={<>How counts work</>}>
             <p className="mt-2">
               Starts count the first interaction per visit in {timeZone}. Resuming counts once.
               Reached counts visits to each page or question, excluding skipped steps. Finished
@@ -111,7 +109,7 @@ export function ProgressPanel({ progress, timeZone }) {
               {progress.more ? "Only the latest ten versions with activity are shown." : ""}{" "}
               Collection counts include direct submissions and locked responses.
             </p>
-          </details>
+          </Disclosure>
         </>
       )}
       <div className="grid gap-1 border-t border-product-border-subtle pt-3 text-caption">

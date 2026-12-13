@@ -4,6 +4,8 @@ import { toast } from "sonner";
 
 import { SelectField } from "@/components/product/snapshot-editor-fields";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
@@ -158,17 +160,15 @@ export function ResponseViews({ reviewsEnabled, id, fields, config, onApply }) {
               {input("maxScore")}
             </div>
             {input("tag", "text")}
-            <details>
-              <summary className="cursor-pointer text-caption">Choose and reorder columns</summary>
+            <Disclosure title={<>Choose and reorder columns</>}>
               {fields.map((f) => (
                 <label key={f.id} className="my-2 flex items-center gap-2 text-caption">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={draft.columns.includes(f.id)}
-                    onChange={(e) =>
+                    onCheckedChange={(checked) =>
                       setDraft({
                         ...draft,
-                        columns: e.target.checked
+                        columns: checked
                           ? [...draft.columns, f.id]
                           : draft.columns.filter((id) => id !== f.id),
                       })
@@ -195,7 +195,7 @@ export function ResponseViews({ reviewsEnabled, id, fields, config, onApply }) {
                   </Button>
                 </div>
               ))}
-            </details>
+            </Disclosure>
             <Button
               onClick={() => {
                 onApply(draft);

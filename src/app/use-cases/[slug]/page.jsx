@@ -52,7 +52,7 @@ export default async function UseCaseDetailPage({ params }) {
   const faqs = [
     [
       `Can I run ${item.title} on the Free plan?`,
-      "Yes. Waitlyze Free includes 1 waitlist and 3 forms per workspace, all 15 question types, conditional logic, embeds, and 500 visible responses per month with unlimited response collection.",
+      "Yes. Waitlyze Free includes 1 waitlist and 3 forms per workspace, all 18 question types, conditional logic, embeds, and 500 visible responses per month with unlimited response collection.",
     ],
   ];
 

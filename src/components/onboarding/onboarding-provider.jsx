@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -19,11 +20,11 @@ export function OnboardingProvider({ children, initialOpen, userName }) {
   const [open, setOpen] = useState(false);
   const [entry, setEntry] = useState(initialOpen ? "first_run" : "account_menu");
 
+  const pathname = usePathname();
+  // The empty Projects view already offers the three starting paths.
   useEffect(() => {
-    if (!initialOpen) return;
-    const timer = window.setTimeout(() => setOpen(true), 350);
-    return () => window.clearTimeout(timer);
-  }, [initialOpen]);
+    if (initialOpen && pathname === "/waitlists") void completeOnboarding().catch(() => {});
+  }, [initialOpen, pathname]);
 
   const openTour = useCallback(() => {
     setEntry("account_menu");

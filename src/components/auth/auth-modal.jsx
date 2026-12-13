@@ -162,7 +162,7 @@ export function AuthModal({
             <DialogDescription>
               <span className="mt-3 block text-left text-sm leading-relaxed text-product-text-secondary">
                 {description ||
-                  "Create your account or sign in with Google. Your first waitlist is just a few steps away."}
+                  "Sign in with Google to create a waitlist, build a form or import one."}
               </span>
             </DialogDescription>
           </DialogHeader>

@@ -74,7 +74,7 @@ Waitlyze is the open-source form builder and waitlist software for modern teams.
 - Alternatives: ${SITE_URL}/alternatives
 - Security & Compliance: ${SITE_URL}/security, ${SITE_URL}/dpa, ${SITE_URL}/subprocessors
 - Zero-code hosted pages (/w/slug & /f/slug) and embed widgets (/js/embed.js supporting inline, modal, drawer, fab, triggers, and AnyForm wrapForm)
-- 15 field types, conditional show/hide rules, lead scoring, tags, branching endings, R2 uploads, and Form Insights
+- 18 field types, conditional show/hide rules, lead scoring, tags, branching endings, R2 uploads, and Form Insights
 - Verified referral engine with points, leaderboards, and queue ranking
 - Email receipts, broadcasts, and automations (BYO Resend sender) plus Composio app automations
 - Public REST API v1 (/api/v1/forms, /api/v1/waitlists, /api/v1/sign_up, /api/v1/sign_up/partial), webhooks, and 70-tool MCP server
@@ -90,7 +90,7 @@ To integrate Waitlyze:
 ---
 
 ## 3. Pricing, Limits & Buying Fit
-- Free: ${WAITLYZE_PRICING.free.formatted}; 1 workspace with 1 waitlist + 3 forms, and 1 member. The first 500 responses per UTC calendar month are visible and exportable; responses above 500 continue collecting and saving cleanly without cutting off forms, and unlock immediately on Pro upgrade or reset each new UTC month. All 15 field types, logic rules, 10 MB uploads, analytics, Form Insights, and referrals are included.
+- Free: ${WAITLYZE_PRICING.free.formatted}; 1 workspace with 1 waitlist + 3 forms, and 1 member. The first 500 responses per UTC calendar month are visible and exportable; responses above 500 continue collecting and saving cleanly without cutting off forms, and unlock immediately on Pro upgrade or reset each new UTC month. All 18 field types, logic rules, 10 MB uploads, analytics, Form Insights, and referrals are included.
 - Pro monthly: ${WAITLYZE_PRICING.pro.monthly.formatted} per month in USD.
 - Pro annual: ${WAITLYZE_PRICING.pro.annual.formatted} per year in USD (${WAITLYZE_PRICING.pro.annual.monthlyEquivalentFormatted} per month equivalent).
 - Pro includes unlimited workspaces, unlimited waitlists & forms, unlimited visible responses, unlimited members, partial draft capture, 50 MB R2 uploads, branding removal, and custom domains.

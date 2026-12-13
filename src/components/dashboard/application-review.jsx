@@ -3,6 +3,10 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { ChoiceSelect } from "@/components/ui/choice-select";
+import { ConfirmAction } from "@/components/ui/confirm-action";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Textarea } from "@/components/ui/textarea";
 import { reviewStates } from "@/lib/forms/review-states.mjs";
 
 function ReviewEditor({ data, save, busy }) {
@@ -23,31 +27,31 @@ function ReviewEditor({ data, save, busy }) {
       <div className="grid gap-2 sm:grid-cols-2">
         <label>
           Reviewer
-          <select
+          <ChoiceSelect
+            aria-label="Reviewer"
             className={control}
             value={assigneeId || ""}
-            onChange={(e) => setAssignee(e.target.value || null)}
-          >
-            <option value="">Unassigned</option>
-            {reviewers.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
+            onValueChange={(id) => setAssignee(id || null)}
+            options={[
+              { value: "", label: "Unassigned" },
+              ...reviewers.map((u) => ({ value: u.id, label: u.name })),
+            ]}
+          />
         </label>
         <label>
           Decision
-          <select className={control} value={state} onChange={(e) => setState(e.target.value)}>
-            {reviewStates.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
+          <ChoiceSelect
+            aria-label="Decision"
+            className={control}
+            value={state}
+            onValueChange={setState}
+            options={reviewStates.map((label) => ({ value: label, label }))}
+          />
         </label>
       </div>
       <label>
         Private notes
-        <textarea
+        <Textarea
           className={control}
           rows={3}
           maxLength={2000}
@@ -79,8 +83,7 @@ function ReviewEditor({ data, save, busy }) {
         Save review
       </Button>
       {review.history.length > 0 && (
-        <details>
-          <summary className="cursor-pointer py-1">Review history</summary>
+        <Disclosure title={<>Review history</>}>
           {review.history.toReversed().map((entry, i) => (
             <p key={i} className="my-2 wrap-anywhere">
               {new Date(entry.at).toLocaleString()} · {person(entry.by)} · {entry.state} ·{" "}
@@ -88,7 +91,7 @@ function ReviewEditor({ data, save, busy }) {
               {entry.notesChanged ? " · Notes edited" : ""}
             </p>
           ))}
-        </details>
+        </Disclosure>
       )}
     </section>
   );
@@ -160,21 +163,17 @@ export function ApplicationReview({ id, response, onSaved }) {
         <p className="text-caption">Reservation canceled</p>
       ) : (
         data.canCancel && (
-          <Button
+          <ConfirmAction
             size="sm"
             variant="outline"
             disabled={busy}
-            onClick={() => {
-              if (
-                window.confirm(
-                  "Release all places and disable the edit link? The response will stay in your inbox.",
-                )
-              )
-                void save({ action: "cancel" });
-            }}
+            title="Cancel this reservation?"
+            description="This releases the places and disables the edit link. The response stays in your inbox."
+            confirmLabel="Cancel reservation"
+            onConfirm={() => save({ action: "cancel" })}
           >
             Cancel reservation
-          </Button>
+          </ConfirmAction>
         )
       )}
     </div>

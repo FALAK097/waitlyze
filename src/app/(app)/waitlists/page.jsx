@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { ProjectChoices } from "@/components/onboarding/product-tour";
 import { ProductContentSkeleton } from "@/components/product/content-skeleton";
 import { CreateWaitlistDialog } from "@/components/product/create-waitlist-dialog";
 import { WaitlistRowActions } from "@/components/product/waitlist-row-actions";
@@ -216,31 +217,13 @@ function WaitlistsTable({ waitlists, query, status, kind, sort }) {
   );
 }
 
-function WaitlistsEmptyState({
-  query,
-  status,
-  kind,
-  sort,
-  hasFilters,
-  workspaceId,
-  canManageBilling,
-}) {
+function WaitlistsEmptyState({ query, status, kind, sort, hasFilters }) {
   if (!hasFilters) {
     return (
       <div className={waitlistEmpty}>
-        <h2 className="mb-2! text-xl">Build a waitlist or an interactive form.</h2>
-        <p>
-          Launch a viral waitlist with referral queues, or publish a conversational form in minutes.
-        </p>
-        <div className="mt-5">
-          <CreateWaitlistDialog
-            initialKind={kind}
-            key={kind}
-            first
-            workspaceId={workspaceId}
-            canManageBilling={canManageBilling}
-          />
-        </div>
+        <h2 className="mb-2! text-xl">What would you like to create?</h2>
+        <p className="mb-5!">Preview your draft and publish when you’re ready.</p>
+        <ProjectChoices />
       </div>
     );
   }
@@ -279,7 +262,6 @@ async function WaitlistsResults({ results }) {
 async function renderWaitlistsResults({
   userId,
   workspaceId,
-  canManageBilling,
   query,
   status,
   kind,
@@ -398,8 +380,6 @@ async function renderWaitlistsResults({
       kind={kind}
       sort={sort}
       hasFilters={hasFilters}
-      workspaceId={workspaceId}
-      canManageBilling={canManageBilling}
     />
   );
 }
@@ -433,7 +413,6 @@ export default async function WaitlistsPage({ searchParams }) {
       renderWaitlistsResults({
         userId: user.id,
         workspaceId: workspace.id,
-        canManageBilling,
         query,
         status,
         kind,
@@ -442,6 +421,8 @@ export default async function WaitlistsPage({ searchParams }) {
       }),
     ),
   ]);
+  if (usage?.waitlistsUsed === 0 && usage.formsUsed === 0 && !query && !kind && !status)
+    return <section aria-label="Projects">{results}</section>;
   return (
     <WaitlistSearchProvider query={query}>
       <section aria-label="Projects">

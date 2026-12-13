@@ -2,6 +2,11 @@
 import { useState, useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ConfirmAction } from "@/components/ui/confirm-action";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { focusField } from "@/lib/forms/focus-field";
 
 import { RichFieldInput } from "./rich-field-inputs";
@@ -56,7 +61,7 @@ export function PrivateLink({ slug, token, expires }) {
         {copied ? "Link copied" : draft ? "Copy resume link" : "Copy edit link"}
       </Button>
       {fallback && (
-        <input
+        <Input
           aria-label="Private link"
           className="w-full"
           readOnly
@@ -84,21 +89,19 @@ export function DraftControls({ waitListId, slug, collectEmail, initialDraft, bu
     }
   }
   return (
-    <details className="mt-5 text-left text-sm text-wl-text" data-ph-no-capture="">
-      <summary className="cursor-pointer py-2 font-medium underline underline-offset-4">
-        Save and finish later
-      </summary>
+    <Disclosure
+      className="mt-5 text-left text-sm text-wl-text"
+      data-ph-no-capture=""
+      variant="link"
+      title={<>Save and finish later</>}
+    >
       <p>
         The form owner can see unfinished answers for up to seven days. This browser also keeps a
         copy when storage is available.
       </p>
       {collectEmail && (
         <label className="my-3 flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={reminder}
-            onChange={(e) => setReminder(e.target.checked)}
-          />
+          <Checkbox checked={reminder} onCheckedChange={setReminder} />
           Email me a reminder tomorrow
         </label>
       )}
@@ -110,16 +113,16 @@ export function DraftControls({ waitListId, slug, collectEmail, initialDraft, bu
               ? "Replace private link"
               : "Get private link"}
         </Button>
-        <Button
-          type="button"
+        <ConfirmAction
           variant="ghost"
           disabled={busy}
-          onClick={() => {
-            if (window.confirm("Delete your draft and disable its link?")) void save(true);
-          }}
+          title="Discard this draft?"
+          description="Your answers will be deleted and the resume link will stop working."
+          confirmLabel="Discard draft"
+          onConfirm={() => save(true)}
         >
           Discard draft
-        </Button>
+        </ConfirmAction>
       </div>
       {saved && (
         <Button
@@ -135,7 +138,7 @@ export function DraftControls({ waitListId, slug, collectEmail, initialDraft, bu
       )}
       {error && <p role="alert">{error}</p>}
       {saved && <PrivateLink key={saved.token} slug={slug} {...saved} />}
-    </details>
+    </Disclosure>
   );
 }
 
@@ -213,7 +216,7 @@ export function PrivateResponse({ waitListId, formConfig, children }) {
       )}
       {error && <p role="alert">{error.message}</p>}
       {error?.previous && (
-        <textarea
+        <Textarea
           aria-label="Previous answers"
           readOnly
           value={JSON.stringify(error.previous, null, 2)}
@@ -229,16 +232,16 @@ export function PrivateResponse({ waitListId, formConfig, children }) {
           {record ? "Save changes" : draft ? "Resume draft" : "Edit response"}
         </Button>
         {draft && (
-          <Button
-            type="button"
+          <ConfirmAction
             variant="ghost"
             disabled={busy}
-            onClick={() => {
-              if (window.confirm("Delete your draft and disable its link?")) void submit("discard");
-            }}
+            title="Discard this draft?"
+            description="Your answers will be deleted and the resume link will stop working."
+            confirmLabel="Discard draft"
+            onConfirm={() => submit("discard")}
           >
             Discard draft
-          </Button>
+          </ConfirmAction>
         )}
         <Button
           type="button"

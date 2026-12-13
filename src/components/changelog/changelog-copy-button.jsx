@@ -5,6 +5,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
+
 export function ChangelogCopyButton({ releaseId, version }) {
   const [copied, setCopied] = useState(false);
 
@@ -23,7 +25,9 @@ export function ChangelogCopyButton({ releaseId, version }) {
   }
 
   return (
-    <button
+    <Button
+      variant="plain"
+      size="auto"
       type="button"
       onClick={copy}
       title={`Copy link to ${version}`}
@@ -36,6 +40,6 @@ export function ChangelogCopyButton({ releaseId, version }) {
         aria-hidden="true"
         className={copied ? "text-fd-primary" : ""}
       />
-    </button>
+    </Button>
   );
 }

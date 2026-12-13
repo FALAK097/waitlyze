@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -159,7 +160,9 @@ export function ConnectAiButton({ className = "" }) {
 
   return (
     <>
-      <button
+      <Button
+        variant="plain"
+        size="auto"
         type="button"
         onClick={handleOpen}
         className={`wl-secondary-button cursor-pointer ${className}`}
@@ -192,7 +195,7 @@ export function ConnectAiButton({ className = "" }) {
           />
         </span>
         <span className="tracking-tight">Connect your AI</span>
-      </button>
+      </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[92vh] w-[calc(100vw-2rem)] min-w-0 overflow-y-auto rounded-2xl border border-neutral-200/90 bg-white p-5 text-neutral-900 shadow-xl sm:w-full sm:max-w-xl sm:p-6">
@@ -275,7 +278,9 @@ export function ConnectAiButton({ className = "" }) {
                   <HugeiconsIcon icon={ArrowRight01Icon} size={15} aria-hidden="true" />
                 </a>
 
-                <button
+                <Button
+                  variant="plain"
+                  size="auto"
                   type="button"
                   onClick={() => setView("coding-agents")}
                   className="group flex cursor-pointer items-center justify-between rounded-xl border border-neutral-200/90 bg-white p-3.5 text-left transition-all hover:border-neutral-900 hover:shadow-2xs"
@@ -299,7 +304,7 @@ export function ConnectAiButton({ className = "" }) {
                     className="text-neutral-400 transition-colors group-hover:text-neutral-900"
                     aria-hidden="true"
                   />
-                </button>
+                </Button>
               </div>
 
               {/* Conversational Auto-Connect Box */}
@@ -317,7 +322,9 @@ export function ConnectAiButton({ className = "" }) {
                     {CONNECTION_PROMPT}
                   </div>
                 </div>
-                <button
+                <Button
+                  variant="plain"
+                  size="auto"
                   type="button"
                   onClick={handleCopyPrompt}
                   className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-black active:scale-[0.99]"
@@ -331,21 +338,23 @@ export function ConnectAiButton({ className = "" }) {
                   <span>
                     {copiedPrompt ? "Copied connection prompt!" : "Copy connection prompt"}
                   </span>
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
             <div className="mt-4 min-w-0 space-y-3">
               {/* Back to Options Navigation */}
               <div className="flex items-center">
-                <button
+                <Button
+                  variant="plain"
+                  size="auto"
                   type="button"
                   onClick={() => setView("main")}
                   className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-neutral-600 transition-colors hover:text-neutral-900"
                 >
                   <HugeiconsIcon icon={ArrowLeft01Icon} size={14} aria-hidden="true" />
                   <span>Back to all options</span>
-                </button>
+                </Button>
               </div>
 
               {/* Responsive Coding Agent Pill Selector */}
@@ -353,7 +362,9 @@ export function ConnectAiButton({ className = "" }) {
                 {MCP_CLIENT_CONFIGS.map((client) => {
                   const isActive = selectedClient === client.id;
                   return (
-                    <button
+                    <Button
+                      variant="plain"
+                      size="auto"
                       key={client.id}
                       type="button"
                       onClick={() => setSelectedClient(client.id)}
@@ -370,7 +381,7 @@ export function ConnectAiButton({ className = "" }) {
                         aria-hidden="true"
                       />
                       <span className="truncate">{client.name}</span>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -382,7 +393,9 @@ export function ConnectAiButton({ className = "" }) {
                 </pre>
               </div>
 
-              <button
+              <Button
+                variant="plain"
+                size="auto"
                 type="button"
                 onClick={handleCopyConfig}
                 className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-black active:scale-[0.99]"
@@ -394,7 +407,7 @@ export function ConnectAiButton({ className = "" }) {
                   aria-hidden="true"
                 />
                 <span>{copiedConfig ? "Copied configuration!" : "Copy configuration"}</span>
-              </button>
+              </Button>
             </div>
           )}
 

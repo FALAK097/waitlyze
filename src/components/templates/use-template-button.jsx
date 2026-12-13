@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { useOpenAuthModal } from "@/components/auth/auth-modal-provider";
+import { Button } from "@/components/ui/button";
 
 /**
  * Navigates to template creation when signed in or opens the sign-in modal
@@ -40,8 +41,15 @@ export function UseTemplateButton({ templateId, templateName, kind, className, c
   }
 
   return (
-    <button type="button" onClick={handleClick} disabled={checking} className={className}>
+    <Button
+      variant="plain"
+      size="auto"
+      type="button"
+      onClick={handleClick}
+      disabled={checking}
+      className={className}
+    >
       {children}
-    </button>
+    </Button>
   );
 }

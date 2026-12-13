@@ -1,19 +1,19 @@
 ---
 title: Publishing
-description: "Publish waitlist drafts, pause signup intake, and roll back to an earlier published revision safely without losing your content."
+description: "Publish waitlists and forms, pause responses, and roll back to an earlier published revision safely without losing your content."
 ---
 
 Publication copies a saved draft revision into the live slot. It never edits content - it only decides which saved revision visitors see.
 
 ## Lifecycle states
 
-| Status | Accepts signups? | What visitors see |
+| Status | Accepts submissions? | What visitors see |
 | --- | --- | --- |
-| `Draft` | No | Nothing public. The waitlist is private. |
+| `Draft` | No | Nothing public. Your draft is private. |
 | `Published` | Yes, if a valid published revision exists | The published revision at the hosted URL, embed, or custom domain. |
-| `Paused` | No | Existing subscriber records remain, but no new intake. |
+| `Paused` | No | Existing responses are saved. |
 
-There is no separate archived state in the current product. Delete is permanent and lives in waitlist settings.
+There is no separate archived state in the current product. Delete is permanent and lives in project settings.
 
 ## Who can change state
 
@@ -31,7 +31,9 @@ Members without publish rights see `Admin required` in Overview readiness and gu
 <Steps>
 <Step>
 ### Publish the reviewed draft
-In Page → `#publication-actions`, choose **Publish** with the current draft revision number. The call is revision-checked: if someone saved a newer draft first, reload and retry instead of overwriting.
+In **Builder**, choose **Publish**. Check the preview and confirm you reviewed it, then choose **Publish form** or **Publish waitlist**. Later edits stay private until you publish again.
+
+If email confirmation is enabled, connect an email sender or select **Turn off email confirmation** to accept signups immediately without verifying addresses.
 </Step>
 <Step>
 ### Pause when you need to stop intake

@@ -20,6 +20,7 @@ import { StatusBadge } from "@/components/product/waitlist-page-content";
 import { PhoneInput } from "@/components/reui/phone-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 import {
   evaluateFormLogic,
@@ -952,10 +953,11 @@ function SignupFormInner({
 
   const trace = preview && (
     <div className="mb-3">
-      <details className="mb-4 rounded-lg border border-wl-input-border p-3 text-left text-sm text-wl-text">
-        <summary className="cursor-pointer font-semibold">
-          Preview path · {logic.bonusPoints} points
-        </summary>
+      <Disclosure
+        className="mb-4 rounded-lg border border-wl-input-border p-3 text-left text-sm text-wl-text"
+        triggerClassName="cursor-pointer font-semibold"
+        title={<>Preview path · {logic.bonusPoints} points</>}
+      >
         <ol className="my-3 list-decimal space-y-1 pl-5">
           {(isStepFlow
             ? makeFormSteps({
@@ -984,7 +986,7 @@ function SignupFormInner({
             statusPage.heading}
           {logic.disqualified ? " · Disqualified" : ""}
         </p>
-      </details>
+      </Disclosure>
       <div className="flex justify-end gap-2">
         {result && (
           <Button variant="outline" type="button" size="sm" onClick={() => setResult(null)}>

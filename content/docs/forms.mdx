@@ -1,9 +1,17 @@
 ---
 title: Forms, surveys & logic
-description: "Create conversational, multi-step, and classic forms with 15 field types, conditional logic, file uploads, and Form Insights."
+description: "Create conversational, multi-step, and classic forms with 18 field types, conditional logic, file uploads, and Form Insights."
 ---
 
 Every Waitlyze workspace includes **Projects** for both **Waitlists** (`/w/[slug]`) and **Forms** (`/f/[slug]`). Free workspaces include **1 waitlist and 3 forms**, displaying up to **500 responses per UTC calendar month** with unlimited response collection so forms never cut off.
+
+## Import a form
+
+Choose **Projects → New project → Import**. Paste a Google Forms editor link, Typeform, Tally, Jotform, Youform or Fillout link. You can also select the app and enter a form ID. Owners and admins can load questions with a connected account for that app in **Settings → Integrations**. If several accounts are connected, choose the account that owns the form. Youform uses an API key for this request only.
+
+Alternatively, select the source and upload or paste its form definition as JSON. Waitlyze JSON, Markdown lists and question CSV files also work. Response spreadsheets contain answers and cannot recreate a form.
+
+Review the questions and required fields, choose a name and address, then select **Import draft**. Check the layout and rebuild any branching before publishing. Previous responses, media and grading stay in the original app.
 
 ## Presentation modes
 
@@ -18,7 +26,7 @@ Choose **Try form** in the builder to walk through your draft without saving ans
 
 ## Field types & collection rules
 
-Waitlyze supports up to **60 fields** across **15 types**: Short text, Long text, Number, Dropdown (`select`), Multi-select, Checkbox, Legal consent (`consentUrl`), Star rating (`3-10`), NPS scale (`0-10`), Date, URL, E.164 Phone, File upload (Cloudflare R2: `10 MB` Free / `50 MB` Pro), Hidden URL param, and Statement card.
+Waitlyze supports up to **60 fields** across **18 types**: Short text, Long text, Number, Dropdown (`select`), Multi-select, Checkbox, Legal consent (`consentUrl`), Star rating (`3-10`), NPS scale (`0-10`), Date, Date range, Group, Address, URL, E.164 Phone, File upload (Cloudflare R2: `10 MB` Free / `50 MB` Pro), Hidden URL param, and Statement card.
 
 - **Submission policy**: Choose **One response per email** (`unique_email`), **Allow repeat email responses** (`allow_multiple`), or **Anonymous (no email required)**.
 - **URL prefill & hidden fields**: Query params populate matching field IDs or `hiddenFields` automatically (`utm_campaign`, `plan`, etc.).

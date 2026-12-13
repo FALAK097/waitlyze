@@ -51,7 +51,7 @@ export default async function FeatureDetailPage({ params }) {
   const faqs = [
     [
       `Is ${feature.title} included on the Free plan?`,
-      `Core Waitlyze capabilities—including 1 waitlist, 3 forms, all 15 field types, logic, and 500 visible responses per month (unlimited collection)—are available on Free. Pro ($15/mo or $119/yr) unlocks unlimited workspaces/projects, full response history, partial draft capture, 50 MB R2 uploads, and custom domains.`,
+      `Core Waitlyze capabilities—including 1 waitlist, 3 forms, all 18 field types, logic, and 500 visible responses per month (unlimited collection)—are available on Free. Pro ($15/mo or $119/yr) unlocks unlimited workspaces/projects, full response history, partial draft capture, 50 MB R2 uploads, and custom domains.`,
     ],
   ];
 

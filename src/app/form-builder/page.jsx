@@ -12,7 +12,7 @@ export const revalidate = 3600;
 export const metadata = {
   title: { absolute: "Conversational Form Builder with Unlimited Collection | Waitlyze" },
   description:
-    "Build conversational, multi-step, and classic forms with 15 field types, conditional logic, lead scoring, R2 file uploads, and Form Insights. Free includes 3 forms & 500 visible responses/mo.",
+    "Build conversational, multi-step, and classic forms with 18 field types, conditional logic, lead scoring, R2 file uploads, and Form Insights. Free includes 3 forms & 500 visible responses/mo.",
   alternates: {
     canonical: "/form-builder",
     types: {
@@ -24,22 +24,26 @@ export const metadata = {
     url: "/form-builder",
     title: "Conversational Form Builder | Waitlyze",
     description:
-      "Replace Typeform and Jotform with one calm form builder: 15 field types, branching logic, 5 embed modes, and flat $15/mo Pro pricing.",
+      "Replace Typeform and Jotform with one calm form builder: 18 field types, branching logic, 5 embed modes, and flat $15/mo Pro pricing.",
     images: ["/opengraph-image"],
   },
   twitter: {
     card: "summary_large_image",
     title: "Conversational Form Builder | Waitlyze",
     description:
-      "Replace Typeform and Jotform with one calm form builder: 15 field types, branching logic, 5 embed modes, and flat $15/mo Pro pricing.",
+      "Replace Typeform and Jotform with one calm form builder: 18 field types, branching logic, 5 embed modes, and flat $15/mo Pro pricing.",
     images: ["/opengraph-image"],
   },
 };
 
 const faqs = [
   [
+    "Can I import an existing form?",
+    "Yes. Choose New project, then Import. Bring questions from Google Forms, Typeform, Tally, Jotform, Youform or Fillout. Preview the draft before publishing. Responses stay in the original app.",
+  ],
+  [
     "What is included in Waitlyze's Free form builder?",
-    "Free includes 3 forms (plus 1 waitlist), all 15 field types including NPS and star ratings, conditional logic rules, branching ending screens, 10 MB Cloudflare R2 file uploads, 5 embed modes, and 500 visible responses per UTC calendar month—with unlimited collection so your form never cuts off.",
+    "Free includes 3 forms (plus 1 waitlist), all 18 field types including NPS and star ratings, conditional logic rules, branching ending screens, 10 MB Cloudflare R2 file uploads, 5 embed modes, and 500 visible responses per UTC calendar month—with unlimited collection so your form never cuts off.",
   ],
   [
     "How does Waitlyze compare to Typeform, Jotform, and Fillout on pricing?",
@@ -100,15 +104,17 @@ export default function FormBuilderPage() {
               id="fb-hero-title"
               className="max-w-3xl font-product-display text-4xl leading-tight tracking-tight text-balance sm:text-5xl"
             >
-              Forms that feel calm to answer—and never meter your growth.
+              Build a form or bring one you already use.
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-relaxed text-product-text-secondary sm:text-lg">
-              Build Typeform-grade conversational forms, multi-step onboarding wizards, NPS surveys,
-              and job intake flows in minutes. Free includes 3 forms and 500 visible responses/month
-              with unlimited collection. Pro is $15/mo flat.
+              Ask one question at a time or put them all on one page. Start from scratch or import
+              questions from Google Forms, Typeform, Tally, Jotform, Youform or Fillout.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <SignupButton>Build a form free</SignupButton>
+              <SignupButton callbackURL="/waitlists/new?kind=FORM">Build a form free</SignupButton>
+              <SignupButton compact callbackURL="/waitlists/new?kind=FORM&import=1">
+                Import a form
+              </SignupButton>
               <Link
                 href="/demo"
                 className="rounded-full border border-product-border-subtle bg-white px-5 py-2.5 text-sm font-medium text-product-text-primary transition hover:border-product-text-primary"

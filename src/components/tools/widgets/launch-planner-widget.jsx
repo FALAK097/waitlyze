@@ -15,7 +15,7 @@ import {
   ToolWorkspace,
 } from "@/components/tools/tool-ui";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { DateControl } from "@/components/ui/date-control";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { trackToolEvent } from "@/lib/tools/analytics";
@@ -194,15 +194,14 @@ export function LaunchPlannerWidget({
             <Label htmlFor="planner-target-date" className="text-caption font-medium">
               Target date
             </Label>
-            <Input
+            <DateControl
               id="planner-target-date"
-              type="date"
               value={inputs.targetLaunchDate || plan.inputs.targetLaunchDate}
-              onChange={(event) => {
+              onValueChange={(targetLaunchDate) => {
                 markStarted();
-                setInputs((prev) => ({ ...prev, targetLaunchDate: event.target.value }));
+                setInputs((prev) => ({ ...prev, targetLaunchDate }));
               }}
-              className="h-10 bg-product-bg-surface px-3"
+              className="w-full"
             />
           </div>
 

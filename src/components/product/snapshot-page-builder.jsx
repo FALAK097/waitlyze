@@ -668,7 +668,9 @@ export function SnapshotPageBuilder({
         return;
       }
       setMessage(result.unchanged ? "Already live" : "Published");
-      setAnnouncement(result.unchanged ? "This page is already live." : "Page published.");
+      setAnnouncement(
+        result.unchanged ? "Already live." : isForm ? "Form published." : "Waitlist published.",
+      );
       setPublishReviewOpen(false);
       router.refresh();
     } finally {
@@ -780,7 +782,10 @@ export function SnapshotPageBuilder({
       setAnnouncement(`${template.name} style applied. Page content was preserved.`);
     }
   };
-  const unchangedStarterCopy = findUnchangedStarterCopy(snapshot);
+  const unchangedStarterCopy =
+    isForm && snapshot.form.presentationMode !== "landing"
+      ? []
+      : findUnchangedStarterCopy(snapshot);
   const hasUpdates =
     waitList.status !== "PUBLISHED" || waitList.publishedTemplateRevision !== version;
   const readiness = useMemo(
@@ -1611,7 +1616,7 @@ export function SnapshotPageBuilder({
         open={publishReviewOpen}
         onOpenChange={(open) => !publishing && setPublishReviewOpen(open)}
       >
-        <DialogContent>
+        <DialogContent className="max-h-dvh overflow-y-auto">
           <DialogTitle>Ready to publish?</DialogTitle>
           <DialogDescription>
             Your saved draft becomes the public version. Future edits remain private until you
@@ -1622,13 +1627,24 @@ export function SnapshotPageBuilder({
               className="grid gap-1 rounded-lg bg-product-warning-bg p-3 text-caption data-[tone=blocker]:bg-product-danger-bg data-[tone=blocker]:text-product-danger-text [&_span]:text-product-text-secondary data-[tone=blocker]:[&_span]:text-product-danger-text"
               data-tone="blocker"
             >
-              <strong>
-                {readiness.blockers.length}{" "}
-                {readiness.blockers.length === 1 ? "thing blocks" : "things block"} this publish
-              </strong>
+              <strong>Before you publish</strong>
               {readiness.blockers.map((blocker) => (
-                <div key={blocker.id}>
+                <div key={blocker.id} className="flex flex-wrap gap-2">
                   <p>{blocker.detail}</p>
+                  {blocker.id === "customer-email-sender-not-connected" && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={dirty || saving || publishing}
+                      onClick={() => {
+                        setPublishConfirmed(false);
+                        updateRoot("form", { verification: false, doubleOptIn: false });
+                      }}
+                    >
+                      Turn off email confirmation
+                    </Button>
+                  )}
                   {blocker.fix && (
                     <Button
                       type="button"
@@ -1677,18 +1693,36 @@ export function SnapshotPageBuilder({
               renderSignupForm={() => <WaitlistSignupPreview form={snapshot.form} />}
             />
           </div>
+          {error && (
+            <p role="alert" className="text-sm text-product-danger-text">
+              {error}
+            </p>
+          )}
           <Toggle
-            label="I reviewed the public page."
+            label={isForm ? "I reviewed the form." : "I reviewed the waitlist."}
             checked={publishConfirmed}
             onChange={setPublishConfirmed}
           />
           <div className={"flex items-center justify-end gap-2"}>
             <DialogClose render={<Button variant="outline" />}>Back</DialogClose>
             <Button
-              disabled={!publishConfirmed || publishing || readiness.blockers.length > 0}
+              disabled={
+                !publishConfirmed ||
+                dirty ||
+                saving ||
+                !!conflict ||
+                publishing ||
+                readiness.blockers.length > 0
+              }
               onClick={() => void publish()}
             >
-              {publishing ? "Publishing…" : "Publish page"}
+              {publishing
+                ? "Publishing…"
+                : saving || dirty
+                  ? "Saving…"
+                  : isForm
+                    ? "Publish form"
+                    : "Publish waitlist"}
             </Button>
           </div>
         </DialogContent>

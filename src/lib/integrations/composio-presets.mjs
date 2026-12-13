@@ -67,6 +67,27 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
     categoryName: "Spreadsheets & databases",
   },
   {
+    slug: "tally",
+    name: "Tally",
+    description: "Import questions from Tally.",
+    categorySlug: "spreadsheets",
+    categoryName: "Spreadsheets & databases",
+  },
+  {
+    slug: "jotform",
+    name: "Jotform",
+    description: "Import questions from Jotform.",
+    categorySlug: "spreadsheets",
+    categoryName: "Spreadsheets & databases",
+  },
+  {
+    slug: "fillout_forms",
+    name: "Fillout",
+    description: "Import questions from Fillout.",
+    categorySlug: "spreadsheets",
+    categoryName: "Spreadsheets & databases",
+  },
+  {
     slug: "notion",
     name: "Notion",
     description:

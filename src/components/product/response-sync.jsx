@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -235,8 +236,7 @@ export function ResponseMapping({
           {field.label}
         </Label>
       ))}
-      <details>
-        <summary className="cursor-pointer text-sm font-medium">Sample row</summary>
+      <Disclosure title={<>Sample row</>}>
         <div className="overflow-x-auto">
           <table className="text-left text-xs whitespace-nowrap">
             <thead>
@@ -264,7 +264,7 @@ export function ResponseMapping({
             </tbody>
           </table>
         </div>
-      </details>
+      </Disclosure>
       <p className={hint}>Paste the headings into A1 on an empty tab.</p>
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" onClick={copyHeaders}>
@@ -321,14 +321,13 @@ export function DeliveryLog({ workspaceId, actionId }) {
     }
   }
   return (
-    <details
-      onToggle={(e) => {
-        if (e.currentTarget.open) void load();
+    <Disclosure
+      onOpenChange={(open) => {
+        if (open) void load();
       }}
+
+      title={<>Recent deliveries</>}
     >
-      <summary className="cursor-pointer py-1 text-xs font-medium text-product-text-primary">
-        Recent deliveries
-      </summary>
       <div className="grid gap-2 pt-2" aria-busy={busy}>
         <div className="flex items-center justify-between gap-2">
           <span className={hint}>
@@ -392,7 +391,7 @@ export function DeliveryLog({ workspaceId, actionId }) {
         variant="default"
         onConfirm={() => load(retry)}
       />
-    </details>
+    </Disclosure>
   );
 }
 

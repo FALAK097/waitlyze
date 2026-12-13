@@ -4,26 +4,23 @@ export function WelcomeEmail({ name, url }) {
   const greeting = name ? `Welcome, ${name}.` : "Welcome to Waitlyze.";
   return (
     <EmailLayout
-      preview="Your first waitlist is ready to take shape."
+      preview="Start with a waitlist or form."
       heading={greeting}
       footer="You’re receiving this email because a Waitlyze account was created for this address."
     >
       <Paragraph>
-        Your next idea deserves an audience. Waitlyze gives you a simple page to collect early
-        interest and turn every signup into an invitation to share.
+        Create a waitlist to collect signups or a form to ask questions. You can also import a form
+        you already use.
       </Paragraph>
-      <PrimaryLink href={url}>Create your first waitlist</PrimaryLink>
+      <PrimaryLink href={url}>Create your first project</PrimaryLink>
       <NextSteps
         items={[
-          { title: "Shape your page", description: "Add your launch details and make it yours." },
           {
-            title: "Invite your first people",
-            description: "Share one link wherever your community is.",
+            title: "Start a draft",
+            description: "Choose a template, start blank or import questions.",
           },
-          {
-            title: "Let interest grow",
-            description: "Give new subscribers a personal link to pass along.",
-          },
+          { title: "Preview", description: "Try the page as a visitor before publishing." },
+          { title: "Publish", description: "Share the link or embed it on your site." },
         ]}
       />
       <Muted>Questions as you get started? Reply to this email - we’re happy to help.</Muted>

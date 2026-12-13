@@ -26,7 +26,7 @@ const freeFeatures = [
   "1 workspace with 1 waitlist + 3 forms",
   "500 visible responses per month (unlimited collection — never shuts off)",
   "Conversational, multi-step, classic, and landing page layouts",
-  "All 15 field types, conditional logic, and lead scoring",
+  "All 18 field types, conditional logic, and lead scoring",
   "Inline, popup modal, side drawer, FAB, and existing HTML form embeds",
   "10 MB Cloudflare R2 file uploads per submission",
   "Verified referrals, position tracking, and reward tiers",
@@ -252,7 +252,9 @@ export default function Pricing({
                 )}
               </div>
               {availableRegionalPricing?.country && (
-                <button
+                <Button
+                  variant="plain"
+                  size="auto"
                   type="button"
                   onClick={() => setShowLocalCurrency((prev) => !prev)}
                   aria-pressed={!showLocalCurrency}
@@ -271,7 +273,7 @@ export default function Pricing({
                       ? `${availableRegionalPricing.country} · ${availableRegionalPricing.currency}`
                       : `USD · Show ${availableRegionalPricing.currency}`}
                   </span>
-                </button>
+                </Button>
               )}
             </div>
             <div>
@@ -317,14 +319,16 @@ export default function Pricing({
               )}
               {promoActive && interval === "monthly" && (
                 <p className="mt-2 text-sm text-product-text-secondary">
-                  <button
+                  <Button
+                    variant="plain"
+                    size="auto"
                     type="button"
                     onClick={() => setInterval("annual")}
                     className="cursor-pointer text-left font-medium text-product-success-text underline decoration-product-success-text/40 underline-offset-4 hover:decoration-product-success-text"
                   >
                     Black Friday: Switch to Annual for {WAITLYZE_BFCM_PROMO.percentOff}% off (
                     {annualPromoPrice}/year) with code {WAITLYZE_BFCM_PROMO.code}
-                  </button>
+                  </Button>
                 </p>
               )}
             </div>

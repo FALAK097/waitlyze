@@ -18,6 +18,7 @@ import {
   ToolWorkspace,
 } from "@/components/tools/tool-ui";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { trackToolEvent } from "@/lib/tools/analytics";
 import {
   auditManualMetrics,
@@ -159,7 +160,7 @@ export function HealthAuditorWidget({
             </p>
           </div>
           <div>
-            <input
+            <Input
               ref={fileInputRef}
               type="file"
               accept=".csv,text/csv"

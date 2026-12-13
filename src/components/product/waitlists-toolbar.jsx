@@ -21,6 +21,7 @@ import {
 } from "react";
 
 import { Button } from "@/components/ui/button";
+import { ChoiceSelect } from "@/components/ui/choice-select";
 import {
   InputGroup,
   InputGroupAddon,
@@ -203,25 +204,27 @@ export function MobileWaitlistSort({ query, status, kind, sort }) {
   return (
     <div className="flex items-center gap-2 text-caption text-product-text-secondary md:hidden">
       <label htmlFor="waitlist-mobile-sort">Sort by</label>
-      <select
+      <ChoiceSelect
         id="waitlist-mobile-sort"
+        className="min-h-11 w-auto"
         value={sort}
         disabled={isPending}
-        onChange={(event) =>
-          replace({
-            query: search?.currentQuery() ?? query,
-            status,
-            kind,
-            sort: event.target.value,
-          })
+        onValueChange={(sort) =>
+          replace({ query: search?.currentQuery() ?? query, status, kind, sort })
         }
-        className="min-h-11 rounded-md border border-product-border-subtle bg-product-bg-surface px-3 text-sm text-product-text-primary"
-      >
-        <option value="name-asc">Name A–Z</option>
-        <option value="name-desc">Name Z–A</option>
-        <option value="subscribers-desc">Most responses</option>
-        <option value="subscribers-asc">Fewest responses</option>
-      </select>
+        options={[
+          { value: "name-asc", label: "Name A–Z" },
+          { value: "name-desc", label: "Name Z–A" },
+          {
+            value: "subscribers-desc",
+            label: kind === "WAITLIST" ? "Most signups" : "Most responses",
+          },
+          {
+            value: "subscribers-asc",
+            label: kind === "WAITLIST" ? "Fewest signups" : "Fewest responses",
+          },
+        ]}
+      />
     </div>
   );
 }

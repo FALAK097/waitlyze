@@ -96,7 +96,9 @@ export default function ModeShowcase() {
                       {ROLES.map((item) => {
                         const selected = role.id === item.id;
                         return (
-                          <button
+                          <Button
+                            variant="plain"
+                            size="auto"
                             key={item.id}
                             type="button"
                             onClick={() => setRole(item)}
@@ -111,7 +113,7 @@ export default function ModeShowcase() {
                             <span className="text-xs text-product-text-secondary">
                               +{item.points} pts
                             </span>
-                          </button>
+                          </Button>
                         );
                       })}
                     </div>
@@ -123,7 +125,9 @@ export default function ModeShowcase() {
                     </p>
                     <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-11">
                       {Array.from({ length: 11 }, (_, score) => (
-                        <button
+                        <Button
+                          variant="plain"
+                          size="auto"
                           key={score}
                           type="button"
                           onClick={() => setNps(score)}
@@ -135,7 +139,7 @@ export default function ModeShowcase() {
                           )}
                         >
                           {score}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   </div>

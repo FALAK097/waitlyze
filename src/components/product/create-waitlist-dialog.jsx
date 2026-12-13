@@ -1,6 +1,12 @@
 "use client";
 
-import { Add01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import {
+  Add01Icon,
+  ArrowRight01Icon,
+  UserGroupIcon,
+  Task01Icon,
+  FileImportIcon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -8,6 +14,7 @@ import { useEffect, useMemo, useState } from "react";
 import { checkWaitlistSlug, createWaitlistDraft } from "@/app/actions/waitLists";
 import { UpgradeButton } from "@/components/shared/upgrade-button";
 import { Button } from "@/components/ui/button";
+import { ChoiceSelect } from "@/components/ui/choice-select";
 import {
   Dialog,
   DialogContent,
@@ -15,6 +22,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
@@ -30,12 +38,6 @@ import { ImportPreview } from "./forms/import-preview";
 
 const WAITLIST_OPTIONS = listGalleryMetaByKind("WAITLIST");
 const FORM_OPTIONS = listGalleryMetaByKind("FORM");
-
-const FORM_PRESENTATIONS = [
-  { id: "CONVERSATIONAL", label: "Conversational (1-by-1)" },
-  { id: "MULTI_STEP", label: "Multi-step" },
-  { id: "CLASSIC_FORM", label: "Classic" },
-];
 
 const TEMPLATE_LABELS = {
   "form-blank": "Blank form",
@@ -77,6 +79,7 @@ function slugify(value) {
 
 export function CreateWaitlistDialog({
   initialOpen = false,
+  initialImport = false,
   first = false,
   initialTemplateId = "simple",
   initialKind = null,
@@ -100,7 +103,7 @@ export function CreateWaitlistDialog({
       : templateKind(resolvedInitialTemplate);
 
   const [kind, setKind] = useState(resolvedInitialKind);
-  const [templateId, setTemplateId] = useState(resolvedInitialTemplate);
+  const [templateId, setTemplateId] = useState(initialImport ? "import" : resolvedInitialTemplate);
   const [presentationMode, setPresentationMode] = useState(() => {
     const meta = getGalleryMeta(resolvedInitialTemplate);
     if (meta?.presentationMode === "Multi-step") return "MULTI_STEP";
@@ -109,6 +112,7 @@ export function CreateWaitlistDialog({
   });
 
   const [name, setName] = useState(initialBlueprint?.campaignName || "");
+  const [nameEdited, setNameEdited] = useState(Boolean(initialBlueprint));
   const [description, setDescription] = useState(initialBlueprint?.campaignDescription || "");
   const [slug, setSlug] = useState(initialBlueprint?.suggestedSlug || "");
   const [slugTouched, setSlugTouched] = useState(Boolean(initialBlueprint?.suggestedSlug));
@@ -121,7 +125,7 @@ export function CreateWaitlistDialog({
     () => initialBlueprint?.creationKey || crypto.randomUUID(),
   );
 
-  const [source, setSource] = useState({ format: "json", source: "" });
+  const [source, setSource] = useState({ format: "googleforms", source: "" });
   const importing = kind === "FORM" && templateId === "import";
   const report = useMemo(
     () => (importing ? importReport(source.format, source.source) : null),
@@ -137,7 +141,15 @@ export function CreateWaitlistDialog({
   const availableTemplates = kind === "FORM" ? FORM_OPTIONS : WAITLIST_OPTIONS;
 
   function selectKind(nextKind) {
-    if (nextKind === kind || busy) return;
+    if (busy) return;
+    if (importing && !nameEdited && nextKind !== "import") setName("");
+    if (nextKind === "import") {
+      setKind("FORM");
+      setTemplateId("import");
+      setError("");
+      return;
+    }
+    if (nextKind === kind && !importing) return;
     setKind(nextKind);
     setError("");
     setUpgradeNeeded(false);
@@ -147,7 +159,7 @@ export function CreateWaitlistDialog({
       }
       setPresentationMode("CLASSIC_FORM");
     } else {
-      if (templateKind(templateId) !== "WAITLIST") {
+      if (importing || templateKind(templateId) !== "WAITLIST") {
         setTemplateId("simple");
       }
       setPresentationMode("LANDING_PAGE");
@@ -249,6 +261,12 @@ export function CreateWaitlistDialog({
     if (!next && !activeBlueprint) {
       setCreationKey(crypto.randomUUID());
       setDescription("");
+      setSource({ format: "googleforms", source: "" });
+      setName("");
+      setNameEdited(false);
+      setSlug("");
+      setSlugTouched(false);
+      setSlugStatus({ state: "idle", message: "" });
       setError("");
       setBlueprintUnavailable(false);
       setUpgradeNeeded(false);
@@ -263,60 +281,48 @@ export function CreateWaitlistDialog({
         <HugeiconsIcon icon={Add01Icon} aria-hidden="true" />
         {first ? "Create your first project" : "New project"}
       </DialogTrigger>
-      <DialogContent className="max-h-screen overflow-y-auto sm:max-w-xl" showCloseButton={!busy}>
+      <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-xl" showCloseButton={!busy}>
         <div className="grid min-w-0 gap-5 p-2">
           <div className="[&_[data-slot=dialog-description]]:max-w-ch55 grid min-w-0 gap-1.5 pr-8 [&_[data-slot=dialog-description]]:leading-relaxed [&_[data-slot=dialog-title]]:text-xl [&_[data-slot=dialog-title]]:tracking-tight">
             <DialogTitle>
-              {activeBlueprint ? "Create project from Launch Lab" : "Create a new project"}
+              {activeBlueprint ? "Create project from Launch Lab" : "New project"}
             </DialogTitle>
             <DialogDescription>
               {activeBlueprint
                 ? `Prefilled from ${activeBlueprint.toolTitle}. Confirm your details below. Drafts stay private until published.`
-                : "What do you want to create?"}
+                : "Your draft stays private until you publish."}
             </DialogDescription>
           </div>
 
           {!activeBlueprint && (
-            <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Project type">
-              <button
-                type="button"
-                role="radio"
-                aria-checked={kind === "WAITLIST"}
-                disabled={busy}
-                onClick={() => selectKind("WAITLIST")}
-                className={`cursor-pointer rounded-xl border p-3.5 text-left transition-colors ${
-                  kind === "WAITLIST"
-                    ? "border-product-text-primary bg-product-bg-inset"
-                    : "border-product-border-subtle bg-product-bg-surface hover:border-product-text-secondary/50"
-                }`}
-              >
-                <span className="block text-sm font-semibold text-product-text-primary">
-                  Waitlist
-                </span>
-                <span className="mt-1 block text-xs leading-relaxed text-product-text-secondary">
-                  Collect signups and reward referrals.
-                </span>
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={kind === "FORM"}
-                disabled={busy}
-                onClick={() => selectKind("FORM")}
-                className={`cursor-pointer rounded-xl border p-3.5 text-left transition-colors ${
-                  kind === "FORM"
-                    ? "border-product-text-primary bg-product-bg-inset"
-                    : "border-product-border-subtle bg-product-bg-surface hover:border-product-text-secondary/50"
-                }`}
-              >
-                <span className="block text-sm font-semibold text-product-text-primary">Form</span>
-                <span className="mt-1 block text-xs leading-relaxed text-product-text-secondary">
-                  Ask questions and collect responses.
-                </span>
-              </button>
+            <div
+              role="group"
+              aria-label="Project type"
+              className="grid grid-cols-3 gap-1 rounded-xl bg-product-bg-inset p-1"
+            >
+              {[
+                ["WAITLIST", "Waitlist", UserGroupIcon],
+                ["FORM", "Form", Task01Icon],
+                ["import", "Import", FileImportIcon],
+              ].map(([id, label, icon]) => {
+                const selected = (importing ? "import" : kind) === id;
+                return (
+                  <Button
+                    key={id}
+                    type="button"
+                    size="project-tab"
+                    variant={selected ? "product-outline" : "product-ghost"}
+                    aria-pressed={selected}
+                    disabled={busy}
+                    onClick={() => selectKind(id)}
+                  >
+                    <HugeiconsIcon icon={icon} aria-hidden="true" />
+                    {label}
+                  </Button>
+                );
+              })}
             </div>
           )}
-
           {activeBlueprint && (
             <div className="grid gap-2 rounded-lg border border-product-border-subtle bg-product-bg-inset p-3.5 text-left">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -327,14 +333,15 @@ export function CreateWaitlistDialog({
                   <span className="rounded bg-product-bg-surface px-2 py-0.5 font-product-mono text-micro text-product-text-secondary">
                     Template: {templateId}
                   </span>
-                  <button
+                  <Button
+                    size="sm"
+                    variant="product-ghost"
                     type="button"
                     onClick={dismissBlueprint}
                     disabled={busy}
-                    className="text-micro font-medium text-product-text-secondary underline underline-offset-4 hover:text-product-text-primary"
                   >
                     Start blank
-                  </button>
+                  </Button>
                 </div>
               </div>
               {activeBlueprint.summaryBullets?.length > 0 && (
@@ -347,201 +354,192 @@ export function CreateWaitlistDialog({
             </div>
           )}
 
-          <form className="grid min-w-0 gap-4" onSubmit={submit}>
-            {!activeBlueprint && (
+          <form className="grid min-w-0 gap-4" noValidate onSubmit={submit}>
+            {!activeBlueprint && !importing && (
               <div className="grid gap-2">
                 <Label htmlFor="new-project-template">Starter template</Label>
-                <select
+                <ChoiceSelect
                   id="new-project-template"
                   value={templateId}
                   disabled={busy}
-                  onChange={(event) => selectTemplate(event.target.value)}
-                  className="h-11 w-full min-w-0 rounded-md border border-product-border-subtle bg-product-bg-surface px-3 text-sm text-product-text-primary"
-                >
-                  {kind === "FORM" && <option value="import">Import questions</option>}
-                  {availableTemplates.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {TEMPLATE_LABELS[item.id] || item.id} — {item.useCase}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={selectTemplate}
+                  options={availableTemplates.map((item) => ({
+                    value: item.id,
+                    label: TEMPLATE_LABELS[item.id] || item.id,
+                  }))}
+                />
               </div>
             )}
-
             {importing && (
               <ImportPreview
                 workspaceId={workspaceId}
                 value={source}
-                onChange={setSource}
+                onChange={(next) => {
+                  setSource(next);
+                  if (nameEdited) return;
+                  setName("");
+                  if (!next.source.trim().startsWith("{")) return;
+                  try {
+                    const obj = JSON.parse(next.source);
+                    const title = obj.info?.title ?? obj.title ?? obj.name;
+                    if (typeof title === "string") setName(title.trim().slice(0, 120));
+                  } catch {
+                    /* Incomplete pasted JSON is handled by the preview. */
+                  }
+                }}
                 report={report}
               />
             )}
-            {kind === "FORM" && !importing && (
-              <div className="grid gap-2">
-                <span className="text-caption font-semibold">Presentation style</span>
-                <div className="grid grid-cols-3 gap-2">
-                  {FORM_PRESENTATIONS.map((mode) => (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => setPresentationMode(mode.id)}
-                      className={`min-h-10 cursor-pointer rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors ${
-                        presentationMode === mode.id
-                          ? "border-product-text-primary bg-product-bg-inset text-product-text-primary"
-                          : "border-product-border-subtle bg-product-bg-surface text-product-text-secondary hover:text-product-text-primary"
-                      }`}
-                    >
-                      {mode.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="grid gap-2 [&_input]:h-11 [&_input]:text-body [&_label]:text-caption [&_label]:font-semibold">
-              <Label htmlFor="new-waitlist-name">
-                {kind === "FORM" ? "Form name" : "Waitlist name"}
-              </Label>
-              <Input
-                id="new-waitlist-name"
-                autoComplete="off"
-                maxLength={120}
-                value={name}
-                onChange={(event) => {
-                  setName(event.target.value);
-                  if (!slugTouched)
-                    setSlugStatus({ state: "checking", message: "Checking availability…" });
-                }}
-                placeholder={kind === "FORM" ? "Beta Cohort Application" : "Atlas early access"}
-                required
-                disabled={busy}
-              />
-            </div>
-
-            <div className="grid gap-2 [&_input]:h-11 [&_input]:text-body [&_label]:text-caption [&_label]:font-semibold">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="new-waitlist-description">Description</Label>
-                <span className="text-caption text-product-text-secondary">Optional</span>
-              </div>
-              <Input
-                id="new-waitlist-description"
-                autoComplete="off"
-                maxLength={500}
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="A short summary for your dashboard"
-                disabled={busy}
-              />
-            </div>
-
-            <div className="grid gap-2 [&_label]:text-caption [&_label]:font-semibold">
-              <Label htmlFor="new-waitlist-slug">Public address</Label>
-              <InputGroup className="h-11">
-                <InputGroupAddon className="shrink-0 whitespace-nowrap">
-                  {routePrefix}
-                </InputGroupAddon>
-                <InputGroupInput
-                  id="new-waitlist-slug"
-                  autoComplete="off"
-                  maxLength={48}
-                  value={currentSlug}
-                  onChange={(event) => {
-                    setSlugTouched(true);
-                    const nextSlug = normalizeSlugInput(event.target.value);
-                    setSlug(nextSlug);
-                    setSlugStatus(
-                      slugify(nextSlug).length >= 3
-                        ? { state: "checking", message: "Checking availability…" }
-                        : { state: "idle", message: "" },
-                    );
-                  }}
-                  placeholder={kind === "FORM" ? "beta-application" : "atlas"}
-                  required
-                  disabled={busy}
-                  aria-describedby={
-                    error
-                      ? "new-waitlist-error"
-                      : slugHint
-                        ? "new-waitlist-slug-hint"
-                        : slugStatus.message
-                          ? "new-waitlist-slug-status"
-                          : undefined
-                  }
-                  aria-invalid={!!error || slugStatus.state === "taken"}
-                  className="min-w-0"
-                />
-              </InputGroup>
-              {slugHint && (
-                <p id="new-waitlist-slug-hint" className="text-caption text-product-text-secondary">
-                  {slugHint}
-                </p>
-              )}
-              {!slugHint && slugStatus.message && (
-                <p
-                  id="new-waitlist-slug-status"
-                  className={
-                    slugStatus.state === "available"
-                      ? "text-caption text-product-success-text"
-                      : slugStatus.state === "taken"
-                        ? "text-caption text-product-danger-text"
-                        : "text-caption text-product-text-secondary"
-                  }
-                  aria-live="polite"
-                >
-                  {slugStatus.message}
-                </p>
-              )}
-            </div>
-
-            {error && (
-              <div className="-mt-1 grid gap-2" id="new-waitlist-error" role="alert">
-                <p className="text-caption leading-relaxed text-product-danger-text">{error}</p>
-                {blueprintUnavailable && (
-                  <Button
-                    type="button"
-                    variant="product-outline"
-                    size="sm"
-                    onClick={dismissBlueprint}
-                  >
-                    Continue with blank draft
-                  </Button>
-                )}
-                {upgradeNeeded && (
-                  <UpgradeButton
-                    label="Upgrade to Pro"
-                    feature="Unlimited waitlists and forms"
-                    workspaceId={workspaceId}
-                    canManageBilling={canManageBilling}
-                    size="md"
-                    className="justify-self-stretch"
+            {(!importing || report.valid) && (
+              <>
+                <div className="grid gap-2 [&_input]:h-11 [&_input]:text-body [&_label]:text-caption [&_label]:font-semibold">
+                  <Label htmlFor="new-waitlist-name">
+                    {kind === "FORM" ? "Form name" : "Waitlist name"}
+                  </Label>
+                  <Input
+                    id="new-waitlist-name"
+                    autoComplete="off"
+                    maxLength={120}
+                    value={name}
+                    onChange={(event) => {
+                      setNameEdited(true);
+                      setName(event.target.value);
+                      if (!slugTouched)
+                        setSlugStatus({ state: "checking", message: "Checking availability…" });
+                    }}
+                    placeholder={kind === "FORM" ? "Beta Cohort Application" : "Atlas early access"}
+                    required
+                    disabled={busy}
                   />
-                )}
-              </div>
-            )}
+                </div>
 
-            <div className="flex justify-end pt-2">
-              <Button
-                type="submit"
-                size="lg"
-                disabled={
-                  busy ||
-                  (importing && !report.valid) ||
-                  !name.trim() ||
-                  slugify(currentSlug).length < 3 ||
-                  slugStatus.state !== "available"
-                }
-              >
-                {busy
-                  ? "Creating…"
-                  : importing
-                    ? "Create unpublished draft"
-                    : kind === "FORM"
-                      ? "Create form"
-                      : "Create waitlist"}
-                {!busy && <HugeiconsIcon icon={ArrowRight01Icon} aria-hidden="true" />}
-              </Button>
-            </div>
+                <Disclosure title="Description (optional)" defaultOpen={Boolean(description)}>
+                  <Label className="sr-only" htmlFor="new-waitlist-description">
+                    Description
+                  </Label>{" "}
+                  <Input
+                    id="new-waitlist-description"
+                    autoComplete="off"
+                    maxLength={500}
+                    value={description}
+                    onChange={(event) => setDescription(event.target.value)}
+                    placeholder="A short summary for your dashboard"
+                    disabled={busy}
+                  />
+                </Disclosure>
+
+                <div className="grid gap-2 [&_label]:text-caption [&_label]:font-semibold">
+                  <Label htmlFor="new-waitlist-slug">Public address</Label>
+                  <InputGroup className="h-11">
+                    <InputGroupAddon className="shrink-0 whitespace-nowrap">
+                      {routePrefix}
+                    </InputGroupAddon>
+                    <InputGroupInput
+                      id="new-waitlist-slug"
+                      autoComplete="off"
+                      maxLength={48}
+                      value={currentSlug}
+                      onChange={(event) => {
+                        setSlugTouched(true);
+                        const nextSlug = normalizeSlugInput(event.target.value);
+                        setSlug(nextSlug);
+                        setSlugStatus(
+                          slugify(nextSlug).length >= 3
+                            ? { state: "checking", message: "Checking availability…" }
+                            : { state: "idle", message: "" },
+                        );
+                      }}
+                      placeholder={kind === "FORM" ? "beta-application" : "atlas"}
+                      required
+                      disabled={busy}
+                      aria-describedby={
+                        error
+                          ? "new-waitlist-error"
+                          : slugHint
+                            ? "new-waitlist-slug-hint"
+                            : slugStatus.message
+                              ? "new-waitlist-slug-status"
+                              : undefined
+                      }
+                      aria-invalid={!!error || slugStatus.state === "taken"}
+                      className="min-w-0"
+                    />
+                  </InputGroup>
+                  {slugHint && (
+                    <p
+                      id="new-waitlist-slug-hint"
+                      className="text-caption text-product-text-secondary"
+                    >
+                      {slugHint}
+                    </p>
+                  )}
+                  {!slugHint && slugStatus.message && (
+                    <p
+                      id="new-waitlist-slug-status"
+                      className={
+                        slugStatus.state === "available"
+                          ? "text-caption text-product-success-text"
+                          : slugStatus.state === "taken"
+                            ? "text-caption text-product-danger-text"
+                            : "text-caption text-product-text-secondary"
+                      }
+                      aria-live="polite"
+                    >
+                      {slugStatus.message}
+                    </p>
+                  )}
+                </div>
+
+                {error && (
+                  <div className="-mt-1 grid gap-2" id="new-waitlist-error" role="alert">
+                    <p className="text-caption leading-relaxed text-product-danger-text">{error}</p>
+                    {blueprintUnavailable && (
+                      <Button
+                        type="button"
+                        variant="product-outline"
+                        size="sm"
+                        onClick={dismissBlueprint}
+                      >
+                        Continue with blank draft
+                      </Button>
+                    )}
+                    {upgradeNeeded && (
+                      <UpgradeButton
+                        label="Upgrade to Pro"
+                        feature="Unlimited waitlists and forms"
+                        workspaceId={workspaceId}
+                        canManageBilling={canManageBilling}
+                        size="md"
+                        className="justify-self-stretch"
+                      />
+                    )}
+                  </div>
+                )}
+
+                <div className="flex justify-end pt-2">
+                  <Button
+                    type="submit"
+                    size="lg"
+                    disabled={
+                      busy ||
+                      (importing && !report.valid) ||
+                      !name.trim() ||
+                      slugify(currentSlug).length < 3 ||
+                      slugStatus.state !== "available"
+                    }
+                  >
+                    {busy
+                      ? "Creating…"
+                      : importing
+                        ? "Import draft"
+                        : kind === "FORM"
+                          ? "Create form"
+                          : "Create waitlist"}
+                    {!busy && <HugeiconsIcon icon={ArrowRight01Icon} aria-hidden="true" />}
+                  </Button>
+                </div>
+              </>
+            )}{" "}
           </form>
         </div>
       </DialogContent>

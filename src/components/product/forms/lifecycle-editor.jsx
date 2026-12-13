@@ -1,5 +1,6 @@
 import { useId } from "react";
 
+import { DateControl } from "@/components/ui/date-control";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -65,21 +66,21 @@ export function LifecycleEditor({ lifecycle = {}, onChange }) {
 
       <div className="grid gap-1.5">
         <Label htmlFor={opensId}>Opens at (optional schedule)</Label>
-        <Input
+        <DateControl
+          withTime
           id={opensId}
-          type="datetime-local"
           value={toDatetimeLocalValue(current.opensAt)}
-          onChange={(event) => patch({ opensAt: event.target.value })}
+          onValueChange={(opensAt) => patch({ opensAt })}
         />
       </div>
 
       <div className="grid gap-1.5">
         <Label htmlFor={closesId}>Closes at (optional schedule)</Label>
-        <Input
+        <DateControl
+          withTime
           id={closesId}
-          type="datetime-local"
           value={toDatetimeLocalValue(current.closesAt)}
-          onChange={(event) => patch({ closesAt: event.target.value })}
+          onValueChange={(closesAt) => patch({ closesAt })}
         />
       </div>
 

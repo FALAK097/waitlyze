@@ -9,6 +9,7 @@ import {
   SocialFollowTasks,
 } from "@/components/product/referral-cockpit";
 import { ShareButtons } from "@/components/product/share-buttons";
+import { Disclosure } from "@/components/ui/disclosure";
 import { makeFormSteps, evaluateFormLogic } from "@/lib/campaigns/form-rules.mjs";
 import { fontFamilyValue, googleFontsStylesheet } from "@/lib/google-fonts.mjs";
 import { socialFollowEntries } from "@/lib/referral-cockpit.mjs";
@@ -499,23 +500,16 @@ export function WaitlistPageContent({
                   </Heading>
                   <div className="ml-auto max-w-4xl">
                     {section.items.map((item) => (
-                      <details
-                        className="group border-t border-wl-text/20 last:border-b"
+                      <Disclosure
+                        variant="faq"
                         key={item.question}
+
+                        title={item.question}
                       >
-                        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-6 font-wl-heading text-xl font-bold [&::-webkit-details-marker]:hidden">
-                          <span>{item.question}</span>
-                          <span
-                            aria-hidden="true"
-                            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-wl-text/20 transition-transform group-open:rotate-180"
-                          >
-                            <HugeiconsIcon icon={ArrowDown01Icon} size={17} />
-                          </span>
-                        </summary>
                         <p className="mt-1 mb-6 max-w-ch65 text-base leading-relaxed text-wl-muted">
                           {item.answer}
                         </p>
-                      </details>
+                      </Disclosure>
                     ))}
                   </div>
                 </section>

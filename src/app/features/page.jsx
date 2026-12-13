@@ -12,7 +12,7 @@ import "../landing.css";
 export const metadata = {
   title: "Form Builder & Waitlist Features",
   description:
-    "Create conversational forms, multi-step surveys, and branded viral waitlists with 15 field types, conditional logic, lead scoring, file uploads, and BYO email or app integrations.",
+    "Create conversational forms, multi-step surveys, and branded viral waitlists with 18 field types, conditional logic, lead scoring, file uploads, and BYO email or app integrations.",
   alternates: {
     canonical: "/features",
     types: {

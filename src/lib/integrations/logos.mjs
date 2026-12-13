@@ -1,6 +1,10 @@
 // Hosted URLs returned by Composio's toolkit meta.logo (verified 2026-12-05).
 // This snapshot supplies icons before catalog hydration and in the docs sidebar.
 const COMPOSIO_LOGOS = new Map([
+  ["tally", "https://logos.composio.dev/api/tally"],
+  ["jotform", "https://logos.composio.dev/api/jotform"],
+  ["fillout_forms", "https://logos.composio.dev/api/fillout_forms"],
+
   ["airtable", "https://logos.composio.dev/api/airtable"],
   ["asana", "https://logos.composio.dev/api/asana"],
   ["attio", "https://logos.composio.dev/api/attio"],

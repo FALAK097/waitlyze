@@ -13,7 +13,8 @@ const iconClasses =
   "shrink-0 transition-transform duration-180 group-hover:translate-x-0.5 group-hover:-translate-y-0.5";
 
 export default function AuthAction({
-  children = "Create your waitlist",
+  children = "Start free",
+  callbackURL = "/waitlists",
   className = "",
   compact = false,
 }) {
@@ -27,8 +28,8 @@ export default function AuthAction({
     className,
   );
   return session ? (
-    <Link prefetch={false} href="/waitlists" className={classes}>
-      {compact ? "Waitlists" : "Open your waitlists"}{" "}
+    <Link prefetch={false} href={callbackURL} className={classes}>
+      {callbackURL !== "/waitlists" ? children : compact ? "Projects" : "Open projects"}{" "}
       <HugeiconsIcon
         icon={ArrowUpRight01Icon}
         size={18}
@@ -43,7 +44,7 @@ export default function AuthAction({
       size={compact ? "product-action-compact" : "product-action"}
       className={cn("group col-start-1 row-start-1", className)}
       disabled={isPending}
-      onClick={openAuthModal}
+      onClick={() => openAuthModal({ callbackURL })}
     >
       {children}
       <HugeiconsIcon

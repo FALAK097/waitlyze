@@ -42,6 +42,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 import {
   InputGroup,
@@ -256,6 +257,8 @@ export function AudienceTable({
       ? waitlist.formFieldDefs.slice(0, 2).map((def) => def.id)
       : [],
   );
+  const importFile = useRef(null);
+  const [fileName, setFileName] = useState("");
   const [importing, setImporting] = useState(false);
   const [importPlanError, setImportPlanError] = useState("");
   const [copiedId, setCopiedId] = useState(null);
@@ -1023,7 +1026,13 @@ export function AudienceTable({
           {view === "subscribers" && (
             <div className="flex flex-wrap gap-2">
               {!isForm && canManage && (
-                <Button variant="outline" onClick={() => setSheet({ type: "import" })}>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setFileName("");
+                    setSheet({ type: "import" });
+                  }}
+                >
                   <HugeiconsIcon icon={Upload01Icon} aria-hidden="true" /> Import
                 </Button>
               )}
@@ -1658,16 +1667,16 @@ export function AudienceTable({
                       />
                     )}
                     {isForm && profile.editRevision > 0 && (
-                      <details className="my-3 text-sm">
-                        <summary>
-                          Revision {profile.editRevision} · Review connected records
-                        </summary>
+                      <Disclosure
+                        className="my-3 text-sm"
+                        title={<>Revision {profile.editRevision} · Review connected records</>}
+                      >
                         {profile.editHistory?.map((item) => (
                           <p key={item.revision}>
                             {formatDate(item.at)} · {item.fields.join(", ")}
                           </p>
                         ))}
-                      </details>
+                      </Disclosure>
                     )}
                     {isForm && canManage && profile.editUntil && (
                       <Button
@@ -1777,14 +1786,24 @@ export function AudienceTable({
                     <form onSubmit={runImport} className="grid gap-3">
                       <Input
                         id="audience-import-file"
+                        ref={importFile}
+                        className="hidden"
+                        onChange={(e) => setFileName(e.target.files?.[0]?.name || "")}
                         name="file"
                         type="file"
                         accept=".csv,text/csv"
-                        required
                         disabled={importing}
                         aria-label="CSV file to import"
                       />
-                      <Button type="submit" disabled={importing} aria-busy={importing}>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={importing}
+                        onClick={() => importFile.current?.click()}
+                      >
+                        <span className="truncate">{fileName || "Choose CSV file"}</span>
+                      </Button>
+                      <Button type="submit" disabled={importing || !fileName} aria-busy={importing}>
                         {importing ? "Importing…" : "Import"}
                       </Button>
                     </form>

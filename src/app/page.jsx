@@ -58,6 +58,10 @@ export const metadata = {
 const github = "https://github.com/FALAK097/waitlyze";
 const faqs = [
   [
+    "Can I import an existing form?",
+    "Yes. Choose New project, then Import. Bring questions from Google Forms, Typeform, Tally, Jotform, Youform or Fillout. Preview the draft before publishing. Responses stay in the original app.",
+  ],
+  [
     "Who is Waitlyze for?",
     "Waitlyze is for SaaS and startup founders collecting an audience before launch. Use a hosted page, an embed, or the server-side API to collect signups, track referrals with optional email confirmation, send launch updates through your own sender, and measure acquisition. It is not designed for restaurant queues or appointment scheduling.",
   ],
@@ -67,11 +71,11 @@ const faqs = [
   ],
   [
     "Is Waitlyze free?",
-    `Yes. Each Free workspace includes 1 waitlist, 3 forms, all 15 field types, conditional logic, and up to 500 visible responses per UTC calendar month with unlimited response collection (extra entries stay safely saved and never cut off). Pro is ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year flat per workspace with unlimited workspaces, waitlists, forms, visible & exportable responses, members, partial saves, custom domains, and branding removal.`,
+    `Yes. Each Free workspace includes 1 waitlist, 3 forms, all 18 field types, conditional logic, and up to 500 visible responses per UTC calendar month with unlimited response collection (extra entries stay safely saved and never cut off). Pro is ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year flat per workspace with unlimited workspaces, waitlists, forms, visible & exportable responses, members, partial saves, custom domains, and branding removal.`,
   ],
   [
     "Can I build conversational forms and surveys alongside waitlists?",
-    "Yes. Every workspace manages both Waitlists (/w/slug) and Forms (/f/slug). Switch cleanly between Typeform-style one-question-at-a-time forms, multi-step wizards, classic forms, and full launch landing pages with 15 field types, branching ending screens, and Form Insights.",
+    "Yes. Every workspace manages both Waitlists (/w/slug) and Forms (/f/slug). Switch cleanly between Typeform-style one-question-at-a-time forms, multi-step wizards, classic forms, and full launch landing pages with 18 field types, branching ending screens, and Form Insights.",
   ],
   [
     "What happens after 500 responses in a month on Free?",
@@ -221,7 +225,7 @@ function ProductFrame({ src, alt, tone = "mint", hero = false }) {
 const featureCards = [
   {
     title: "Waitlists, conversational forms, and visual pages in one studio",
-    copy: "Publish Typeform-style one-question flows, multi-step intake wizards, or full viral launch pages with 15 question types and branching endings.",
+    copy: "Publish Typeform-style one-question flows, multi-step intake wizards, or full viral launch pages with 18 question types and branching endings.",
     image: `${ASSET_BASE}/showcase-builder-4k.png?${ASSET_VER}`,
     alt: "Waitlyze visual page and form builder showing blocks, live Nova Studio canvas preview, and section properties",
     tone: "mint",

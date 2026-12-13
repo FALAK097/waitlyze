@@ -122,18 +122,20 @@ export function QuestionOutline({ form, active, select, children }) {
               Step {field.step || 1}
             </div>
           )}
-          <button
+          <Button
+            variant="product-ghost"
+            size="md"
             type="button"
-            aria-current={field.id === active ? "true" : undefined}
+            aria-pressed={field.id === active ? "true" : undefined}
             onClick={() => select(field.id)}
-            className="flex w-full cursor-pointer items-baseline gap-2 rounded-lg px-2 py-2.5 text-left text-product-text-secondary hover:bg-product-bg-inset aria-current:bg-product-bg-inset aria-current:font-semibold aria-current:text-product-text-primary"
+            className="w-full justify-start text-left whitespace-normal"
           >
             <span className="text-micro tabular-nums">{i + 1}</span>
             <span className="line-clamp-2 flex-1 wrap-anywhere">
               {field.label || "Untitled question"}
             </span>
             {field.required && <span aria-label="Required">*</span>}
-          </button>
+          </Button>
         </div>
       ))}
       <div className="mt-2 grid">{children}</div>

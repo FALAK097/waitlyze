@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { CountryMultiSelect } from "@/components/reui/country-multi-select";
 import { Button } from "@/components/ui/button";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 
 import { Field, ListField, SelectField } from "../snapshot-editor-fields";
@@ -58,10 +59,7 @@ function Choices({ field, update, isForm }) {
   return (
     <>
       {isForm && (
-        <details>
-          <summary className="cursor-pointer text-caption font-medium">
-            Limit places per choice
-          </summary>
+        <Disclosure title={<>Limit places per choice</>}>
           <div className="mt-2 grid gap-2">
             {field.options.map((label, i) => (
               <label className="flex items-center justify-between gap-2 text-caption" key={keys[i]}>
@@ -83,11 +81,10 @@ function Choices({ field, update, isForm }) {
               </label>
             ))}
           </div>
-        </details>
+        </Disclosure>
       )}
       <OptionList options={field.options} onChange={save} />
-      <details>
-        <summary className="cursor-pointer text-caption">Paste choices or CSV</summary>
+      <Disclosure title={<>Paste choices or CSV</>}>
         <div className="mt-2 grid gap-2">
           <Field
             label="One per line or separated by commas"
@@ -107,7 +104,7 @@ function Choices({ field, update, isForm }) {
             Replace choices
           </Button>
         </div>
-      </details>
+      </Disclosure>
     </>
   );
 }
@@ -205,8 +202,7 @@ export function FieldSettings({ field, update, isForm }) {
     );
   if (!["text", "textarea", "number"].includes(field.type)) return null;
   return (
-    <details>
-      <summary className="cursor-pointer text-caption font-medium">Answer rules</summary>
+    <Disclosure title={<>Answer rules</>}>
       <div className="mt-3 grid gap-3">
         {field.type === "number" ? (
           <>
@@ -261,6 +257,6 @@ export function FieldSettings({ field, update, isForm }) {
           onChange={(message) => change({ message })}
         />
       </div>
-    </details>
+    </Disclosure>
   );
 }

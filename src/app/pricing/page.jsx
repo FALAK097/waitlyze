@@ -11,7 +11,7 @@ export const revalidate = 3600;
 
 export const metadata = {
   title: { absolute: "Waitlyze Pricing: Free & Pro Plans | Waitlyze" },
-  description: `Start free with 1 waitlist, 3 forms, all 15 field types, conditional logic, and 500 visible responses per month (unlimited collection). Pro unlocks unlimited projects, responses, members, partial saves, and custom domains for $15/mo.`,
+  description: `Start free with 1 waitlist, 3 forms, all 18 field types, conditional logic, and 500 visible responses per month (unlimited collection). Pro unlocks unlimited projects, responses, members, partial saves, and custom domains for $15/mo.`,
   alternates: {
     canonical: "/pricing",
     types: { "text/markdown": [{ url: "/pricing.md", title: "Waitlyze pricing in Markdown" }] },
@@ -36,7 +36,7 @@ export const metadata = {
 const pricingFaqs = [
   [
     "How much does Waitlyze cost?",
-    `Waitlyze has two clear plans. Free costs $0 forever and includes 1 workspace, 1 waitlist, 3 forms, all 15 field types, conditional logic, and 500 visible responses per calendar month (UTC) with unlimited response collection. Pro costs ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year in USD (flat per workspace) and unlocks unlimited waitlists, forms, visible & exportable responses, team members, 50 MB R2 uploads, partial submission capture, custom domains, and branding removal.`,
+    `Waitlyze has two clear plans. Free costs $0 forever and includes 1 workspace, 1 waitlist, 3 forms, all 18 field types, conditional logic, and 500 visible responses per calendar month (UTC) with unlimited response collection. Pro costs ${WAITLYZE_PRICING.pro.monthly.formatted} per month or ${WAITLYZE_PRICING.pro.annual.formatted} per year in USD (flat per workspace) and unlocks unlimited waitlists, forms, visible & exportable responses, team members, 50 MB R2 uploads, partial submission capture, custom domains, and branding removal.`,
   ],
   [
     "What happens after 500 responses in a month on Free?",
@@ -59,7 +59,7 @@ const pricingFaqs = [
 const planFit = [
   {
     title: "Choose Free to launch & collect",
-    copy: "Start with 1 referral waitlist and 3 conversational or classic forms, all 15 question types, logic rules, embeds, and 500 visible responses every month—without ever losing extra entries.",
+    copy: "Start with 1 referral waitlist and 3 conversational or classic forms, all 18 question types, logic rules, embeds, and 500 visible responses every month—without ever losing extra entries.",
   },
   {
     title: "Choose Pro to scale without metering",

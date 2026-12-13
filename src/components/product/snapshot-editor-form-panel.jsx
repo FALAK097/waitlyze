@@ -9,6 +9,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 
 import { CountryMultiSelect } from "@/components/reui/country-multi-select";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/ui/confirm-action";
+import { Disclosure as DisclosurePanel } from "@/components/ui/disclosure";
 import { portableForm } from "@/lib/forms/portable.mjs";
 
 import { EndingsEditor } from "./forms/endings-editor";
@@ -78,19 +80,23 @@ function sanitizeConsentUrl(value) {
 
 function Disclosure({ title, count, defaultOpen = false, children }) {
   return (
-    <details
-      open={defaultOpen}
-      className="rounded-lg border border-product-border-subtle bg-product-bg-inset/40 px-3 py-2.5"
+    <DisclosurePanel
+      defaultOpen={defaultOpen}
+      variant="panel"
+
+      title={
+        <>
+          {title}
+          {typeof count === "number" && count > 0 && (
+            <span className="ml-2 text-product-text-secondary">{count}</span>
+          )}
+        </>
+      }
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-caption font-semibold text-product-text-primary select-none">
-        <span>{title}</span>
-        <span className="flex items-center gap-1.5 text-micro font-medium text-product-text-secondary">
-          {typeof count === "number" ? <span>({count})</span> : null}
-          <HugeiconsIcon icon={ArrowDown01Icon} size={14} aria-hidden="true" />
-        </span>
-      </summary>
-      <div className="mt-3 grid gap-3 border-t border-product-border-subtle pt-3">{children}</div>
-    </details>
+      <div className="mt-1 grid gap-3 border-t border-product-border-subtle pt-3 pb-2">
+        {children}
+      </div>
+    </DisclosurePanel>
   );
 }
 
@@ -418,29 +424,24 @@ export function FormPanel({
                     >
                       <HugeiconsIcon icon={ArrowDown01Icon} size={14} aria-hidden="true" />
                     </Button>
-                    <Button
+                    <ConfirmAction
                       variant="ghost"
                       size="icon-sm"
-                      type="button"
                       aria-label={`Remove ${field.label || `field ${index + 1}`}`}
-                      onClick={() => {
-                        const count = logicRules.filter(
-                          (rule) => rule.fieldId === field.id || rule.targetId === field.id,
-                        ).length;
-                        if (
-                          count &&
-                          !window.confirm(
-                            `Used by ${count} rule(s). Delete this question and repair the rules before publishing?`,
-                          )
-                        )
-                          return;
+                      when={logicRules.some(
+                        (rule) => rule.fieldId === field.id || rule.targetId === field.id,
+                      )}
+                      title="Remove this question?"
+                      description="Some rules use this question. Review those rules before publishing."
+                      confirmLabel="Remove question"
+                      onConfirm={() =>
                         update({
                           customFields: customFields.filter((entry) => entry.id !== field.id),
-                        });
-                      }}
+                        })
+                      }
                     >
                       <HugeiconsIcon icon={Delete02Icon} size={14} aria-hidden="true" />
-                    </Button>
+                    </ConfirmAction>
                   </div>
                 </div>
 
