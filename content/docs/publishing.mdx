@@ -24,7 +24,7 @@ There is no separate archived state in the current product. Delete is permanent 
 | Roll back to prior published revision | Owner or admin | Recorded as publication change |
 | Edit page content | Any member with edit access | Saved as draft revision |
 
-Members without publish rights see `Admin required` in Overview readiness and guidance in the builder instead of buttons.
+Members without publish rights see `Admin required` in the publish review and guidance in the builder instead of buttons.
 
 ## Publish, pause, roll back
 
@@ -53,7 +53,7 @@ Publish, pause, and rollback use conditional writes on status and revision. Stal
 
 - `publishedRevision` and `publishedTemplateRevision` point at the now-live snapshot.
 - Hosted `/w/slug`, embed widget, and Ready custom domain all serve that same revision.
-- Overview readiness flips to `Published page` when `templateRevision` equals `publishedTemplateRevision` and the snapshot validates.
+- Builder shows the published state when the saved draft matches the live version.
 
 If readiness says `Publish your latest changes`, you saved edits after the last publish. Publish again to make them live.
 

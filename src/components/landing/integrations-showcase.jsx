@@ -13,8 +13,7 @@ const FLAGSHIP_INTEGRATIONS = [
     name: "Webhooks & Zapier",
     category: "Signed events",
     logo: "/integrations/webhooks.svg",
-    description:
-      "Stream HMAC-signed signup, referral, and milestone payloads with delivery replay.",
+    description: "Stream HMAC-signed response, signup and referral payloads with delivery replay.",
   },
   {
     name: "Slack",
@@ -62,7 +61,7 @@ const FLAGSHIP_INTEGRATIONS = [
     name: "Airtable",
     category: "Bases",
     logo: "/integrations/airtable.png",
-    description: "Populate launch ops tables with verified subscriber records and queue ranks.",
+    description: "Add response details and verified signups to shared team tables.",
   },
   {
     name: "Mailchimp",
@@ -80,7 +79,7 @@ const FLAGSHIP_INTEGRATIONS = [
     name: "Salesforce",
     category: "Enterprise CRM",
     logo: "/integrations/salesforce.svg",
-    description: "Push qualified waitlist signups directly into sales pipeline objects.",
+    description: "Send qualified form responses and waitlist signups to your sales pipeline.",
   },
 ];
 
@@ -98,7 +97,7 @@ const CATEGORY_GROUPS = [
   },
   {
     title: "Team chat & community",
-    description: "Send verified signups, milestones, and referral reward alerts where teams work.",
+    description: "Send response and signup notifications where your team works.",
     apps: [
       { name: "Slack", logo: "/integrations/slack.svg" },
       { name: "Discord", logo: "/integrations/discord.jpg" },
@@ -109,7 +108,7 @@ const CATEGORY_GROUPS = [
   },
   {
     title: "Spreadsheets & databases",
-    description: "Map signup fields, UTM tags, referral codes, and queue ranks without glue code.",
+    description: "Map answers and signup details into spreadsheet or database columns.",
     apps: [
       { name: "Google Sheets", logo: integrationLogo("googlesheets") },
       { name: "Notion", logo: "/integrations/notion.svg" },
@@ -190,8 +189,7 @@ export default function IntegrationsShowcase({ compact = false }) {
 
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-product-border-subtle bg-product-bg-surface px-5 py-4 lg:flex-nowrap">
           <p className="m-0 text-sm text-product-text-secondary lg:flex-1 lg:whitespace-nowrap">
-            Connect launch tools, automate signed events, and browse email apps in Settings →
-            Integrations.
+            Connect your tools, route responses and browse email apps in Settings → Integrations.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button

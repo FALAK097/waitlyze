@@ -45,7 +45,7 @@ export default function SupportPage() {
 
       <h2 id="include">What to Include</h2>
       <p>
-        Include your Waitlyze account email, workspace or waitlist name, what you expected to
+        Include your Waitlyze account email, workspace and project name, what you expected to
         happen, and any visible error message. Do not send passwords, access tokens, API keys, or
         webhook secrets.
       </p>

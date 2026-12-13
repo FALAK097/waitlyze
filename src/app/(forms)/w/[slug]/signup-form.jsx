@@ -429,6 +429,7 @@ function SignupFormInner({
   compact = false,
   lifecycle = null,
   preview = false,
+  showPreviewTrace = true,
 }) {
   const [full, setFull] = useState({});
   const refreshChoices = useCallback(
@@ -951,11 +952,11 @@ function SignupFormInner({
     );
   }
 
-  const trace = preview && (
+  const trace = preview && showPreviewTrace && (
     <div className="mb-3">
       <Disclosure
-        className="mb-4 rounded-lg border border-wl-input-border p-3 text-left text-sm text-wl-text"
-        triggerClassName="cursor-pointer font-semibold"
+        className="mb-4"
+        variant="panel"
         title={<>Preview path · {logic.bonusPoints} points</>}
       >
         <ol className="my-3 list-decimal space-y-1 pl-5">

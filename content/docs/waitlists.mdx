@@ -1,67 +1,45 @@
 ---
 title: Waitlists
-description: "Create, find, and open waitlists in your Waitlyze workspace, and see how each waitlist moves from draft to live."
+description: "Publish a waitlist, collect early interest and track referrals."
 ---
 
-All work starts at `/waitlists`. This list is workspace-scoped: you only see waitlists your workspace role can view.
+A waitlist is for people waiting for a launch, release or opening. Each signup can receive a position and personal referral link. For surveys, applications or general requests, [create a form](/docs/forms).
 
 ## Create a waitlist
 
-<Steps>
-<Step>
-### Open New project
-From `/waitlists`, choose **New project**. Anyone with campaign edit access can start a draft.
-</Step>
-<Step>
-### Name and describe it
-Add a name, an optional description shown in the list, and an optional public slug. The slug becomes the hosted `/w/your-slug` path after publication.
-</Step>
-<Step>
-### Pick a starter template
-Choose from SaaS, mobile, AI, community, consumer, newsletter, or blank. The template seeds the first draft revision.
-</Step>
-<Step>
-### Start as a private draft
-The new waitlist opens on its **Overview** as `Draft`. See [Publishing](/docs/publishing) to go live.
-</Step>
-</Steps>
+1. In **Projects**, choose **New project → Waitlist**.
+2. Pick a template, name your waitlist and choose an available public address.
+3. Choose **Create waitlist**. Your private draft opens in **Builder**.
+4. Write your launch headline, describe what people are joining and customize the signup form.
+5. Use **Try form** and review the after-signup experience.
+6. Choose **Publish**, review the page and confirm.
 
-<Callout title="Slugs must stay unique">
-If your slug is taken, pick another one before publishing. Renaming later changes the hosted URL visitors use.
-</Callout>
+Your hosted link uses `/w/your-address`. Find it under **Share** after publication.
 
-## Find a waitlist
+## Decide how signups are confirmed
 
-The list supports all four controls at once:
+With email confirmation on, a person must follow the confirmation link before their signup is verified. Connect your email sender before publishing that flow.
 
-- **Search** by name with instant results and a polite result count.
-- **Status tabs**: all, draft, published, paused.
-- **Sort** by name, subscriber count, or last update.
-- **Pagination** at 25 per page with Previous and Next.
+If you want to accept signups immediately, turn email confirmation off. The publish review offers that explicit choice when no sender is connected. Turning confirmation off means email addresses are not verified.
 
-If nothing matches, use the empty-state action to clear the search or switch status. If the table cannot load, it tells you the workspace is safe and offers a retry.
+## Grow through referrals
 
-The table shows name, visitors (distinct browsers), subscribers, conversion (signups divided by visitors), and last update. Select a name to open that waitlist.
+Enable referrals in the project's settings and review the **After signup** screen. People can see their position, points and personal link when those elements are enabled.
 
-## Open settings
+Eligible referred signups earn credit according to your rules. Rewards describe what you offer. Waitlyze does not automatically ship or fulfill rewards. See [Referrals](/docs/referrals).
 
-Every waitlist ID opens the same context navigation:
+## Manage the launch
 
-| Tab | Route | Who needs what |
-| --- | --- | --- |
-| Overview | `/waitlists/[id]` | View access. Lifecycle, facts, readiness, rehearsal. |
-| Page | `/waitlists/[id]/edit` | Edit access to change; owner/admin to publish. |
-| Subscribers | `/waitlists/[id]/subscribers` | View audience to read; owner/admin to manage. |
-| Analytics | `/waitlists/[id]/analytics` | View access. 7/30/90-day trends. |
-| Emails | `/waitlists/[id]/emails` | Owner/admin only. Templates, broadcasts, automations. |
-| Waitlist settings | `/waitlists/[id]/settings` | Referrals for editors; custom domains and delete for owners/admins. Global integrations live in **Settings → Integrations**. |
+- **Signups** shows subscriber details, answers, tags and referral review.
+- **Emails** contains templates, broadcasts and automations when your role permits.
+- **Analytics** shows visitors, conversion, sources and referral activity.
+- **Connect** opens the integration setup for this project.
+- **Settings** contains referral, domain and lifecycle settings.
 
-If you do not have email permission, the Emails tab is hidden. If you open another tenant's ID directly, you get a 404. Signed-out protected routes redirect to sign-in.
-
-## Next
+Pause when you need to stop new signups. Export responses before permanently deleting a project.
 
 <Cards>
-<Card title="Understand the Overview" href="/docs/overview" description="Readiness, lifecycle copy, and rehearsal runs." />
-<Card title="Design the page" href="/docs/page-builder" description="Edit content and save draft revisions." />
-<Card title="Publish, pause, roll back" href="/docs/publishing" description="Make drafts live and control signup intake." />
+<Card title="Builder" href="/docs/page-builder" description="Edit content and keep changes in a private draft." />
+<Card title="Publishing" href="/docs/publishing" description="Publish, pause and restore versions." />
+<Card title="Signups and responses" href="/docs/subscribers" description="Read, filter and export your audience." />
 </Cards>

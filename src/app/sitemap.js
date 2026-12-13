@@ -11,12 +11,12 @@ import { USE_CASES } from "@/lib/use-cases-data";
 // Editorial update dates, not the time a crawler requests this file. Bump
 // SITE_UPDATED when shared marketing, template or docs content changes. Bump
 // HOME_UPDATED for homepage edits and MCP_DOCS_UPDATED for /docs/api/mcp edits.
-const SITE_UPDATED = "2026-12-11";
-const HOME_UPDATED = "2026-12-11";
+const SITE_UPDATED = "2026-12-13";
+const HOME_UPDATED = "2026-12-13";
 const MCP_DOCS_UPDATED = "2026-12-09";
-const SITE_MAP_UPDATED = "2026-11-30";
-const PRIVACY_UPDATED = "2026-11-18";
-const LEGAL_UPDATED = "2026-11-18";
+const SITE_MAP_UPDATED = "2026-12-13";
+const PRIVACY_UPDATED = "2026-12-13";
+const LEGAL_UPDATED = "2026-12-13";
 
 export const revalidate = 3600;
 

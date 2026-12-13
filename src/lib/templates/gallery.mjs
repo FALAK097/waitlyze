@@ -1,3 +1,4 @@
+import { FORM_STARTERS } from "./form-starters.mjs";
 // Gallery metadata for the public template gallery (/templates) and unified creation flow.
 // Pure data + helpers: safe to import from server components, the sitemap,
 // and client components (no dependencies, no zod).
@@ -27,9 +28,15 @@ export const FORM_TEMPLATE_IDS = [
   "form-contact",
   "form-event-registration",
   "form-job-application",
+  ...FORM_STARTERS.map((item) => item.id),
 ];
 
 export const TEMPLATE_IDS = [...WAITLIST_TEMPLATE_IDS, ...FORM_TEMPLATE_IDS];
+export const TEMPLATE_COUNTS = Object.freeze({
+  total: TEMPLATE_IDS.length,
+  waitlists: WAITLIST_TEMPLATE_IDS.length,
+  forms: FORM_TEMPLATE_IDS.length,
+});
 
 export function isTemplateId(value) {
   return TEMPLATE_IDS.includes(value);
@@ -223,6 +230,25 @@ const gallery = {
     seoDescription:
       "Free multi-step job application form template with secure resume PDF uploads, portfolio URL validation, and candidate scoring.",
   },
+  ...Object.fromEntries(
+    FORM_STARTERS.map((item) => [
+      item.id,
+      {
+        kind: "FORM",
+        name: item.name,
+        presentationMode: {
+          classic: "Classic",
+          multistep: "Multi-step",
+          conversational: "Conversational 1-by-1",
+        }[item.mode],
+        useCase: item.description,
+        bestFor: item.bestFor,
+        seoTitle: "Free " + item.name + " Form Template",
+        seoDescription:
+          item.description + " Customize the questions, preview and publish with Waitlyze.",
+      },
+    ]),
+  ),
 };
 
 export function getGalleryMeta(id) {

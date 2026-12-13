@@ -1,51 +1,48 @@
 ---
-title: Page builder
-description: "Edit waitlist page content, branding, and layout in the Waitlyze page builder, with draft revisions before you publish."
+title: Builder
+description: "Edit questions, content and appearance, try your draft and publish when ready."
 ---
 
-The **Page** tab at `/waitlists/[id]/edit` has two anchors: `#page-content` for editing and `#publication-actions` for going live. Anyone with edit access can save drafts; only owners and admins can publish.
+Open a project to enter **Builder**. Your project type determines the editing tools. A form starts with its questions. A waitlist starts with its page blocks.
 
-## Choose your editor
+![Current form builder with question outline and settings, using demonstration data](/images/product/form-builder.webp)
 
-| Waitlist kind | What you see |
+## Build a form
+
+Use the question outline to select a question. Edit its label, type, choices and required state. Add, duplicate, move or remove questions, and use undo if you need to restore a change.
+
+Choose a presentation in the form settings.
+
+| Presentation | Best for |
 | --- | --- |
-| Template snapshot waitlists | `SnapshotPageBuilder` with section editing, desktop/mobile preview, hosted-link and embed copy (published only), and publish/pause/rollback. |
-| Legacy styled waitlists | `WaitlistGenerator` with colors, borders, radius, fonts, logo, badge, inputs, share toggles, and social proof controls. |
+| Classic | Short forms with all questions on one page |
+| Multi-step | Related questions grouped into steps |
+| Conversational | One question at a time |
 
-Both editors save to the same draft revision model. Saved drafts increment `templateRevision` without touching `publishedRevision` until you publish.
+Email collection is separate from custom questions. Turn it off for an anonymous form. If you collect email, decide whether it is required and whether repeat responses are allowed.
 
-## Edit content safely
+Open advanced settings only when needed, such as [conditional questions](/docs/form-logic), response notifications, opening dates or a response cap.
 
-- **Autosave as draft**: edits create a new draft revision. Visitors keep seeing the last published revision.
-- **Preview before publish**: check desktop and mobile layouts, form state, success message, and referral display.
-- **One email form**: readiness requires exactly one valid email form. Extra or invalid forms block publication.
-- **Branding controls**: button, background, inputs, logo, badge, social proof, Waitlyze badge, and Open Graph title/description/image where available.
-- **Logo uploads**: raster images are normalized on upload. SVG, active content, invalid, or oversized files are rejected.
+## Build a waitlist page
 
-<Callout title="Saved is not live">
-Saving creates a draft. Publishing copies that draft revision into the live slot. See [Publishing](/docs/publishing).
-</Callout>
+Add and arrange page blocks such as a hero, features, FAQ and signup form. Select a block to change its content. Use the appearance controls for colors, typography, spacing and corners.
 
-## Publication actions in the builder
+Configure the **After signup** screen for your confirmation message, referral link and position display. Forms use **Endings** for their response confirmation instead.
 
-Published waitlists expose real controls only for a published version:
+## Preview your work
 
-- **Hosted page** copy for `/w/your-slug`.
-- **Embed snippet** with your public waitlist ID.
-- **Publish** (draft → published, or pending changes → live), **Pause** (stop intake), **Rollback** (restore previous published revision).
+The canvas shows your draft. **Try form** lets you answer it as a visitor, follow conditional paths and check required fields. These preview answers are not stored, and preview file selections do not upload.
 
-URLs follow the configured local, preview, or production environment. Drafts show no public link or embed worth sharing.
+On mobile, switch between **Outline**, **Edit** and **Preview**. Waitlist editing uses **Outline** and **Inspector** alongside its preview.
 
-## Permissions and validation
+## Saving and publishing
 
-- Editing the `sendEmailsToSubscribers` toggle requires email permission; other fields require edit permission.
-- Logo keys must belong to the actor (`actorId-` prefix) to prevent cross-user writes.
-- Concurrent privileged changes are protected: unchanged form values do not overwrite them.
+Changes save to a private draft. Wait for **Saved** before publishing. If another session saved a newer revision, review the conflict before continuing.
 
-## Next
+Choose **Publish** to review what visitors will see. Saving alone does not change the live version. You can keep editing after publication and publish those changes later.
 
-<Cards>
-<Card title="Publish, pause, roll back" href="/docs/publishing" description="Apply draft revisions to the live page." />
-<Card title="Hosted pages and embeds" href="/docs/embed" description="Copy the URL or snippet after publishing." />
-<Card title="Custom domains" href="/docs/domains" description="Serve the published revision from your hostname." />
-</Cards>
+## Share your project
+
+Open **Share** for the hosted link, embed options and publishing settings. Forms use `/f/your-address`. Waitlists use `/w/your-address`.
+
+See [Publishing](/docs/publishing), [Embeds](/docs/embed) and [Custom domains](/docs/domains) for setup details.

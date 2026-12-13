@@ -16,6 +16,9 @@ export const metadata = {
   publisher: "Waitlyze",
   category: "technology",
   keywords: [
+    "form builder",
+    "conversational forms",
+    "online surveys",
     "waitlist builder",
     "waitlist software",
     "waitlist forms",

@@ -97,11 +97,11 @@ const siteGraph = {
       featureList: [
         "Conversational one-question-at-a-time and multi-step forms",
         "Hosted waitlist pages with verified referral leaderboards",
-        "15 rich field types including NPS, star rating, multi-select, and R2 file uploads",
+        "18 question types including NPS, ratings, date ranges, repeated groups and file uploads",
         "Conditional show/hide logic, lead scoring, tagging, and branching ending screens",
         "Unlimited response collection (Free includes 1 waitlist, 3 forms, and 500 visible responses/month)",
         "Embeddable widgets: inline, popup modal, side drawer, floating button, and existing HTML form capture",
-        "Twenty templates across waitlists, applications, NPS surveys, lead intake, and events",
+        "Templates for waitlists, feedback, applications, research, support, client intake and events",
         "Partial submission capture (Pro) and automated respondent receipts",
         "Cloudflare Turnstile anti-bot protection",
         "BYO Resend email broadcasts, automations, and Composio integrations",

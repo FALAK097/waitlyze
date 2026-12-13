@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { SignupForm } from "@/app/(forms)/w/[slug]/signup-form";
 import PublicShell from "@/components/landing/public-shell";
 import SignupButton from "@/components/landing/signup-button";
 import { WaitlistPageContent } from "@/components/product/waitlist-page-content";
@@ -66,10 +67,9 @@ export default async function TemplateDetailPage({ params }) {
     : [];
   const visibleSections = template.snapshot.sections.filter((section) => section.visible);
   const heroSection = visibleSections.find((section) => section.type === "hero");
-  const currentIndex = TEMPLATE_IDS.indexOf(id);
-  const relatedTemplateIds = [1, 2, 3, 4].map(
-    (offset) => TEMPLATE_IDS[(currentIndex + offset) % TEMPLATE_IDS.length],
-  );
+  const relatedTemplateIds = TEMPLATE_IDS.filter(
+    (candidate) => candidate !== id && isFormTemplateId(candidate) === isForm,
+  ).slice(0, 3);
 
   return (
     <PublicShell>
@@ -114,7 +114,8 @@ export default async function TemplateDetailPage({ params }) {
             {meta.seoTitle}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-normal text-product-text-secondary">
-            {template.description} {meta.useCase}
+            {template.description}
+            {meta.useCase !== template.description ? ` ${meta.useCase}` : ""}
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <UseTemplateButton
@@ -137,11 +138,28 @@ export default async function TemplateDetailPage({ params }) {
               snapshot={template.snapshot}
               name={template.name}
               heroHeadingAs="h2"
+              renderSignupForm={
+                isForm
+                  ? () => (
+                      <SignupForm
+                        key={template.id}
+                        preview
+                        showPreviewTrace={false}
+                        kind="FORM"
+                        formConfig={template.snapshot.form}
+                        statusPage={template.snapshot.statusPage}
+                        brand={template.snapshot.brand}
+                        showReferrals={false}
+                      />
+                    )
+                  : undefined
+              }
             />
           </div>
           <p className="mt-3 text-micro text-product-text-secondary">
-            Live preview with the template&apos;s real sections, copy placeholders, and brand style.
-            Your content replaces the placeholders when you build.
+            {isForm
+              ? "Try this form. Preview answers are not saved and files are not uploaded."
+              : "Preview the template’s page sections and brand style. Customize the content when you create your waitlist."}
           </p>
         </section>
 
@@ -238,26 +256,36 @@ export default async function TemplateDetailPage({ params }) {
                   {heroSection.body}
                 </p>
               )}
-              <p className="mt-2">
-                Form button:{" "}
-                <strong className="text-product-text-primary">
-                  {template.snapshot.form.buttonText}
-                </strong>{" "}
-                (
-                {template.snapshot.form.doubleOptIn
-                  ? "double opt-in email verification"
-                  : "instant signup"}
-                , fields: {template.snapshot.form.fields.join(", ")}). Post-signup confirmation
-                displays a personal referral share link and live queue position. Compare how
-                Waitlyze handles hosted templates against other platforms on our{" "}
-                <Link
-                  href="/compare"
-                  className="font-medium text-product-text-primary underline underline-offset-4 hover:text-product-success-text"
-                >
-                  waitlist software comparison
-                </Link>
-                .
-              </p>
+              {isForm ? (
+                <p className="mt-2">
+                  {template.snapshot.form.collectEmail
+                    ? "Email collection is enabled."
+                    : "Email collection is off, so people can respond anonymously."}{" "}
+                  Review the questions and ending before publishing. Responses appear in your
+                  project’s Responses tab. Learn about{" "}
+                  <Link href="/docs/forms" className="underline underline-offset-4">
+                    building and publishing a form
+                  </Link>
+                  .
+                </p>
+              ) : (
+                <p className="mt-2">
+                  Signup button:{" "}
+                  <strong className="text-product-text-primary">
+                    {template.snapshot.form.buttonText}
+                  </strong>
+                  .{" "}
+                  {template.snapshot.form.doubleOptIn
+                    ? "Email verification is enabled and needs a connected sender."
+                    : "Signups join immediately without email verification."}{" "}
+                  The confirmation page displays a personal referral link and queue position.
+                  Compare platforms on our{" "}
+                  <Link href="/compare" className="underline underline-offset-4">
+                    waitlist software comparison
+                  </Link>
+                  .
+                </p>
+              )}
             </div>
           </div>
         </section>
@@ -317,6 +345,7 @@ export default async function TemplateDetailPage({ params }) {
             <UseTemplateButton
               templateId={template.id}
               templateName={template.name}
+              kind={projectKind}
               className="mt-3 block cursor-pointer text-left text-micro text-product-text-secondary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
             >
               Or open creation with this template preselected →

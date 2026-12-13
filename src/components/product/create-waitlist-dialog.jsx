@@ -365,7 +365,7 @@ export function CreateWaitlistDialog({
                   onValueChange={selectTemplate}
                   options={availableTemplates.map((item) => ({
                     value: item.id,
-                    label: TEMPLATE_LABELS[item.id] || item.id,
+                    label: TEMPLATE_LABELS[item.id] || item.name || item.id,
                   }))}
                 />
               </div>

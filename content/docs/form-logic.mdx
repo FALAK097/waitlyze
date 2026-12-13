@@ -1,0 +1,36 @@
+---
+title: Conditional questions and endings
+description: "Show relevant questions, score answers and choose a response ending without creating confusing paths."
+---
+
+Rules let a form react to an answer. Build a working form first, then add one rule at a time.
+
+## Show a question when it is relevant
+
+For example, ask **How are you attending?** with **In person** and **Online** as choices. Add a dietary question and use a rule to show it when the attendance answer is **In person**.
+
+In the form settings, create a rule with a source question, comparison and action. Available comparisons include equals, does not equal, contains, greater or equal, less or equal, is checked and has any answer. Actions include showing or hiding a question, adding points or a tag, choosing an ending and disqualifying a response.
+
+Hidden questions are skipped in the respondent's path. Check that required questions are reachable for each path you expect people to take.
+
+## Score or tag answers
+
+Use points when you need a simple qualification score. Tags can record categories such as **Enterprise** or **Needs follow-up**.
+
+Scores and tags appear with the response. They help you filter a view or limit response notifications to qualified responses. A score does not automatically send a broadcast, fulfill a reward or approve an application.
+
+## Choose an ending
+
+Open **Endings** to edit what people see after submission. You can keep one thank-you message or route different answers to different endings.
+
+For a lead form, one ending might invite a qualified lead to follow a configured booking link. Booking availability and confirmation belong to that booking provider.
+
+## Check every path
+
+1. Resolve blocking rule diagnostics, such as a missing question or ending.
+2. Choose **Try form**.
+3. Answer once for each important branch.
+4. Check that only relevant questions appear, Back preserves answers and the correct ending is shown.
+5. Publish when the paths work as intended.
+
+Renaming a question keeps its ID. Removing a question can leave rules pointing to a missing field. Review those rules before publishing.

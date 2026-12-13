@@ -2,6 +2,9 @@
 
 ### Waitlists and forms in one workspace
 
+- **More form starters.** Use customer feedback, feature request, bug report, client intake, volunteer application and research survey templates. The template finder now recognizes these workflows, and form templates can be tried before signing in.
+- **Clearer product guides and previews.** Updated the feature pages, product screenshots and getting-started guides for both forms and waitlists.
+
 - **Projects for waitlists and forms.** Create and manage waitlists, contact forms, applications, and surveys together, with templates and separate response views.
 - **Question editor.** Start blank, move or duplicate questions, undo changes, and try different paths before publishing.
 - **Wider workspace.** The builder, responses, and analytics use more of the screen, and the side panels collapse on smaller screens.

@@ -39,9 +39,9 @@ export default function PrivacyPage() {
       lastUpdated="November 18, 2026"
     >
       <p>
-        This policy applies to Waitlyze websites, waitlist pages, dashboards, APIs, and our Model
-        Context Protocol (MCP) integration. It explains how Waitlyze ("we," "us," or "our") handles
-        information when you use the service.
+        This policy applies to Waitlyze websites, form and waitlist pages, dashboards, APIs, and our
+        Model Context Protocol (MCP) integration. It explains how Waitlyze ("we," "us," or "our")
+        handles information when you use the service.
       </p>
 
       <h2 id="information-we-collect">1. Information We Collect</h2>
@@ -51,8 +51,9 @@ export default function PrivacyPage() {
           workspace membership, plan, and billing status.
         </li>
         <li>
-          <span>Campaign and audience data:</span> waitlist content, subscriber details, consent and
-          verification status, referral activity, broadcasts, and analytics you ask us to process.
+          <span>Campaign and audience data:</span> form and waitlist content, responses, uploaded
+          files, subscriber details, consent and verification status, referral activity, broadcasts,
+          and analytics you ask us to process.
         </li>
         <li>
           <span>Integration data:</span> OAuth grants, requested scopes, connected-client details,

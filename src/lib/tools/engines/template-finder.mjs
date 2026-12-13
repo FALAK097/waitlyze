@@ -1,4 +1,5 @@
-import { getGalleryMeta, TEMPLATE_IDS } from "@/lib/templates/gallery.mjs";
+import { FORM_STARTERS } from "@/lib/templates/form-starters.mjs";
+import { getGalleryMeta, TEMPLATE_IDS, isFormTemplateId } from "@/lib/templates/gallery.mjs";
 
 export const TEMPLATE_FINDER_OPTIONS = Object.freeze({
   categories: [
@@ -13,6 +14,13 @@ export const TEMPLATE_FINDER_OPTIONS = Object.freeze({
     { value: "other", label: "Other / Early Validation" },
   ],
   motions: [
+    { value: "feedback", label: "Customer feedback" },
+    { value: "feature_request", label: "Feature requests" },
+    { value: "bug_report", label: "Bug reports" },
+    { value: "client_intake", label: "Client intake" },
+    { value: "volunteer", label: "Volunteer applications" },
+    { value: "research", label: "Research survey" },
+
     { value: "email_only", label: "Fast email capture" },
     { value: "referral_queue", label: "Verified referral queue" },
     { value: "milestone_rewards", label: "Milestone reward tiers" },
@@ -192,6 +200,28 @@ const TEMPLATE_PROFILES = Object.freeze({
     aesthetics: ["clean_editorial"],
     hasMedia: false,
   },
+  ...Object.fromEntries(
+    FORM_STARTERS.map((item) => [
+      item.id,
+      {
+        name: item.name,
+        categories: ["saas", "other", "community", "creator"],
+        assets: ["text_only", "screenshots"],
+        motions: [
+          {
+            "form-customer-feedback": "feedback",
+            "form-feature-request": "feature_request",
+            "form-bug-report": "bug_report",
+            "form-client-intake": "client_intake",
+            "form-volunteer-application": "volunteer",
+            "form-research-survey": "research",
+          }[item.id],
+        ],
+        aesthetics: ["clean_editorial", "warm_consumer"],
+        hasMedia: false,
+      },
+    ]),
+  ),
 });
 
 export function recommendTemplates({
@@ -200,7 +230,23 @@ export function recommendTemplates({
   assets = "screenshots",
   aesthetic = "clean_editorial",
 } = {}) {
-  const scored = TEMPLATE_IDS.map((templateId) => {
+  const formGoals = [
+    "feedback",
+    "feature_request",
+    "bug_report",
+    "client_intake",
+    "volunteer",
+    "research",
+  ];
+  const candidates = TEMPLATE_IDS.filter((id) =>
+    formGoals.includes(motion)
+      ? isFormTemplateId(id)
+      : ["referral_queue", "milestone_rewards"].includes(motion)
+        ? !isFormTemplateId(id)
+        : true,
+  );
+  const scored = candidates.map((templateId) => {
+    const isForm = isFormTemplateId(templateId);
     const galleryMeta = getGalleryMeta(templateId);
     const profile = TEMPLATE_PROFILES[templateId] ?? {
       name: galleryMeta?.seoTitle || templateId,
@@ -261,7 +307,9 @@ export function recommendTemplates({
     } else if (assets !== "text_only" && profile.hasMedia) {
       whyItFits.push("Includes a dedicated visual showcase area for your product preview.");
     }
-    if (motion === "milestone_rewards" || motion === "referral_queue") {
+    if (isForm) {
+      whyItFits.push("Starts with editable questions for this workflow.");
+    } else if (motion === "milestone_rewards" || motion === "referral_queue") {
       whyItFits.push("Pairs smoothly with Waitlyze verified referral links and queue updates.");
     } else if (motion === "beta_application") {
       whyItFits.push(
@@ -303,11 +351,15 @@ export function recommendTemplates({
       score: total,
       matchLabel: total >= 88 ? "Best match" : total >= 76 ? "Strong fit" : "Workable option",
       whyItFits: whyItFits.slice(0, 3),
-      recommendedSections,
-      formGuidance,
+      recommendedSections: isForm
+        ? ["Review required questions and email collection", "Try every step before publishing"]
+        : recommendedSections,
+      formGuidance: isForm
+        ? "Keep the questions you need and remove the rest. Review whether you need an email address."
+        : formGuidance,
       blueprintPreset: {
         templateId,
-        showReferrals: motion === "referral_queue" || motion === "milestone_rewards",
+        showReferrals: !isForm && (motion === "referral_queue" || motion === "milestone_rewards"),
         sectionsPatch: {
           hideMedia: assets === "text_only",
         },
@@ -325,9 +377,11 @@ export function recommendTemplates({
         summaryBullets: [
           `Template matched: ${profile.name} (${total}% fit score)`,
           `Conversion motion: ${motion.replaceAll("_", " ")}`,
-          assets === "text_only"
-            ? "Empty media slots hidden automatically for stealth launch"
-            : "Visual media block kept visible for product proof",
+          isForm
+            ? "Questions ready for review before publishing"
+            : assets === "text_only"
+              ? "Empty media slots hidden automatically for stealth launch"
+              : "Visual media block kept visible for product proof",
         ],
       },
     };

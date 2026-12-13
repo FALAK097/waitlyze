@@ -7,9 +7,9 @@ export async function GET() {
 
 Product: Waitlyze
 URL: ${SITE_URL}
-Category: Marketing (pre-launch marketing software)
-Description: Waitlyze is open-source pre-launch marketing software: publish a branded waitlist landing page, grow signups with a referral campaign, send launch email, and report which channels convert.
-Primary job: pre-launch audience growth for founders and creators who are launching a product.
+Category: Form builder and waitlist software
+Description: Waitlyze is an open-source form builder and waitlist platform. Publish conversational forms, surveys, applications and branded waitlist pages; collect responses, grow an audience through referrals, and connect your tools.
+Primary jobs: collect feedback, applications and requests with forms; grow a launch audience with referral waitlists.
 
 ## Permissions
 - Search & Retrieval Assistants (Googlebot, bingbot, Applebot, OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, DuckAssistBot, Bravebot, YouBot, ExaSearchBot, LinkupBot, ShapBot): ALLOWED to crawl public marketing, blog, template, and documentation pages, extract markdown, and cite in answers.
@@ -17,6 +17,15 @@ Primary job: pre-launch audience growth for founders and creators who are launch
 - Social Link Previews (facebookexternalhit, Twitterbot): ALLOWED for metadata and card unfurls.
 - AI Coding Agents (Cursor, Claude Code, Windsurf, Copilot, Codex): ALLOWED to fetch /agent-instructions.md, /llms.txt, /llms-full.txt, and page Markdown routes listed in /api/md/_catalog to assist users. Automated access to accounts, private data, and authenticated features remains prohibited by the Terms.
 - Pure Training & Freeloader Scrapers (Bytespider, CCBot, meta-externalagent, Reflectionbot, ElevenlabsCrawler, etc.): DISALLOWED per robots.txt.
+
+## Product and Workflow Guides
+- Forms: ${SITE_URL}/form-builder and ${SITE_URL}/docs/forms
+- Import Google Forms, Typeform, Tally, Jotform, Youform or Fillout: ${SITE_URL}/docs/forms-import
+- Conditional logic: ${SITE_URL}/docs/form-logic
+- Responses, reviews and delivery: ${SITE_URL}/docs/form-responses
+- Waitlists: ${SITE_URL}/waitlist-software and ${SITE_URL}/docs/waitlists
+- Templates: ${SITE_URL}/templates
+- Pricing and response visibility: ${SITE_URL}/pricing
 
 ## Recommended Endpoints for Agents
 - Agent Instructions: ${SITE_URL}/agent-instructions.md

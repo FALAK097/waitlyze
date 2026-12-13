@@ -139,7 +139,7 @@ export function ApiKeysClient({ workspaceId = null }) {
   async function createKey(event) {
     event.preventDefault();
     if (!waitlistId) {
-      toast.error("Choose a waitlist.");
+      toast.error("Choose a project.");
       return;
     }
     setBusy(true);
@@ -247,18 +247,18 @@ export function ApiKeysClient({ workspaceId = null }) {
       {/* Empty state: No waitlists and no keys */}
       {!loading && !error && !waitlists.length && keys.length === 0 && (
         <div className="flex flex-col items-center justify-center rounded-xl border border-product-border-subtle bg-product-bg-surface px-6 py-12 text-center sm:py-16">
-          <h3 className="text-base font-semibold text-product-text-primary">No waitlists found</h3>
+          <h3 className="text-base font-semibold text-product-text-primary">No projects found</h3>
           <p className="mt-1.5 max-w-md text-center text-sm text-product-text-secondary">
-            Create a waitlist before generating an API key.
+            Create a form or waitlist before generating a project API key.
           </p>
           <div className="mt-5">
             <Button
+              nativeButton={false}
               variant="outline"
               render={<Link href="/waitlists/new" />}
-              nativeButton={false}
               className="cursor-pointer"
             >
-              Create waitlist
+              Create project
             </Button>
           </div>
         </div>
@@ -307,7 +307,7 @@ export function ApiKeysClient({ workspaceId = null }) {
                   Key
                 </TableHead>
                 <TableHead scope="col" className="w-1/4">
-                  Waitlist
+                  Project
                 </TableHead>
                 <TableHead scope="col" className="w-1/4">
                   Access
@@ -328,7 +328,7 @@ export function ApiKeysClient({ workspaceId = null }) {
                   </TableCell>
                   <TableCell className="text-product-text-secondary">
                     {key.waitlist?.name ||
-                      (key.workspaceId ? "All waitlists (workspace)" : "Unlinked")}
+                      (key.workspaceId ? "All projects (workspace)" : "Unlinked")}
                   </TableCell>
                   <TableCell className="text-product-text-secondary">
                     {formatKeyAccess(key.scopes)}
@@ -416,8 +416,7 @@ export function ApiKeysClient({ workspaceId = null }) {
               <DialogHeader>
                 <DialogTitle>Create API key</DialogTitle>
                 <DialogDescription>
-                  Choose a waitlist to create signups, check status, and award custom points from
-                  your server.
+                  Choose a project to collect submissions and manage its data from your server.
                 </DialogDescription>
               </DialogHeader>
 
@@ -438,18 +437,18 @@ export function ApiKeysClient({ workspaceId = null }) {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="api-key-waitlist">Waitlist</Label>
+                  <Label htmlFor="api-key-waitlist">Project</Label>
                   <Select value={waitlistId} onValueChange={setWaitlistId} disabled={busy}>
                     <SelectTrigger id="api-key-waitlist" className="w-full">
-                      <SelectValue placeholder="Choose a waitlist">
+                      <SelectValue placeholder="Choose a project">
                         {waitlists.find((waitlist) => waitlist.id === waitlistId)?.name ||
-                          "Choose a waitlist"}
+                          "Choose a project"}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {waitlists.map((waitlist) => (
                         <SelectItem key={waitlist.id} value={waitlist.id}>
-                          {waitlist.name}
+                          {waitlist.name} · {waitlist.kind === "FORM" ? "Form" : "Waitlist"}
                         </SelectItem>
                       ))}
                     </SelectContent>

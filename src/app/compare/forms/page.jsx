@@ -131,7 +131,7 @@ const FAQS = [
   ],
   [
     "Does Waitlyze cut off responses after 500 on Free like Typeform cuts off at 10?",
-    "No. Waitlyze never drops or rejects submissions above 500/month on Free. You view your first 500 responses per UTC calendar month cleanly, while extra responses stay stored in D1 until next month or whenever you upgrade to Pro.",
+    "No. Waitlyze never drops or rejects submissions above 500/month on Free. You view your first 500 responses per UTC calendar month cleanly, while extra responses stay saved and unlock with Pro. Each new UTC month gives new responses a fresh allowance. Older overflow stays locked on Free.",
   ],
 ];
 

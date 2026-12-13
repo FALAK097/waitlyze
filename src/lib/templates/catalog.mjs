@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { isSafePattern } from "../forms/field-validation.mjs";
+import { FORM_STARTERS } from "./form-starters.mjs";
 import { TEMPLATE_IDS } from "./gallery.mjs";
 
 const text = (max) => z.string().max(max);
@@ -2375,6 +2376,37 @@ const definitions = [
     ],
   },
 ];
+
+definitions.push(
+  ...FORM_STARTERS.map((item) => ({
+    id: item.id,
+    kind: "FORM",
+    name: item.name,
+    description: item.description,
+    category: item.category,
+    form: {
+      buttonText: "Submit",
+      layout: "stacked",
+      presentationMode: item.mode,
+      submissionPolicy: item.anonymous ? "anonymous" : "allow_multiple",
+      collectEmail: !item.anonymous,
+      requireEmail: !item.anonymous,
+      verification: false,
+      doubleOptIn: false,
+      customFields: item.questions,
+    },
+    statusPage: {
+      heading: "Thank you",
+      body: "Your response has been received.",
+      showPosition: false,
+      showReferralLink: false,
+      showReferralCount: false,
+      showLeaderboard: false,
+      shareChannels: [],
+    },
+    sections: [form(item.id, 0, { heading: item.name, body: item.description })],
+  })),
+);
 
 function deepFreeze(value) {
   for (const child of Object.values(value))

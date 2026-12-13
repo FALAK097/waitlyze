@@ -32,6 +32,7 @@ Privacy: ${tool.privacyNotice}
     .map((t) => {
       const meta = getGalleryMeta(t.id);
       return `### Template: ${t.name} (/templates/${t.id})
+Project type: ${t.kind === "FORM" ? "Form" : "Waitlist"}
 Category: ${t.category}
 Use Case: ${meta?.useCase || t.description}
 Best for: ${meta?.bestFor.join(", ") || "Launches"}
@@ -75,6 +76,9 @@ Waitlyze is the open-source form builder and waitlist software for modern teams.
 - Security & Compliance: ${SITE_URL}/security, ${SITE_URL}/dpa, ${SITE_URL}/subprocessors
 - Zero-code hosted pages (/w/slug & /f/slug) and embed widgets (/js/embed.js supporting inline, modal, drawer, fab, triggers, and AnyForm wrapForm)
 - 18 field types, conditional show/hide rules, lead scoring, tags, branching endings, R2 uploads, and Form Insights
+- Form imports from Google Forms, Typeform, Tally, Jotform, Youform and Fillout with conversion previews and warnings (${SITE_URL}/docs/forms-import)
+- Response review, assignments, private notes, capacity limits and delivery logs (${SITE_URL}/docs/form-responses)
+- Configurable creator email alerts, daily summaries and answer privacy controls
 - Verified referral engine with points, leaderboards, and queue ranking
 - Email receipts, broadcasts, and automations (BYO Resend sender) plus Composio app automations
 - Public REST API v1 (/api/v1/forms, /api/v1/waitlists, /api/v1/sign_up, /api/v1/sign_up/partial), webhooks, and 70-tool MCP server
@@ -90,7 +94,7 @@ To integrate Waitlyze:
 ---
 
 ## 3. Pricing, Limits & Buying Fit
-- Free: ${WAITLYZE_PRICING.free.formatted}; 1 workspace with 1 waitlist + 3 forms, and 1 member. The first 500 responses per UTC calendar month are visible and exportable; responses above 500 continue collecting and saving cleanly without cutting off forms, and unlock immediately on Pro upgrade or reset each new UTC month. All 18 field types, logic rules, 10 MB uploads, analytics, Form Insights, and referrals are included.
+- Free: ${WAITLYZE_PRICING.free.formatted}; 1 workspace with 1 waitlist + 3 forms, and 1 member. The first 500 responses per UTC calendar month are visible and exportable; responses above 500 continue collecting and saving cleanly without cutting off forms, and unlock on Pro upgrade. A new UTC month grants a fresh allowance for new responses. Previously locked overflow stays locked on Free. All 18 field types, logic rules, 10 MB uploads, analytics, Form Insights, and referrals are included.
 - Pro monthly: ${WAITLYZE_PRICING.pro.monthly.formatted} per month in USD.
 - Pro annual: ${WAITLYZE_PRICING.pro.annual.formatted} per year in USD (${WAITLYZE_PRICING.pro.annual.monthlyEquivalentFormatted} per month equivalent).
 - Pro includes unlimited workspaces, unlimited waitlists & forms, unlimited visible responses, unlimited members, partial draft capture, 50 MB R2 uploads, branding removal, and custom domains.
@@ -106,7 +110,7 @@ ${toolsSection}
 
 ---
 
-## 5. Launch Templates Catalog
+## 5. Form and Waitlist Templates Catalog
 ${templatesSection}
 
 ---

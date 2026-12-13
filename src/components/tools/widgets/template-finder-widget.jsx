@@ -50,9 +50,9 @@ export function TemplateFinderWidget({
       } else {
         openAuthModal({
           callbackURL: nextUrl,
-          heading: "Start your waitlist with this template.",
+          heading: "Start your project with this template.",
           description:
-            "Sign in with Google to open your preselected Waitlyze template draft. Free shows your first 500 signups, no credit card needed.",
+            "Sign in with Google to open your preselected Waitlyze template draft. Free includes 500 visible responses per UTC calendar month, no credit card needed.",
         });
       }
     } finally {
@@ -101,10 +101,10 @@ export function TemplateFinderWidget({
   if (mode === "compact") {
     const topTwo = result.recommendations.slice(0, 2);
     return (
-      <section aria-label="Quick waitlist template matcher" className="mb-10 py-4">
+      <section aria-label="Quick project template matcher" className="mb-10 py-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <p className="font-product-display text-base font-semibold text-product-text-primary">
-            Match your launch to a template
+            Find a template for your project
           </p>
           <Link
             href="/tools/waitlist-template-finder"
@@ -168,6 +168,7 @@ export function TemplateFinderWidget({
                     {openingId === rec.templateId ? "Opening…" : "Use"}
                   </Button>
                   <Button
+                    nativeButton={false}
                     variant="product-outline"
                     size="sm"
                     render={<Link prefetch={false} href={`/templates/${rec.templateId}`} />}
@@ -269,6 +270,7 @@ export function TemplateFinderWidget({
                   {selected ? "Selected" : "Select"}
                 </Button>
                 <Button
+                  nativeButton={false}
                   variant="product-outline"
                   size="sm"
                   className="h-9"

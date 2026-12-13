@@ -6,7 +6,7 @@ import { competitors } from "@/lib/comparison-data";
 import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site-metadata";
 import { docsLlms } from "@/lib/source";
 import { listTemplates } from "@/lib/templates/catalog.mjs";
-import { getGalleryMeta } from "@/lib/templates/gallery.mjs";
+import { getGalleryMeta, TEMPLATE_COUNTS } from "@/lib/templates/gallery.mjs";
 import { listTools } from "@/lib/tools/registry.mjs";
 import { USE_CASES } from "@/lib/use-cases-data";
 
@@ -47,11 +47,14 @@ Waitlyze is the open-source form builder and waitlist software platform for mode
 ## What Waitlyze Does
 
 - [Conversational Form Builder](${SITE_URL}/form-builder): Typeform-style 1-by-1, multi-step, classic, and landing forms with 18 field types, conditional logic, lead scoring, R2 uploads, and Form Insights
+- [Form Imports](${SITE_URL}/docs/forms-import): Import Google Forms, Typeform, Tally, Jotform, Youform and Fillout; preview supported questions and review conversion warnings before creating a draft
+- [Form Logic](${SITE_URL}/docs/form-logic): Conditional questions, scoring and endings
+- [Form Responses](${SITE_URL}/docs/form-responses): Responses, reviews, exports, notifications and delivery logs
 - [Waitlist Software](${SITE_URL}/waitlist-software): Branded /w/slug pages, double opt-in verification, personal referral links, points, queue position, and reward tiers
 - [Interactive Demo](${SITE_URL}/demo): Live 5-tab browser sandbox with zero login required
 - [Launch & Respondent Email](${SITE_URL}/features): Confirmation links, respondent receipts, cohort broadcasts, and automated sequences on Free with your verified Resend sender
 - [Integrations](${SITE_URL}/docs/integrations/overview): Signed webhooks, Composio app automations, Slack/Discord alerts, and Zapier recipes
-- [Templates (${listTemplates().length} layouts)](${SITE_URL}/templates): 14 launch waitlists and 6 conversational/survey form templates
+- [Templates (${listTemplates().length} layouts)](${SITE_URL}/templates): ${TEMPLATE_COUNTS.waitlists} waitlists and ${TEMPLATE_COUNTS.forms} form templates and blank starters
 - [Pricing](${SITE_URL}/pricing): Two clean plans — Free ($0 forever, 1 waitlist + 3 forms, 500 visible responses/mo with unlimited collection) and Pro (${WAITLYZE_PRICING.pro.monthly.formatted}/mo or ${WAITLYZE_PRICING.pro.annual.formatted}/yr flat per workspace)
 
 ## Product, Templates & Playbooks

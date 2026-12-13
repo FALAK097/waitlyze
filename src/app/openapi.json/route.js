@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { FORM_TEMPLATE_IDS } from "@/lib/templates/gallery.mjs";
+
 const BASE_URL = (process.env.BETTER_AUTH_URL || "https://waitlyze.com").replace(/\/$/, "");
 
 function buildSpec() {
@@ -18,7 +20,7 @@ function buildSpec() {
       title: "Waitlyze Public REST API",
       version: "1.4.0",
       description:
-        "Complete REST API for Waitlyze: unified Waitlists and Conversational Forms, unlimited response collection (Free shows up to 500 responses/month; Pro unlocks full history), 15 rich field types, conditional logic & lead scoring, partial submissions, R2 file uploads, referral points, hosted page snapshots, analytics & Form Insights, webhooks, integrations, and workspaces.",
+        "Complete REST API for Waitlyze: unified Waitlists and Conversational Forms, unlimited response collection (Free shows up to 500 responses/month; Pro unlocks full history), 18 question types, conditional logic & lead scoring, partial submissions, R2 file uploads, referral points, hosted page snapshots, analytics & Form Insights, webhooks, integrations, and workspaces.",
       "x-versioning-policy":
         "The current stable version is v1, versioned in the URL path (/api/v1). Backward-compatible additions (new optional fields, new endpoints) ship without a version bump. Breaking changes ship behind a new /api/vN path. Deprecations are announced on the changelog (https://waitlyze.com/docs/changelog) and signalled mechanically: deprecated responses carry 'Deprecation: true' and a 'Sunset' HTTP date header at least 90 days before removal.",
       "x-rate-limit-policy":
@@ -121,7 +123,7 @@ function buildSpec() {
                 collected: {
                   type: "boolean",
                   description:
-                    "True when the signup was saved beyond Free's first 500 visible signups.",
+                    "True when the signup was saved beyond Free's 500 visible responses per UTC calendar month.",
                 },
                 hidden: {
                   type: "boolean",
@@ -180,7 +182,7 @@ function buildSpec() {
           responses: {
             200: {
               description:
-                "Live subscriber position, points, referral link, and total_signups for visible signups; Free returns 404 for signups beyond its first 500.",
+                "Live subscriber position, points, referral link, and total_signups for visible signups; Free returns 404 for signups beyond its monthly 500-response allowance.",
             },
             404: errResp,
           },
@@ -213,7 +215,7 @@ function buildSpec() {
           responses: {
             201: {
               description:
-                "Subscriber created. For signups beyond Free's first 500, the response contains only a minimal collected/hidden status.",
+                "Subscriber created. For signups beyond Free's monthly 500-response allowance, the response contains only a minimal collected/hidden status.",
             },
             200: {
               description:
@@ -376,14 +378,17 @@ function buildSpec() {
                   required: ["name"],
                   properties: {
                     name: { type: "string" },
-                    templateId: { type: "string" },
+                    templateId: { type: "string", enum: FORM_TEMPLATE_IDS },
                     presentationMode: {
                       type: "string",
-                      enum: ["landing", "classic", "multistep", "conversational"],
+                      enum: ["LANDING_PAGE", "CLASSIC_FORM", "MULTI_STEP", "CONVERSATIONAL"],
                     },
-                    submissionPolicy: {
+                    workspaceId: { type: "string" },
+                    description: { type: "string" },
+                    publicSlug: { type: "string" },
+                    creationKey: {
                       type: "string",
-                      enum: ["unique_email", "allow_multiple", "anonymous"],
+                      description: "Reuse the key when retrying draft creation.",
                     },
                   },
                 },
@@ -391,6 +396,71 @@ function buildSpec() {
             },
           },
           responses: { 201: { description: "Form project created" }, 403: errResp },
+        },
+      },
+      "/api/v1/forms/validate": {
+        post: {
+          summary: "Preview a form import without creating a project",
+          description:
+            "Requires campaigns:read. Supports Waitlyze JSON, Markdown, question CSV and source app definitions. Returns a preview or actionable validation errors.",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["format", "source"],
+                  properties: {
+                    format: {
+                      type: "string",
+                      enum: [
+                        "json",
+                        "markdown",
+                        "csv",
+                        "googleforms",
+                        "typeform",
+                        "tally",
+                        "jotform",
+                        "youform",
+                        "fillout",
+                      ],
+                    },
+                    source: { type: "string", maxLength: 128000 },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            200: {
+              description: "Import preview, including valid, errors and questions.",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    required: ["success", "data"],
+                    properties: {
+                      success: { type: "boolean", enum: [true] },
+                      data: {
+                        type: "object",
+                        required: ["valid", "errors", "questions"],
+                        properties: {
+                          valid: { type: "boolean" },
+                          errors: { type: "array", items: { type: "string" } },
+                          questions: { type: "array", items: { type: "object" } },
+                          rules: { type: "integer", minimum: 0 },
+                          endings: { type: "integer", minimum: 0 },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            401: errResp,
+            403: errResp,
+            429: errResp,
+          },
         },
       },
       "/api/v1/sign_up": {

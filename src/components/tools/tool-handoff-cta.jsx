@@ -90,7 +90,7 @@ export function ToolHandoffCta({
           callbackURL: nextUrl,
           heading: "Carry your plan straight into Waitlyze.",
           description:
-            "Sign in with Google to review your prefilled waitlist draft. Free shows your first 500 signups, no credit card needed.",
+            "Sign in with Google to review your prefilled waitlist draft. Free includes 500 visible responses per UTC calendar month, no credit card needed.",
         });
       }
     } catch (error) {
@@ -113,7 +113,7 @@ export function ToolHandoffCta({
         <div className="min-w-0">
           <p className="text-body font-medium text-product-text-primary">
             {sublabel ||
-              "Carry this straight into a private Waitlyze draft — free with your first 500 signups visible."}
+              "Carry this straight into a private Waitlyze draft — free with 500 visible responses per UTC calendar month."}
           </p>
         </div>
       ) : null}

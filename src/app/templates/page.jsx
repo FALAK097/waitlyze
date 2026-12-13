@@ -11,12 +11,13 @@ import { TemplateFinderWidget } from "@/components/tools/widgets/template-finder
 import { Badge } from "@/components/ui/badge";
 import { absoluteUrl, breadcrumbNode } from "@/lib/seo-helpers";
 import { listTemplates } from "@/lib/templates/catalog.mjs";
-import { getGalleryMeta, isFormTemplateId } from "@/lib/templates/gallery.mjs";
+import { TEMPLATE_COUNTS, getGalleryMeta, isFormTemplateId } from "@/lib/templates/gallery.mjs";
 
 export const metadata = {
-  title: { absolute: "Free Waitlist & Form Templates (20 Previews) | Waitlyze" },
-  description:
-    "Browse 20 free templates—14 launch waitlists and 6 conversational forms for beta applications, NPS surveys, lead qualification, events, and job intake. Customize and publish free.",
+  title: {
+    absolute: `Free Waitlist & Form Templates (${TEMPLATE_COUNTS.total} Starters) | Waitlyze`,
+  },
+  description: `Browse ${TEMPLATE_COUNTS.waitlists} waitlist and ${TEMPLATE_COUNTS.forms} form templates and blank starters for launches, surveys, support, applications and client intake.`,
   alternates: {
     canonical: "/templates",
     types: {
@@ -26,16 +27,16 @@ export const metadata = {
   openGraph: {
     type: "website",
     url: "/templates",
-    title: "Free Waitlist & Form Templates (20 Previews) | Waitlyze",
+    title: `Free Waitlist & Form Templates (${TEMPLATE_COUNTS.total} Starters) | Waitlyze`,
     description:
-      "Twenty free waitlist and form templates for every launch, survey, and intake workflow.",
+      "Free waitlist and form templates for launches, surveys, applications and everyday requests.",
     images: ["/opengraph-image"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Free Waitlist & Form Templates (20 Previews) | Waitlyze",
+    title: `Free Waitlist & Form Templates (${TEMPLATE_COUNTS.total} Starters) | Waitlyze`,
     description:
-      "Twenty free waitlist and form templates for every launch, survey, and intake workflow.",
+      "Free waitlist and form templates for launches, surveys, applications and everyday requests.",
     images: ["/opengraph-image"],
   },
 };
@@ -120,7 +121,7 @@ export default function TemplatesPage() {
         data={[
           {
             "@type": "CollectionPage",
-            name: "Waitlist templates",
+            name: "Waitlist and form templates",
             url: absoluteUrl("/templates"),
             mainEntity: {
               "@type": "ItemList",
@@ -151,11 +152,11 @@ export default function TemplatesPage() {
             id="templates-title"
             className="mt-5 max-w-3xl font-product-display text-5xl leading-tight font-medium tracking-tighter text-balance lg:text-6xl"
           >
-            Start from a page that already works.
+            Start with the right questions.
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-normal text-product-text-secondary">
-            Twenty ready-to-launch templates: fourteen referral waitlists and six conversational,
-            multi-step, and classic forms across SaaS, NPS surveys, lead intake, events, and hiring.
+            {TEMPLATE_COUNTS.waitlists} waitlist and {TEMPLATE_COUNTS.forms} form templates and
+            blank starters. Collect feedback, register attendees, qualify leads or grow an audience.
           </p>
           <div className="mt-8">
             <SignupButton>Browse templates, then create free</SignupButton>

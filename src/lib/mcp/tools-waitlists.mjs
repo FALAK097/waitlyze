@@ -293,7 +293,7 @@ export function registerWaitlistMcpTools(server, authContext) {
           .optional()
           .default("form-contact")
           .describe(
-            "Starter template: form-beta-application, form-lead-qualification, form-nps-feedback, form-contact, form-event-registration, form-job-application",
+            "Use a form template ID from the template catalog, or form-blank to start from scratch.",
           ),
         presentationMode: z
           .enum(["CLASSIC_FORM", "MULTI_STEP", "CONVERSATIONAL", "LANDING_PAGE"])

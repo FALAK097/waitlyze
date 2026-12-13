@@ -1,67 +1,42 @@
 ---
-title: Subscribers
-description: "Search, filter, and review referrals for your waitlist subscribers, then export your audience as CSV from the Waitlyze dashboard."
+title: Signups and responses
+description: "Find, read, filter and export waitlist signups or form responses."
 ---
 
-The **Subscribers** tab at `/waitlists/[id]/subscribers` requires audience view access. Owners and admins can additionally manage and delete.
+Open **Signups** in a waitlist or **Responses** in a form. The view belongs to the current workspace and project.
 
-On Free, waitlists keep collecting signups after the first 500 in a workspace. The signup table, CSV export, API, agent tools, and connected destinations show only those first 500 records. A banner shows how many additional signups Waitlyze has collected. Upgrade the workspace to Pro to view them. Free also includes aggregate analytics. Deleting a waitlist leaves the lifetime visibility allowance unchanged.
+## Read a submission
 
-## Search and filter
+Select a row to see its details. Forms show question answers, tags, qualification score and the response ending. Waitlists also show verification, points and referral activity when enabled.
 
-- **Search** by email (up to 120 characters). The list announces result counts politely.
-- **Status filters**: all, verified, needs confirmation. Subscriber counts update with the filter.
-- **Pagination** with `Showing X–Y of Z` and retry on load failure.
-- **Clear filters** returns to the full audience when search or status yields nothing.
+A form can accept anonymous responses if email collection is off. An empty email column is expected for those submissions.
 
-If the audience is empty, the tab points you to publish and share the page first.
+## Filter and organize
 
-## Inspect a subscriber
+Use search, tags, answer filters and score filters to find relevant records. Choose your visible answer columns. Form views can save a private set of filters and columns for later.
 
-Select a row to see email, verification state, signup date, location (city/country when available), referral counts, and marketing consent state. The detail never exposes API secrets or other workspaces' data.
+Owners and admins can manage records according to their permissions. Viewing a response requires access to the project. Shared resume and correction links are separate from workspace access.
 
-Verification links expire 24 hours after sending. Unconfirmed subscribers stay in **Needs confirmation** and never receive broadcasts or automations. See [Signup and verification](/docs/signup-flow).
+## Understand the Free limit
 
-## Review referrals
+Free includes 500 visible responses per UTC calendar month across all forms and waitlists in the workspace. The form stays open and continues collecting after the limit.
 
-Switch the view to **Referral review** when [sharing](/docs/referrals) is enabled:
+The new month gives new submissions a fresh allowance. Previous overflow stays locked until upgrade. Locked answers are excluded from exports and connected deliveries. Deleting responses does not restore consumed allowance.
 
-- Lists the latest 50 non-`CLEAR` referrals with inviter, invitee, reason, and resolution.
-- Approve eligible verified pairs or keep suspicious ones under review.
-- Only `CLEAR` and `APPROVED` referrals count toward milestones, queue position, and analytics.
-- If the review query fails, the table tells you and offers a retry without losing the audience list.
+## Export answers
 
-## Unsubscribe and suppression
+Choose **Export CSV**. Exports include the response details and supported answer columns you can access. Keep field IDs stable when matching answers to external systems.
 
-Every marketing email includes an unsubscribe link. Unsubscribing stops broadcasts and automations for that subscriber but keeps the signup record. Unsubscribed and workspace-suppressed addresses are excluded from recipient previews and checked again right before delivery.
+For a waitlist, you can also import a subscriber CSV from the audience tools. This imports people into the waitlist. It does not recreate another app's form. To bring questions into Waitlyze, use [Import a form](/docs/forms-import).
 
-<Callout type="warn" title="Verification does not mean marketing consent">
-Broadcasts and automations require both a verified email and explicit marketing opt-in. Consent is rechecked at send time.
-</Callout>
+## Verification and email
 
-## Export your audience
+Waitlist signups that need email confirmation remain unverified until the person follows the confirmation link. They do not earn verified referral credit or receive subscriber broadcasts before eligibility requirements are met.
 
-<Steps>
-<Step>
-### Filter first
-Set search and status to the slice you want. Export respects the current filter.
-</Step>
-<Step>
-### Choose Export CSV
-Select **Export CSV** in the Subscribers toolbar. Large audiences stream as a file download.
-</Step>
-<Step>
-### Keep secrets out
-The CSV has one row per subscriber with email, verification status, and signup date. It never includes API secrets.
-</Step>
-</Steps>
-
-Need your full account data (workspaces, campaigns, templates, recipes)? Use the workspace account export in [Workspace](/docs/workspace).
-
-## Next
+Forms can use email confirmation, accept immediate responses or omit email entirely. Sending a confirmation or receipt requires a connected sender. See [Signup and verification](/docs/signup-flow) and [Email](/docs/email).
 
 <Cards>
-<Card title="Analytics" href="/docs/analytics" description="See the same audience as trends." />
-<Card title="Broadcasts" href="/docs/broadcasts" description="Message the filtered verified audience." />
-<Card title="Signup and verification" href="/docs/signup-flow" description="How subscribers enter this list." />
+<Card title="Form response workflows" href="/docs/form-responses" description="Views, review decisions, notifications, corrections and delivery." />
+<Card title="Referrals" href="/docs/referrals" description="Waitlist points, referral links and fraud review." />
+<Card title="Analytics" href="/docs/analytics" description="Form insights and waitlist performance." />
 </Cards>

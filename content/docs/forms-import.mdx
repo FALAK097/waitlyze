@@ -1,0 +1,73 @@
+---
+title: Import a form
+description: "Bring questions from Google Forms, Typeform, Tally, Jotform, Youform or Fillout into a private Waitlyze draft."
+---
+
+Imports copy supported questions into a new form draft. Your original form and responses stay in the source app.
+
+## Import from a link
+
+<Steps>
+<Step>
+### Choose Import
+In **Projects**, select **New project → Import**. Paste a supported form link. Waitlyze selects the source app automatically, or you can choose it and enter a form ID.
+</Step>
+<Step>
+### Give access to the source
+For Google Forms, Typeform, Tally, Jotform and Fillout, an owner or admin connects the app in **Settings → Integrations**. Return to the import and choose **Preview questions**. If several accounts are connected, choose the account that owns the form.
+
+Youform uses a personal API key for this request only. Create one in Youform's account settings. Waitlyze does not save that key with the imported form.
+</Step>
+<Step>
+### Review the questions
+Check labels, required fields, choices and ratings. Unsupported questions are reported before a draft is created. Use the preview to catch anything that needs changing.
+</Step>
+<Step>
+### Create a private draft
+Choose a name and available address, then select **Import draft**. In Builder, adjust the layout, recreate any conditional paths and try the complete form before publishing.
+</Step>
+</Steps>
+
+## Which link should I use?
+
+| Source | Link to use |
+| --- | --- |
+| Google Forms | The editor link containing `/forms/d/FORM_ID/edit` |
+| Typeform | A `typeform.com/to/FORM_ID` link |
+| Tally | A `tally.so/r/FORM_ID` link |
+| Jotform | A `form.jotform.com/FORM_ID` link |
+| Youform | A `youform.com/f/FORM_ID` link |
+| Fillout | A `fillout.com/t/FORM_ID` link |
+
+A Google Forms public link containing `/d/e/` or a shortened `forms.gle` link is not the editor ID. Open the form as its owner and copy the editor link.
+
+Custom-domain links may not identify the source. Select the app and enter its original form ID.
+
+## Import a file or pasted definition
+
+Select the source app, then **Upload file** or **Paste JSON**. Use the form definition returned by that app's API. A spreadsheet of previous responses contains answers and cannot recreate the questions.
+
+You can also use Waitlyze JSON, Markdown or a question CSV. The limit is 60 questions and 128,000 characters. A Waitlyze definition can retain its supported rules and endings.
+
+For Markdown, put one short-text question on each bullet. A trailing `*` makes it required.
+
+```md
+- Your name *
+- What would you like to learn?
+```
+
+For CSV, keep the headings below. Separate choice labels with `|`.
+
+```csv
+label,type,required,choices
+Your name,text,yes,
+Session,select,yes,Morning|Afternoon
+```
+
+## What needs reviewing?
+
+Source responses, media, credentials, payment setup and source branching do not move with questions. Some source-specific question types cannot be represented faithfully. The preview identifies unsupported types so you can simplify a copy of the definition.
+
+An import creates a new project and uses a form slot. Changing the source in the preview does not modify any existing project.
+
+If loading fails, check the form ID, connected account and source permissions. You can use a definition file while resolving a connection problem.

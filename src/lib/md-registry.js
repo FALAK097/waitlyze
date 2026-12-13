@@ -15,7 +15,7 @@ import { getGlossaryTerm, GLOSSARY_TERMS } from "@/lib/glossary-data";
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site-metadata";
 import { source } from "@/lib/source";
 import { listTemplates } from "@/lib/templates/catalog.mjs";
-import { getGalleryMeta, isTemplateId } from "@/lib/templates/gallery.mjs";
+import { getGalleryMeta, isTemplateId, TEMPLATE_COUNTS } from "@/lib/templates/gallery.mjs";
 import { getToolBySlug, listTools, TOOLS_UPDATED_DATE } from "@/lib/tools/registry.mjs";
 import { getUseCaseBySlug, USE_CASES } from "@/lib/use-cases-data";
 
@@ -205,17 +205,24 @@ Waitlyze is built by Falak Gala. Questions or ideas? Email [Falak](mailto:suppor
       body: `Explore Waitlyze's five core product experiences live in the browser without creating an account: Conversational Form (1-by-1 with shortcuts), Multi-step Intake, Waitlist + Referrals, real-time Conditional Logic & Lead Scoring evaluator, and Responses & Form Insights preview.`,
       related: [
         { title: "Pricing", path: "/pricing", description: "Free & Pro plans" },
-        { title: "Templates", path: "/templates", description: "20 starter templates" },
+        {
+          title: "Templates",
+          path: "/templates",
+          description: `${TEMPLATE_COUNTS.total} waitlist and form starters`,
+        },
       ],
     });
   }
 
   // 1b. Features /features
   if (path === "/features") {
-    const body = `Waitlyze brings the core jobs of a product launch into one workspace: publish a signup page, grow through verified referrals, manage subscribers, send updates, and measure demand.
+    const body = `Waitlyze brings forms and waitlists into one workspace. Collect feedback, applications and requests, or publish a launch page and grow an audience through referrals.
 
 ## Build and publish
-Create a branded waitlist page with the visual editor, start from a template, and publish a hosted page. Embed the signup form or connect a custom domain when you need it.
+Create a form or waitlist, use a template or import existing questions. Preview your draft before publishing a hosted page or embedding it on your site.
+
+## Ask questions and review answers
+Use classic, conversational or multi-step forms. Add conditional questions and custom endings, then filter responses, inspect ratings and export answers. Import questions from Google Forms, Typeform, Tally, Jotform, Youform or Fillout.
 
 ## Grow through referrals
 Give confirmed subscribers a personal referral link, show their queue position, and award points for eligible referred signups.
@@ -232,12 +239,12 @@ Use embedded forms, the server-side Signup API, your verified email sender, sign
 Read the [pricing details](${canonical("/pricing")}) or [product documentation](${canonical("/docs")}).`;
 
     return buildMarkdownDoc({
-      title: "Waitlist Software Features | Waitlyze",
+      title: "Forms and Waitlist Features | Waitlyze",
       description:
-        "Explore Waitlyze tools for building a branded waitlist, verified referrals, subscriber email, analytics, and integrations.",
+        "Explore Waitlyze forms, questions, response management, branded waitlists, verified referrals, email and integrations.",
       path: "/features",
       body,
-      updated: "2026-11-22",
+      updated: "2026-12-13",
       related: [
         { title: "Pricing", path: "/pricing", description: "Free and Pro plan details" },
         { title: "Templates", path: "/templates", description: "Ready-to-customize launch pages" },
@@ -248,10 +255,10 @@ Read the [pricing details](${canonical("/pricing")}) or [product documentation](
 
   // 1c. About /about
   if (path === "/about") {
-    const body = `Waitlyze is open-source waitlist software for founders who want to publish a launch page, grow through referrals, and understand their audience. It is built and maintained by [Falak Gala](https://falakgala.dev).
+    const body = `Waitlyze is an open-source form builder and waitlist platform for teams who want to collect answers, publish launch pages and grow an audience. It is built and maintained by [Falak Gala](https://falakgala.dev).
 
 ## Why it exists
-A waitlist should help founders understand demand and see which supporters bring in more people. Waitlyze brings the page, referrals, subscriber management, and launch metrics together.
+Teams need a simple way to hear from people. Waitlyze combines form questions, waitlist pages and response management, with referral tools for launches.
 
 ## Built in the open
 The [source code](https://github.com/FALAK097/waitlyze), [release history](${canonical("/docs/changelog")}), and [product documentation](${canonical("/docs")}) are public.
@@ -266,10 +273,10 @@ Explore the [features](${canonical("/features")}) or [pricing](${canonical("/pri
     return buildMarkdownDoc({
       title: "About Waitlyze",
       description:
-        "Learn why Waitlyze was built, who maintains it, and how its open-source waitlist software helps founders prepare for launch.",
+        "Learn why Waitlyze was built, who maintains it, and how its forms and waitlists help teams collect responses and grow an audience.",
       path: "/about",
       body,
-      updated: "2026-11-22",
+      updated: "2026-12-13",
       related: [
         { title: "Features", path: "/features", description: "Waitlist and launch tools" },
         { title: "Pricing", path: "/pricing", description: "Free and Pro plan details" },
@@ -290,6 +297,7 @@ Explore the [features](${canonical("/features")}) or [pricing](${canonical("/pri
 
 ## Monthly Free visibility guarantee & important limits
 - Free lets you view and export up to 500 responses per calendar month (UTC), resetting automatically on the 1st of each month.
+- Each new UTC month grants a fresh allowance for new responses. Previously locked overflow remains locked on Free.
 - Submissions #501+ never bounce or get dropped—they stay securely stored in D1 and unlock immediately if you upgrade to Pro.
 - Subscriber email and respondent receipts require connecting and verifying your own email sender; provider charges and sending limits apply.
 - Unlike Typeform, Jotform, or Fillout, Pro carries zero per-response overage charges.
@@ -457,7 +465,7 @@ ${faqs.map(([q, a]) => `### ${q}\n${a}`).join("\n\n")}`;
   // 3. Templates index /templates
   if (path === "/templates") {
     const templates = listTemplates();
-    const body = `Browse fourteen free waitlist templates designed for SaaS betas, AI previews, newsletters, mobile apps, events, and developer tools.
+    const body = `Browse ${TEMPLATE_COUNTS.waitlists} waitlist and ${TEMPLATE_COUNTS.forms} form templates and blank starters for launches, research, feedback, applications and everyday requests.
 
 | Template | Category | Use Case | Link |
 | --- | --- | --- | --- |
@@ -469,12 +477,12 @@ ${templates
   .join("\n")}
 
 ## Using a Template
-Open any template in Waitlyze, customize the brand colors, fonts, hero headlines, and sections, and publish your page in minutes.`;
+Choose a form or waitlist starter, review its questions and required fields, customize its appearance and try the draft before publishing.`;
 
     return buildMarkdownDoc({
-      title: "Waitlist Templates",
+      title: "Waitlist and Form Templates",
       description:
-        "Fourteen free waitlist templates for SaaS betas, AI launches, newsletters, events, and pre-orders.",
+        "Free waitlist and form templates for launches, feedback, surveys, support, applications and client intake.",
       path: "/templates",
       body,
       related: [
@@ -502,6 +510,15 @@ Open any template in Waitlyze, customize the brand colors, fonts, hero headlines
 **Primary Heading**: ${hero?.heading || template.name}
 **Subheading**: ${hero?.body || template.description}
 
+### Questions and Collection
+${
+  template.kind === "FORM"
+    ? `Email collection: ${template.snapshot.form.collectEmail ? "enabled" : "off (anonymous by default)"}.
+Presentation: ${template.snapshot.form.presentationMode}.
+${template.snapshot.form.customFields.map((field) => `- **${field.label}** (${field.type}${field.required ? "; required" : "; optional"})`).join("\n")}`
+    : "Waitlist signups with optional email verification and referral links."
+}
+
 ### Configured Page Sections
 ${visibleSections}
 
@@ -512,8 +529,9 @@ ${visibleSections}
 
 ### How to Use
 1. Log in to your Waitlyze workspace.
-2. Select **New Waitlist** and pick the **${template.name}** template.
-3. Customize your copy and publish.`;
+2. In **Projects**, choose **${template.kind === "FORM" ? "Create form" : "Create waitlist"}** and pick the **${template.name}** template.
+3. Review ${template.kind === "FORM" ? "the questions, required fields, email collection and ending" : "your page, referral settings and email verification"}.
+4. Preview the draft, then publish from **Share**.`;
 
       return buildMarkdownDoc({
         title: `${meta.seoTitle} | Waitlyze Templates`,
@@ -587,7 +605,11 @@ ${text}${faqs}`;
         updated: postDate,
         related: [
           { title: "All Articles", path: "/blog", description: "Waitlyze Blog index" },
-          { title: "Waitlist Templates", path: "/templates", description: "Browse templates" },
+          {
+            title: "Waitlist and Form Templates",
+            path: "/templates",
+            description: "Browse templates",
+          },
         ],
       });
     }
@@ -635,11 +657,11 @@ ${text}${faqs}`;
           ? "Waitlyze Support"
           : "Refund Policy";
     const body = isPrivacy
-      ? `This policy applies to Waitlyze websites, waitlist pages, dashboards, APIs, and our Model Context Protocol (MCP) integration.
+      ? `This policy applies to Waitlyze websites, form and waitlist pages, dashboards, APIs, and our Model Context Protocol (MCP) integration.
 
 ## 1. Information We Collect
 - **Account and workspace data**: name, email address, authentication records, workspace membership, plan, and billing status.
-- **Campaign and audience data**: waitlist content, subscriber details, consent and verification status, referrals, broadcasts, and analytics.
+- **Campaign and audience data**: form and waitlist content, responses, uploaded files, subscriber details, consent and verification status, referrals, broadcasts, and analytics.
 - **Integration data**: OAuth grants, requested scopes, connected-client details, tool name, execution status, and timing for MCP requests.
 - **Usage, device, and support data**: IP address, browser and device information, features used, security events, and support messages.
 
@@ -667,7 +689,7 @@ Privacy questions and requests can be sent to support@waitlyze.com.`
         ? `Email support@waitlyze.com for product, account, billing, or integration help. We aim to reply within two business days.
 
 ## What to Include
-Include your Waitlyze account email, workspace or waitlist name, what you expected to happen, and any visible error message. Do not send passwords, access tokens, API keys, or webhook secrets.
+Include your Waitlyze account email, workspace and project name, what you expected to happen, and any visible error message. Do not send passwords, access tokens, API keys, or webhook secrets.
 
 ## ChatGPT Plugin Help
 If the Waitlyze plugin cannot connect, disconnect it in ChatGPT and connect it again. Check the requested permissions before approving access. For an unexpected result, include the approximate time and action name without sharing private conversation content.
@@ -681,7 +703,7 @@ For access, correction, export, or deletion requests, email support from the add
 By creating an account or accessing our Platform, you accept and agree to be bound by these Terms, our Privacy Policy, and any other policies or guidelines that we may implement.
 
 ## 2. Description of Service
-Waitlyze provides a platform for creating and managing waitlists that help convert visitors into eager customers. The platform may collect analytics to enhance user experience, which is detailed in our Privacy Policy.
+Waitlyze provides a platform for creating forms, collecting responses, and managing waitlists and referral campaigns. The platform may collect analytics to enhance user experience, which is detailed in our Privacy Policy.
 
 ## 3. Eligibility
 You must be at least 18 years of age or have permission from a legal guardian to use our services. By using the Platform, you confirm that you meet these requirements.
@@ -721,7 +743,7 @@ For questions about these Terms, please contact us at support@waitlyze.com.`
 
 ## Cancel a Subscription
 
-You can cancel renewal at any time from Billing in your workspace settings. Cancellation prevents the next charge; it does not refund the current billing period. Your workspace keeps Pro access until the paid period ends, then returns to the Free plan. Existing waitlists, subscribers, and members are retained, and pending invitations expire. Each Free workspace includes one waitlist, one member, and access to its first 500 signups, even if you keep Pro on another workspace; later signups keep being collected but their details are hidden until upgrade. Separately, if you have no other active Pro workspace, your account is limited to one owned workspace.
+You can cancel renewal at any time from Billing in your workspace settings. Cancellation prevents the next charge; it does not refund the current billing period. Your workspace keeps Pro access until the paid period ends, then returns to the Free plan. Existing waitlists, subscribers, and members are retained, and pending invitations expire. Each Free workspace includes one waitlist, three forms, one member and 500 visible responses per UTC calendar month, even if you keep Pro on another workspace. Collection continues after the limit. Older overflow stays locked until upgrade. Separately, if you have no other active Pro workspace, your account is limited to one owned workspace.
 
 ## Billing Issues
 
@@ -740,7 +762,7 @@ For billing questions, contact [support@waitlyze.com](mailto:support@waitlyze.co
       description: `Waitlyze ${title}`,
       path,
       body,
-      updated: isPrivacy || isTerms || isSupport ? "2026-11-18" : "2026-11-08",
+      updated: "2026-12-13",
       related: [
         { title: "Waitlyze Home", path: "/", description: "Product overview" },
         ...(isPrivacy
@@ -812,7 +834,11 @@ ${tools.map((t) => `- [${t.title}](${canonical(t.path)}): ${t.targetJob}`).join(
       body,
       updated: TOOLS_UPDATED_DATE,
       related: [
-        { title: "Templates", path: "/templates", description: "20 waitlist & form layouts" },
+        {
+          title: "Templates",
+          path: "/templates",
+          description: `${TEMPLATE_COUNTS.total} waitlist and form starters`,
+        },
         {
           title: "Waitlist Benchmarks",
           path: "/research/waitlist-benchmarks",

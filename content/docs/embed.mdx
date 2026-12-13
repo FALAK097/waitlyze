@@ -14,7 +14,7 @@ Complete [Publishing](/docs/publishing). Draft edits must be published before vi
 </Step>
 <Step>
 ### Copy the hosted URL
-In Page → Publish options → **Hosted page**, copy `/w/your-slug` (waitlists) or `/f/your-slug` (standalone forms). This is the canonical Waitlyze URL.
+In Builder → Share → **Hosted page**, copy `/w/your-slug` (waitlists) or `/f/your-slug` (standalone forms). This is the canonical Waitlyze URL.
 </Step>
 <Step>
 ### Optionally connect a domain
@@ -26,7 +26,7 @@ Local development uses your local origin; preview and production use their confi
 
 ## Embed on your website
 
-Copy the embed code from the builder's Publish options. It carries your **public waitlist ID**, not a secret API key.
+Copy the embed code from the builder's Publish options. It carries your **public project ID**, not a secret API key.
 
 ```html title="Embed snippet"
 <div class="waitlyze-widget" data-key-id="YOUR_WAITLIST_ID">
@@ -36,7 +36,7 @@ Copy the embed code from the builder's Publish options. It carries your **public
 ```
 
 <Callout title="Public embed, private API key">
-The embed uses a public waitlist ID and needs no secret. Keep [API keys](/docs/api-keys) on your server only.
+The embed uses a public project ID and needs no secret. Keep [API keys](/docs/api-keys) on your server only.
 </Callout>
 
 - Place the snippet where the form should appear.
@@ -50,7 +50,7 @@ The embed uses a public waitlist ID and needs no secret. Keep [API keys](/docs/a
     "data-key-id": {
       type: "string",
       required: true,
-      description: "Your public waitlist ID. Find it in the builder's Publish options.",
+      description: "Your public project ID. Find it in the builder's Publish options.",
     },
     "data-height": {
       type: "string",
@@ -130,7 +130,7 @@ Show social proof on any site - no API key needed. Both widgets serve JSON by de
 
 ## Checklist before sharing
 
-- Status is `Published` and Overview says `Published page`, not `Publish your latest changes`.
+- Status is `Published` and Builder shows the saved version as published.
 - You copied the URL or snippet **after** the last publish.
 - Your site's Content Security Policy allows the Waitlyze script and frame.
 - Custom domain, if used, shows Ready.

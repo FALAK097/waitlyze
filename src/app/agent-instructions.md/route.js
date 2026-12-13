@@ -32,12 +32,12 @@ Everything an agent needs to start using Waitlyze is self-serve and live:
 - **Free tier**: 1 workspace, 1 waitlist, 3 forms, and up to 500 visible responses per calendar month (UTC) with unlimited response collection — responses above 500/month stay stored and unlock on upgrade. No credit card required. Create an account at ${BASE_URL}.
 - **Self-serve API keys**: after sign-in, generate a scoped \`wl2_\` key at ${BASE_URL}/api-keys. Scopes are listed above and in the OpenAPI spec.
 - **Zero-auth access**: published waitlist pages and the hosted signup form accept signups without any key; the \`GET /api/waitlist\` lookup and REST API v1 read a scoped key from the header.
-- **Sandbox / test environment**: create a second free workspace as a scratch environment, or self-host Waitlyze with Docker (\`compose.yaml\` in the open-source repo) and point clients at your instance. The CLI supports \`--base-url\` / \`WAITLYZE_BASE_URL\`.
+- **Sandbox / test environment**: use a separate local development instance as a scratch environment, or self-host Waitlyze with Docker (\`compose.yaml\` in the open-source repo) and point clients at your instance. The CLI supports \`--base-url\` / \`WAITLYZE_BASE_URL\`.
 - **CLI**: \`npx waitlyze@latest --help\` (npm package \`waitlyze\`) wraps the signup, lookup, and points endpoints plus a generic REST v1 passthrough.
 
 ## High-Throughput Public Signup & Lookup Endpoints
 
-- \`POST /api/waitlist\`: Idempotently create or replay a signup (\`email\`, \`ref\`/\`referralCode\`, \`phone\`, \`customFields\`, \`marketingConsent\`, UTMs). Returns \`201 Created\` (new) or \`200 OK\` (existing). Free workspaces receive a minimal success response for signups beyond the first 500; Pro receives live \`position\`, \`points\`, \`referral_link\`, and \`total_signups\`.
+- \`POST /api/waitlist\`: Idempotently create or replay a signup (\`email\`, \`ref\`/\`referralCode\`, \`phone\`, \`customFields\`, \`marketingConsent\`, UTMs). Returns \`201 Created\` (new) or \`200 OK\` (existing). Free workspaces receive a minimal success response for signups beyond the monthly 500-response allowance; Pro receives live \`position\`, \`points\`, \`referral_link\`, and \`total_signups\`.
 - \`GET /api/waitlist?email=...\`: Look up live \`position\`, \`points\`, \`referrals_count\`, \`total_signups\`, \`referral_link\`, \`verified\`, \`custom_fields\`, and \`marketing_consent\`.
 - \`POST /api/waitlist/points\`: Award custom event points to a verified subscriber (\`email\`, \`event\`, optional \`idempotencyKey\`).
 

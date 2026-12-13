@@ -12,7 +12,7 @@ export const revalidate = 3600;
 export const metadata = {
   title: { absolute: "Conversational Form Builder with Unlimited Collection | Waitlyze" },
   description:
-    "Build conversational, multi-step, and classic forms with 18 field types, conditional logic, lead scoring, R2 file uploads, and Form Insights. Free includes 3 forms & 500 visible responses/mo.",
+    "Build conversational, multi-step, and classic forms with 18 field types, conditional logic, lead scoring, file uploads, and Form Insights. Free includes 3 forms & 500 visible responses/mo.",
   alternates: {
     canonical: "/form-builder",
     types: {
@@ -43,7 +43,7 @@ const faqs = [
   ],
   [
     "What is included in Waitlyze's Free form builder?",
-    "Free includes 3 forms (plus 1 waitlist), all 18 field types including NPS and star ratings, conditional logic rules, branching ending screens, 10 MB Cloudflare R2 file uploads, 5 embed modes, and 500 visible responses per UTC calendar month—with unlimited collection so your form never cuts off.",
+    "Free includes 3 forms (plus 1 waitlist), all 18 field types including NPS and star ratings, conditional logic rules, branching ending screens, 10 MB file uploads, 5 embed modes, and 500 visible responses per UTC calendar month—with unlimited collection so your form never cuts off.",
   ],
   [
     "How does Waitlyze compare to Typeform, Jotform, and Fillout on pricing?",
@@ -66,23 +66,23 @@ const pillars = [
     body: "Switch layouts at any time without rebuilding questions: Typeform-style 1-by-1 flow with Enter/1-9 shortcuts, multi-step wizards, classic single-page intake, or full landing pages.",
   },
   {
-    eyebrow: "15 FIELD TYPES",
-    title: "NPS, star ratings, multi-select, legal consent, and R2 files",
-    body: "Up to 60 fields per form including short/long text, numbers, dropdowns, multi-select pills, checkboxes, consent links, ratings, 0–10 NPS, dates, URLs, E.164 phones, file uploads, hidden UTM fields, and statement cards.",
+    eyebrow: "18 QUESTION TYPES",
+    title: "Ratings, choices, dates and supporting files",
+    body: "Up to 60 fields per form including short/long text, numbers, dropdowns, multi-select pills, checkboxes, consent links, ratings, 0–10 NPS, dates, URLs, phone numbers, file uploads, hidden UTM fields, and statement cards.",
   },
   {
     eyebrow: "CONDITIONAL LOGIC & SCORING",
     title: "Branching questions, lead tags, points, and endings",
-    body: "Evaluate equals, contains, gte, lte, and is_checked rules live in the browser and server-side to show/hide questions, award qualification score, tag leads, disqualify spam, or route custom ending screens.",
+    body: "Show a follow-up when an answer needs it. Add points or tags to qualifying responses, then show the right thank-you message. Preview each path before publishing.",
   },
   {
     eyebrow: "NO CUTOFF GUARANTEE",
     title: "Unlimited response collection even on Free",
-    body: "Free shows 500 responses per UTC calendar month and never shuts off your form on response #501. Extra answers stay safely saved until the next month or until you unlock all history on Pro.",
+    body: "Free shows 500 responses per UTC calendar month and never shuts off your form on response #501. Extra answers stay saved and unlock with Pro. Each new UTC calendar month starts a fresh allowance for new responses.",
   },
   {
     eyebrow: "5 EMBED MODES + ANYFORM",
-    title: "Inline, popup modal, drawer, FAB, or existing HTML forms",
+    title: "Share a link or embed it on your site",
     body: "Embed with auto-resizing frames, behavioral triggers (delay, scroll %, exit intent), prefill attributes, or capture submissions straight from existing <form> markup.",
   },
   {

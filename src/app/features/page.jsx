@@ -5,6 +5,7 @@ import FinalCta from "@/components/landing/final-cta";
 import IntegrationsShowcase from "@/components/landing/integrations-showcase";
 import PublicShell from "@/components/landing/public-shell";
 import { JsonLd } from "@/components/seo/json-ld";
+import { PRODUCT_IMAGES } from "@/lib/marketing-images.mjs";
 import { SITE_URL } from "@/lib/site-metadata";
 
 import "../landing.css";
@@ -36,83 +37,79 @@ export const metadata = {
   },
 };
 
-const ASSET_BASE = "https://assets.waitlyze.com";
-const ASSET_VERSION = "v=4";
-
 const featureGroups = [
   {
-    eyebrow: "01 · BUILD FORMS & PAGES",
-    title: "Conversational forms, multi-step flows, and full waitlist pages.",
+    eyebrow: "01 · FORMS",
+    title: "Ask the questions that matter.",
     description:
-      "Switch cleanly between Typeform-style one-question-at-a-time forms, multi-step wizards, classic single-page forms, and full launch landing pages with 20 starter templates.",
-    image: "showcase-builder-4k.png",
-    alt: "Waitlyze visual page and form builder with editable blocks and live preview",
+      "Build classic, multi-step or conversational forms with 18 question types. Use conditional questions and endings when people need different paths.",
+    image: PRODUCT_IMAGES.formBuilder,
+    alt: "Current Waitlyze form question editor with outline and form settings",
     links: [
       ["Form builder", "/form-builder"],
-      ["Visual page builder", "/docs/page-builder"],
-      ["20 starter templates", "/templates"],
+      ["Questions and logic", "/docs/form-logic"],
+      ["Templates", "/templates"],
     ],
   },
   {
-    eyebrow: "02 · LOGIC, SCORING & UPLOADS",
-    title: "15 rich question types, branching endings, and R2 file uploads.",
+    eyebrow: "02 · WAITLISTS",
+    title: "Build interest before your launch.",
     description:
-      "Collect NPS (0–10), star ratings, multi-select pills, dates, URLs, legal consent links, hidden UTM fields, and files up to 50 MB—then route respondents or score leads automatically.",
-    image: "showcase-referral-4k.png",
-    alt: "Waitlyze subscriber referral page and post-submission confirmation experience",
+      "Customize a launch page, collect signups and give people a personal referral link. Use queue positions and points to recognize the people bringing others in.",
+    image: PRODUCT_IMAGES.waitlistBuilder,
+    alt: "Current Waitlyze waitlist builder showing its launch page and signup form",
     links: [
-      ["Forms documentation", "/docs/forms"],
-      ["Interactive demo", "/demo"],
+      ["Waitlist software", "/waitlist-software"],
+      ["Referral guide", "/docs/referrals"],
     ],
   },
   {
-    eyebrow: "03 · MANAGE RESPONSES",
-    title: "Unlimited collection, dynamic columns, and instant CSV.",
+    eyebrow: "03 · RESPONSES",
+    title: "Keep the answers together.",
     description:
-      "Never shut off a live form. Even Free collects unlimited entries while showing 500/month, with custom question columns, lead tags, partial draft capture on Pro, and clean CSV export.",
-    image: "showcase-subscribers-4k.png",
-    alt: "Waitlyze response and subscriber table with filters, profiles, and dynamic export",
+      "Read answers, filter by field or score, save a view and export a CSV. Review applications without juggling separate spreadsheets.",
+    image: PRODUCT_IMAGES.responses,
+    alt: "Current form response table with synthetic answers and statuses",
     links: [
-      ["Subscriber & response management", "/docs/subscribers"],
-      ["Compare form builders", "/compare/forms"],
+      ["Form responses", "/docs/form-responses"],
+      ["Signups and exports", "/docs/subscribers"],
     ],
   },
   {
-    eyebrow: "04 · ENGAGE & AUTOMATE",
-    title: "Send confirmations, receipts, and launches with your sender.",
+    eyebrow: "04 · INTEGRATIONS",
+    title: "Connect responses to your workflow.",
     description:
-      "Trigger double opt-in links, respondent confirmation receipts, targeted email broadcasts, and automated sequences through your verified Resend domain.",
-    image: "showcase-emails-4k.png",
-    alt: "Waitlyze email workspace with a broadcast composer and campaign history",
+      "Use shared workspace connections for forms and waitlists. Map answers to Sheets or Notion, choose notifications and inspect delivery history.",
+    image: PRODUCT_IMAGES.integrations,
+    alt: "Current workspace Connect catalog with supported app options",
     links: [
-      ["Email setup", "/docs/email"],
-      ["Broadcasts and automations", "/docs/broadcasts"],
+      ["Integration guide", "/docs/integrations/overview"],
+      ["Google Sheets", "/docs/integrations/google-sheets"],
     ],
   },
   {
-    eyebrow: "05 · INSIGHTS & REFER-A-FRIEND",
-    title: "Measure question drop-off, NPS scores, and viral K-factor.",
+    eyebrow: "05 · INSIGHTS",
+    title: "Understand what people are telling you.",
     description:
-      "Inspect per-question choice distributions, Net Promoter Score segments, search open-text answers, and track verified referrals across UTM channels.",
-    image: "showcase-analytics-4k.png",
-    alt: "Waitlyze analytics dashboard with Form Insights, conversion funnel, and referral metrics",
+      "See answer distributions, ratings and NPS. Review form starts and completions, or use waitlist analytics to understand acquisition and referrals.",
+    image: PRODUCT_IMAGES.insights,
+    alt: "Current form insights showing NPS and rating distributions for sample responses",
     links: [
-      ["Launch analytics & insights", "/docs/analytics"],
-      ["Verified referrals", "/docs/referrals"],
+      ["Analytics and insights", "/docs/analytics"],
+      ["Form responses", "/docs/form-responses"],
     ],
   },
   {
-    eyebrow: "06 · CONNECT",
-    title: "Bring your launch tools together.",
+    eyebrow: "06 · PUBLISHING",
+    title: "From private draft to a link you can share.",
     description:
-      "Embed your signup form, send signups via API, connect launch tools, or configure your email sender.",
-    image: "showcase-publish-4k.png",
-    alt: "Waitlyze publishing options for a hosted waitlist page, embedded form, API, and custom domain",
+      "Try your form, review the publish preview and go live when ready. Share a hosted URL, embed it on your site or configure a custom domain.",
+    image: PRODUCT_IMAGES.publish,
+    alt: "Current form Share panel with hosted link and preview",
     links: [
-      ["Integrations overview", "/docs/integrations/overview"],
-      ["Email sender setup", "/docs/resend"],
-      ["API and webhooks", "/docs/webhooks"],
-      ["Embed forms", "/docs/embed"],
+      ["Publishing", "/docs/publishing"],
+      ["Embeds", "/docs/embed"],
+      ["Custom domains", "/docs/domains"],
     ],
   },
 ];
@@ -128,9 +125,8 @@ export default function FeaturesPage() {
             "@type": "WebPage",
             "@id": `${SITE_URL}/features#webpage`,
             url: `${SITE_URL}/features`,
-            name: "Waitlist Software Features",
-            description:
-              "Waitlyze features for building, growing, engaging, and measuring a launch waitlist.",
+            name: "Forms and Waitlist Features",
+            description: "Build forms and waitlists, publish them and understand the responses.",
             isPartOf: { "@id": `${SITE_URL}/#website` },
             about: { "@id": `${SITE_URL}/#software` },
           },
@@ -153,11 +149,11 @@ export default function FeaturesPage() {
           <div>
             <p className="wl-eyebrow">WAITLYZE FEATURES</p>
             <h1 className="mt-4 max-w-2xl font-product-display text-5xl leading-[1.04] font-semibold tracking-tight text-balance sm:text-6xl">
-              Your waitlist, from first page to launch day.
+              Your forms and waitlists, from draft to response.
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-product-text-secondary">
-              Build your page, bring in the right people, and keep the launch moving from one
-              workspace.
+              Ask questions, collect applications or grow an audience. Build, publish and review
+              responses in one workspace.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
@@ -176,12 +172,12 @@ export default function FeaturesPage() {
           </div>
           <div className="relative aspect-[1.35] overflow-hidden rounded-2xl border border-product-border-subtle bg-product-bg-inset shadow-sm">
             <Image
-              src={`${ASSET_BASE}/showcase-builder-4k.png?${ASSET_VERSION}`}
-              alt="Waitlyze visual page builder with a live preview of a branded waitlist page"
+              src={PRODUCT_IMAGES.formBuilder}
+              alt="Waitlyze form question editor with a live preview and form settings"
               fill
               priority
               sizes="(max-width: 1024px) 100vw, 55vw"
-              className="object-cover object-top"
+              className="object-contain object-top"
             />
           </div>
         </header>
@@ -213,11 +209,11 @@ export default function FeaturesPage() {
                   className={`relative aspect-[1.65] overflow-hidden bg-product-bg-inset ${index === 0 || index === featureGroups.length - 1 ? "md:aspect-auto md:min-h-full" : ""}`}
                 >
                   <Image
-                    src={`${ASSET_BASE}/${group.image}?${ASSET_VERSION}`}
+                    src={group.image}
                     alt={group.alt}
                     fill
                     sizes="(max-width: 768px) 100vw, 50vw"
-                    className="object-cover object-top"
+                    className="object-contain object-top"
                   />
                 </div>
                 <div className="p-6 sm:p-8">

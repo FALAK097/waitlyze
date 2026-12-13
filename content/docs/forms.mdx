@@ -1,48 +1,62 @@
 ---
-title: Forms, surveys & logic
-description: "Create conversational, multi-step, and classic forms with 18 field types, conditional logic, file uploads, and Form Insights."
+title: Forms
+description: "Build surveys, feedback forms, applications and requests, then publish and review the answers."
 ---
 
-Every Waitlyze workspace includes **Projects** for both **Waitlists** (`/w/[slug]`) and **Forms** (`/f/[slug]`). Free workspaces include **1 waitlist and 3 forms**, displaying up to **500 responses per UTC calendar month** with unlimited response collection so forms never cut off.
+Use a form when you want answers, applications or requests. Forms have their own questions, response views and insights, separate from waitlist referrals.
 
-## Import a form
+## Create your first form
 
-Choose **Projects → New project → Import**. Paste a Google Forms editor link, Typeform, Tally, Jotform, Youform or Fillout link. You can also select the app and enter a form ID. Owners and admins can load questions with a connected account for that app in **Settings → Integrations**. If several accounts are connected, choose the account that owns the form. Youform uses an API key for this request only.
+1. Choose **Projects → New project → Form**.
+2. Pick a template or **Blank form**. Name it and choose a public address.
+3. Add or edit questions in **Builder**. Decide whether to collect email.
+4. Choose a layout and use **Try form** to check the full path.
+5. Select **Publish**, review the form and confirm.
+6. Open **Share** to copy the live `/f/your-address` link or get an embed.
 
-Alternatively, select the source and upload or paste its form definition as JSON. Waitlyze JSON, Markdown lists and question CSV files also work. Response spreadsheets contain answers and cannot recreate a form.
+If you already have questions elsewhere, [import a form](/docs/forms-import) instead.
 
-Review the questions and required fields, choose a name and address, then select **Import draft**. Check the layout and rebuild any branching before publishing. Previous responses, media and grading stay in the original app.
+## Choose a template
 
-## Presentation modes
+Templates include feedback, research surveys, bug reports, feature requests, client intake, volunteer applications, contact forms, event registration, job applications, lead qualification and NPS.
 
-Pick a layout in **Page builder -> Form builder -> Mode & collection**:
+You can try form templates in the public gallery without signing in. Preview answers are not saved and files are not uploaded.
 
-- **Conversational**: Shows one question at a time. Use arrow keys to change a selection, then choose **Continue**. Use **Shift + Enter** to go back outside long text fields.
-- **Multi-step**: Groups questions by `step` (`1-30`) with Back/Continue navigation and final contact step.
-- **Classic single page**: Renders all active fields cleanly on one card.
-- **Landing page**: Displays full page sections (`Hero`, `Features`, `FAQ`) alongside the inline form.
+They are editable starting points. Review the wording, required fields, available choices and any sample limits before publishing. Anonymous feedback and research starters do not collect email by default.
 
-Choose **Try form** in the builder to walk through your draft without saving answers or uploading files. On mobile, open **Preview** first.
+## Choose questions and a layout
 
-## Field types & collection rules
+A form supports up to 60 custom questions.
 
-Waitlyze supports up to **60 fields** across **18 types**: Short text, Long text, Number, Dropdown (`select`), Multi-select, Checkbox, Legal consent (`consentUrl`), Star rating (`3-10`), NPS scale (`0-10`), Date, Date range, Group, Address, URL, E.164 Phone, File upload (Cloudflare R2: `10 MB` Free / `50 MB` Pro), Hidden URL param, and Statement card.
+| Question types | Use them for |
+| --- | --- |
+| Short text, long text, number | Names, explanations and numeric answers |
+| Dropdown, multiple choices, checkbox | A single choice, several choices or a yes/no acknowledgement |
+| Rating and NPS | Satisfaction and recommendation scores |
+| Date and date range | A date or an inclusive start/end period |
+| Address and group | Structured details and repeated sets of questions |
+| Website and phone | Validated contact information |
+| File upload | Supporting files within your plan's size limit |
+| Consent, hidden field and statement | Consent, attribution and explanatory text |
 
-- **Submission policy**: Choose **One response per email** (`unique_email`), **Allow repeat email responses** (`allow_multiple`), or **Anonymous (no email required)**.
-- **URL prefill & hidden fields**: Query params populate matching field IDs or `hiddenFields` automatically (`utm_campaign`, `plan`, etc.).
-- **Partial submissions (Pro)**: Saves debounced in-progress drafts (`PARTIAL`) and promotes the row in-place upon completion.
+Use **Classic** for one page, **Multi-step** to group questions or **Conversational** to show one question at a time. You can change the presentation after choosing a template.
 
-## Conditional logic, scoring & lifecycle
+## Decide how responses are collected
 
-- **Logic rules**: Evaluate `equals`, `not_equals`, `contains`, `gte`, `lte`, `is_checked`, and `is_not_empty` to `show_field`, `hide_field`, `add_points` (`qualificationScore`), `add_tag`, `route_ending`, or `disqualify`.
-- **Schedule & capacity**: Set `maxSubmissions`, `opensAt`, and `closesAt`, and pick between closing submissions or overflowing into waitlist mode.
-- **Form Insights**: View completion funnel, tag counts, choice splits, Net Promoter Score segments, star histograms, and searchable open-text replies under **Insights**.
+Collect email when you need to follow up. Turn collection off for anonymous feedback. Choose whether one email may respond once or several times.
 
-## Send responses to Google Sheets
+Required fields and validation apply on the server as well as in the form. Date questions can accept any date, today or later, or today or earlier. File uploads require configured storage. Private downloads are available when private storage is configured.
 
-1. Open **Settings → Integrations**, connect Google Sheets, and select a published project under **Applies to**.
-2. Paste the spreadsheet link and enter the exact name of an empty tab.
-3. Choose **Copy headings** and paste into cell A1. Choose **Use these columns**, then save the automation.
-4. Test with sample data and enable the automation. Each verified response adds a row with its ID, verification time, email if collected, and answers. Files and hidden fields are excluded.
+Partial responses are a Pro feature. When enabled, people can save progress and continue with a private link. Treat resume and correction links as sensitive because they grant access to that response.
 
-Column order stays fixed when you reorder questions. To add a new question, update the mapping and headings together. Use **Recent deliveries** to check the latest 20 events. Waitlyze retries rate limits with increasing delays. Check the sheet for the response ID before retrying a failure. If delivery is uncertain, automatic replay stops to prevent duplicates.
+## Add rules only when needed
+
+Start with a simple form. Add [conditional questions, scoring or endings](/docs/form-logic) when different respondents need different paths.
+
+Opening dates, closing dates, response caps and choice capacity help limit intake. Check the closed message and overflow behavior before publishing a capacity-limited template.
+
+## After your first response
+
+Open **Responses** to read answers, filter and export. **Insights** shows answer distributions, ratings and NPS. Form progress shows where visits start, finish or leave when enough events have been collected.
+
+See [Form responses](/docs/form-responses) for notifications, review decisions, corrections and connected delivery.

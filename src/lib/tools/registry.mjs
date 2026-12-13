@@ -160,18 +160,18 @@ export const TOOLS_REGISTRY = Object.freeze([
   {
     slug: "waitlist-template-finder",
     path: "/tools/waitlist-template-finder",
-    title: "Waitlist Template Finder",
+    title: "Form and Waitlist Template Finder",
     shortTitle: "Template Finder",
     category: "copy-forms",
     priority: "P0",
     version: "1.0",
     targetJob:
-      "Match your launch category, visual assets, and referral goal to the best-fit Waitlyze template.",
-    seoTitle: "Free Waitlist Template Finder for Your Launch",
+      "Find a form starter for feedback, applications or requests, or a waitlist layout for your launch.",
+    seoTitle: "Free Form and Waitlist Template Finder",
     seoDescription:
-      "Answer four quick questions about your product category, conversion motion, visual assets, and brand aesthetic to get ranked waitlist template recommendations.",
+      "Find a form template for feedback, research, applications or intake, or match a waitlist layout to your launch, assets and style.",
     directAnswer:
-      "The Waitlist Template Finder scores all 14 Waitlyze templates across four launch dimensions: product category, conversion motion, visual asset readiness, and brand aesthetic. It ranks your top three layouts deterministically, explains why each section structure fits, and opens your chosen template directly in the Waitlyze builder.",
+      "The Template Finder matches form workflows to relevant question starters. For waitlists, it ranks layouts by product category, signup goal, visual assets and style. Preview a recommendation and open it as a private draft in the builder.",
     ctaLabel: "Use this template & layout in Waitlyze",
     recommendedTemplateId: "saas",
     relatedBlogSlugs: ["waitlist-landing-page-examples", "how-to-build-a-waitlist"],
@@ -180,7 +180,7 @@ export const TOOLS_REGISTRY = Object.freeze([
     howItWorks: {
       heading: "How your best templates are picked",
       summary:
-        "We score all 14 Waitlyze templates out of 100 based on your four answers so you get a layout that fits your product and the assets you already have.",
+        "Choose a form workflow for matching questions, or use the four launch preferences to rank waitlist layouts.",
       formula:
         "Match score (out of 100): Product Type (40) + Visuals You Have (25) + Signup Goal (20) + Style (15).",
       items: [
@@ -238,8 +238,8 @@ export const TOOLS_REGISTRY = Object.freeze([
       author: "Waitlyze Product Team",
       reviewer: "Falak Gala",
       updatedAt: TOOLS_UPDATED_DATE,
-      sources: ["Waitlyze 14-template catalog schema (src/lib/templates/catalog.mjs)"],
-      changelog: "v1.0: Deterministic 4-axis scoring across all 14 Waitlyze templates.",
+      sources: ["Waitlyze forms and waitlist catalog (src/lib/templates/catalog.mjs)"],
+      changelog: "v1.1: Form workflow recommendations alongside four-axis waitlist scoring.",
     },
     faqs: [
       {
@@ -248,9 +248,9 @@ export const TOOLS_REGISTRY = Object.freeze([
           "Yes. Inside the Waitlyze Builder you can swap templates, toggle individual sections on or off, and adjust colors or fonts as a private draft before publishing.",
       },
       {
-        question: "Are all 14 waitlist templates free to use?",
+        question: "Are form and waitlist templates free to use?",
         answer:
-          "Yes. Every template is included on the Waitlyze Free plan, which supports one workspace and one waitlist. You can view the first 500 signups; later signups remain saved until upgrade. No credit card is required.",
+          "Yes. Every template is included on Free: one workspace, one waitlist, three forms and 500 visible responses per UTC calendar month. Collection continues beyond that allowance; older overflow stays locked until upgrade. No credit card is required.",
       },
       {
         question: "Should I pick a short or long waitlist template?",

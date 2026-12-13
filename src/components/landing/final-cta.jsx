@@ -14,9 +14,10 @@ export default function FinalCta({ className = "", compact = false }) {
     >
       <div className="wl-final-cta-content">
         <p className="wl-final-cta-eyebrow">WHEN YOU’RE READY</p>
-        <h2 id="wl-final-cta-title">Give your next launch a head start.</h2>
+        <h2 id="wl-final-cta-title">Start with a form. Or a waiting list.</h2>
         <p>
-          Build a page, invite your first people in, and learn what brings them back. Free to start.
+          Collect feedback, welcome applicants or grow an audience for your next launch. Free to
+          start.
         </p>
         <div className="wl-final-cta-actions">
           <SignupButton className="wl-final-cta-primary">Start for free</SignupButton>

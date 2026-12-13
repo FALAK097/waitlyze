@@ -90,22 +90,21 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
   {
     slug: "notion",
     name: "Notion",
-    description:
-      "Add waitlist signups, beta applicants, and launch milestones to Notion databases.",
+    description: "Send form answers and signups to a Notion database.",
     categorySlug: "spreadsheets",
     categoryName: "Spreadsheets & databases",
   },
   {
     slug: "airtable",
     name: "Airtable",
-    description: "Sync verified subscribers and referral tiers into Airtable bases.",
+    description: "Create Airtable records from form responses and waitlist signups.",
     categorySlug: "spreadsheets",
     categoryName: "Spreadsheets & databases",
   },
   {
     slug: "slack",
     name: "Slack",
-    description: "Post signup confirmations, milestones, and referral rewards to Slack channels.",
+    description: "Notify Slack about form responses and waitlist signups.",
     categorySlug: "chat",
     categoryName: "Team chat",
   },
@@ -162,7 +161,7 @@ export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
   {
     slug: "google_chat",
     name: "Google Chat",
-    description: "Send waitlist activity updates to Google Chat spaces.",
+    description: "Send response and signup updates to Google Chat spaces.",
     categorySlug: "chat",
     categoryName: "Team chat",
   },

@@ -7,7 +7,7 @@ Work through the section that matches your symptom. Each fix links to the guide 
 
 <Accordions type="single">
 <Accordion title="Waitlist does not accept signups">
-- Confirm status is `Published` in [Overview](/docs/overview). Draft and Paused never accept signups.
+- Confirm status is `Published` in Builder. Draft and Paused never accept signups.
 - In [Page builder](/docs/page-builder), confirm `templateRevision` equals `publishedTemplateRevision`. If not, publish again. See [Publishing](/docs/publishing).
 - For API `409`, distinguish duplicate email from not-accepting-state via the error message.
 - For hosted/custom-domain confusion, confirm you shared the post-publish URL. See [Hosted pages](/docs/embed).
@@ -74,3 +74,17 @@ Email [support@waitlyze.com](mailto:support@waitlyze.com) with the diagnostics a
 <Card title="Publishing" href="/docs/publishing" description="Confirm what is actually live." />
 <Card title="Email tools" href="/docs/email" description="Check sender and dispatcher health." />
 </Cards>
+
+## Form imports
+
+Use the Google Forms editor link rather than a public or shortened link. Check that the connected account owns or can read the source. With multiple accounts, select the correct one. Youform requires its API key. A response CSV cannot recreate questions. Use a form definition or the supported question CSV described in [Import a form](/docs/forms-import).
+
+## Form submissions and answers
+
+If an answer is rejected, check required fields, validation, date bounds and conditional paths with **Try form**. An anonymous response can have an empty email. If you expected partial drafts, check your plan and the saved-progress setting.
+
+If a response is locked, check the workspace's monthly visible-response allowance. Collection continues, and older overflow unlocks with Pro. See [Form responses](/docs/form-responses).
+
+## Integration delivery
+
+Open **Connect** and inspect **Recent deliveries**. Confirm the automation is enabled and applies to this project. For Sheets, use the suggested A1 starting cell on an empty tab. For Notion, share the database with the connected account and check property names. Review the destination for the response ID before retrying an uncertain result.

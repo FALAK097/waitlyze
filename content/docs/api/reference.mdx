@@ -1,6 +1,6 @@
 ---
 title: API Reference
-description: Find the supported public endpoints for waitlist signups, status lookups, and custom reward points.
+description: Find supported form, waitlist, response and workspace endpoints.
 ---
 
 Use the Waitlyze API to create signups, read subscriber status, and manage workspace or waitlist workflows from your own tools.
@@ -19,10 +19,17 @@ Every dashboard workflow has a matching scoped endpoint under Platform API v1:
 
 - **Workspaces and team**: `/api/v1/workspaces`, `/members`, `/audit`, `/suppressions`, and Resend email integration
 - **API keys**: `/api/v1/api-keys` with workspace-scoped or waitlist-scoped permissions
+- **Forms**: `/api/v1/forms` creates draft forms and `/api/v1/forms/validate` previews an import without creating a project. Creation needs `campaigns:write`. Validation needs `campaigns:read`. Create a draft from a template, then use the project page endpoint to edit its question settings and snapshot.
 - **Waitlists and page builder**: `/api/v1/waitlists`, `/api/v1/waitlists/{id}`, `/page` for sections and rules, `/rehearsal`, `/publish`, `/pause`, and `/rollback`
 - **Subscribers and referrals**: `/api/v1/waitlists/{id}/subscribers`, `/subscribers/{subscriberId}`, `/subscribers/{subscriberId}/points`, `/subscribers/batch`, `/subscribers/export`, and `/referrals/reviews`
 - **Analytics and alerts**: `/api/v1/waitlists/{id}/analytics`, `/domain`, `/email-sender`, `/notifications/{slack|discord}`, and `/webhooks`
 - **Emails and automations**: `/broadcasts`, `/broadcasts/preview`, `/broadcasts/{broadcastId}/send`, `/email-templates`, `/automations`, and `/email-logs`
+
+## Form submissions
+
+Hosted and embedded forms submit through `POST /api/v1/sign_up`, using the published project ID and matching field IDs. Email can be omitted only when the published form allows anonymous responses. Draft changes do not alter the public rules until published. Resume and correction endpoints enforce their private links and configured windows.
+
+See the [OpenAPI specification](/openapi.json) for exact payloads and authorization requirements.
 
 ## Authentication and scope
 
