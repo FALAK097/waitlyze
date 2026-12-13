@@ -20,6 +20,9 @@ import AskAi from "@/components/landing/ask-ai";
 import { ConnectAiButton } from "@/components/landing/connect-ai-button";
 import FAQAccordion from "@/components/landing/faq-accordion";
 import FinalCta from "@/components/landing/final-cta";
+
+import "@/components/landing/forms-features.css";
+import { FormsFeatures } from "@/components/landing/forms-features";
 import GitHubMark from "@/components/landing/github-mark";
 import { HeroVideo } from "@/components/landing/hero-video";
 import IntegrationsShowcase from "@/components/landing/integrations-showcase";
@@ -377,6 +380,8 @@ export default async function LandingPage() {
             ))}
           </div>
         </section>
+
+        <FormsFeatures />
 
         <section id="steps" className="wl-section wl-steps" aria-labelledby="steps-title">
           <div className="wl-section-heading">
