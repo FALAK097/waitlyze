@@ -106,6 +106,7 @@
 }
 .wl-assurance {
   margin-top: 16px;
+  margin-bottom: 24px;
   color: var(--wl-muted);
   font-size: 0.81rem;
 }
