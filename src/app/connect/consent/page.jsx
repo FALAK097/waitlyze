@@ -40,7 +40,7 @@ function ConnectConsentContent() {
   const oauthRequest = Boolean(clientId && searchParams.has("sig"));
 
   useEffect(() => {
-    if (!oauthRequest) router.replace("/waitlists");
+    if (!oauthRequest) router.replace("/projects");
   }, [oauthRequest, router]);
 
   if (!oauthRequest) {

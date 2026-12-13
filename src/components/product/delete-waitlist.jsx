@@ -45,7 +45,7 @@ export function DeleteWaitlist({ id, name, isForm }) {
       }
       toast.success(isForm ? "Form deleted." : "Waitlist deleted.");
       setOpen(false);
-      router.replace("/waitlists");
+      router.replace("/projects");
       router.refresh();
     } catch {
       setError(`Could not delete this ${noun}. Try again.`);

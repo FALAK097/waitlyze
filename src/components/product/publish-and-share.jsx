@@ -197,7 +197,7 @@ export function PublishAndShare({
       return;
     }
     if (fix.surface === "referrals") {
-      router.push(`/waitlists/${waitList.id}/settings?section=referral`);
+      router.push(`/projects/${waitList.id}/settings?section=referral`);
       return;
     }
     onFix(fix);
@@ -424,7 +424,7 @@ export function PublishAndShare({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => router.push(`/waitlists/${waitList.id}/settings?section=domain`)}
+                  onClick={() => router.push(`/projects/${waitList.id}/settings?section=domain`)}
                 >
                   Connect a domain
                 </Button>

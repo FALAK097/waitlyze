@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
  * Primary value-matched conversion bridge for every Launch Lab tool.
  * Creates a validated ToolBlueprint on the server, preserves it via signed cookie
  * + callbackURL across Google OAuth for anonymous users, or navigates directly
- * to /waitlists/new?blueprint=<id> for signed-in users.
+ * to /projects/new?blueprint=<id> for signed-in users.
  */
 export function ToolHandoffCta({
   toolSlug,
@@ -82,7 +82,7 @@ export function ToolHandoffCta({
         throw new Error(data?.error || "Could not prepare your campaign blueprint.");
       }
 
-      const nextUrl = data.nextUrl || `/waitlists/new?blueprint=${encodeURIComponent(data.id)}`;
+      const nextUrl = data.nextUrl || `/projects/new?blueprint=${encodeURIComponent(data.id)}`;
       if (isAuthenticated) {
         router.push(nextUrl);
       } else {

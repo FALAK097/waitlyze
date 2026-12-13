@@ -43,7 +43,7 @@ export function SnapshotStatusEditor({
       Referral sharing is off for this waitlist, so the referral link and share buttons stay hidden.{" "}
       <Link
         className="underline underline-offset-4"
-        href={`/waitlists/${waitListId}/settings?section=referral`}
+        href={`/projects/${waitListId}/settings?section=referral`}
       >
         Turn referrals on
       </Link>

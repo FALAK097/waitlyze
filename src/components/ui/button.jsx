@@ -78,8 +78,7 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        "project-tab":
-          "min-h-10 min-w-0 gap-1.5 px-1 text-[0.8125rem] max-[360px]:flex-col max-[360px]:py-1.5",
+        "project-tab": "h-10 min-h-10 min-w-0 gap-1.5 self-start px-2 text-caption",
         "project-choice": "h-auto w-full gap-3 px-4 py-3.5 text-left whitespace-normal",
         auto: "h-auto p-0",
         default:
@@ -103,7 +102,7 @@ const buttonVariants = cva(
         "builder-mobile-segment":
           "h-auto min-h-11 min-w-0 flex-1 px-3 text-caption leading-tight font-semibold whitespace-normal",
         "builder-panel-segment":
-          "h-auto min-h-11 w-full min-w-0 px-2 text-caption leading-tight font-semibold whitespace-normal",
+          "h-9 min-h-9 w-full min-w-0 self-start px-2 text-caption leading-tight font-medium whitespace-nowrap",
         "preview-state":
           "h-auto min-h-11 min-w-0 shrink px-3 py-2 text-caption leading-tight font-semibold whitespace-normal",
         "preview-viewport": "size-11 p-0 [&_svg]:size-[17px]",

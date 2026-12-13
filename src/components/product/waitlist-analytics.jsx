@@ -26,7 +26,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { dashboardQueryKeys } from "@/lib/dashboard-query-keys";
 import { SIGNUP_POINTS, REFERRAL_POINTS } from "@/lib/referrals/points.mjs";
 
-import { ProgressPanel } from "./forms/progress-panel";
 import { number } from "./waitlist-analytics-formatters";
 import {
   EmailDeliveryChart,
@@ -653,11 +652,13 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
           ) : null}
           {isForm ? (
             <>
-              <ProgressPanel
-                progress={currentAnalytics.formInsights?.progress}
+              <FormInsightsPanel
+                insights={currentAnalytics.formInsights}
+                series={series}
+                formatDate={formatDate}
+                waitListId={waitListId}
                 timeZone={timeZone}
               />
-              <FormInsightsPanel insights={currentAnalytics.formInsights} />
             </>
           ) : (
             <>
@@ -820,7 +821,7 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
                     </span>
                     <Link
                       prefetch={false}
-                      href={`/waitlists/${waitListId}`}
+                      href={`/projects/${waitListId}`}
                       className="mt-3 inline-block font-medium text-product-text-primary underline-offset-4"
                     >
                       Open your page
@@ -1079,7 +1080,7 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
                       </span>
                       <Link
                         prefetch={false}
-                        href={`/waitlists/${waitListId}/emails/broadcasts`}
+                        href={`/projects/${waitListId}/emails/broadcasts`}
                         className="mt-1 inline-block font-medium text-product-text-primary underline-offset-4 hover:underline"
                       >
                         View broadcasts

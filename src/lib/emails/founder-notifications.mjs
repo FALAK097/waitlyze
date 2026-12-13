@@ -223,7 +223,7 @@ export async function maybeNotifySignupMilestone(db, waitListId, { signupId } = 
     } catch (error) {
       console.error("Chat milestone notice failed", error?.message || "unknown error");
     }
-    const url = `${String(env.BETTER_AUTH_URL || "").replace(/\/$/, "")}/waitlists/${encodeURIComponent(waitListId)}/subscribers`;
+    const url = `${String(env.BETTER_AUTH_URL || "").replace(/\/$/, "")}/projects/${encodeURIComponent(waitListId)}/subscribers`;
     const props = { waitlistName, count, url, showReferrals: waitList.showReferrals };
     const html = await renderSignupMilestone(props);
     const subject =
@@ -263,7 +263,7 @@ export async function notifyBroadcastSummary(db, broadcastId) {
     });
     const tally = Object.fromEntries(counts.map((row) => [row.status, row._count._all]));
     const waitlistName = broadcast.waitList?.name || "Your waitlist";
-    const url = `${String(env.BETTER_AUTH_URL || "").replace(/\/$/, "")}/waitlists/${encodeURIComponent(broadcast.waitList?.id || "")}/emails/broadcasts`;
+    const url = `${String(env.BETTER_AUTH_URL || "").replace(/\/$/, "")}/projects/${encodeURIComponent(broadcast.waitList?.id || "")}/emails/broadcasts`;
     const props = {
       waitlistName,
       subject: broadcast.subject || broadcast.name || "Your broadcast",
@@ -310,7 +310,7 @@ export async function notifyWaitlistPublished(db, waitListId) {
     const props = {
       waitlistName: waitList.name || "Your waitlist",
       pageUrl: `${base}/w/${encodeURIComponent(waitList.publicSlug)}`,
-      dashboardUrl: `${base}/waitlists/${encodeURIComponent(waitList.id)}`,
+      dashboardUrl: `${base}/projects/${encodeURIComponent(waitList.id)}`,
     };
     const html = await renderWaitlistPublished(props);
     const { queued } = await notifyOwners(db, waitList.workspaceId, {
@@ -408,7 +408,7 @@ export async function maybeNotifyNewSubmission(db, waitListId, signUpId) {
     const formName = clean(waitList.name || "Your form");
     const respondentLabel = signUp.email ? clean(signUp.email) : "Anonymous respondent";
     const base = String(env.BETTER_AUTH_URL || "").replace(/\/$/, "");
-    const viewUrl = `${base}/waitlists/${encodeURIComponent(waitListId)}/subscribers`;
+    const viewUrl = `${base}/projects/${encodeURIComponent(waitListId)}/subscribers`;
 
     const answerRowsHtml = answers
       .slice(0, 15)

@@ -5,6 +5,10 @@
 - **Clearer setup and editing.** Replay the product tour, copy agent configuration from compact code blocks, apply distinct form styles, replace template questions, and add multi-step pages from the outline.
 - **Forms from the command line.** List forms, validate imports, create drafts and read responses or insights with the CLI, with a dedicated form API guide.
 
+- **Simpler form logic and previews.** Build follow-ups from plain-language rules and existing answer choices. Builder previews use the same form layout as the published page, and hidden Outline and Settings panels stay hidden after refresh.
+- **Clearer form insights.** See response activity, completion by step, qualification and question results in one dashboard.
+- **Projects as home.** Workspace pages now use `/projects`, with redirects for old bookmarks. Compact project controls, named type icons and the release notice beside feedback keep navigation clear.
+
 ### Waitlists and forms in one workspace
 
 - **More form starters.** Use customer feedback, feature request, bug report, client intake, volunteer application and research survey templates. Form templates can be tried before signing in.

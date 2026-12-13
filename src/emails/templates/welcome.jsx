@@ -30,7 +30,7 @@ export function WelcomeEmail({ name, url }) {
 
 WelcomeEmail.PreviewProps = {
   name: "Falak",
-  url: "https://waitlyze.com/waitlists/new",
+  url: "https://waitlyze.com/projects/new",
 };
 
 export default WelcomeEmail;

@@ -96,7 +96,7 @@ export default async function NewWaitlistPage({ searchParams }) {
       </div>
       <Link
         prefetch={false}
-        href={initialBlueprint ? "/waitlists?dismissBlueprint=1" : "/waitlists"}
+        href={initialBlueprint ? "/projects?dismissBlueprint=1" : "/projects"}
         className="mt-5 inline-block"
       >
         Back to projects

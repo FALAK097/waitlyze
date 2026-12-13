@@ -39,14 +39,14 @@ export function AuthModal({
   triggerElement,
   onOpenChange,
   onCloseAutoFocus,
-  callbackURL = "/waitlists",
+  callbackURL = "/projects",
   heading = null,
   description = null,
 }) {
   const safeCallbackURL =
     typeof callbackURL === "string" && callbackURL.startsWith("/") && !callbackURL.startsWith("//")
       ? callbackURL
-      : "/waitlists";
+      : "/projects";
   const [loading, setLoading] = useState(false);
   const [localMode, setLocalMode] = useState("signup");
   const [localName, setLocalName] = useState("");

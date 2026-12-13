@@ -15,8 +15,8 @@ export function UseTemplateButton({ templateId, templateName, kind, className, c
   const openAuthModal = useOpenAuthModal();
   const [checking, setChecking] = useState(false);
   const target = kind
-    ? `/waitlists/new?template=${encodeURIComponent(templateId)}&kind=${encodeURIComponent(kind)}`
-    : `/waitlists/new?template=${encodeURIComponent(templateId)}`;
+    ? `/projects/new?template=${encodeURIComponent(templateId)}&kind=${encodeURIComponent(kind)}`
+    : `/projects/new?template=${encodeURIComponent(templateId)}`;
 
   async function handleClick() {
     if (checking) return;

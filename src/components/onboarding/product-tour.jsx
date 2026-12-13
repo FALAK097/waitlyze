@@ -25,7 +25,7 @@ export function ProjectChoices({ onChoose }) {
           variant="product-outline"
           size="project-choice"
           nativeButton={false}
-          render={<Link href={"/waitlists/new?kind=" + query} />}
+          render={<Link href={"/projects/new?kind=" + query} />}
           onClick={() => onChoose?.(title)}
         >
           <HugeiconsIcon icon={icon} aria-hidden="true" className="size-5" />

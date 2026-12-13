@@ -52,7 +52,7 @@ export async function POST(request) {
     }
 
     const record = await createToolBlueprint(prisma, body);
-    const nextUrl = `/waitlists/new?blueprint=${encodeURIComponent(record.id)}`;
+    const nextUrl = `/projects/new?blueprint=${encodeURIComponent(record.id)}`;
     const signedCookie = signBlueprintCookieValue(record.id, record.toolSlug);
 
     // Fire safe server-side event without raw user text

@@ -334,7 +334,7 @@ export async function sendAutomationTestEmail({ waitListId, recipeId, to }) {
   });
 }
 
-const broadcastPath = (waitListId) => `/waitlists/${waitListId}/emails/broadcasts`;
+const broadcastPath = (waitListId) => `/projects/${waitListId}/emails/broadcasts`;
 const broadcastInput = (input) => {
   if (!input || typeof input !== "object") return null;
   let content;

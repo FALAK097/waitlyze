@@ -14,7 +14,7 @@ const iconClasses =
 
 export default function SignupButton({
   children = "Start free",
-  callbackURL = "/waitlists",
+  callbackURL = "/projects",
   compact = false,
   className = "",
 }) {

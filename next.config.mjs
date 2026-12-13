@@ -105,6 +105,11 @@ const nextConfig = {
   ],
   async redirects() {
     return [
+      ...["/waitlists", "/waitlist", "/overview"].map((source) => ({
+        source: `${source}/:path*`,
+        destination: "/projects/:path*",
+        permanent: true,
+      })),
       {
         source: "/docs/api",
         destination: "/docs/api/reference",
@@ -122,7 +127,7 @@ const nextConfig = {
       },
       {
         source: "/wait-lists/:path*",
-        destination: "/waitlists/:path*",
+        destination: "/projects/:path*",
         permanent: true,
       },
       {
@@ -137,7 +142,7 @@ const nextConfig = {
       },
       {
         source: "/dashboard/:path*",
-        destination: "/waitlists/:path*",
+        destination: "/projects/:path*",
         permanent: true,
       },
       // Consolidated thin/duplicate blog tag archives into substantive topic hubs (>= 3 posts).

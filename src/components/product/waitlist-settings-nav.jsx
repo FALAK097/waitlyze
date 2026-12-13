@@ -25,7 +25,7 @@ export function WaitlistSettingsNavigation({ isForm, waitlistId, section = "refe
         .map(({ id, label, icon, danger }) => (
           <Link
             key={id}
-            href={`/waitlists/${waitlistId}/settings?section=${id}`}
+            href={`/projects/${waitlistId}/settings?section=${id}`}
             aria-current={section === id ? "page" : undefined}
             data-danger={danger || undefined}
             scroll={false}

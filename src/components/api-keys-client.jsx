@@ -255,7 +255,7 @@ export function ApiKeysClient({ workspaceId = null }) {
             <Button
               nativeButton={false}
               variant="outline"
-              render={<Link href="/waitlists/new" />}
+              render={<Link href="/projects/new" />}
               className="cursor-pointer"
             >
               Create project

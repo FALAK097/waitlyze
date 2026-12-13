@@ -95,7 +95,7 @@ export async function GET(request) {
       responseUrl: visible.some(
         (row) => row.id === event.payload?.source?.signUpId && row.waitListId === event.waitListId,
       )
-        ? `/waitlists/${encodeURIComponent(event.waitListId)}/subscribers?response=${encodeURIComponent(event.payload.source.signUpId)}`
+        ? `/projects/${encodeURIComponent(event.waitListId)}/subscribers?response=${encodeURIComponent(event.payload.source.signUpId)}`
         : null,
     })),
   });

@@ -12,7 +12,7 @@ export default function ProductError({ error, reset }) {
       code="500"
       title="Unable to load this page"
       description="Try loading the page again, or return to your waitlists."
-      href="/waitlists"
+      href="/projects"
       linkLabel="Back to waitlists"
       retry={reset}
     />

@@ -232,6 +232,7 @@ function collectConfig(children) {
       const props = child.props;
       yAxis = {
         present: true,
+        minInterval: props.minInterval,
         dataKey: props.dataKey,
         tickFormatter: props.tickFormatter,
         label: props.label,
@@ -591,6 +592,7 @@ function buildMainAxes(ctx) {
   const yAxis = {
     type: "value",
     show: yAxisSlot.present || showGrid,
+    minInterval: yAxisSlot.minInterval,
     min: bars.length > 0 ? 0 : undefined,
     // Axis title - rendered rotated alongside the tick labels, same styling.
     name: isLoading ? undefined : yAxisSlot.label,

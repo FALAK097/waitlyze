@@ -1387,7 +1387,7 @@ export function AudienceTable({
                           <Link
                             prefetch={false}
                             className={`${buttonVariants({ variant: "outline" })} mt-4`}
-                            href={`/waitlists/${encodeURIComponent(waitlist.id)}`}
+                            href={`/projects/${encodeURIComponent(waitlist.id)}`}
                           >
                             Open page builder
                           </Link>

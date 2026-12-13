@@ -29,13 +29,13 @@ function SidebarFooter() {
       const { authClient } = await import("@/lib/auth-client");
       const { data } = await authClient.getSession();
       if (data?.session) {
-        router.push("/waitlists");
+        router.push("/projects");
         return;
       }
     } catch {
       // Fall back to opening the auth modal with the waitlists callback.
     }
-    openAuthModal({ callbackURL: "/waitlists" });
+    openAuthModal({ callbackURL: "/projects" });
   }
 
   return (

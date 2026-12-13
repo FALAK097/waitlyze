@@ -4,15 +4,15 @@ import { useState } from "react";
 import { ChoiceSelect } from "@/components/ui/choice-select";
 import { Disclosure } from "@/components/ui/disclosure";
 
-export function ProgressPanel({ progress, timeZone }) {
+export function ProgressPanel({ progress, timeZone, showSummary = true }) {
   const [selected, setSelected] = useState("");
   if (!progress) return null;
   const { versions, waitListId } = progress;
   const current = versions.find((v) => String(v.revision) === selected) || versions[0];
   return (
-    <section className="mb-5 grid min-w-0 gap-4 rounded-xl border border-product-border-subtle bg-product-bg-surface p-4 text-sm">
+    <section className="grid min-w-0 gap-4 rounded-xl border border-product-border-subtle bg-product-bg-surface p-4 text-sm">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">Form progress</h3>
+        <h3 className="font-semibold">Step completion</h3>
         <div className="flex items-center gap-2">
           {versions.length > 1 && (
             <ChoiceSelect
@@ -31,19 +31,21 @@ export function ProgressPanel({ progress, timeZone }) {
         <p className="text-product-text-secondary">No tracked starts in this period.</p>
       ) : (
         <>
-          <p className="text-caption text-product-text-secondary">
-            {"Version " + current.revision} · {current.starts}{" "}
-            {current.starts === 1 ? "start" : "starts"} · {current.completed} completed (
-            {current.starts ? Math.round((current.completed / current.starts) * 100) : 0}%) ·{" "}
-            {current.drafts} {current.drafts === 1 ? "draft" : "drafts"}
-          </p>
+          {showSummary && (
+            <p className="text-caption text-product-text-secondary">
+              {"Version " + current.revision} · {current.starts}{" "}
+              {current.starts === 1 ? "start" : "starts"} · {current.completed} completed (
+              {current.starts ? Math.round((current.completed / current.starts) * 100) : 0}%) ·{" "}
+              {current.drafts} {current.drafts === 1 ? "draft" : "drafts"}
+            </p>
+          )}
           <table className="w-full table-fixed text-right text-caption tabular-nums">
             <thead>
               <tr>
                 <th className="w-2/5 text-left">Step</th>
                 <th>Reached</th>
-                <th>Finished</th>
-                <th>Exits</th>
+                <th>Completed</th>
+                <th>Left here</th>
               </tr>
             </thead>
             <tbody>
@@ -54,7 +56,7 @@ export function ProgressPanel({ progress, timeZone }) {
                       <Link
                         className="underline underline-offset-4"
                         href={
-                          "/waitlists/" + waitListId + "?question=" + encodeURIComponent(p.field)
+                          "/projects/" + waitListId + "?question=" + encodeURIComponent(p.field)
                         }
                       >
                         {p.label}

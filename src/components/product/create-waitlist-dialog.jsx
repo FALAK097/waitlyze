@@ -240,7 +240,7 @@ export function CreateWaitlistDialog({
       });
       if (result?.ok) {
         setCreationKey(crypto.randomUUID());
-        router.push(`/waitlists/${result.id}`);
+        router.push(`/projects/${result.id}`);
         return;
       }
       setError(result?.message || "We couldn't create the project. Try again.");

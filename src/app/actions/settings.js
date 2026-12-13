@@ -72,7 +72,7 @@ export async function setWaitlistReferrals(waitListId, enabled) {
       where: { id: waitListId, ...scope },
       data: { showReferrals: enabled },
     });
-    revalidatePath(`/waitlists/${waitListId}/settings`);
+    revalidatePath(`/projects/${waitListId}/settings`);
     if (campaign.publicSlug) revalidatePath(`/w/${campaign.publicSlug}`);
     return { success: true };
   } catch {
@@ -93,7 +93,7 @@ export async function selectWorkspace(form) {
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
   });
-  redirect("/waitlists");
+  redirect("/projects");
 }
 
 export async function createWorkspace(previous, form) {
@@ -149,7 +149,7 @@ export async function createWorkspace(previous, form) {
     await captureServerException(error, { service: "actions", source: "settings" });
     return { error: "Could not create the workspace. Try again." };
   }
-  redirect("/waitlists");
+  redirect("/projects");
 }
 
 export async function deleteWorkspace(previous, form) {
@@ -221,7 +221,7 @@ export async function deleteWorkspace(previous, form) {
   }
   const store = await cookies();
   if (store.get("waitlyze-workspace")?.value === workspaceId) store.delete("waitlyze-workspace");
-  redirect("/waitlists");
+  redirect("/projects");
 }
 
 export async function leaveWorkspace(previous, form) {
@@ -247,5 +247,5 @@ export async function leaveWorkspace(previous, form) {
   }
   const store = await cookies();
   if (store.get("waitlyze-workspace")?.value === workspaceId) store.delete("waitlyze-workspace");
-  redirect("/waitlists");
+  redirect("/projects");
 }

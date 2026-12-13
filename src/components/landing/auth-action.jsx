@@ -14,7 +14,7 @@ const iconClasses =
 
 export default function AuthAction({
   children = "Start free",
-  callbackURL = "/waitlists",
+  callbackURL = "/projects",
   className = "",
   compact = false,
 }) {
@@ -29,7 +29,7 @@ export default function AuthAction({
   );
   return session ? (
     <Link prefetch={false} href={callbackURL} className={classes}>
-      {callbackURL !== "/waitlists" ? children : compact ? "Projects" : "Open projects"}{" "}
+      {callbackURL !== "/projects" ? children : compact ? "Projects" : "Open projects"}{" "}
       <HugeiconsIcon
         icon={ArrowUpRight01Icon}
         size={18}

@@ -4,38 +4,30 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
-import { Input } from "@/components/ui/input";
 import { reviewLogic, describeRule } from "@/lib/campaigns/logic-review.mjs";
 
 import { Field, PointsField, SelectField } from "../snapshot-editor-fields";
 
-const OPERATORS = [
-  { id: "equals", label: "Equals" },
-  { id: "not_equals", label: "Does not equal" },
+const operators = [
+  { id: "equals", label: "Is" },
+  { id: "not_equals", label: "Is not" },
   { id: "contains", label: "Contains" },
-  { id: "gte", label: "Greater or equal (>=)" },
-  { id: "lte", label: "Less or equal (<=)" },
-  { id: "is_checked", label: "Is checked / yes" },
-  { id: "is_not_empty", label: "Has any answer" },
+  { id: "gte", label: "Is at least" },
+  { id: "lte", label: "Is at most" },
+  { id: "is_checked", label: "Is checked" },
+  { id: "is_not_empty", label: "Has an answer" },
+];
+const basicActions = [
+  { id: "show_field", label: "Show a follow-up question" },
+  { id: "hide_field", label: "Hide a question" },
+  { id: "route_ending", label: "Send to an ending" },
+];
+const advancedActions = [
+  { id: "add_points", label: "Add points" },
+  { id: "add_tag", label: "Add a tag" },
+  { id: "disqualify", label: "Mark as not qualified" },
 ];
 
-const ACTIONS = [
-  { id: "show_field", label: "Show question" },
-  { id: "hide_field", label: "Hide question" },
-  { id: "add_points", label: "Add qualification points" },
-  { id: "add_tag", label: "Add lead tag" },
-  { id: "route_ending", label: "Jump to ending screen" },
-  { id: "disqualify", label: "Mark disqualified" },
-];
-
-function makeRuleId() {
-  return `rule-${crypto.randomUUID().slice(0, 8).toLowerCase()}`;
-}
-
-/**
- * Inspector editor for conditional form logic rules (visibility, lead scoring,
- * tagging, qualification, and ending screen routing).
- */
 export function LogicRulesEditor({
   rules = [],
   fields = [],
@@ -44,295 +36,310 @@ export function LogicRulesEditor({
   onChange,
   onSelect,
 }) {
-  const safeRules = Array.isArray(rules) ? rules : [];
-  const safeFields = Array.isArray(fields) ? fields : [];
-  const safeHidden = Array.isArray(hiddenFields) ? hiddenFields : [];
-  const safeEndings = Array.isArray(endingScreens) ? endingScreens : [];
-
-  const [query, setQuery] = useState("");
-  const form = {
-    customFields: safeFields,
-    logicRules: safeRules,
-    hiddenFields: safeHidden,
-    endingScreens: safeEndings,
-  };
-  const issues = reviewLogic(form);
-  const sourceOptions = [
-    ...safeFields
-      .filter((field) => field.type !== "statement")
-      .map((field) => ({
-        id: field.id,
-        label: field.label || field.id,
-      })),
-    ...safeHidden.map((hidden) => ({
-      id: hidden.paramName || hidden.id,
-      label: `URL param: ${hidden.paramName || hidden.id}`,
-    })),
+  const [editing, setEditing] = useState(null);
+  const questions = fields.filter((f) => !["hidden", "statement"].includes(f.type));
+  const sources = [
+    ...questions.map((f) => ({ id: f.id, label: f.label || "Untitled question" })),
+    ...hiddenFields.map((f) => ({ id: f.paramName || f.id, label: `URL: ${f.paramName || f.id}` })),
   ];
-
-  const fieldTargetOptions = safeFields.map((field, index) => ({
-    id: field.id,
-    label: `Q${index + 1}: ${field.label || field.id}`,
-  }));
-
-  const endingTargetOptions = safeEndings.map((ending, index) => ({
-    id: ending.id,
-    label: `Ending ${index + 1}: ${ending.title || ending.id}`,
-  }));
-
-  const updateRule = (id, patch) => {
-    onChange(safeRules.map((rule) => (rule.id === id ? { ...rule, ...patch } : rule)));
-  };
-
-  const addRule = () => {
-    setQuery("");
-    const defaultSource = sourceOptions[0]?.id || "email";
-    const defaultTarget = safeFields[1]?.id || safeFields[0]?.id || "";
+  const form = { customFields: fields, logicRules: rules, hiddenFields, endingScreens };
+  const issues = reviewLogic(form);
+  const patch = (id, update) => onChange(rules.map((r) => (r.id === id ? { ...r, ...update } : r)));
+  function add(action = "show_field") {
+    const source =
+      questions.find((f, index) => f.options?.length && index < questions.length - 1) ||
+      questions[0];
+    if (!source) return;
+    const id = `rule-${crypto.randomUUID().slice(0, 8)}`;
+    const target =
+      action === "route_ending"
+        ? endingScreens[0]?.id
+        : (
+            questions[questions.findIndex((f) => f.id === source.id) + 1] ||
+            questions.find((f) => f.id !== source.id)
+          )?.id;
     onChange([
-      ...safeRules,
+      ...rules,
       {
-        id: makeRuleId(),
-        fieldId: defaultSource,
-        operator: "equals",
-        value: "",
-        action: "show_field",
-        targetId: defaultTarget,
-        points: 0,
+        id,
+        fieldId: source.id,
+        operator:
+          source.type === "consent"
+            ? "is_checked"
+            : source.options?.length
+              ? "equals"
+              : "is_not_empty",
+        value: source.options?.[0] || "",
+        action,
+        targetId: target || "",
+        points: action === "add_points" ? 10 : 0,
         tag: "",
       },
     ]);
-  };
-
+    setEditing(id);
+  }
+  function changeAction(rule, action) {
+    const targetId = ["show_field", "hide_field"].includes(action)
+      ? questions.find((f) => f.id !== rule.fieldId)?.id || ""
+      : action === "route_ending"
+        ? endingScreens[0]?.id || ""
+        : "";
+    patch(rule.id, { action, targetId, points: action === "add_points" ? rule.points || 10 : 0 });
+  }
   return (
-    <div className="grid gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="m-0 text-micro text-product-text-secondary">Conditional logic</p>
-        {safeRules.length < 50 && (
+    <div className="grid gap-4">
+      <div className="grid gap-2">
+        <h3 className="text-sm font-medium">Only ask what matters</h3>
+        <p className="text-caption leading-relaxed text-product-text-secondary">
+          Use an answer to show a follow-up or choose a different ending.
+        </p>
+        <div className="flex flex-wrap gap-2">
           <Button
-            variant="outline"
-            size="sm"
             type="button"
-            disabled={sourceOptions.length === 0}
-            onClick={addRule}
+            size="sm"
+            variant="outline"
+            disabled={questions.length < 2 || rules.length >= 50}
+            onClick={() => add()}
           >
-            <HugeiconsIcon icon={Add01Icon} size={14} aria-hidden="true" />
-            Add rule
+            <HugeiconsIcon icon={Add01Icon} className="size-4" />
+            Ask a follow-up
           </Button>
+          {endingScreens.length > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={!questions.length || rules.length >= 50}
+              onClick={() => add("route_ending")}
+            >
+              Choose an ending
+            </Button>
+          )}
+        </div>
+        <Disclosure title="More rule types">
+          <div className="flex flex-wrap gap-2 pt-2">
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={!questions.length || rules.length >= 50}
+              onClick={() => add("add_points")}
+            >
+              Score an answer
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={!questions.length || rules.length >= 50}
+              onClick={() => add("add_tag")}
+            >
+              Tag an answer
+            </Button>
+          </div>
+        </Disclosure>
+        {!rules.length && (
+          <p className="rounded-lg bg-product-bg-inset p-3 text-caption leading-relaxed text-product-text-secondary">
+            For example: when someone chooses “Other”, show a question asking them to tell you more.{" "}
+            {questions.length < 2
+              ? "Add two questions to get started."
+              : "Choose Ask a follow-up to build your first rule."}
+          </p>
         )}
       </div>
-
-      {sourceOptions.length === 0 && (
-        <p className="m-0 rounded-md border border-product-border-subtle bg-product-bg-inset px-3 py-2 text-caption text-product-text-secondary">
-          Add at least one question or hidden URL field before creating conditional rules.
-        </p>
-      )}
-
-      {safeRules.length > 0 && (
-        <Input
-          type="search"
-          aria-label="Search rules"
-          placeholder="Search rules…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      )}
-      {issues
-        .filter((i) => safeEndings.some((e) => e.id === i.id))
-        .map((i) => (
-          <p key={i.id} className="text-caption">
-            {i.message}
-          </p>
-        ))}
-      {safeRules.map((rule, index) => {
-        const summary = describeRule(form, rule);
-        if (!summary.toLowerCase().includes(query.trim().toLowerCase())) return null;
-        const needsValue = rule.operator !== "is_checked" && rule.operator !== "is_not_empty";
-        const isFieldTarget = rule.action === "show_field" || rule.action === "hide_field";
-        const isEndingTarget = rule.action === "route_ending";
-        const missingFieldTarget =
-          isFieldTarget &&
-          Boolean(rule.targetId) &&
-          !safeFields.some((field) => field.id === rule.targetId);
-        const missingEndingTarget =
-          isEndingTarget &&
-          (!rule.targetId || !safeEndings.some((ending) => ending.id === rule.targetId));
-
+      {rules.map((rule, index) => {
+        const source = fields.find((f) => f.id === rule.fieldId);
+        const advanced = advancedActions.some((a) => a.id === rule.action);
+        const open = editing === rule.id;
+        const values = source?.options || [];
+        const numeric = ["rating", "nps", "number"].includes(source?.type);
+        const choices = operators.filter((o) =>
+          numeric
+            ? ["equals", "not_equals", "gte", "lte", "is_not_empty"].includes(o.id)
+            : values.length
+              ? ["equals", "not_equals", "contains", "is_not_empty"].includes(o.id)
+              : source?.type === "consent"
+                ? ["is_checked", "equals", "is_not_empty"].includes(o.id)
+                : !["gte", "lte", "is_checked"].includes(o.id),
+        );
+        if (!choices.some((o) => o.id === rule.operator))
+          choices.push(
+            operators.find((o) => o.id === rule.operator) || {
+              id: rule.operator,
+              label: rule.operator,
+            },
+          );
+        const problems = issues.filter((i) => i.id === rule.id);
         return (
-          <div
+          <section
             key={rule.id}
-            className="grid gap-2.5 rounded-lg border border-product-border-subtle bg-product-bg-surface p-3"
+            className="grid min-w-0 gap-3 rounded-lg border border-product-border-subtle p-3"
+            aria-label={`Logic rule ${index + 1}`}
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-micro font-semibold text-product-text-secondary">
-                Rule {index + 1}
-              </span>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                type="button"
-                aria-label={`Remove rule ${index + 1}`}
-                onClick={() => onChange(safeRules.filter((entry) => entry.id !== rule.id))}
-              >
-                <HugeiconsIcon icon={Delete02Icon} size={14} aria-hidden="true" />
-              </Button>
-            </div>
-
-            <p className="m-0 text-caption font-medium wrap-anywhere">{summary}</p>
-            {issues
-              .filter((i) => i.id === rule.id)
-              .map((issue) => (
-                <p
-                  key={issue.message}
-                  className={
-                    issue.blocking
-                      ? "text-caption text-product-danger-text"
-                      : "text-caption text-product-text-secondary"
-                  }
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-caption leading-relaxed">{describeRule(form, rule)}</p>
+              <div className="flex shrink-0 gap-1">
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  aria-expanded={open}
+                  onClick={() => setEditing(open ? null : rule.id)}
                 >
-                  {issue.blocking ? "Blocks publishing. " : "Warning. "}
-                  {issue.message}
-                </p>
-              ))}
-            {onSelect &&
-              safeFields
-                .filter((f) => f.id === rule.fieldId || (isFieldTarget && f.id === rule.targetId))
-                .map((f) => (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    className="min-w-0 justify-start"
-                    key={f.id}
-                    onClick={() => onSelect(f.id)}
-                  >
-                    <span className="truncate">Edit {f.label}</span>
-                  </Button>
-                ))}
-            <Disclosure
-              className="wrap-anywhere"
-
-              title={<>Advanced IDs</>}
-            >
-              {[rule.id, rule.fieldId, rule.targetId].filter(Boolean).join(" · ")}
-            </Disclosure>
-            <SelectField
-              label="When answer to"
-              value={rule.fieldId}
-              options={
-                sourceOptions.some((item) => item.id === rule.fieldId)
-                  ? sourceOptions
-                  : [{ id: rule.fieldId, label: rule.fieldId }, ...sourceOptions]
-              }
-              onChange={(fieldId) => updateRule(rule.id, { fieldId })}
-            />
-
-            <SelectField
-              label="Condition"
-              value={rule.operator}
-              options={OPERATORS}
-              onChange={(operator) =>
-                updateRule(rule.id, {
-                  operator,
-                  value: operator === "is_checked" || operator === "is_not_empty" ? "" : rule.value,
-                })
-              }
-            />
-
-            {needsValue && (
-              <Field
-                label="Matches value"
-                value={rule.value ?? ""}
-                placeholder="Enterprise, 9, yes..."
-                maxLength={200}
-                onChange={(value) => updateRule(rule.id, { value })}
-              />
-            )}
-
-            <SelectField
-              label="Then do"
-              value={rule.action}
-              options={ACTIONS}
-              onChange={(action) => {
-                let nextTarget = rule.targetId || "";
-                if (action === "show_field" || action === "hide_field") {
-                  if (!safeFields.some((f) => f.id === nextTarget)) {
-                    nextTarget = safeFields.find((f) => f.id !== rule.fieldId)?.id || "";
-                  }
-                } else if (action === "route_ending") {
-                  if (!safeEndings.some((e) => e.id === nextTarget)) {
-                    nextTarget = safeEndings[0]?.id || "";
-                  }
-                } else {
-                  nextTarget = "";
+                  {open ? "Done" : "Edit"}
+                </Button>
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={`Remove rule ${index + 1}`}
+                  onClick={() => onChange(rules.filter((r) => r.id !== rule.id))}
+                >
+                  <HugeiconsIcon icon={Delete02Icon} className="size-4" />
+                </Button>
+              </div>
+            </div>
+            {problems.map((p) => (
+              <p
+                key={p.message}
+                role={p.blocking ? "alert" : undefined}
+                className={
+                  p.blocking
+                    ? "text-caption text-product-danger-text"
+                    : "text-caption text-product-text-secondary"
                 }
-                updateRule(rule.id, {
-                  action,
-                  targetId: nextTarget,
-                  points: action === "add_points" ? rule.points || 10 : 0,
-                  tag: action === "add_tag" ? rule.tag || "" : "",
-                });
-              }}
-            />
-
-            {isFieldTarget && (
-              <>
+              >
+                {p.message}
+              </p>
+            ))}
+            {open && (
+              <div className="grid gap-3 border-t border-product-border-subtle pt-3">
                 <SelectField
-                  label="Target question"
-                  value={rule.targetId || fieldTargetOptions[0]?.id || ""}
-                  options={
-                    fieldTargetOptions.length > 0
-                      ? fieldTargetOptions
-                      : [{ id: "", label: "No questions available" }]
-                  }
-                  onChange={(targetId) => updateRule(rule.id, { targetId })}
+                  label="When someone answers"
+                  value={rule.fieldId}
+                  options={sources}
+                  onChange={(fieldId) => {
+                    const f = fields.find((q) => q.id === fieldId);
+                    patch(rule.id, {
+                      fieldId,
+                      value: f?.options?.[0] || "",
+                      operator: f?.options?.length ? "equals" : "is_not_empty",
+                      targetId:
+                        rule.targetId === fieldId
+                          ? questions.find((q) => q.id !== fieldId)?.id || ""
+                          : rule.targetId,
+                    });
+                  }}
                 />
-                {missingFieldTarget && (
-                  <p className="m-0 text-micro text-product-text-muted">
-                    This target question was deleted. Pick an active question.
-                  </p>
-                )}
-              </>
-            )}
-
-            {isEndingTarget && (
-              <>
                 <SelectField
-                  label="Target ending screen"
-                  value={rule.targetId || ""}
-                  options={
-                    endingTargetOptions.length > 0
-                      ? endingTargetOptions
-                      : [{ id: "", label: "Add an ending screen below first" }]
-                  }
-                  onChange={(targetId) => updateRule(rule.id, { targetId })}
+                  label="Their answer"
+                  value={rule.operator}
+                  options={choices}
+                  onChange={(operator) => patch(rule.id, { operator })}
                 />
-                {missingEndingTarget && (
-                  <p className="m-0 text-micro text-product-text-muted">
-                    Choose an ending in form settings.
-                  </p>
+                {!["is_checked", "is_not_empty"].includes(rule.operator) &&
+                  (values.length ? (
+                    <SelectField
+                      label="Choose an answer"
+                      value={String(rule.value ?? "")}
+                      options={[
+                        ...new Set([
+                          ...values,
+                          ...(rule.value && !values.includes(rule.value) ? [rule.value] : []),
+                        ]),
+                      ].map((v) => ({ id: v, label: v }))}
+                      onChange={(value) => patch(rule.id, { value })}
+                    />
+                  ) : (
+                    <Field
+                      label={numeric ? "Number" : "Answer to match"}
+                      value={rule.value ?? ""}
+                      placeholder={numeric ? "For example, 5" : "Type an answer"}
+                      onChange={(value) => patch(rule.id, { value })}
+                    />
+                  ))}
+                {!advanced && (
+                  <SelectField
+                    label="Then"
+                    value={rule.action}
+                    options={basicActions.filter(
+                      (a) => a.id !== "route_ending" || endingScreens.length,
+                    )}
+                    onChange={(action) => changeAction(rule, action)}
+                  />
                 )}
-              </>
+                {["show_field", "hide_field"].includes(rule.action) && (
+                  <>
+                    <SelectField
+                      label="This question"
+                      value={rule.targetId}
+                      options={questions
+                        .filter((f) => f.id !== rule.fieldId)
+                        .map((f) => ({ id: f.id, label: f.label || "Untitled question" }))}
+                      onChange={(targetId) => patch(rule.id, { targetId })}
+                    />
+                    <p className="text-caption text-product-text-secondary">
+                      {rule.action === "show_field"
+                        ? "This follow-up stays hidden until the answer matches."
+                        : "This question stays visible unless the answer matches."}
+                    </p>
+                    {onSelect && (
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() => onSelect(rule.targetId)}
+                      >
+                        Edit this question
+                      </Button>
+                    )}
+                  </>
+                )}
+                {rule.action === "route_ending" && (
+                  <SelectField
+                    label="Ending to show"
+                    value={rule.targetId}
+                    options={endingScreens.map((e) => ({
+                      id: e.id,
+                      label: e.title || "Untitled ending",
+                    }))}
+                    onChange={(targetId) => patch(rule.id, { targetId })}
+                  />
+                )}
+                <Disclosure title="Scoring and tags" defaultOpen={advanced}>
+                  <div className="grid gap-3 pt-2">
+                    <SelectField
+                      label="Action"
+                      value={rule.action}
+                      options={[
+                        ...basicActions.filter(
+                          (a) => a.id !== "route_ending" || endingScreens.length,
+                        ),
+                        ...advancedActions,
+                      ]}
+                      onChange={(action) => changeAction(rule, action)}
+                    />
+                    {rule.action === "add_points" && (
+                      <PointsField
+                        label="Points to add"
+                        unit="points"
+                        value={Number(rule.points || 0)}
+                        onCommit={(points) => patch(rule.id, { points })}
+                      />
+                    )}
+                    {rule.action === "add_tag" && (
+                      <Field
+                        label="Tag"
+                        value={rule.tag || ""}
+                        placeholder="For example, interested"
+                        onChange={(tag) => patch(rule.id, { tag })}
+                      />
+                    )}
+                  </div>
+                </Disclosure>
+              </div>
             )}
-
-            {rule.action === "add_points" && (
-              <PointsField
-                label="Score delta"
-                unit="pts"
-                value={Number(rule.points ?? 0)}
-                onCommit={(points) => updateRule(rule.id, { points })}
-              />
-            )}
-
-            {rule.action === "add_tag" && (
-              <Field
-                label="Tag name"
-                value={rule.tag ?? ""}
-                maxLength={40}
-                placeholder="vip, qualified, high-intent"
-                onChange={(tag) => updateRule(rule.id, { tag })}
-              />
-            )}
-          </div>
+          </section>
         );
       })}
     </div>

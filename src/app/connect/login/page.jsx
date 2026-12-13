@@ -60,7 +60,7 @@ function ConnectLoginContent() {
   // Sanitize the redirect target: only allow same-app relative paths so a
   // crafted callbackURL cannot bounce users to an attacker-controlled site
   // after sign in (open redirect).
-  const callbackURL = sanitizeCallbackUrl(searchParams.get("callbackURL") || "") || "/waitlists";
+  const callbackURL = sanitizeCallbackUrl(searchParams.get("callbackURL") || "") || "/projects";
 
   const handleGoogleSignIn = async () => {
     setLoading(true);

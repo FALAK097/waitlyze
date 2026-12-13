@@ -9,7 +9,7 @@ export default function WaitlistsError({ reset }) {
       title="Waitlists couldn’t load"
       description="Try loading your waitlists again."
       retry={reset}
-      href="/waitlists"
+      href="/projects"
       linkLabel="Back to waitlists"
     />
   );

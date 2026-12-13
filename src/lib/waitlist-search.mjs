@@ -20,7 +20,7 @@ export function waitlistsHref({ query, status, kind, sort, page = 1, includeQuer
   if (sort !== WAITLIST_DEFAULT_SORT) search.set("sort", sort);
   if (page > 1) search.set("page", String(page));
   const serialized = search.toString();
-  return serialized ? `/waitlists?${serialized}` : "/waitlists";
+  return serialized ? `/projects?${serialized}` : "/projects";
 }
 export const WAITLIST_SORTS = ["name-asc", "name-desc", "subscribers-asc", "subscribers-desc"];
 

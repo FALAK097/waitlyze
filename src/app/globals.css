@@ -361,8 +361,10 @@ body {
   }
 }
 
-.product-ui :is(h1, h2, h3, p) {
-  margin: 0;
+@layer base {
+  .product-ui :is(h1, h2, h3, p) {
+    margin: 0;
+  }
 }
 .product-ui :is(h1, h2, h3) {
   font-family: var(--product-font-display), var(--product-font-sans), system-ui, sans-serif;
@@ -1181,5 +1183,9 @@ body {
   top: max(1rem, 6dvh);
   height: min(44rem, 88dvh);
   max-height: calc(100dvh - 2rem);
+  align-content: start;
+}
+
+.product-create-dialog > .grid {
   align-content: start;
 }

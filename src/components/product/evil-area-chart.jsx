@@ -16,20 +16,20 @@ const chartConfig = {
 
 const number = new Intl.NumberFormat();
 
-export function EvilAreaChart({ series, formatDate }) {
+export function EvilAreaChart({ series, formatDate, responseLabel = "Signups" }) {
   return (
     <EChartsComposedChart
       className="h-80 w-full"
       xDataKey="date"
       data={series}
-      config={chartConfig}
+      config={{ ...chartConfig, signups: { ...chartConfig.signups, label: responseLabel } }}
       curveType="monotone"
       animationType="left-to-right"
       barCategoryGap="28%"
     >
       <EChartsComposedChart.Grid />
       <EChartsComposedChart.XAxis dataKey="date" tickFormatter={(value) => formatDate(value)} />
-      <EChartsComposedChart.YAxis tickFormatter={(value) => number.format(value)} />
+      <EChartsComposedChart.YAxis minInterval={1} tickFormatter={(value) => number.format(value)} />
       <EChartsComposedChart.Legend isClickable />
       <EChartsComposedChart.Tooltip />
       <EChartsComposedChart.Bar dataKey="visitors" radius={3} isClickable />

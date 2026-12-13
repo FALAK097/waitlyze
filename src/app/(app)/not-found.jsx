@@ -4,7 +4,7 @@ export default function ProductNotFound() {
     <StatusPage
       title="Page not found"
       description="This page may have moved, or you may not have access to it."
-      href="/waitlists"
+      href="/projects"
       linkLabel="Back to waitlists"
     />
   );

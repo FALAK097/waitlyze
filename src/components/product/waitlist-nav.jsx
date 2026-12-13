@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 export function WaitlistNav({ id, canSendEmail, kind = "WAITLIST" }) {
   const pathname = usePathname();
-  const root = `/waitlists/${id}`;
+  const root = `/projects/${id}`;
   const isForm = kind === "FORM";
   const tabs = [
     [root, "Builder"],

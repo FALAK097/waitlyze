@@ -9,7 +9,10 @@ export async function GET(request) {
   // Prevent accessing private admin/auth paths via markdown
   const isPrivate =
     path.startsWith("/dashboard") ||
+    path.startsWith("/projects") ||
     path.startsWith("/waitlists") ||
+    path === "/waitlist" ||
+    path.startsWith("/overview") ||
     path.startsWith("/settings") ||
     path.startsWith("/api-keys") ||
     path.startsWith("/api/");

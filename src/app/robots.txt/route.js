@@ -6,6 +6,8 @@ const PRIVATE_PATHS = [
   "/dashboard",
   "/projects",
   "/waitlists",
+  "/waitlist",
+  "/overview",
   "/settings",
   "/api-keys",
   "/accept-invitation/",

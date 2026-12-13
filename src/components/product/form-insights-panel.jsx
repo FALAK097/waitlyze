@@ -1,14 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
+import { ChoiceSelect } from "@/components/ui/choice-select";
+
+import { ProgressPanel } from "./forms/progress-panel";
+import { EvilAreaChart } from "./waitlist-analytics-visualizations";
 
 function QuestionBreakdownCard({ question, waitListId }) {
   if (Array.isArray(question.options)) {
     const sorted = [...question.options].sort((a, b) => b.count - a.count);
     return (
-      <article className="grid gap-3 rounded-xl border border-product-border-subtle bg-product-bg-surface p-4 shadow-xs">
+      <article className="grid gap-3 rounded-xl border border-product-border-subtle bg-product-bg-surface p-4">
         <header className="flex items-start justify-between gap-3">
           <h4 className="m-0 text-sm font-semibold text-product-text-primary">{question.label}</h4>
           <span className="shrink-0 text-xs text-product-text-secondary tabular-nums">
@@ -31,7 +36,7 @@ function QuestionBreakdownCard({ question, waitListId }) {
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-product-bg-inset">
                   <div
-                    className="h-full w-(--bar-w) rounded-full bg-product-text-primary"
+                    className="h-full w-(--bar-w) rounded-full bg-product-success-text"
                     style={{ "--bar-w": `${Math.min(100, Math.max(0, opt.percent))}%` }}
                   />
                 </div>
@@ -47,7 +52,7 @@ function QuestionBreakdownCard({ question, waitListId }) {
     const nps = question.nps;
     const totalNps = nps ? nps.promoters + nps.passives + nps.detractors : 0;
     return (
-      <article className="grid gap-3 rounded-xl border border-product-border-subtle bg-product-bg-surface p-4 shadow-xs">
+      <article className="grid gap-3 rounded-xl border border-product-border-subtle bg-product-bg-surface p-4">
         <header className="flex items-start justify-between gap-3">
           <div>
             <h4 className="m-0 text-sm font-semibold text-product-text-primary">
@@ -65,7 +70,7 @@ function QuestionBreakdownCard({ question, waitListId }) {
 
         {nps && totalNps > 0 ? (
           <div className="grid gap-1.5 rounded-lg bg-product-bg-inset p-3 text-xs">
-            <div className="flex justify-between font-medium">
+            <div className="flex flex-wrap justify-between gap-2 font-medium">
               <span>Promoters (9–10): {nps.promoters}</span>
               <span>Passives (7–8): {nps.passives}</span>
               <span>Detractors (0–6): {nps.detractors}</span>
@@ -95,7 +100,7 @@ function QuestionBreakdownCard({ question, waitListId }) {
               </span>
               <div className="col-span-8 h-2 overflow-hidden rounded-full bg-product-bg-inset">
                 <div
-                  className="h-full w-(--bar-w) rounded-full bg-product-text-primary"
+                  className="h-full w-(--bar-w) rounded-full bg-product-success-text"
                   style={{ "--bar-w": `${Math.min(100, Math.max(0, bucket.percent))}%` }}
                 />
               </div>
@@ -110,7 +115,7 @@ function QuestionBreakdownCard({ question, waitListId }) {
   }
 
   return (
-    <article className="grid gap-3 rounded-xl border border-product-border-subtle bg-product-bg-surface p-4 shadow-xs">
+    <article className="grid gap-3 rounded-xl border border-product-border-subtle bg-product-bg-surface p-4">
       <header className="flex items-start justify-between gap-3">
         <h4 className="m-0 text-sm font-semibold text-product-text-primary">{question.label}</h4>
         <span className="shrink-0 text-xs text-product-text-secondary tabular-nums">
@@ -120,7 +125,7 @@ function QuestionBreakdownCard({ question, waitListId }) {
       {waitListId && question.responseCount > 0 && (
         <Link
           className="w-fit text-sm underline underline-offset-4"
-          href={`/waitlists/${waitListId}/subscribers?question=${encodeURIComponent(question.id)}`}
+          href={`/projects/${waitListId}/subscribers?question=${encodeURIComponent(question.id)}`}
         >
           View responses
         </Link>
@@ -129,96 +134,167 @@ function QuestionBreakdownCard({ question, waitListId }) {
   );
 }
 
-/**
- * Renders form completion funnel, lead qualification tags, and per-question charts
- * inside the Insights analytics view.
- */
-export function FormInsightsPanel({ insights }) {
+/** A form dashboard: activity first, then completion and the answers behind it. */
+export function FormInsightsPanel({ insights, series = [], formatDate, waitListId, timeZone }) {
+  const [question, setQuestion] = useState("all");
   if (!insights) return <p role="status">No responses in this period.</p>;
-  const funnel = insights.funnel || {};
-  const tags = Array.isArray(insights.tags) ? insights.tags : [];
-  const questions = Array.isArray(insights.questions) ? insights.questions : [];
-
-  if (
-    questions.length === 0 &&
-    tags.length === 0 &&
-    (funnel.completed ?? 0) === 0 &&
-    (funnel.partial ?? 0) === 0
-  ) {
-    return <p role="status">No responses in this period.</p>;
-  }
-
+  const { funnel = {}, progress, tags = [], questions = [] } = insights;
+  const versions = progress?.versions || [];
+  const trackedStarts = versions.reduce((total, version) => total + version.starts, 0);
+  const trackedCompleted = versions.reduce((total, version) => total + version.completed, 0);
+  const starts = trackedStarts || funnel.started || 0;
+  const completion = trackedStarts ? Math.round((100 * trackedCompleted) / trackedStarts) : null;
+  const metrics = [
+    ["Visitors", funnel.views || 0],
+    ["Form starts", starts],
+    ["Responses", funnel.completed || 0],
+    ["Completion rate", completion == null ? "—" : `${completion}%`],
+    ["In progress", funnel.partial || 0],
+  ];
+  const selected = question === "all" ? questions : questions.filter((q) => q.id === question);
+  const choiceQuestions = selected.filter(
+    (q) => Array.isArray(q.options) || Array.isArray(q.buckets),
+  );
+  const textQuestions = selected.filter(
+    (q) => !Array.isArray(q.options) && !Array.isArray(q.buckets),
+  );
+  const active = series.some((day) => day.visitors || day.signups);
   return (
-    <section
-      className="min-w-0 overflow-hidden rounded-xl border border-product-border-subtle bg-product-bg-surface p-4 shadow-xs"
-      aria-labelledby="form-insights-title"
-    >
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 id="form-insights-title" className="m-0 text-sm font-semibold">
-            Response summary
-          </h3>
-        </div>
-        <p className="text-xs text-product-text-secondary">
-          Breakdowns use up to 2,500 recent visible entries.
-        </p>
-      </header>
-
-      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <div className="rounded-lg border border-product-border-subtle bg-product-bg-inset/40 px-3 py-2.5">
-          <p className="m-0 text-xs text-product-text-secondary">Views</p>
-          <p className="mt-0.5 mb-0 text-lg font-semibold tabular-nums">
-            {(funnel.views ?? 0).toLocaleString()}
-          </p>
-        </div>
-        <div className="rounded-lg border border-product-border-subtle bg-product-bg-inset/40 px-3 py-2.5">
-          <p className="m-0 text-xs text-product-text-secondary">Entries</p>
-          <p className="mt-0.5 mb-0 text-lg font-semibold tabular-nums">
-            {(funnel.started ?? 0).toLocaleString()}
-          </p>
-        </div>
-        <div className="rounded-lg border border-product-border-subtle bg-product-bg-inset/40 px-3 py-2.5">
-          <p className="m-0 text-xs text-product-text-secondary">Completed</p>
-          <p className="mt-0.5 mb-0 text-lg font-semibold tabular-nums">
-            {(funnel.completed ?? 0).toLocaleString()}
-          </p>
-        </div>
-        <div className="rounded-lg border border-product-border-subtle bg-product-bg-inset/40 px-3 py-2.5">
-          <p className="m-0 text-xs text-product-text-secondary">Partial drafts</p>
-          <p className="mt-0.5 mb-0 text-lg font-semibold tabular-nums">
-            {(funnel.partial ?? 0).toLocaleString()}
-          </p>
-        </div>
-        <div className="rounded-lg border border-product-border-subtle bg-product-bg-inset/40 px-3 py-2.5">
-          <p className="m-0 text-xs text-product-text-secondary">Qualified</p>
-          <p className="mt-0.5 mb-0 text-lg font-semibold tabular-nums">
-            {(funnel.qualified ?? 0).toLocaleString()}
-          </p>
-        </div>
+    <div className="grid min-w-0 gap-6">
+      <section
+        className="min-w-0 overflow-hidden rounded-xl border border-product-border-subtle bg-product-bg-surface"
+        aria-label="Form performance"
+      >
+        <dl className="grid grid-cols-2 divide-product-border-subtle border-b border-product-border-subtle sm:grid-cols-3 xl:grid-cols-5">
+          {metrics.map(([label, value]) => (
+            <div
+              key={label}
+              className="grid gap-2 border-r border-b border-product-border-subtle p-4 last:border-r-0 xl:border-b-0"
+            >
+              <dt className="text-caption text-product-text-secondary">{label}</dt>
+              <dd className="text-2xl font-medium tracking-tight tabular-nums">
+                {typeof value === "number" ? value.toLocaleString() : value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <header className="flex items-center justify-between gap-3 px-5 pt-5">
+          <h3 className="text-sm font-medium">Response activity</h3>
+          <span className="text-xs text-product-text-secondary">
+            Visitors and responses over time
+          </span>
+        </header>
+        {active ? (
+          <EvilAreaChart series={series} formatDate={formatDate} responseLabel="Responses" />
+        ) : (
+          <div className="grid min-h-56 place-content-center gap-3 px-5 text-center">
+            <p className="text-sm text-product-text-secondary">
+              Share your form to see how people respond.
+            </p>
+            <Link
+              href={`/projects/${waitListId}?tab=publish`}
+              className="text-sm underline underline-offset-4"
+            >
+              Open sharing options
+            </Link>
+          </div>
+        )}
+      </section>
+      <div className="grid min-w-0 items-start gap-6 xl:grid-cols-2">
+        <ProgressPanel progress={progress} timeZone={timeZone} showSummary={false} />
+        <section
+          className="grid gap-4 rounded-xl border border-product-border-subtle p-4"
+          aria-label="Response quality"
+        >
+          <h3 className="text-sm font-medium">Response quality</h3>
+          <dl className="grid grid-cols-2 gap-4">
+            <div className="grid gap-1">
+              <dt className="text-caption text-product-text-secondary">Qualified</dt>
+              <dd className="text-xl tabular-nums">{(funnel.qualified || 0).toLocaleString()}</dd>
+            </div>
+            <div className="grid gap-1">
+              <dt className="text-caption text-product-text-secondary">Not qualified</dt>
+              <dd className="text-xl tabular-nums">
+                {(funnel.disqualified || 0).toLocaleString()}
+              </dd>
+            </div>
+          </dl>
+          {tags.length ? (
+            <div className="flex flex-wrap gap-2">
+              {tags.map((t) => (
+                <Badge key={t.tag} variant="outline">
+                  {t.tag}
+                  <span className="ml-1 text-product-text-secondary">{t.count}</span>
+                </Badge>
+              ))}
+            </div>
+          ) : (
+            <p className="text-caption text-product-text-secondary">
+              Use logic rules to score or tag answers when you need to qualify responses.
+            </p>
+          )}
+          <Link
+            href={`/projects/${waitListId}/subscribers`}
+            className="w-fit text-sm underline underline-offset-4"
+          >
+            View responses
+          </Link>
+        </section>
       </div>
-
-      {tags.length > 0 && (
-        <div className="mb-5 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-product-text-secondary">Lead tags:</span>
-          {tags.map((item) => (
-            <Badge key={item.tag} variant="outline">
-              #{item.tag} · {item.count}
-            </Badge>
-          ))}
-        </div>
-      )}
-
-      {questions.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-2">
-          {questions.map((question) => (
-            <QuestionBreakdownCard
-              key={question.id}
-              question={question}
-              waitListId={insights.progress?.waitListId}
+      <section className="grid min-w-0 gap-4" aria-labelledby="answer-breakdowns">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="grid gap-1">
+            <h3 id="answer-breakdowns" className="text-sm font-medium">
+              Answer breakdowns
+            </h3>
+            <p className="text-caption text-product-text-secondary">
+              Based on up to 2,500 visible responses.
+            </p>
+          </div>
+          {questions.length > 1 && (
+            <ChoiceSelect
+              aria-label="Question results"
+              className="w-64 max-w-full"
+              value={questions.some((q) => q.id === question) ? question : "all"}
+              onValueChange={setQuestion}
+              options={[
+                { value: "all", label: "All questions" },
+                ...questions.map((q, i) => ({ value: q.id, label: `${i + 1}. ${q.label}` })),
+              ]}
             />
-          ))}
-        </div>
-      )}
-    </section>
+          )}
+        </header>
+        {!!choiceQuestions.length && (
+          <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+            {choiceQuestions.map((q) => (
+              <QuestionBreakdownCard key={q.id} question={q} waitListId={waitListId} />
+            ))}
+          </div>
+        )}
+        {!!textQuestions.length && (
+          <div className="overflow-hidden rounded-xl border border-product-border-subtle">
+            {textQuestions.map((q) => (
+              <div
+                key={q.id}
+                className="flex items-center justify-between gap-4 border-b border-product-border-subtle p-4 last:border-0"
+              >
+                <span className="min-w-0 text-sm">{q.label}</span>
+                <Link
+                  href={`/projects/${waitListId}/subscribers?question=${encodeURIComponent(q.id)}`}
+                  className="shrink-0 text-caption underline underline-offset-4"
+                >
+                  {q.responseCount} {q.responseCount === 1 ? "answer" : "answers"}
+                </Link>
+              </div>
+            ))}
+          </div>
+        )}
+        {!questions.length && (
+          <p className="py-4 text-caption text-product-text-secondary">
+            Question results appear after the first response.
+          </p>
+        )}
+      </section>
+    </div>
   );
 }

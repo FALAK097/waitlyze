@@ -5,6 +5,7 @@ import { PublishedWaitlistPage } from "@/components/product/published-waitlist-p
 import { checkFormLifecycle } from "@/lib/campaigns/form-rules.mjs";
 import { resolvePublishedWaitlistPage } from "@/lib/campaigns/published-waitlist-page.mjs";
 import { env } from "@/lib/env.mjs";
+import { formPageSnapshot } from "@/lib/forms/page-snapshot.mjs";
 import prisma from "@/lib/prisma";
 import { SITE_URL } from "@/lib/site-metadata";
 
@@ -97,37 +98,10 @@ export default async function PublicHostedFormPage({ params }) {
   const lifecycle = checkFormLifecycle(page.snapshot.form, page.waitList._count?.signUps ?? 0);
   const hero = page.snapshot.sections.find((section) => section.type === "hero");
   const formSection = page.snapshot.sections.find((section) => section.type === "form");
-  const resolvedPage =
-    page.snapshot.form.presentationMode === "landing"
-      ? page
-      : {
-          ...page,
-          snapshot: {
-            ...page.snapshot,
-            sections: [
-              ...(page.snapshot.brand.logo
-                ? [
-                    {
-                      id: "standalone-nav",
-                      type: "navigation",
-                      visible: true,
-                      links: [],
-                      ctaLabel: "",
-                      showSignupCount: false,
-                    },
-                  ]
-                : []),
-              {
-                id: "standalone-form",
-                type: "form",
-                visible: true,
-                variant: "card",
-                heading: formSection?.heading || hero?.heading || page.waitList.name || "",
-                body: formSection?.body || hero?.body || "",
-              },
-            ],
-          },
-        };
+  const resolvedPage = {
+    ...page,
+    snapshot: formPageSnapshot(page.snapshot, page.waitList.name || ""),
+  };
 
   return (
     <PublishedWaitlistPage

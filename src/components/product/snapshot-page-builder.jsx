@@ -69,6 +69,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { assessPublishReadiness } from "@/lib/campaigns/publish-readiness.mjs";
 import { brandContrastIssues } from "@/lib/color/contrast.mjs";
+import { formPageSnapshot } from "@/lib/forms/page-snapshot.mjs";
 import {
   BLOCK_TYPES,
   createSection,
@@ -260,12 +261,48 @@ export function SnapshotPageBuilder({
     parseAsStringLiteral(["page", "status", "publish"]).withDefault("page"),
   );
   const isForm = waitList.kind === "FORM";
+  const previewSnapshot = isForm ? formPageSnapshot(snapshot, waitList.name || "") : snapshot;
+  const previewHeading = previewSnapshot.sections.find((s) => s.type === "form")?.heading || "";
+  const renderFormPreview = () => (
+    <SignupForm
+      preview
+      showPreviewTrace={false}
+      kind="FORM"
+      formConfig={snapshot.form}
+      statusPage={snapshot.statusPage}
+      brand={snapshot.brand}
+      pageHeading={previewHeading}
+      showReferrals={false}
+    />
+  );
+
   const [panel, setPanel] = useState(isForm ? "questions" : "blocks");
   const [questionId, setQuestionId] = useState(waitList.initialQuestion || null);
   const fields = snapshot.form.customFields || [];
   const active = fields.find((f) => f.id === questionId) || fields[0];
   const [drawer, setDrawer] = useState(null);
-  const [collapsed, setCollapsed] = useState({ left: false, right: false });
+  const [collapsed, setCollapsedState] = useState({ left: false, right: false });
+  useLayoutEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("waitlyze:builder:panels:v1"));
+      if (stored && typeof stored.left === "boolean" && typeof stored.right === "boolean")
+        setCollapsedState(stored);
+    } catch {
+      /* Storage may be unavailable in private browsing. */
+    }
+  }, []);
+  const setCollapsed = useCallback(
+    (next) => {
+      const value = typeof next === "function" ? next(collapsed) : next;
+      setCollapsedState(value);
+      try {
+        localStorage.setItem("waitlyze:builder:panels:v1", JSON.stringify(value));
+      } catch {
+        /* Keep the current session usable. */
+      }
+    },
+    [collapsed],
+  );
   const [width, setWidth] = useState(0);
   const studio = useRef(null),
     leftTrigger = useRef(null),
@@ -834,7 +871,7 @@ export function SnapshotPageBuilder({
       return;
     }
     if (fix.surface === "referrals") {
-      router.push(`/waitlists/${waitList.id}/settings?section=referral`);
+      router.push(`/projects/${waitList.id}/settings?section=referral`);
       return;
     }
     if (fix.surface === "seo") {
@@ -1087,7 +1124,9 @@ export function SnapshotPageBuilder({
               >
                 {[
                   ...(isForm ? [["questions", "Questions"]] : []),
-                  ["blocks", "Blocks"],
+                  ...(!isForm || snapshot.form.presentationMode === "landing"
+                    ? [["blocks", "Blocks"]]
+                    : []),
                   ["templates", "Templates"],
                 ].map(([id, label]) => (
                   <Button
@@ -1314,16 +1353,14 @@ export function SnapshotPageBuilder({
                     <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-2xl">
                       <DialogTitle>Try your form</DialogTitle>
                       <DialogDescription>Preview only. Nothing is saved or sent.</DialogDescription>
-                      <WaitlistSignupPreview form={snapshot.form} brand={snapshot.brand}>
-                        <SignupForm
-                          preview
-                          kind="FORM"
-                          formConfig={snapshot.form}
-                          statusPage={snapshot.statusPage}
-                          brand={snapshot.brand}
-                          showReferrals={false}
-                        />
-                      </WaitlistSignupPreview>
+                      <WaitlistPageContent
+                        snapshot={previewSnapshot}
+                        name={waitList.name}
+                        previewViewport={previewViewport}
+                        hideCounts
+                        forcePoweredBy={!waitList.canRemoveBranding}
+                        renderSignupForm={renderFormPreview}
+                      />
                     </DialogContent>
                   </Dialog>
                 )}
@@ -1418,13 +1455,17 @@ export function SnapshotPageBuilder({
                   style={{ "--canvas-zoom": previewViewport === "mobile" ? 0.85 : 0.72 }}
                 >
                   <WaitlistPageContent
-                    snapshot={snapshot}
+                    snapshot={previewSnapshot}
                     name={waitList.name}
                     previewViewport={previewViewport}
                     hideCounts={snapshot.rewards?.hideCounts === true}
                     forcePoweredBy={!waitList.canRemoveBranding}
-                    renderSignupForm={() => <WaitlistSignupPreview form={snapshot.form} />}
-                    interactive
+                    renderSignupForm={
+                      isForm
+                        ? renderFormPreview
+                        : () => <WaitlistSignupPreview form={snapshot.form} />
+                    }
+                    interactive={!isForm || snapshot.form.presentationMode === "landing"}
                     selectedBlockId={selectedId}
                     onBlockSelect={(id) => {
                       setSelectedId(id);
@@ -1745,12 +1786,14 @@ export function SnapshotPageBuilder({
             style={{ "--canvas-zoom": 0.48 }}
           >
             <WaitlistPageContent
-              snapshot={snapshot}
+              snapshot={previewSnapshot}
               name={waitList.name}
               previewViewport="desktop"
               hideCounts={snapshot.rewards?.hideCounts === true}
               forcePoweredBy={!waitList.canRemoveBranding}
-              renderSignupForm={() => <WaitlistSignupPreview form={snapshot.form} />}
+              renderSignupForm={
+                isForm ? renderFormPreview : () => <WaitlistSignupPreview form={snapshot.form} />
+              }
             />
           </div>
           {error && (

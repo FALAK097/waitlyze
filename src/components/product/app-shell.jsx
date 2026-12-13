@@ -133,7 +133,7 @@ function WorkspaceSwitcher({
           aria-label="Switch workspace"
         >
           <WorkspaceAvatar name={current?.name} />
-          <span className="truncate font-medium">
+          <span className="truncate font-medium max-sm:hidden">
             {pending ? "Switching…" : current?.name || "Workspace"}
           </span>
           <HugeiconsIcon
@@ -212,6 +212,7 @@ function AccountMenu({ user, avatar }) {
   }
   return (
     <div className="order-3 ms-auto flex shrink-0 items-center gap-2 max-lg:order-2">
+      <ChangelogIndicator />
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger
@@ -342,7 +343,8 @@ export function AppShellControls({
             workspaceId={selectedWorkspace}
             canManageBilling={canManageBilling}
             currentPlan="FREE"
-            label="Upgrade"
+            label={<span className="max-sm:sr-only">Upgrade</span>}
+            className="max-sm:size-8 max-sm:shrink-0 max-sm:p-0"
             variant="product-outline"
             size="sm"
           />
@@ -376,7 +378,7 @@ export function AppShell({ children, headerControls }) {
         >
           <Link
             className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-start rounded-lg"
-            href="/waitlists"
+            href="/projects"
             aria-label="Waitlyze home"
           >
             <span className="inline-flex h-6 -skew-x-12 items-center gap-1" aria-hidden="true">
@@ -393,15 +395,11 @@ export function AppShell({ children, headerControls }) {
             <Link
               className={cn(
                 navLinkClass,
-                (pathname.startsWith("/waitlists") || pathname.startsWith("/projects")) &&
+                pathname.startsWith("/projects") &&
                   "font-semibold text-product-text-primary underline decoration-product-accent-solid underline-offset-6",
               )}
-              href="/waitlists"
-              aria-current={
-                pathname.startsWith("/waitlists") || pathname.startsWith("/projects")
-                  ? "page"
-                  : undefined
-              }
+              href="/projects"
+              aria-current={pathname.startsWith("/projects") ? "page" : undefined}
             >
               Projects
             </Link>
@@ -416,7 +414,6 @@ export function AppShell({ children, headerControls }) {
             >
               Settings
             </Link>
-            <ChangelogIndicator />
             <Link
               prefetch={false}
               className={navLinkClass}
