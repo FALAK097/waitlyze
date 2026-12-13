@@ -7,6 +7,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -41,27 +42,52 @@ export function ProjectChoices({ onChoose }) {
   );
 }
 export function ProductTour({ open, onClose }) {
-  function finish(stepId) {
-    onClose({
-      chapterId: "projects",
-      stepId: stepId || "start",
-      stepIndex: 0,
-      outcome: stepId ? "completed" : "skipped",
-    });
+  const [step, setStep] = useState(0);
+  const steps = [
+    [
+      "Welcome to Waitlyze",
+      "Create a waitlist for a launch, or a form for questions and feedback. Both live in Projects.",
+    ],
+    [
+      "Make your draft yours",
+      "Choose a template, edit questions and branding in Builder, and preview it as a visitor. Multi-step forms group questions into steps.",
+    ],
+    [
+      "Publish, share and learn",
+      "Use Share in Builder to publish a hosted link or embed. Responses and Insights show what people send and where they stop.",
+    ],
+  ];
+  function finish(outcome = "completed") {
+    onClose({ chapterId: "projects", stepId: "tour-" + step, stepIndex: step, outcome });
   }
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!next) finish();
+        if (!next) finish("skipped");
       }}
     >
-      <DialogContent>
-        <DialogTitle>Getting started</DialogTitle>
-        <DialogDescription>
-          Choose a project, preview your draft and publish when you’re ready.
+      <DialogContent className="sm:max-w-md">
+        <DialogTitle>{steps[step][0]}</DialogTitle>
+        <DialogDescription className="min-h-24 text-sm leading-relaxed">
+          {steps[step][1]}
         </DialogDescription>
-        <ProjectChoices onChoose={finish} />
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-product-text-secondary">
+            {step + 1} of {steps.length}
+          </span>
+          <div className="flex gap-2">
+            <Button
+              variant="product-ghost"
+              onClick={() => (step ? setStep(step - 1) : finish("skipped"))}
+            >
+              {step ? "Back" : "Skip tour"}
+            </Button>
+            <Button onClick={() => (step < steps.length - 1 ? setStep(step + 1) : finish())}>
+              {step < steps.length - 1 ? "Next" : "Explore projects"}
+            </Button>
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   );

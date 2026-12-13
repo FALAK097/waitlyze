@@ -29,11 +29,24 @@ export function ChoiceSelect({
       items={options}
     >
       <SelectTrigger className={cn("w-full min-w-0", className)} {...trigger}>
-        <SelectValue className="min-w-0 truncate" />
+        <SelectValue className="min-w-0 truncate">
+          {(selected) => {
+            const item = options.find((o) => o.value === selected);
+            return item ? (
+              <span className="flex min-w-0 items-center gap-2">
+                {item.icon && (
+                  <img src={item.icon} alt="" className="size-4 shrink-0 object-contain" />
+                )}
+                <span className="truncate">{item.label}</span>
+              </span>
+            ) : null;
+          }}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent align="start" alignItemWithTrigger={false}>
-        {options.map(({ value: id, label, disabled: unavailable }) => (
+        {options.map(({ value: id, label, icon, disabled: unavailable }) => (
           <SelectItem key={id} value={id} disabled={unavailable}>
+            {icon && <img src={icon} alt="" className="size-4 shrink-0 object-contain" />}
             <span className="wrap-anywhere whitespace-normal">{label}</span>
           </SelectItem>
         ))}

@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 
-export function WaitlistNav({ id, workspaceId, canSendEmail, kind = "WAITLIST" }) {
+export function WaitlistNav({ id, canSendEmail, kind = "WAITLIST" }) {
   const pathname = usePathname();
   const root = `/waitlists/${id}`;
   const isForm = kind === "FORM";
@@ -13,14 +13,6 @@ export function WaitlistNav({ id, workspaceId, canSendEmail, kind = "WAITLIST" }
     [`${root}/subscribers`, isForm ? "Responses" : "Signups"],
     ...(canSendEmail && !isForm ? [[`${root}/emails`, "Emails"]] : []),
     [`${root}/analytics`, isForm ? "Insights" : "Analytics"],
-    ...(canSendEmail
-      ? [
-          [
-            `/settings?section=integrations&workspaceId=${encodeURIComponent(workspaceId)}&projectId=${encodeURIComponent(id)}`,
-            "Connect",
-          ],
-        ]
-      : []),
     [`${root}/settings`, "Settings"],
   ];
   const isCurrent = (href) =>

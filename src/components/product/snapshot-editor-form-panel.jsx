@@ -302,7 +302,7 @@ export function FormPanel({
         <div className="grid min-w-0 gap-4">
           {!focusId && (
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="block text-micro font-bold tracking-widest text-product-text-secondary uppercase">
+              <span className="block text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
                 Questions ({customFields.length}/60)
               </span>
               {customFields.length < 60 && (
@@ -519,7 +519,7 @@ export function FormPanel({
 
                 {presentationMode === "multistep" && field.type !== "hidden" && (
                   <SelectField
-                    label="Step"
+                    label="Step number"
                     value={String(field.step ?? 1)}
                     options={Array.from({ length: 30 }, (_, idx) => ({
                       id: String(idx + 1),

@@ -173,7 +173,7 @@ export function AuditLog({ events }) {
     <div className="grid">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div>
-          <h2 id="settings-panel-heading" className="mb-2! text-2xl!">
+          <h2 id="settings-panel-heading" className="mb-2! text-xl!">
             Audit
           </h2>
           <p className="m-0 text-product-text-secondary">

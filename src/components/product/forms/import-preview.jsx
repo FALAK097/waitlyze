@@ -2,11 +2,12 @@ import { FileUploadIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRef, useState } from "react";
 
+import { CodeBlock } from "@/components/shared/code-block";
 import { Button } from "@/components/ui/button";
 import { ChoiceSelect } from "@/components/ui/choice-select";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { providers, formLink } from "@/lib/forms/import-providers.mjs";
+import { integrationLogo } from "@/lib/integrations/logos.mjs";
 const examples = {
   tally: JSON.stringify({
     name: "Session signup",
@@ -98,7 +99,15 @@ const labels = {
   csv: "CSV",
   markdown: "Markdown",
 };
-const options = Object.entries(labels).map(([value, label]) => ({ value, label }));
+const options = Object.entries(labels).map(([value, label]) => ({
+  value,
+  label,
+  icon: providers[value]?.toolkit
+    ? integrationLogo(providers[value].toolkit)
+    : value === "youform"
+      ? "/competitors/youform.svg"
+      : undefined,
+}));
 export function ImportPreview({ value, onChange, report, workspaceId }) {
   const { format, source } = value;
   const file = useRef(null);
@@ -146,7 +155,16 @@ export function ImportPreview({ value, onChange, report, workspaceId }) {
         setError(data.error);
         return;
       }
-      onChange({ format, source: data.source });
+      onChange({
+        format,
+        source: (() => {
+          try {
+            return JSON.stringify(JSON.parse(data.source), null, 2);
+          } catch {
+            return data.source;
+          }
+        })(),
+      });
     } catch {
       setError("Couldn’t load the form. Try again.");
     } finally {
@@ -193,7 +211,10 @@ export function ImportPreview({ value, onChange, report, workspaceId }) {
     }
   }
   return (
-    <section className="grid min-w-0 gap-3 text-sm" aria-label="Import questions">
+    <section
+      className="grid min-h-96 min-w-0 content-start gap-3 text-sm"
+      aria-label="Import questions"
+    >
       {!report.valid ? (
         <>
           <label className="grid gap-1.5">
@@ -258,18 +279,15 @@ export function ImportPreview({ value, onChange, report, workspaceId }) {
             </>
           )}
           {(!provider || paste || source) && (
-            <label className="grid gap-1.5">
-              {provider ? "Form JSON" : "Questions"}
-              <Textarea
-                data-ph-no-capture=""
-                disabled={busy}
-                spellCheck={false}
-                maxLength={128000}
+            <div className="grid gap-1.5">
+              <CodeBlock
+                label={provider ? "Form JSON" : format === "json" ? "Questions JSON" : "Questions"}
+                code={source}
                 placeholder={examples[format]}
-                value={source}
-                onChange={(e) => onChange({ format, source: e.target.value })}
+                disabled={busy}
+                onChange={(text) => onChange({ format, source: text })}
               />
-            </label>
+            </div>
           )}
           <div className="flex flex-wrap items-center justify-between gap-1">
             <Input

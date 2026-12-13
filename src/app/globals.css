@@ -145,9 +145,9 @@ body {
     --product-space-group: 1rem;
     --product-space-section: 2rem;
     --product-space-page: 3rem;
-    --product-type-title: 1.75rem;
-    --product-type-display: 2rem;
-    --product-type-section: 1.25rem;
+    --product-type-title: 1.5rem;
+    --product-type-display: 1.75rem;
+    --product-type-section: 1.125rem;
     --product-type-item: 1rem;
     --product-type-body: 0.875rem;
     --product-type-caption: 0.8125rem;
@@ -1153,4 +1153,33 @@ body {
   .footer-badge-marquee__clone {
     display: none;
   }
+}
+
+/* Tables size their columns to content, with scrolling confined to their wrapper. */
+.waitlyze-docs .prose table {
+  display: table;
+  width: 100%;
+  table-layout: auto;
+}
+.waitlyze-docs .prose :is(th, td) {
+  padding: 0.5rem 0.75rem;
+  vertical-align: top;
+}
+.waitlyze-docs .prose :is(th, td) > :first-child {
+  margin-top: 0;
+}
+.waitlyze-docs .prose :is(th, td) > :last-child {
+  margin-bottom: 0;
+}
+.waitlyze-docs .not-prose pre code {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.product-create-dialog {
+  top: max(1rem, 6dvh);
+  height: min(44rem, 88dvh);
+  max-height: calc(100dvh - 2rem);
+  align-content: start;
 }

@@ -51,6 +51,11 @@ const LOGO_ALIASES = new Map([
 // Composio currently returns Atlassian's mark for Jira and a different Zoho mark.
 // Jira: official @atlaskit/logo 23.3.3; Zoho: exact SVG supplied by the product owner.
 const LOGO_OVERRIDES = new Map([
+  ["googleforms", "/competitors/google-forms.svg"],
+  ["typeform", "/competitors/typeform.svg"],
+  ["tally", "/competitors/tally.svg"],
+  ["jotform", "/competitors/jotform.svg"],
+  ["fillout_forms", "/competitors/fillout.svg"],
   ["mailchimp", "/competitors/mailchimp.png"],
   ["jira", "/integrations/jira.svg"],
   ["zoho", "/integrations/zoho.svg"],

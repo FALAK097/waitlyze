@@ -69,7 +69,7 @@ export function ResponseViews({ reviewsEnabled, id, fields, config, onApply }) {
     </label>
   );
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {reviewsEnabled && (
         <Button
           size="sm"

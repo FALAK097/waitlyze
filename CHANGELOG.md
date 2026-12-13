@@ -1,6 +1,9 @@
-## Unreleased
+## v1.5.0 · Dec 13, 2026
 
 - **Consistent layouts and actions.** Public pages align with the navigation. Workspace pages use the available desktop width, with clearer tablet navigation and brand-colored action buttons.
+
+- **Clearer setup and editing.** Replay the product tour, copy agent configuration from compact code blocks, apply distinct form styles, replace template questions, and add multi-step pages from the outline.
+- **Forms from the command line.** List forms, validate imports, create drafts and read responses or insights with the CLI, with a dedicated form API guide.
 
 ### Waitlists and forms in one workspace
 

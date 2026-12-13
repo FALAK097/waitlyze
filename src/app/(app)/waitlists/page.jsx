@@ -6,9 +6,9 @@ import { Suspense } from "react";
 import { ProjectChoices } from "@/components/onboarding/product-tour";
 import { ProductContentSkeleton } from "@/components/product/content-skeleton";
 import { CreateWaitlistDialog } from "@/components/product/create-waitlist-dialog";
+import { ProjectKindIcon } from "@/components/product/project-kind-icon";
 import { WaitlistRowActions } from "@/components/product/waitlist-row-actions";
 import {
-  KindTabs,
   MobileWaitlistSort,
   SortableHeading,
   StatusTabs,
@@ -80,59 +80,6 @@ const waitlistEmpty = [
 ].join(" ");
 const WAITLIST_DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
-function ProjectTypeBadge({ kind }) {
-  const isForm = kind === "FORM";
-  return (
-    <span
-      className={
-        isForm
-          ? "inline-flex items-center rounded-full border border-product-border-subtle bg-product-bg-inset px-2 py-0.5 text-[11px] font-medium text-product-text-secondary"
-          : "inline-flex items-center rounded-full border border-product-border-subtle bg-white px-2 py-0.5 text-[11px] font-medium text-product-text-primary"
-      }
-    >
-      {isForm ? "Form" : "Waitlist"}
-    </span>
-  );
-}
-
-function FreeUsageStrip({ usage, workspaceId }) {
-  if (!usage || usage.plan !== "FREE") return null;
-  return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-product-border-subtle bg-product-bg-surface px-4 py-2.5 text-xs text-product-text-secondary">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
-        <span>
-          <strong className="font-semibold text-product-text-primary">Free plan</strong>
-        </span>
-        <span>
-          Waitlists:{" "}
-          <strong className="font-medium text-product-text-primary">
-            {usage.waitlistsUsed}/{usage.waitlistsLimit}
-          </strong>
-        </span>
-        <span>
-          Forms:{" "}
-          <strong className="font-medium text-product-text-primary">
-            {usage.formsUsed}/{usage.formsLimit}
-          </strong>
-        </span>
-        <span>
-          Visible this month:{" "}
-          <strong className="font-medium text-product-text-primary">
-            {usage.monthlyVisibleUsed.toLocaleString()}/{usage.monthlyVisibleLimit.toLocaleString()}
-          </strong>{" "}
-          (keeps collecting after limit)
-        </span>
-      </div>
-      <Link
-        href={`/settings?section=billing&workspaceId=${encodeURIComponent(workspaceId)}`}
-        className="font-semibold text-product-text-primary underline underline-offset-4 hover:text-product-success-text"
-      >
-        Upgrade to Pro
-      </Link>
-    </div>
-  );
-}
-
 function WaitlistsTable({ waitlists, query, status, kind, sort }) {
   return (
     <div className={waitlistTableWrap}>
@@ -173,7 +120,7 @@ function WaitlistsTable({ waitlists, query, status, kind, sort }) {
                     className={waitlistRowLink}
                   >
                     <span>{waitlist.name || projectLabel}</span>
-                    <ProjectTypeBadge kind={waitlist.kind} />
+                    <ProjectKindIcon kind={waitlist.kind} />
                   </Link>
                   {waitlist.description && (
                     <p className="max-w-prose text-caption">{waitlist.description}</p>
@@ -426,10 +373,8 @@ export default async function WaitlistsPage({ searchParams }) {
   return (
     <WaitlistSearchProvider query={query}>
       <section aria-label="Projects">
-        <FreeUsageStrip usage={usage} workspaceId={workspace.id} />
         <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-3">
-            <KindTabs query={query} status={status} kind={kind} sort={sort} />
             <StatusTabs query={query} status={status} kind={kind} sort={sort} />
           </div>
           <div className="flex w-full min-w-0 items-center gap-3 lg:w-auto lg:justify-end">

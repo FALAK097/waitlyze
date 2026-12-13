@@ -25,6 +25,7 @@
     "automations",
     "---API reference---",
     "api/reference",
+    "api/forms",
     "api/create-signup",
     "api/lookup-signup",
     "api/award-points",

@@ -281,7 +281,11 @@ export function CreateWaitlistDialog({
         <HugeiconsIcon icon={Add01Icon} aria-hidden="true" />
         {first ? "Create your first project" : "New project"}
       </DialogTrigger>
-      <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-xl" showCloseButton={!busy}>
+      <DialogContent
+        variant="project"
+        className="overflow-y-auto sm:max-w-xl"
+        showCloseButton={!busy}
+      >
         <div className="grid min-w-0 gap-5 p-2">
           <div className="[&_[data-slot=dialog-description]]:max-w-ch55 grid min-w-0 gap-1.5 pr-8 [&_[data-slot=dialog-description]]:leading-relaxed [&_[data-slot=dialog-title]]:text-xl [&_[data-slot=dialog-title]]:tracking-tight">
             <DialogTitle>

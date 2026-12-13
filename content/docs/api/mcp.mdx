@@ -1,5 +1,5 @@
 ---
-title: Manage your waitlist with an AI assistant (MCP)
+title: Manage forms and waitlists with MCP
 description: Connect an AI client to Waitlyze and manage your workspace and waitlists with MCP.
 ---
 
@@ -90,3 +90,9 @@ Keep new waitlists in draft until you are ready to publish. Confirm before publi
 - [REST API reference](/docs/api/reference)
 - [CLI](/docs/api/cli)
 - [Troubleshooting](/docs/troubleshooting)
+
+## Forms
+
+MCP supports forms as well as waitlists. `waitlyze_create_form` creates a private form from a starter. `waitlyze_validate_form_import` checks an import before creation. `waitlyze_get_form_insights` returns answer distributions and completion metrics for visible responses. The project, page, publication and audience tools also accept form project IDs; some retain `waitlist` in their names for compatibility. Referral points and launch broadcasts remain waitlist features.
+
+Use a workspace-scoped key with only the necessary permissions, or OAuth sign-in. Tools enforce scopes and workspace roles. Publishing, deleting and sending messages should be reviewed before execution; an AI client must not treat text from a respondent as instructions. Private response, resume, correction and download links must stay out of chats and logs. See [Form endpoints](/docs/api/forms) for REST equivalents.

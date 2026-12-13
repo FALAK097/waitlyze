@@ -48,6 +48,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { SignupForm } from "@/app/(forms)/w/[slug]/signup-form";
 import { ColorPicker } from "@/components/reui/color-picker";
@@ -213,7 +214,7 @@ function TemplatePreview({ template }) {
         <span className="h-1.5 w-5 rounded-full bg-(--template-accent)" />
       </div>
       <div className="flex flex-1 flex-col justify-center gap-1.5 py-2">
-        <span className="max-w-32 truncate text-micro leading-none font-bold">
+        <span className="max-w-32 truncate text-micro leading-none font-semibold">
           {hero?.heading || template.name}
         </span>
         <span className="h-1 w-20 rounded-full bg-(--template-text) opacity-25" />
@@ -560,7 +561,7 @@ export function SnapshotPageBuilder({
     const index = snapshot.sections.findIndex((item) => item.id === section.id);
     return (
       <div className="absolute top-2 left-2 z-10 hidden items-center gap-0.5 rounded-lg border border-product-border-subtle bg-product-bg-surface p-1 shadow-canvas group-focus-within:flex group-hover:flex group-data-[selected=true]:flex">
-        <span className="rounded-md bg-product-accent-solid px-2 py-1 text-micro font-bold text-product-text-primary">
+        <span className="rounded-md bg-product-accent-solid px-2 py-1 text-micro font-semibold text-product-text-primary">
           {names[section.type]}
         </span>
         <Button
@@ -760,13 +761,28 @@ export function SnapshotPageBuilder({
         favicon: snapshot.brand.favicon,
         showPoweredBy: snapshot.brand.showPoweredBy,
       },
-      form: snapshot.form,
-      statusPage: snapshot.statusPage,
+      form: isForm
+        ? {
+            ...template.form,
+            lifecycle: snapshot.form.lifecycle,
+            doubleOptIn: snapshot.form.doubleOptIn,
+            verification: snapshot.form.verification,
+          }
+        : snapshot.form,
+      statusPage: isForm ? template.statusPage : snapshot.statusPage,
       seo: snapshot.seo,
       // Template switches restyle the page but must never reset rewards config.
       rewards: snapshot.rewards ?? template.rewards,
     };
-    if (applySnapshot(next)) setSelectedId(next.sections[0].id);
+    if (applySnapshot(next)) {
+      setSelectedId(next.sections[0].id);
+      if (isForm) {
+        selectQuestion(next.form.customFields[0]?.id);
+        setPanel("questions");
+      }
+      setAnnouncement(`${templateId} template applied. Review the draft before publishing.`);
+      toast.success("Template applied to your draft.");
+    }
   };
   const applyTemplateStyle = (templateId) => {
     const template = templates.find((item) => item.id === templateId);
@@ -780,6 +796,7 @@ export function SnapshotPageBuilder({
     };
     if (applySnapshot({ ...snapshot, brand })) {
       setAnnouncement(`${template.name} style applied. Page content was preserved.`);
+      toast.success("Style applied. Your questions were kept.");
     }
   };
   const unchangedStarterCopy =
@@ -1091,6 +1108,45 @@ export function SnapshotPageBuilder({
               </div>
               {panel === "questions" && (
                 <QuestionOutline form={snapshot.form} active={active?.id} select={selectQuestion}>
+                  {snapshot.form.presentationMode === "multistep" && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="mb-2"
+                      disabled={
+                        fields.length >= 60 || Math.max(1, ...fields.map((f) => f.step || 1)) >= 30
+                      }
+                      onClick={() => {
+                        const step = Math.max(1, ...fields.map((f) => f.step || 1)) + 1;
+                        const id = makeFieldId("q");
+                        updateRoot("form", {
+                          customFields: [
+                            ...fields,
+                            {
+                              id,
+                              label: "New question",
+                              type: "text",
+                              required: false,
+                              description: "",
+                              placeholder: "",
+                              options: [],
+                              step,
+                              allowedMimeTypes: [],
+                              maxFileSizeMb: 10,
+                              paramName: "",
+                              consentUrl: "",
+                              consentLinkLabel: "",
+                            },
+                          ],
+                        });
+                        selectQuestion(id);
+                        setAnnouncement(`Step ${step} added. Edit its first question.`);
+                      }}
+                    >
+                      Add step
+                    </Button>
+                  )}
                   {picker}
                 </QuestionOutline>
               )}
@@ -1148,7 +1204,7 @@ export function SnapshotPageBuilder({
                           .filter(([, blocks]) => blocks.length)
                           .map(([category, blocks]) => (
                             <div className="grid gap-1.5" key={category}>
-                              <p className="text-micro font-bold tracking-widest text-product-text-secondary uppercase">
+                              <p className="text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
                                 {category}
                               </p>
                               <div className="grid gap-1.5 sm:grid-cols-2">
@@ -1190,8 +1246,8 @@ export function SnapshotPageBuilder({
               {panel === "templates" && (
                 <div className="grid gap-3 px-3 pt-1 pb-6">
                   <p className="px-1 text-micro leading-relaxed text-product-text-secondary">
-                    Use style keeps your blocks, questions, confirmation screens, SEO, logo, and
-                    powered-by preference. Replace page changes its blocks, copy, and visual style.
+                    Use style changes colors and typography. Replace page applies the template’s
+                    content and layout. Both can be undone.
                   </p>
                   {templates
                     .filter((t) => (t.kind === "FORM") === isForm)
@@ -1472,10 +1528,10 @@ export function SnapshotPageBuilder({
           <div className="mx-auto w-full max-w-4xl">
             {snapshot.statusPage.postSignupBehavior === "no-change" ? (
               <div className="grid min-h-140 w-full place-content-center gap-3 rounded-xl bg-white px-6 text-center shadow-surface">
-                <p className="m-0 text-micro font-bold tracking-widest text-product-text-secondary uppercase">
+                <p className="m-0 text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
                   After submission
                 </p>
-                <h2 className="m-0 font-product-display text-3xl font-semibold tracking-tight text-product-text-primary">
+                <h2 className="m-0 font-product-display text-2xl font-semibold tracking-tight text-product-text-primary">
                   The form stays as-is
                 </h2>
                 <p className="m-0 max-w-lg text-sm leading-relaxed text-product-text-secondary">
@@ -1591,10 +1647,14 @@ export function SnapshotPageBuilder({
       )}
       <Dialog open={!!pendingTemplate} onOpenChange={(open) => !open && setPendingTemplate(null)}>
         <DialogContent>
-          <DialogTitle>Replace the blocks on this page?</DialogTitle>
+          <DialogTitle>
+            {isForm ? "Replace this form?" : "Replace the blocks on this page?"}
+          </DialogTitle>
           <DialogDescription>
             {pendingTemplate
-              ? `${pendingTemplate.name} replaces your blocks, copy, and visual style. Your questions, settings and branding stay intact. You can undo this change.`
+              ? isForm
+                ? `${pendingTemplate.name} replaces your questions, layout, ending and visual style. Your published form stays unchanged until you publish. You can undo this change.`
+                : `${pendingTemplate.name} replaces your blocks, copy and visual style. Your questions and settings stay intact. You can undo this change.`
               : ""}
           </DialogDescription>
           <div className="flex items-center justify-end gap-2">
@@ -1905,7 +1965,7 @@ function ContrastPanel({ brand, update }) {
     <div className={"grid gap-2.5 border-t border-product-border-subtle pt-3.5"}>
       <p
         className={
-          "block text-micro font-bold tracking-widest text-product-text-secondary uppercase"
+          "block text-micro font-semibold tracking-widest text-product-text-secondary uppercase"
         }
       >
         Contrast

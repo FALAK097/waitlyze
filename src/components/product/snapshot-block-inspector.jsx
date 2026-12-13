@@ -409,7 +409,7 @@ function SignupFormSettings({
   return (
     <div className="grid gap-4 border-t border-product-border-subtle pt-4">
       <div className="grid gap-1">
-        <p className="text-micro font-bold tracking-widest text-product-text-secondary uppercase">
+        <p className="text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
           {kind === "FORM" ? "Form builder" : "Signup form"}
         </p>
       </div>

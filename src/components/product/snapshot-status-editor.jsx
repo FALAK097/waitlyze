@@ -91,7 +91,7 @@ export function SnapshotStatusEditor({
         />
       )}
       <div className="grid gap-4 border-t border-product-border-subtle pt-4">
-        <span className="block text-micro font-bold tracking-widest text-product-text-secondary uppercase">
+        <span className="block text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
           Confirmation screen
         </span>
         <Field
@@ -148,7 +148,7 @@ export function SnapshotStatusEditor({
         <>
           {" "}
           <div className="grid gap-3.5 border-t border-product-border-subtle pt-4">
-            <span className="block text-micro font-bold tracking-widest text-product-text-secondary uppercase">
+            <span className="block text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
               Referrals & sharing
             </span>
             {referralNote}
@@ -178,7 +178,7 @@ export function SnapshotStatusEditor({
               onChange={(shareMessage) => onStatusChange({ shareMessage })}
             />
             <div className="grid gap-2.5 pt-1">
-              <span className="block text-micro font-bold tracking-widest text-product-text-secondary uppercase">
+              <span className="block text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
                 Share buttons
               </span>
               <div className="grid grid-cols-2 gap-2.5">
@@ -206,7 +206,7 @@ export function SnapshotStatusEditor({
             </div>
           </div>
           <div className="grid gap-3.5 border-t border-product-border-subtle pt-4">
-            <span className="block text-micro font-bold tracking-widest text-product-text-secondary uppercase">
+            <span className="block text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
               Social follows
             </span>
             <HttpsInputField
@@ -235,7 +235,7 @@ function RewardsSection({ perks, onRewardsChange }) {
   const setPerks = (patch) => onRewardsChange({ ...perks, ...patch });
   return (
     <div className="grid gap-4 border-t border-product-border-subtle pt-4">
-      <span className="block text-micro font-bold tracking-widest text-product-text-secondary uppercase">
+      <span className="block text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
         Points & rewards
       </span>
       <div className="grid grid-cols-2 gap-3">
@@ -286,7 +286,7 @@ function RewardsSection({ perks, onRewardsChange }) {
       />
       <div className="grid gap-3.5 border-t border-product-border-subtle pt-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="block text-micro font-bold tracking-widest text-product-text-secondary uppercase">
+          <span className="block text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
             Custom events
           </span>
           {(perks.customEvents ?? []).length < 12 && (

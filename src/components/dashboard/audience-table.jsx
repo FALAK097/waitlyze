@@ -1104,22 +1104,6 @@ export function AudienceTable({
         />
       ) : (
         <>
-          {isForm && (
-            <ResponseViews
-              reviewsEnabled={canManage && flags.reviewsEnabled}
-              id={waitlist.id}
-              fields={formFieldDefs}
-              config={{ query, filter, columns: visibleCustomIds, extra }}
-              onApply={(next) => {
-                setQuery(next.query);
-                setSearch(next.query.trim());
-                setFilter(next.filter);
-                setExtra(next.extra);
-                setVisibleCustomIds(next.columns);
-                resetList();
-              }}
-            />
-          )}
           <div className="min-w-0" aria-busy={isUpdating}>
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4 max-[640px]:items-stretch">
               <search className="w-full sm:max-w-sm">
@@ -1157,6 +1141,22 @@ export function AudienceTable({
                 </InputGroup>
               </search>
               <div className="flex flex-wrap items-center gap-2 max-[640px]:w-full">
+                {isForm && (
+                  <ResponseViews
+                    reviewsEnabled={canManage && flags.reviewsEnabled}
+                    id={waitlist.id}
+                    fields={formFieldDefs}
+                    config={{ query, filter, columns: visibleCustomIds, extra }}
+                    onApply={(next) => {
+                      setQuery(next.query);
+                      setSearch(next.query.trim());
+                      setFilter(next.filter);
+                      setExtra(next.extra);
+                      setVisibleCustomIds(next.columns);
+                      resetList();
+                    }}
+                  />
+                )}
                 {formFieldDefs.length > 0 && (
                   <Popover>
                     <PopoverTrigger

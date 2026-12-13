@@ -8,8 +8,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const upgradeCtaClasses = cn(
-  "h-auto gap-1.5 rounded-full bg-transparent px-3 py-1.5 text-xs font-semibold text-primary",
-  "hover:bg-primary/10 hover:text-primary",
+  "h-auto gap-1.5 rounded-full border border-product-border-subtle bg-product-bg-surface px-3 py-1.5 text-xs font-medium text-product-text-primary",
+  "hover:border-product-text-secondary hover:bg-product-bg-inset hover:text-product-text-primary",
 );
 
 export function UpgradeButton({

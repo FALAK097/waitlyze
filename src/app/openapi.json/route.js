@@ -398,6 +398,29 @@ function buildSpec() {
           responses: { 201: { description: "Form project created" }, 403: errResp },
         },
       },
+      "/api/v1/forms/{id}/insights": {
+        get: {
+          summary: "Get form response insights (analytics:read)",
+          description:
+            "Aggregates visible responses only, enforcing workspace membership and monthly visibility rules.",
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+            {
+              name: "days",
+              in: "query",
+              schema: { type: "integer", minimum: 1, maximum: 90, default: 30 },
+            },
+            { name: "timeZone", in: "query", schema: { type: "string", default: "UTC" } },
+          ],
+          responses: {
+            200: { description: "Form insights" },
+            401: { description: "Authentication required" },
+            403: { description: "Insufficient scope or role" },
+            404: { description: "Form not found" },
+            429: { description: "Rate limit exceeded" },
+          },
+        },
+      },
       "/api/v1/forms/validate": {
         post: {
           summary: "Preview a form import without creating a project",

@@ -9,8 +9,9 @@ import {
   PrimaryLink,
   ResearchNote,
   StructuredData,
+  ToolLogo,
 } from "@/components/comparison/comparison-shell";
-import { breadcrumbSchema, RESEARCHED_ON } from "@/lib/comparison-data";
+import { breadcrumbSchema, RESEARCHED_ON, getCompetitor, waitlyze } from "@/lib/comparison-data";
 
 const crumbs = [
   { label: "Home", href: "/" },
@@ -206,12 +207,16 @@ export default function CompareFormsPage() {
                       {row.slug ? (
                         <Link
                           href={`/alternatives/${row.slug}`}
-                          className="underline underline-offset-4"
+                          className="inline-flex items-center gap-2 underline underline-offset-4"
                         >
+                          <ToolLogo tool={getCompetitor(row.slug)} size={20} />
                           {row.name}
                         </Link>
                       ) : (
-                        row.name
+                        <span className="inline-flex items-center gap-2">
+                          <ToolLogo tool={waitlyze} size={20} />
+                          {row.name}
+                        </span>
                       )}
                     </td>
                     <td className="px-4 py-3">{row.freeCap}</td>

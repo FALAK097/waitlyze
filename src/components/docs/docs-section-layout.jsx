@@ -94,7 +94,7 @@ export function DocsSectionLayout({ tree, children }) {
       themeSwitch={{ enabled: false }}
       containerProps={{
         className:
-          "waitlyze-docs group bg-white min-h-dvh [&_h1]:text-balance [&_h2]:text-balance [&_p]:text-pretty [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-fd-primary",
+          "waitlyze-docs group bg-white min-h-dvh [&_h1]:text-balance [&_h2]:text-balance [&_p]:text-pretty [&_table]:max-w-full [&_table]:overflow-x-auto [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-fd-primary",
         style: { "--fd-header-height": "68px" },
       }}
     >

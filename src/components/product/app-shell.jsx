@@ -254,7 +254,7 @@ function AccountMenu({ user, avatar }) {
           <DropdownMenuSeparator />
           <DropdownMenuItem className="cursor-pointer" onClick={openTour}>
             <HugeiconsIcon icon={Compass01Icon} aria-hidden="true" />
-            <span className="flex-1">Getting started</span>
+            <span className="flex-1">Product tour</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -328,7 +328,7 @@ export function AppShellControls({
             )}
         </>
       )}
-      <div className="order-1 flex max-w-115 min-w-0 items-center gap-2 max-lg:max-w-none max-lg:flex-1">
+      <div className="order-1 flex max-w-115 min-w-0 items-center gap-2 max-lg:max-w-none max-lg:flex-1 xl:max-w-80">
         <WorkspaceSwitcher
           workspaces={workspaces}
           selected={selectedWorkspace}
@@ -371,7 +371,7 @@ export function AppShell({ children, headerControls }) {
         <div
           className={cn(
             projectWidth(pathname),
-            "mx-auto flex min-h-18 items-center gap-4 px-8 py-3 max-[359px]:gap-2 max-[359px]:px-4 max-lg:flex-wrap max-lg:gap-3 max-md:px-5",
+            "relative mx-auto flex min-h-18 items-center gap-4 px-8 py-3 max-[359px]:gap-2 max-[359px]:px-4 max-lg:flex-wrap max-lg:gap-3 max-md:px-5",
           )}
         >
           <Link
@@ -388,7 +388,7 @@ export function AppShell({ children, headerControls }) {
           <div className="contents">{headerControls}</div>
           <nav
             aria-label="Main navigation"
-            className="order-2 ms-auto flex min-w-0 items-center gap-2 max-lg:order-4 max-lg:ms-0 max-lg:me-0 max-lg:w-full max-lg:justify-between max-lg:gap-1"
+            className="order-2 ms-auto flex min-w-0 items-center gap-2 max-lg:order-4 max-lg:ms-0 max-lg:me-0 max-lg:w-full max-lg:justify-between max-lg:gap-1 xl:absolute xl:left-1/2 xl:-translate-x-1/2"
           >
             <Link
               className={cn(

@@ -67,7 +67,7 @@ export function IntegrationsPanel({
   return (
     <div>
       <div className="mb-5 flex items-center justify-between gap-4">
-        <h2 id="settings-panel-heading" className="m-0! text-2xl!">
+        <h2 id="settings-panel-heading" className="m-0! text-xl!">
           Integrations
         </h2>
         <Button

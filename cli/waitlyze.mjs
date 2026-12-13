@@ -13,6 +13,7 @@
 // Auth: --api-key flag, or the WAITLYZE_API_KEY environment variable (wl2_ keys).
 // Target: --base-url flag, or WAITLYZE_BASE_URL (default https://waitlyze.com).
 
+import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 
 const cliPackage = createRequire(import.meta.url)("./package.json");
@@ -31,6 +32,14 @@ Usage:
   waitlyze points <email> --event <event> --waitlist <id> [--idempotency-key <key>]
       Award custom event points to a verified subscriber. Requires the
       waitlist:write scope.
+
+  waitlyze forms list
+  waitlyze forms create --data '{"name":"Feedback","workspaceId":"...","templateId":"form-customer-feedback"}'
+  waitlyze forms validate --data-file import.json
+  waitlyze forms responses <formId>
+  waitlyze forms insights <formId>
+      Manage form drafts, validate imports, read responses and view insights.
+      Requires scoped workspace access. Forms stay private until published.
 
   waitlyze workspaces
       List the workspaces the API key can access (workspace:read scope).
@@ -86,10 +95,23 @@ function requireFlag(flags, name, label) {
 }
 
 function baseUrl(flags) {
-  return (flags["base-url"] || process.env.WAITLYZE_BASE_URL || DEFAULT_BASE_URL).replace(
-    /\/$/,
-    "",
-  );
+  let url;
+  try {
+    url = new URL(flags["base-url"] || process.env.WAITLYZE_BASE_URL || DEFAULT_BASE_URL);
+  } catch {
+    fail("base URL must be an absolute URL");
+  }
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if (
+    (url.protocol !== "https:" && !(url.protocol === "http:" && local)) ||
+    url.username ||
+    url.password ||
+    url.pathname !== "/" ||
+    url.search ||
+    url.hash
+  )
+    fail("Use an HTTPS origin, or HTTP on localhost, without credentials or a path.");
+  return url.origin;
 }
 
 function apiKey(flags) {
@@ -102,6 +124,8 @@ function apiKey(flags) {
 }
 
 async function request({ method, path, key, base, body }) {
+  if (!path.startsWith("/api/") || path.includes("\\") || new URL(path, base).origin !== base)
+    fail("Use a relative /api/ endpoint on the configured instance.");
   const headers = {
     "Content-Type": "application/json",
     "X-Api-Key": key,
@@ -112,6 +136,8 @@ async function request({ method, path, key, base, body }) {
     response = await fetch(`${base}${path}`, {
       method,
       headers,
+      redirect: "error",
+      signal: AbortSignal.timeout(30000),
       // fetch rejects on `body` for GET/HEAD; the request helper only receives
       // a body for methods that allow one.
       ...(body === undefined || method === "GET" || method === "HEAD"
@@ -158,6 +184,32 @@ async function main() {
   const base = baseUrl(flags);
 
   switch (command) {
+    case "forms": {
+      const [action = "list", id] = positional;
+      const endpoints = {
+        list: ["GET", "/api/v1/forms"],
+        create: ["POST", "/api/v1/forms"],
+        validate: ["POST", "/api/v1/forms/validate"],
+        responses: ["GET", `/api/v1/waitlists/${encodeURIComponent(id || "")}/subscribers`],
+        insights: ["GET", `/api/v1/forms/${encodeURIComponent(id || "")}/insights`],
+      };
+      if (!endpoints[action])
+        fail("Use forms list, create, validate, responses <id>, or insights <id>.");
+      if (["responses", "insights"].includes(action) && !id) fail("A form project ID is required.");
+      const [method, path] = endpoints[action];
+      let body;
+      if (method === "POST") {
+        try {
+          body = JSON.parse(
+            flags["data-file"] ? await readFile(flags["data-file"], "utf8") : flags.data || "{}",
+          );
+        } catch {
+          fail("Supply valid JSON with --data or --data-file.");
+        }
+      }
+      printJson(await request({ method, path, key: apiKey(flags), base, body }));
+      return;
+    }
     case "signup": {
       const email = positional[0];
       if (!email) fail("usage: waitlyze signup <email> --waitlist <id>");
@@ -233,9 +285,11 @@ async function main() {
         fail(`unsupported method ${httpMethod}`);
       }
       let body;
-      if (flags.data) {
+      if (flags.data || flags["data-file"]) {
         try {
-          body = JSON.parse(flags.data);
+          body = JSON.parse(
+            flags["data-file"] ? await readFile(flags["data-file"], "utf8") : flags.data,
+          );
         } catch {
           fail("--data must be valid JSON");
         }

@@ -1,28 +1,14 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import { ChoiceSelect } from "@/components/ui/choice-select";
 import { Disclosure } from "@/components/ui/disclosure";
 
-const sample = {
-  starts: 100,
-  completed: 68,
-  drafts: 5,
-  pages: [
-    { id: "intro", label: "About you", reached: 100, completed: 68, exits: 14 },
-    { id: "company", label: "Company", reached: 55, completed: 45, exits: 6 },
-    { id: "contact", label: "Contact details", reached: 77, completed: 68, exits: 7 },
-  ],
-};
 export function ProgressPanel({ progress, timeZone }) {
   const [selected, setSelected] = useState("");
   if (!progress) return null;
   const { versions, waitListId } = progress;
-  const current =
-    selected === "sample"
-      ? sample
-      : versions.find((v) => String(v.revision) === selected) || versions[0];
+  const current = versions.find((v) => String(v.revision) === selected) || versions[0];
   return (
     <section className="mb-5 grid min-w-0 gap-4 rounded-xl border border-product-border-subtle bg-product-bg-surface p-4 text-sm">
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -39,13 +25,6 @@ export function ProgressPanel({ progress, timeZone }) {
               }))}
             />
           )}
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setSelected(selected === "sample" ? "" : "sample")}
-          >
-            {selected === "sample" ? "Close example" : "See example"}
-          </Button>
         </div>
       </header>
       {!current ? (
@@ -53,10 +32,10 @@ export function ProgressPanel({ progress, timeZone }) {
       ) : (
         <>
           <p className="text-caption text-product-text-secondary">
-            {current === sample ? "Example data" : "Version " + current.revision} · {current.starts}{" "}
+            {"Version " + current.revision} · {current.starts}{" "}
             {current.starts === 1 ? "start" : "starts"} · {current.completed} completed (
-            {Math.round((current.completed / current.starts) * 100)}%) · {current.drafts}{" "}
-            {current.drafts === 1 ? "draft" : "drafts"}
+            {current.starts ? Math.round((current.completed / current.starts) * 100) : 0}%) ·{" "}
+            {current.drafts} {current.drafts === 1 ? "draft" : "drafts"}
           </p>
           <table className="w-full table-fixed text-right text-caption tabular-nums">
             <thead>
