@@ -32,7 +32,7 @@ export const metadata = {
   twitter: { card: "summary_large_image", title, description, images: ["/opengraph-image"] },
 };
 
-const containerClasses = "mx-auto w-full max-w-[1120px] px-[18px]";
+const containerClasses = "public-container";
 const eyebrowClasses =
   "flex items-center gap-2 text-micro font-semibold tracking-widest text-product-text-secondary uppercase";
 

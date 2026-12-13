@@ -234,7 +234,7 @@ export default function PromoBanner({
             ? "max-w-none"
             : isApp
               ? cn(projectWidth(pathname), "px-8 py-2.5 max-[359px]:px-4 max-md:px-5")
-              : "max-w-[1120px] px-5 py-3 sm:px-6 sm:py-2.5",
+              : "public-container py-3 sm:py-2.5",
         )}
       >
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2 text-[13.5px] leading-snug max-sm:flex-none sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2.5 sm:gap-y-1.5">
@@ -296,7 +296,7 @@ export default function PromoBanner({
             size="auto"
             type="button"
             onClick={handleRedeem}
-            className="inline-flex min-h-8 cursor-pointer items-center justify-center rounded-full bg-product-text-primary px-4 py-1.5 text-xs font-semibold text-product-bg-page transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 max-sm:self-start"
+            className="inline-flex min-h-8 cursor-pointer items-center justify-center rounded-full border border-product-text-primary bg-product-accent-solid px-4 py-1.5 text-xs font-semibold text-product-accent-label transition-opacity hover:bg-product-accent-hover hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 max-sm:self-start"
           >
             {isInline && (redeemedInline || isAnnualSelected) ? "Copy & redeem" : "Redeem now"}
           </Button>

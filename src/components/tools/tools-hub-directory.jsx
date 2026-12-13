@@ -9,7 +9,6 @@ import {
   Edit02Icon,
   GiftIcon,
   GridViewIcon,
-  Layout01Icon,
   LeftToRightListBulletIcon,
   Link01Icon,
   Mail01Icon,
@@ -28,7 +27,6 @@ import { cn } from "@/lib/utils";
 
 const TOOL_ICON_MAP = {
   "waitlist-landing-page-grader": Search01Icon,
-  "waitlist-template-finder": Layout01Icon,
   "viral-coefficient-calculator": AnalyticsUpIcon,
   "waitlist-landing-page-generator": Edit02Icon,
   "product-launch-checklist": CheckListIcon,

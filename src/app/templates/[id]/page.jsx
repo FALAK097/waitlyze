@@ -50,7 +50,7 @@ export async function generateMetadata({ params }) {
   };
 }
 
-const containerClasses = "mx-auto w-full max-w-7xl px-4 sm:px-5 md:px-8 lg:px-12";
+const containerClasses = "public-container";
 const eyebrowClasses =
   "flex items-center gap-2 text-micro font-semibold tracking-widest text-product-text-secondary uppercase";
 
@@ -122,7 +122,7 @@ export default async function TemplateDetailPage({ params }) {
               templateId={template.id}
               templateName={template.name}
               kind={projectKind}
-              className="inline-flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-md bg-product-text-primary px-6 py-3 text-body font-semibold text-product-bg-page focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+              className="inline-flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-md border border-product-text-primary bg-product-accent-solid px-6 py-3 text-body font-semibold text-product-accent-label hover:bg-product-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
             >
               Use this template free
             </UseTemplateButton>

@@ -38,7 +38,10 @@ export default function GlossaryPage() {
     <PublicShell>
       <SiteStructuredData />
       <main id="main-content" className="wl-landing wl-root">
-        <section className="px-5 pt-12 pb-6 md:pt-16" aria-labelledby="glossary-hub-title">
+        <section
+          className="public-container pt-12 pb-6 md:pt-16"
+          aria-labelledby="glossary-hub-title"
+        >
           <div className="wl-hero-copy">
             <p className="wl-eyebrow">GLOSSARY · FORMS & LAUNCHES</p>
             <h1

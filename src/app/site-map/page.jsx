@@ -123,7 +123,7 @@ export default function SiteMapPage() {
           },
         }}
       />
-      <main id="main-content" className="mx-auto w-full max-w-[1120px] px-5 py-16 sm:px-6 lg:py-24">
+      <main id="main-content" className="public-container py-16 lg:py-24">
         <header className="max-w-3xl">
           <p className="wl-eyebrow">SITE MAP</p>
           <h1 className="mt-4 font-product-display text-5xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">

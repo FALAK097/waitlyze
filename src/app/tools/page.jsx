@@ -32,7 +32,7 @@ export const metadata = {
   },
 };
 
-const CONTAINER = "mx-auto w-full max-w-[1120px] px-5 sm:px-6";
+const CONTAINER = "public-container";
 
 export default function LaunchLabHubPage() {
   const allTools = listTools();

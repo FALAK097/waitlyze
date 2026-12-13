@@ -40,7 +40,7 @@ export async function generateMetadata({ params }) {
   };
 }
 
-const containerClasses = "mx-auto w-full max-w-[1120px] px-[18px]";
+const containerClasses = "public-container";
 
 export default async function BlogTagPage({ params }) {
   const { tag: slug } = await params;

@@ -152,7 +152,7 @@ export function McpClientSetup() {
         type="button"
         onClick={copyConfig}
         disabled={!code}
-        className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-black"
+        className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-product-text-primary bg-product-accent-solid px-4 py-2.5 text-sm font-semibold text-product-accent-label transition-colors hover:bg-product-accent-hover"
       >
         <HugeiconsIcon icon={copied ? Tick01Icon : Copy01Icon} size={16} aria-hidden="true" />
         {copied ? "Copied configuration" : "Copy configuration"}

@@ -2,20 +2,20 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function WaitlistSettingsLoading() {
   return (
-    <div className="mx-auto w-full max-w-280" aria-busy="true">
-      <div className="flex items-start gap-8 max-[760px]:flex-col max-[760px]:gap-8 lg:gap-12 xl:gap-18">
+    <div className="w-full min-w-0" aria-busy="true">
+      <div className="flex items-start gap-8 max-md:flex-col max-md:gap-8 lg:gap-12 xl:gap-18">
         <aside
-          className="sticky top-6 w-52.5 min-w-0 shrink-0 max-[760px]:static max-[760px]:w-full"
+          className="sticky top-6 w-52.5 min-w-0 shrink-0 max-md:static max-md:w-full"
           aria-hidden="true"
         >
-          <nav className="grid gap-1 max-[760px]:grid-cols-2 max-[760px]:gap-1.5">
+          <nav className="grid gap-1 max-md:grid-cols-2 max-md:gap-1.5">
             {[0, 1, 2, 3].map((item) => (
               <Skeleton key={item} className="h-11 w-full rounded-lg" />
             ))}
           </nav>
         </aside>
-        <div className="max-w-190 min-w-0 flex-1" aria-hidden="true">
-          <header className="mb-9 max-[760px]:mb-6">
+        <div className="min-w-0 flex-1" aria-hidden="true">
+          <header className="mb-9 max-md:mb-6">
             <Skeleton className="h-6 w-44" />
             <Skeleton className="mt-2 h-4 w-3/5" />
           </header>

@@ -1,8 +1,10 @@
 ## Unreleased
 
+- **Consistent layouts and actions.** Public pages align with the navigation. Workspace pages use the available desktop width, with clearer tablet navigation and brand-colored action buttons.
+
 ### Waitlists and forms in one workspace
 
-- **More form starters.** Use customer feedback, feature request, bug report, client intake, volunteer application and research survey templates. The template finder now recognizes these workflows, and form templates can be tried before signing in.
+- **More form starters.** Use customer feedback, feature request, bug report, client intake, volunteer application and research survey templates. Form templates can be tried before signing in.
 - **Clearer product guides and previews.** Updated the feature pages, product screenshots and getting-started guides for both forms and waitlists.
 
 - **Projects for waitlists and forms.** Create and manage waitlists, contact forms, applications, and surveys together, with templates and separate response views.

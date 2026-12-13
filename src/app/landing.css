@@ -6,7 +6,7 @@
   font-family: var(--wl-body), sans-serif;
 }
 .wl-root {
-  max-width: 1120px;
+  max-width: var(--public-max-width);
   margin-inline: auto;
 }
 .wl-landing h1,
@@ -20,10 +20,10 @@
   outline-offset: 4px;
 }
 .wl-hero {
-  padding: clamp(68px, 7vw, 110px) 18px 0;
+  padding: clamp(68px, 7vw, 110px) var(--public-gutter) 0;
 }
 .wl-hero-copy {
-  padding-inline: clamp(0px, 1.3vw, 16px);
+  padding-inline: 0;
 }
 .wl-source-pill {
   display: inline-flex;
@@ -51,8 +51,8 @@
   gap: 6px;
   border-radius: 100px;
   padding: 0 10px;
-  background: var(--wl-ink);
-  color: oklch(0.99 0.002 245);
+  background: var(--product-bg-inset);
+  color: var(--product-text-primary);
   white-space: nowrap;
 }
 .wl-source-pill svg {
@@ -188,7 +188,7 @@
   border-radius: 12px 12px 0 0;
 }
 .wl-section {
-  padding: clamp(80px, 9vw, 120px) 18px;
+  padding: clamp(80px, 9vw, 120px) var(--public-gutter);
   scroll-margin-top: 72px;
 }
 .wl-section-heading {
@@ -442,7 +442,7 @@
   text-underline-offset: 3px;
 }
 .wl-final-wrap {
-  padding: 22px 18px 88px;
+  padding: 22px var(--public-gutter) 88px;
 }
 .wl-feature-grid {
   display: grid;

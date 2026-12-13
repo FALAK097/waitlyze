@@ -59,7 +59,10 @@ export default async function FeatureDetailPage({ params }) {
     <PublicShell>
       <SiteStructuredData faqs={faqs} />
       <main id="main-content" className="wl-landing wl-root">
-        <section className="px-5 pt-12 pb-10 md:pt-16" aria-labelledby="feat-detail-title">
+        <section
+          className="public-container pt-12 pb-10 md:pt-16"
+          aria-labelledby="feat-detail-title"
+        >
           <div className="wl-hero-copy">
             <nav aria-label="Breadcrumb" className="mb-4 text-xs text-product-text-secondary">
               <Link href="/features" className="underline underline-offset-4">

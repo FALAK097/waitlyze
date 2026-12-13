@@ -71,7 +71,10 @@ export default async function GlossaryDetailPage({ params }) {
         ]}
       />
       <main id="main-content" className="wl-landing wl-root">
-        <section className="px-5 pt-12 pb-12 md:pt-16" aria-labelledby="glossary-term-title">
+        <section
+          className="public-container pt-12 pb-12 md:pt-16"
+          aria-labelledby="glossary-term-title"
+        >
           <div className="wl-hero-copy max-w-3xl">
             <nav aria-label="Breadcrumb" className="mb-4 text-xs text-product-text-secondary">
               <Link href="/glossary" className="underline underline-offset-4">

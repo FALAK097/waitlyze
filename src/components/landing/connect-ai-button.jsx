@@ -327,12 +327,14 @@ export function ConnectAiButton({ className = "" }) {
                   size="auto"
                   type="button"
                   onClick={handleCopyPrompt}
-                  className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-black active:scale-[0.99]"
+                  className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-product-text-primary bg-product-accent-solid px-4 py-2.5 text-xs font-semibold text-product-accent-label shadow-xs transition-all hover:bg-product-accent-hover active:scale-[0.99]"
                 >
                   <HugeiconsIcon
                     icon={copiedPrompt ? Tick01Icon : Copy01Icon}
                     size={14}
-                    className={copiedPrompt ? "text-emerald-400" : "text-white"}
+                    className={
+                      copiedPrompt ? "text-product-success-text" : "text-product-accent-label"
+                    }
                     aria-hidden="true"
                   />
                   <span>
@@ -398,12 +400,14 @@ export function ConnectAiButton({ className = "" }) {
                 size="auto"
                 type="button"
                 onClick={handleCopyConfig}
-                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-black active:scale-[0.99]"
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-product-text-primary bg-product-accent-solid px-4 py-2.5 text-xs font-semibold text-product-accent-label shadow-xs transition-all hover:bg-product-accent-hover active:scale-[0.99]"
               >
                 <HugeiconsIcon
                   icon={copiedConfig ? Tick01Icon : Copy01Icon}
                   size={14}
-                  className={copiedConfig ? "text-emerald-400" : "text-white"}
+                  className={
+                    copiedConfig ? "text-product-success-text" : "text-product-accent-label"
+                  }
                   aria-hidden="true"
                 />
                 <span>{copiedConfig ? "Copied configuration!" : "Copy configuration"}</span>

@@ -13,7 +13,7 @@ import { getRelatedTools, getToolBySlug } from "@/lib/tools/registry.mjs";
 
 import { ToolAnalyticsTracker } from "./tool-analytics-tracker";
 
-const CONTAINER = "mx-auto w-full max-w-[1120px] px-5 sm:px-6";
+const CONTAINER = "public-container";
 
 /**
  * Generates self-canonical Next.js metadata for any Launch Lab tool page.

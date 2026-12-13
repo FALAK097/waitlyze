@@ -17,6 +17,25 @@ body {
   overflow-x: clip;
 }
 
+/* Public pages share the navigation's content edges. */
+:root {
+  --public-max-width: 1120px;
+  --public-gutter: 20px;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --public-gutter: 24px;
+  }
+}
+
+.public-container {
+  width: 100%;
+  max-width: var(--public-max-width);
+  margin-inline: auto;
+  padding-inline: var(--public-gutter);
+}
+
 .product-ui {
   /* shadcn aliases are scoped to product consumers. */
   --background: var(--product-bg-page);

@@ -75,7 +75,7 @@ function AppShellControlsFallback() {
         aria-hidden="true"
       />
       <div
-        className="order-3 ms-auto size-11 rounded-full bg-product-bg-inset motion-safe:animate-pulse max-md:order-2"
+        className="order-3 ms-auto size-11 rounded-full bg-product-bg-inset motion-safe:animate-pulse max-lg:order-2"
         aria-hidden="true"
       />
     </>
@@ -115,7 +115,7 @@ async function AppLayoutData({ children }) {
 function AppLayoutFallback() {
   return (
     <div className={`product-ui min-h-dvh bg-product-bg-page ${publicFontClasses}`}>
-      <main className="mx-auto w-full max-w-7xl px-5 py-8 md:px-8">
+      <main className="w-full min-w-0 px-5 py-8 md:px-8">
         <ProductContentSkeleton label="Loading your workspace" variant="table" rows={5} />
       </main>
     </div>

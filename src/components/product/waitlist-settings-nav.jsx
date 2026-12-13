@@ -12,10 +12,10 @@ const sections = [
   { id: "delete", label: "Delete waitlist", icon: Delete02Icon, danger: true },
 ];
 
-const settingsNavClass = "grid gap-1 max-[760px]:grid-cols-2 max-[760px]:gap-1.5";
+const settingsNavClass = "grid gap-1 max-md:grid-cols-2 max-md:gap-1.5";
 
 const settingsNavLinkClass =
-  "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-item no-underline transition-colors duration-150 hover:bg-product-bg-inset max-[760px]:gap-2 max-[760px]:px-2.5";
+  "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-item no-underline transition-colors duration-150 hover:bg-product-bg-inset max-md:gap-2 max-md:px-2.5";
 
 export function WaitlistSettingsNavigation({ isForm, waitlistId, section = "referral" }) {
   return (

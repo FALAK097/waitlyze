@@ -144,7 +144,7 @@ export default function FeaturesPage() {
           },
         ]}
       />
-      <main id="main-content" className="mx-auto w-full max-w-[1120px] px-5 sm:px-6">
+      <main id="main-content" className="public-container">
         <header className="grid items-center gap-10 py-16 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14 lg:py-24">
           <div>
             <p className="wl-eyebrow">WAITLYZE FEATURES</p>

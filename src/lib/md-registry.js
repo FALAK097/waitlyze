@@ -929,7 +929,7 @@ ${faqsMd}`;
         {
           title: "Waitlyze Launch Lab",
           path: "/tools",
-          description: "All 14 free pre-launch tools",
+          description: "Free pre-launch tools",
         },
         {
           title: "Recommended Template",

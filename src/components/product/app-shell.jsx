@@ -125,7 +125,7 @@ function WorkspaceSwitcher({
     }
   }
   return (
-    <div className="max-w-75 min-w-0 max-md:max-w-none max-md:flex-1 [&>button]:max-w-full [&>button]:gap-2 [&>button[data-popup-open]_svg:last-child]:rotate-180">
+    <div className="max-w-75 min-w-0 max-lg:max-w-none max-lg:flex-1 [&>button]:max-w-full [&>button]:gap-2 [&>button[data-popup-open]_svg:last-child]:rotate-180">
       <DropdownMenu>
         <DropdownMenuTrigger
           render={<Button variant="ghost" />}
@@ -211,7 +211,7 @@ function AccountMenu({ user, avatar }) {
     }
   }
   return (
-    <div className="order-3 ms-auto flex shrink-0 items-center gap-2 max-md:order-2">
+    <div className="order-3 ms-auto flex shrink-0 items-center gap-2 max-lg:order-2">
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger
@@ -328,7 +328,7 @@ export function AppShellControls({
             )}
         </>
       )}
-      <div className="order-1 flex max-w-115 min-w-0 items-center gap-2 max-md:max-w-none max-md:flex-1">
+      <div className="order-1 flex max-w-115 min-w-0 items-center gap-2 max-lg:max-w-none max-lg:flex-1">
         <WorkspaceSwitcher
           workspaces={workspaces}
           selected={selectedWorkspace}
@@ -356,7 +356,7 @@ export function AppShellControls({
 export function AppShell({ children, headerControls }) {
   const pathname = usePathname();
   const navLinkClass = cn(
-    "inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-lg px-3 py-2 text-sm whitespace-nowrap text-product-text-secondary no-underline transition-colors duration-150 hover:bg-product-bg-inset hover:text-product-text-primary md:flex-none",
+    "inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-lg px-3 py-2 text-sm whitespace-nowrap text-product-text-secondary no-underline transition-colors duration-150 hover:bg-product-bg-inset hover:text-product-text-primary lg:flex-none",
   );
   return (
     <div className="min-h-dvh bg-white">
@@ -371,7 +371,7 @@ export function AppShell({ children, headerControls }) {
         <div
           className={cn(
             projectWidth(pathname),
-            "mx-auto flex min-h-18 items-center gap-4 px-8 py-3 max-[359px]:gap-2 max-[359px]:px-4 max-md:flex-wrap max-md:gap-3 max-md:px-5",
+            "mx-auto flex min-h-18 items-center gap-4 px-8 py-3 max-[359px]:gap-2 max-[359px]:px-4 max-lg:flex-wrap max-lg:gap-3 max-md:px-5",
           )}
         >
           <Link
@@ -388,7 +388,7 @@ export function AppShell({ children, headerControls }) {
           <div className="contents">{headerControls}</div>
           <nav
             aria-label="Main navigation"
-            className="order-2 ms-auto flex min-w-0 items-center gap-2 max-md:order-4 max-md:ms-0 max-md:me-0 max-md:w-full max-md:justify-between max-md:gap-1"
+            className="order-2 ms-auto flex min-w-0 items-center gap-2 max-lg:order-4 max-lg:ms-0 max-lg:me-0 max-lg:w-full max-lg:justify-between max-lg:gap-1"
           >
             <Link
               className={cn(

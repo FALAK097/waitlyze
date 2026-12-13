@@ -60,7 +60,7 @@ export default async function UseCaseDetailPage({ params }) {
     <PublicShell>
       <SiteStructuredData faqs={faqs} />
       <main id="main-content" className="wl-landing wl-root">
-        <section className="px-5 pt-12 pb-8 md:pt-16" aria-labelledby="uc-detail-title">
+        <section className="public-container pt-12 pb-8 md:pt-16" aria-labelledby="uc-detail-title">
           <div className="wl-hero-copy">
             <nav aria-label="Breadcrumb" className="mb-4 text-xs text-product-text-secondary">
               <Link href="/use-cases" className="underline underline-offset-4">
@@ -86,7 +86,7 @@ export default async function UseCaseDetailPage({ params }) {
                 templateId={item.templateId}
                 templateName={item.title}
                 kind={item.kind}
-                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-product-text-primary px-6 py-2.5 text-sm font-semibold text-product-bg-page"
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-product-text-primary bg-product-accent-solid px-6 py-2.5 text-sm font-semibold text-product-accent-label hover:bg-product-accent-hover"
               >
                 Use starter template free
               </UseTemplateButton>

@@ -264,7 +264,7 @@ export function WorkspaceBillingSettings({
   }
 
   return (
-    <div className="max-w-240 min-w-0 flex-1" aria-labelledby="settings-panel-heading">
+    <div className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
       <header className="mb-7">
         <h2 id="settings-panel-heading" className="mb-1.5!">
           Billing

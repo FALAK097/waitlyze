@@ -7,7 +7,6 @@ import TemplatePreview from "@/components/landing/template-preview";
 import { JsonLd } from "@/components/seo/json-ld";
 import { TemplatesFilterShell } from "@/components/templates/templates-filter-shell";
 import { UseTemplateButton } from "@/components/templates/use-template-button";
-import { TemplateFinderWidget } from "@/components/tools/widgets/template-finder-widget";
 import { Badge } from "@/components/ui/badge";
 import { absoluteUrl, breadcrumbNode } from "@/lib/seo-helpers";
 import { listTemplates } from "@/lib/templates/catalog.mjs";
@@ -41,7 +40,7 @@ export const metadata = {
   },
 };
 
-const containerClasses = "mx-auto w-full max-w-7xl px-4 sm:px-5 md:px-8 lg:px-12";
+const containerClasses = "public-container";
 const eyebrowClasses =
   "flex items-center gap-2 text-micro font-semibold tracking-widest text-product-text-secondary uppercase";
 
@@ -94,7 +93,7 @@ function TemplateCard({ template }) {
             templateId={template.id}
             templateName={template.name}
             kind={kind}
-            className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-md bg-product-text-primary px-4 py-2 text-caption font-semibold text-product-bg-page focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+            className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-md border border-product-text-primary bg-product-accent-solid px-4 py-2 text-caption font-semibold text-product-accent-label hover:bg-product-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
           >
             Use this template free
           </UseTemplateButton>
@@ -163,11 +162,6 @@ export default function TemplatesPage() {
           </div>
         </section>
         <section className={`${containerClasses} pb-18`} aria-label="Template gallery">
-          <TemplateFinderWidget
-            templates={templates}
-            mode="compact"
-            entrySurface="templates_gallery"
-          />
           <TemplatesFilterShell
             totalCount={templates.length}
             waitlistCount={waitlistTemplates.length}

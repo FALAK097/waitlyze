@@ -37,7 +37,7 @@ export default function Header() {
   ];
   return (
     <header className="sticky top-0 z-40 bg-product-bg-surface/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-16 w-full max-w-[1120px] items-center justify-between gap-3 px-5 sm:gap-6 sm:px-6">
+      <div className="public-container flex h-16 items-center justify-between gap-3 sm:gap-6">
         <Link
           href="/"
           aria-label="Waitlyze home"

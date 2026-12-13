@@ -76,7 +76,10 @@ export default function PricingPage() {
     <PublicShell>
       <SiteStructuredData faqs={pricingFaqs} />
       <main id="main-content" className="wl-landing wl-root">
-        <section className="px-[18px] pt-10 pb-2 md:pt-14" aria-labelledby="pricing-page-title">
+        <section
+          className="public-container pt-10 pb-2 md:pt-14"
+          aria-labelledby="pricing-page-title"
+        >
           <div className="wl-hero-copy">
             <p className="wl-eyebrow">PRICING FOR WAITLISTS & FORMS</p>
             <h1

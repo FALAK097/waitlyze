@@ -34,7 +34,7 @@ async function SelectedSettings({
   const canManage = ["OWNER", "ADMIN"].includes(role);
   if (section === "api-keys")
     return (
-      <section className="max-w-190 min-w-0 flex-1" aria-labelledby="settings-panel-heading">
+      <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
         <header className="mb-8">
           <h2 id="settings-panel-heading" className="mb-1.5!">
             API keys
@@ -54,8 +54,8 @@ async function SelectedSettings({
     );
   if (section === "profile")
     return (
-      <section className="max-w-190 min-w-0 flex-1" aria-labelledby="settings-panel-heading">
-        <header className="mb-9 max-[760px]:mb-6">
+      <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
+        <header className="mb-9 max-md:mb-6">
           <h2 id="settings-panel-heading" className="mb-1.5!">
             Profile
           </h2>
@@ -107,8 +107,8 @@ async function SelectedSettings({
       getWorkspaceEntitlements(prisma, workspace.id),
     ]);
     return (
-      <section className="max-w-190 min-w-0 flex-1" aria-labelledby="settings-panel-heading">
-        <header className="mb-9 max-[760px]:mb-6">
+      <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
+        <header className="mb-9 max-md:mb-6">
           <h2 id="settings-panel-heading" className="mb-1.5!">
             Members
           </h2>
@@ -163,7 +163,7 @@ async function SelectedSettings({
       );
     }
     return (
-      <section className="max-w-190 min-w-0 flex-1" aria-labelledby="settings-panel-heading">
+      <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
         <AuditLog
           events={events.map((event) => ({
             ...event,
@@ -178,8 +178,8 @@ async function SelectedSettings({
   if (section === "workspace") {
     const isOwner = role === "OWNER";
     return (
-      <section className="max-w-190 min-w-0 flex-1" aria-labelledby="settings-panel-heading">
-        <header className="mb-9 max-[760px]:mb-6">
+      <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
+        <header className="mb-9 max-md:mb-6">
           <h2 id="settings-panel-heading" className="mb-1.5!">
             Workspace
           </h2>
@@ -330,10 +330,10 @@ export default async function SettingsPage({ searchParams }) {
     ? { ...currentContext, workspace: requestedWorkspace }
     : currentContext;
   return (
-    <div className="mx-auto w-full max-w-280">
-      <div className="flex items-start gap-8 max-[760px]:flex-col max-[760px]:items-stretch max-[760px]:gap-8 lg:gap-12 xl:gap-18">
-        <aside className="sticky top-6 w-52.5 min-w-0 shrink-0 max-[760px]:static max-[760px]:w-full">
-          <h1 className="mt-0! mb-7.5! text-xl! max-[760px]:mb-4!">Settings</h1>
+    <div className="w-full min-w-0">
+      <div className="flex items-start gap-8 max-md:flex-col max-md:items-stretch max-md:gap-8 lg:gap-12 xl:gap-18">
+        <aside className="sticky top-6 w-52.5 min-w-0 shrink-0 max-md:static max-md:w-full">
+          <h1 className="mt-0! mb-7.5! text-xl! max-md:mb-4!">Settings</h1>
           <SettingsSectionNavigation section={section} workspaceId={context.workspace.id} />
         </aside>
         <Suspense key={`${context.workspace.id}:${section}`} fallback={<SettingsPanelSkeleton />}>

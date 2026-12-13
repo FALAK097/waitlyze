@@ -158,108 +158,6 @@ export const TOOLS_REGISTRY = Object.freeze([
     ],
   },
   {
-    slug: "waitlist-template-finder",
-    path: "/tools/waitlist-template-finder",
-    title: "Form and Waitlist Template Finder",
-    shortTitle: "Template Finder",
-    category: "copy-forms",
-    priority: "P0",
-    version: "1.0",
-    targetJob:
-      "Find a form starter for feedback, applications or requests, or a waitlist layout for your launch.",
-    seoTitle: "Free Form and Waitlist Template Finder",
-    seoDescription:
-      "Find a form template for feedback, research, applications or intake, or match a waitlist layout to your launch, assets and style.",
-    directAnswer:
-      "The Template Finder matches form workflows to relevant question starters. For waitlists, it ranks layouts by product category, signup goal, visual assets and style. Preview a recommendation and open it as a private draft in the builder.",
-    ctaLabel: "Use this template & layout in Waitlyze",
-    recommendedTemplateId: "saas",
-    relatedBlogSlugs: ["waitlist-landing-page-examples", "how-to-build-a-waitlist"],
-    privacyNotice:
-      "All template matching runs deterministically in your browser with no account required.",
-    howItWorks: {
-      heading: "How your best templates are picked",
-      summary:
-        "Choose a form workflow for matching questions, or use the four launch preferences to rank waitlist layouts.",
-      formula:
-        "Match score (out of 100): Product Type (40) + Visuals You Have (25) + Signup Goal (20) + Style (15).",
-      items: [
-        {
-          label: "Product Type (40 pts)",
-          detail:
-            "Matches page sections to what you are launching, like workflow steps for developer tools or schedule blocks for events.",
-        },
-        {
-          label: "Visuals You Have (25 pts)",
-          detail:
-            "Avoids awkward empty image boxes by prioritizing clean, text-led layouts when you don't have screenshots or a demo video yet.",
-        },
-        {
-          label: "Signup Goal (20 pts)",
-          detail:
-            "Pre-configures referral queues, milestone reward blocks, or extra beta intake questions based on how you want to grow.",
-        },
-        {
-          label: "Look & Feel (15 pts)",
-          detail:
-            "Matches your preferred vibe—clean editorial, dark technical, high-contrast bold, or warm consumer.",
-        },
-      ],
-    },
-    workedExample: {
-      title: "Example match: Text-only developer tool",
-      summary:
-        "A solo founder launching a developer API without screenshots yet, using a referral queue to reward early sharers.",
-      metrics: [
-        { label: "Top pick (#1)", value: "Developer (94% match)" },
-        { label: "Runner-up (#2)", value: "Simple (82% match)" },
-        { label: "Auto-adjustment", value: "Hides empty media block, turns on referrals" },
-        { label: "Suggested form", value: "Email + 1 quick dropdown" },
-      ],
-    },
-    interpretationGuide: [
-      {
-        band: "85–99% · Best match",
-        guidance:
-          "Ready to use right out of the box. Just swap in your product name, headline, and FAQs before publishing.",
-      },
-      {
-        band: "70–84% · Great backup",
-        guidance:
-          "A solid option if you like its visual style more—simply hide any section you don't need yet.",
-      },
-      {
-        band: "Launching with zero visuals?",
-        guidance:
-          "Pick Simple or Blank. A clean, focused headline and email box converts much better than a long page with missing images.",
-      },
-    ],
-    methodology: {
-      author: "Waitlyze Product Team",
-      reviewer: "Falak Gala",
-      updatedAt: TOOLS_UPDATED_DATE,
-      sources: ["Waitlyze forms and waitlist catalog (src/lib/templates/catalog.mjs)"],
-      changelog: "v1.1: Form workflow recommendations alongside four-axis waitlist scoring.",
-    },
-    faqs: [
-      {
-        question: "Can I switch templates later after creating my waitlist?",
-        answer:
-          "Yes. Inside the Waitlyze Builder you can swap templates, toggle individual sections on or off, and adjust colors or fonts as a private draft before publishing.",
-      },
-      {
-        question: "Are form and waitlist templates free to use?",
-        answer:
-          "Yes. Every template is included on Free: one workspace, one waitlist, three forms and 500 visible responses per UTC calendar month. Collection continues beyond that allowance; older overflow stays locked until upgrade. No credit card is required.",
-      },
-      {
-        question: "Should I pick a short or long waitlist template?",
-        answer:
-          "Use a short single-screen template when traffic already knows you (social followers, newsletters). Use a structured template with proof and FAQs when visitors arrive cold from search or ads.",
-      },
-    ],
-  },
-  {
     slug: "viral-coefficient-calculator",
     path: "/tools/viral-coefficient-calculator",
     title: "Viral Waitlist Growth Calculator",
@@ -1781,7 +1679,7 @@ const BLOG_TO_TOOLS = Object.freeze({
     "waitlist-landing-page-grader",
     "waitlist-landing-page-generator",
   ],
-  "waitlist-landing-page-examples": ["waitlist-landing-page-generator", "waitlist-template-finder"],
+  "waitlist-landing-page-examples": ["waitlist-landing-page-generator"],
   "landing-page-seo-for-waitlists": ["waitlist-landing-page-grader"],
   "nextjs-waitlist-seo-guide": ["waitlist-embed-generator", "waitlist-landing-page-grader"],
   "waitlist-launch-day-playbook": ["product-launch-checklist", "email-deliverability-checker"],
@@ -1790,7 +1688,7 @@ const BLOG_TO_TOOLS = Object.freeze({
   "waitlist-email-sequence": ["waitlist-email-generator", "email-deliverability-checker"],
   "waitlist-email-templates": ["waitlist-email-generator"],
   "utm-tracking-for-waitlist-campaigns": ["waitlist-utm-builder"],
-  "how-to-build-a-waitlist": ["waitlist-template-finder", "waitlist-embed-generator"],
+  "how-to-build-a-waitlist": ["waitlist-embed-generator"],
   "common-waitlist-mistakes": ["waitlist-health-check", "waitlist-landing-page-grader"],
   "how-long-should-a-waitlist-run": ["product-launch-checklist", "viral-coefficient-calculator"],
   "waitlist-case-studies-famous-launches": ["waitlist-benchmarks", "viral-coefficient-calculator"],

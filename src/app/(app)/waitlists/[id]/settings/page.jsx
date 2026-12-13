@@ -60,8 +60,8 @@ function SelectedWaitlistSettings({
 }) {
   if (section === "domain")
     return (
-      <section className="max-w-190 min-w-0 flex-1" aria-labelledby="settings-panel-heading">
-        <header className="mb-9 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 max-[760px]:mb-6 [&>div]:min-w-0">
+      <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
+        <header className="mb-9 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 max-md:mb-6 [&>div]:min-w-0">
           <div>
             <h2 id="settings-panel-heading" className="mb-1.5!">
               Custom domain
@@ -89,8 +89,8 @@ function SelectedWaitlistSettings({
     );
   if (section === "delete")
     return (
-      <section className="max-w-190 min-w-0 flex-1" aria-labelledby="settings-panel-heading">
-        <header className="mb-9 max-[760px]:mb-6">
+      <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
+        <header className="mb-9 max-md:mb-6">
           <h2 id="settings-panel-heading" className="mb-1.5!">
             Delete {waitlist.kind === "FORM" ? "form" : "waitlist"}
           </h2>
@@ -114,8 +114,8 @@ function SelectedWaitlistSettings({
       </section>
     );
   return (
-    <section className="max-w-190 min-w-0 flex-1" aria-labelledby="settings-panel-heading">
-      <header className="mb-9 max-[760px]:mb-6">
+    <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
+      <header className="mb-9 max-md:mb-6">
         <h2 id="settings-panel-heading" className="mb-1.5!">
           Referral sharing
         </h2>
@@ -164,15 +164,15 @@ export default async function WaitlistSettings({ params, searchParams }) {
   const domainAvailable = Boolean(env.CLOUDFLARE_API_TOKEN && env.CLOUDFLARE_ZONE_ID);
   const blueprintToolMeta = claimedBlueprint ? getToolBySlug(claimedBlueprint.toolSlug) : null;
   return (
-    <div className="mx-auto w-full max-w-280">
+    <div className="w-full min-w-0">
       {claimedBlueprint ? (
         <OriginatingBlueprintBanner
           blueprint={claimedBlueprint}
           toolTitle={blueprintToolMeta?.shortTitle}
         />
       ) : null}
-      <div className="flex items-start gap-8 max-[760px]:flex-col max-[760px]:gap-8 lg:gap-12 xl:gap-18">
-        <aside className="sticky top-6 w-52.5 min-w-0 shrink-0 max-[760px]:static max-[760px]:w-full">
+      <div className="flex items-start gap-8 max-md:flex-col max-md:gap-8 lg:gap-12 xl:gap-18">
+        <aside className="sticky top-6 w-52.5 min-w-0 shrink-0 max-md:static max-md:w-full">
           <WaitlistSettingsNavigation isForm={isForm} waitlistId={waitlist.id} section={section} />
         </aside>
         <SelectedWaitlistSettings

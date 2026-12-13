@@ -212,12 +212,12 @@ export function PublishAndShare({
   };
 
   return (
-    <div className="mx-auto w-full max-w-280">
-      <div className="flex items-start gap-8 max-[760px]:flex-col lg:gap-12 xl:gap-18">
-        <aside className="sticky top-6 w-52.5 min-w-0 shrink-0 max-[760px]:static max-[760px]:w-full">
+    <div className="w-full min-w-0">
+      <div className="flex items-start gap-8 max-md:flex-col lg:gap-12 xl:gap-18">
+        <aside className="sticky top-6 w-52.5 min-w-0 shrink-0 max-md:static max-md:w-full">
           <nav
             aria-label="Publish and share sections"
-            className="grid gap-1 max-[760px]:grid-cols-2 max-[760px]:gap-1.5"
+            className="grid gap-1 max-md:grid-cols-2 max-md:gap-1.5"
           >
             {sections.map(({ id, label, icon }) => (
               <Button
@@ -235,8 +235,8 @@ export function PublishAndShare({
           </nav>
         </aside>
 
-        <section className="max-w-190 min-w-0 flex-1" aria-labelledby="publish-panel-heading">
-          <header className="mb-9 max-[760px]:mb-6">
+        <section className="min-w-0 flex-1" aria-labelledby="publish-panel-heading">
+          <header className="mb-9 max-md:mb-6">
             <h2 id="publish-panel-heading" className="mb-1.5!">
               {panelCopy[section].title}
             </h2>

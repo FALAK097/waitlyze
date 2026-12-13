@@ -22,7 +22,7 @@ const buttonVariants = cva(
         "product-ghost":
           "border border-transparent bg-transparent text-product-text-secondary transition-colors hover:bg-product-bg-inset hover:text-product-text-primary focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900 active:not-aria-[haspopup]:translate-y-0 aria-[current=page]:bg-product-bg-inset aria-[current=page]:text-product-text-primary aria-[pressed=true]:bg-product-bg-inset aria-[pressed=true]:font-medium aria-[pressed=true]:text-product-text-primary",
         "builder-toolbar":
-          "border-0 bg-transparent text-white/70 transition-colors hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none disabled:opacity-30",
+          "border-0 bg-transparent text-product-text-secondary transition-colors hover:bg-product-bg-inset hover:text-product-text-primary focus-visible:ring-2 focus-visible:ring-product-focus focus-visible:outline-none disabled:opacity-30",
         "builder-drag-handle":
           "cursor-grab border-0 bg-transparent text-product-text-muted transition-colors hover:bg-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-product-focus active:cursor-grabbing active:not-aria-[haspopup]:translate-y-0",
         "product-card-danger": `${productCardBase} bg-product-danger-bg text-product-danger-text hover:brightness-95`,
@@ -32,7 +32,7 @@ const buttonVariants = cva(
         "product-outline":
           "border-product-border-subtle bg-product-bg-surface text-product-text-primary transition-colors hover:border-product-text-secondary hover:bg-product-bg-inset focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900",
         "product-apply":
-          "bg-foreground text-background hover:not-disabled:bg-foreground hover:not-disabled:text-background hover:not-disabled:opacity-90 disabled:cursor-not-allowed disabled:opacity-45",
+          "border-product-text-primary bg-product-accent-solid text-product-accent-label hover:not-disabled:bg-product-accent-hover disabled:cursor-not-allowed disabled:opacity-45",
         "product-accent":
           "border-product-text-primary bg-product-accent-solid text-product-text-primary hover:border-product-text-primary hover:bg-product-accent-hover disabled:cursor-wait disabled:opacity-65",
         "product-auth-outline":
@@ -116,7 +116,7 @@ const buttonVariants = cva(
         "builder-toolbar": "size-11 rounded-md p-0",
         "builder-drag-handle": "size-11 shrink-0 touch-none rounded-md p-0",
         "navigation-item":
-          "h-auto min-h-11 w-full min-w-0 justify-start gap-3 px-3 py-2.5 text-item font-normal whitespace-normal aria-[current=page]:font-medium max-[760px]:gap-2 max-[760px]:px-2.5",
+          "h-auto min-h-11 w-full min-w-0 justify-start gap-3 px-3 py-2.5 text-item font-normal whitespace-normal aria-[current=page]:font-medium max-md:gap-2 max-md:px-2.5",
         card: "h-auto w-full flex-wrap items-start justify-between gap-4 rounded-lg border-0 px-3 py-2.5 text-left font-normal whitespace-normal",
         "auth-provider": "h-auto min-h-12 gap-3 px-4 text-sm",
         "font-category": "h-auto min-h-7 shrink-0 px-2.5 text-micro font-normal capitalize",

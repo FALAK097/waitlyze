@@ -559,7 +559,7 @@ export function SnapshotPageBuilder({
   const renderBlockToolbar = (section) => {
     const index = snapshot.sections.findIndex((item) => item.id === section.id);
     return (
-      <div className="absolute top-2 left-2 z-10 hidden items-center gap-0.5 rounded-lg bg-product-text-primary p-1 shadow-canvas group-focus-within:flex group-hover:flex group-data-[selected=true]:flex">
+      <div className="absolute top-2 left-2 z-10 hidden items-center gap-0.5 rounded-lg border border-product-border-subtle bg-product-bg-surface p-1 shadow-canvas group-focus-within:flex group-hover:flex group-data-[selected=true]:flex">
         <span className="rounded-md bg-product-accent-solid px-2 py-1 text-micro font-bold text-product-text-primary">
           {names[section.type]}
         </span>
@@ -852,10 +852,10 @@ export function SnapshotPageBuilder({
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
       </p>
-      <header className="flex min-h-14 flex-wrap items-center gap-x-5 gap-y-2 px-2 pb-3 max-[760px]:pt-2">
+      <header className="flex min-h-14 flex-wrap items-center gap-x-5 gap-y-2 px-2 pb-3 max-md:pt-2">
         <nav
           aria-label="Builder surfaces"
-          className="flex min-w-0 flex-1 gap-5.5 overflow-x-auto max-[760px]:basis-full max-sm:justify-between max-sm:gap-1"
+          className="flex min-w-0 flex-1 gap-5.5 overflow-x-auto max-md:basis-full max-sm:justify-between max-sm:gap-1"
         >
           {[
             ["page", isForm ? "Form" : "Page"],
@@ -874,7 +874,7 @@ export function SnapshotPageBuilder({
             </Button>
           ))}
         </nav>
-        <div className="flex flex-1 items-center justify-end gap-1 max-[760px]:order-2 max-[760px]:w-full max-[760px]:flex-wrap max-[760px]:justify-start [&>*]:shrink-0">
+        <div className="flex flex-1 items-center justify-end gap-1 max-md:order-2 max-md:w-full max-md:flex-wrap max-md:justify-start [&>*]:shrink-0">
           <span
             className="text-micro text-product-text-secondary max-sm:sr-only"
             role="status"
