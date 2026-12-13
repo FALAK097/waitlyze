@@ -3,7 +3,7 @@ import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { audienceVisibility } from "@/lib/billing/audience-visibility.mjs";
 import { env } from "@/lib/env.mjs";
 import prisma from "@/lib/prisma";
-import { r2 } from "@/lib/r2";
+import { privateUploadsBucket, r2 } from "@/lib/r2";
 import { campaignRouteAccess } from "@/lib/workspaces/campaign-route-access.mjs";
 
 export async function GET(request) {
@@ -44,8 +44,13 @@ export async function GET(request) {
   )
     return missing();
   try {
-    const object = await r2.send(new GetObjectCommand({ Bucket: bucket, Key: file.key }));
-    return new Response(object.Body.transformToWebStream(), {
+    const privateBucket = privateUploadsBucket();
+    const object = privateBucket
+      ? await privateBucket.get(file.key)
+      : await r2.send(new GetObjectCommand({ Bucket: bucket, Key: file.key }));
+    if (!object) return missing();
+    const body = privateBucket ? object.body : object.Body.transformToWebStream();
+    return new Response(body, {
       headers: {
         "Cache-Control": "private, no-store",
         "Content-Type": "application/octet-stream",

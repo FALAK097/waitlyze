@@ -25,6 +25,7 @@
   ],
   "r2_buckets": [
     { "binding": "WAITLYZE_UPLOADS", "bucket_name": "waitlyze" },
+    { "binding": "WAITLYZE_PRIVATE_UPLOADS", "bucket_name": "waitlyze-private-uploads" },
     {
       "binding": "NEXT_INC_CACHE_R2_BUCKET",
       "bucket_name": "waitlyze-next-cache",
@@ -55,6 +56,7 @@
     "NODE_ENV": "production",
     "BETTER_AUTH_URL": "https://waitlyze.com",
     "APP_ROOT_DOMAIN": "waitlyze.com",
+    "R2_PRIVATE_BUCKET_NAME": "waitlyze-private-uploads",
     "CLOUDFLARE_ZONE_ID": "0a0152727cd71fe7985bb5cdaa2ca789",
     "CLOUDFLARE_CUSTOM_HOSTNAME_TARGET": "customers.waitlyze.com",
     "NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN": "phc_vfaMAZVH3zqkvQmHiAbNij5CBFaXgWh4yB7HZYRJJk7p",
