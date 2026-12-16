@@ -114,4 +114,51 @@ export const FORM_STARTERS = [
       field("improvement", "What would a better experience look like?", "textarea"),
     ],
   },
+  {
+    id: "form-beta-feedback",
+    name: "Beta tester feedback",
+    seoTitle: "Free Beta Tester Feedback Form Template",
+    category: "Forms · Product",
+    description:
+      "Find out what testers tried, where they got stuck and whether they want a follow-up.",
+    mode: "classic",
+    anonymous: false,
+    bestFor: ["Private betas", "Usability testing", "First-session feedback"],
+    questions: [
+      field("task", "What did you try to do today?", "textarea", { required: true }),
+      field("outcome", "How far did you get?", "select", {
+        required: true,
+        options: ["Finished on my own", "Finished with help", "Could not finish"],
+      }),
+      field("blocker", "Which step, if any, slowed you down?", "textarea"),
+      field("follow-up", "May we email you about this session?", "select", {
+        required: true,
+        options: ["Yes", "No"],
+      }),
+    ],
+  },
+  {
+    id: "form-product-market-fit",
+    name: "Product-market fit survey",
+    seoTitle: "Free Product-Market Fit Survey Template",
+    category: "Forms · Research",
+    description: "Ask active users what they would miss and what they would use instead.",
+    mode: "conversational",
+    anonymous: true,
+    bestFor: ["Active user research", "Product positioning", "Customer interviews"],
+    questions: [
+      field("loss", "How would you feel if you could no longer use this product?", "select", {
+        required: true,
+        options: [
+          "Very disappointed",
+          "Somewhat disappointed",
+          "Not disappointed",
+          "I no longer use it",
+        ],
+      }),
+      field("job", "What do you use it for most often?", "textarea", { required: true }),
+      field("benefit", "What would you miss most?", "textarea"),
+      field("alternative", "What would you use instead?", "textarea"),
+    ],
+  },
 ];

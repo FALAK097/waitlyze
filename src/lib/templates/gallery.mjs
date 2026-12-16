@@ -243,7 +243,7 @@ const gallery = {
         }[item.mode],
         useCase: item.description,
         bestFor: item.bestFor,
-        seoTitle: "Free " + item.name + " Form Template",
+        seoTitle: item.seoTitle ?? "Free " + item.name + " Form Template",
         seoDescription:
           item.description + " Customize the questions, preview and publish with Waitlyze.",
       },
