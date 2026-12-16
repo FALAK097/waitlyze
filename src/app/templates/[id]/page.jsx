@@ -54,6 +54,18 @@ const containerClasses = "public-container";
 const eyebrowClasses =
   "flex items-center gap-2 text-micro font-semibold tracking-widest text-product-text-secondary uppercase";
 
+const templateGuides = {
+  "form-beta-application": ["choose-beta-testers", "Choose testers from your waitlist"],
+  "form-beta-feedback": [
+    "beta-tester-feedback-questions",
+    "Turn first-session feedback into fixes",
+  ],
+  "form-product-market-fit": [
+    "product-market-fit-survey-results",
+    "Interpret a small survey sample",
+  ],
+};
+
 export default async function TemplateDetailPage({ params }) {
   const { id } = await params;
   if (!isTemplateId(id)) notFound();
@@ -62,6 +74,7 @@ export default async function TemplateDetailPage({ params }) {
   const meta = getGalleryMeta(id);
   const isForm = template.kind === "FORM" || isFormTemplateId(id);
   const projectKind = isForm ? "FORM" : "WAITLIST";
+  const guide = templateGuides[id];
   const customQuestions = Array.isArray(template.snapshot.form?.customFields)
     ? template.snapshot.form.customFields
     : [];
@@ -253,6 +266,13 @@ export default async function TemplateDetailPage({ params }) {
                     <li key={question.id}>{question.label}</li>
                   ))}
                 </ol>
+                {guide && (
+                  <p className="mt-3">
+                    <Link className="underline underline-offset-4" href={`/blog/${guide[0]}`}>
+                      {guide[1]}
+                    </Link>
+                  </p>
+                )}
                 {id === "form-beta-application" && (
                   <Link
                     className="mt-3 inline-block underline underline-offset-4"
