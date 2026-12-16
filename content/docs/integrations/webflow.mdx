@@ -1,12 +1,15 @@
 ---
 title: Add Waitlyze to Webflow
-description: Embed a published Waitlyze waitlist form in a Webflow site.
+description: Embed a Waitlyze waitlist or form in Webflow, forward referral and UTM parameters automatically, and verify live submissions.
 ---
 
-1. Publish your form or waitlist in Waitlyze and copy its snippet from **Builder → Share → Embed**.
-2. In Webflow, add an **Embed** element where the form should appear.
-3. Paste the complete snippet, including the `waitlyze-widget` element and script, then publish the Webflow site.
-4. Open the live page and submit a test address. Confirm it appears in the waitlist's **Audience**.
+Embed a published Waitlyze waitlist or conversational form on any Webflow page without custom backend code. The embed script automatically forwards referral codes (`?r=CODE`) and UTM campaign parameters from your Webflow page URL into the form.
+
+## Step 1: Copy your embed snippet
+
+1. Open your published waitlist or form in Waitlyze and go to **Builder → Share → Embed**.
+2. Choose **Inline** (to place the form directly inside a section) or a popup/floating button mode.
+3. Copy the complete snippet, including both the `waitlyze-widget` container and the `embed.js` script:
 
 ```html
 <div class="waitlyze-widget" data-key-id="YOUR_WAITLIST_ID">
@@ -15,4 +18,34 @@ description: Embed a published Waitlyze waitlist form in a Webflow site.
 <script src="https://waitlyze.com/js/embed.js" defer></script>
 ```
 
-The form renders in an isolated, auto-sizing frame. Style it in Waitlyze's Brand settings. Referral and UTM parameters from the page URL are forwarded automatically. See [Hosted pages and embeds](/docs/embed) for details and [Troubleshooting](/docs/troubleshooting) if the frame is blank.
+## Step 2: Add the Embed element in Webflow
+
+1. In Webflow Designer, drag a **Code Embed** element into the section where the form should appear.
+2. Paste the full snippet and click **Save & Close**.
+3. Give the parent container a clean max-width (for example, `560px` for a single-column waitlist form) and avoid setting a fixed height—the Waitlyze frame resizes itself automatically as respondents move through steps or see validation messages.
+4. Click **Publish** to push the changes to your staging (`*.webflow.io`) or custom domain. Custom scripts do not execute inside Webflow Designer's preview canvas.
+
+## Step 3: Verify submissions and referral attribution
+
+Before sharing the page publicly, run one end-to-end test on the published Webflow URL:
+
+1. Open your published Webflow page with test referral and UTM parameters appended:
+   `https://your-site.webflow.io/?r=TESTCODE&utm_source=webflow-check&utm_medium=embed`
+2. Submit a test email address you control.
+3. If double opt-in is enabled, open the verification email and confirm the address.
+4. Open your Waitlyze project's **Audience** (or **Responses**) tab and verify three things:
+   - The new record appears with the submitted answers.
+   - `utm_source` (`webflow-check`) and `utm_medium` (`embed`) are recorded on the signup.
+   - If you tested with a real subscriber's referral code from `?r=...`, their referral count increments once the test address is verified.
+
+## How referral and UTM forwarding works
+
+Waitlyze's `embed.js` reads `r`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, and `utm_content` from `window.location.search` on your Webflow page and passes them to the isolated iframe automatically. You do not need extra hidden-field scripts in Webflow's site header.
+
+## Common Webflow issues
+
+- **Form does not appear in Webflow Designer preview:** Webflow disables third-party scripts inside Designer. Always test on the published `*.webflow.io` or custom domain.
+- **Double scrollbars or clipped confirmation screen:** Remove any fixed `height` or `overflow: hidden` rule on the Webflow Embed wrapper so the auto-resize message from Waitlyze can expand the container.
+- **Multiple embeds on one page:** You only need one `<script src="https://waitlyze.com/js/embed.js" defer></script>` tag per page; you can place multiple `<div class="waitlyze-widget" data-key-id="...">` blocks wherever needed.
+
+See [Hosted pages and embeds](/docs/embed) for prefill attributes and popup options, or [Troubleshooting](/docs/troubleshooting) if the frame stays blank.
