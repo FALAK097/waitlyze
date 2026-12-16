@@ -1,0 +1,85 @@
+---
+title: "What 20 SaaS Waitlists Ask Before Signup (December 2026 Study)"
+description: "An observational study of 20 live SaaS, AI, and developer-tool waitlists: field counts, qualification questions, referral copy, and downloadable source CSV."
+date: 2026-12-16T07:00:00Z
+author: Waitlyze Team
+tags:
+  - Launch
+  - Waitlist basics
+tldr: "Across 20 live SaaS and software waitlist pages inspected on December 16, 2026, exactly half (10 of 20) asked for an email address only, 3 asked for 2 fields, and 7 asked for 3 to 5 fields. None asked for more than 5 visible fields before signup."
+faqs:
+  - question: How many fields do most SaaS waitlists ask for before signup?
+    answer: "In our December 16, 2026 observation of 20 live SaaS and software waitlist pages, 10 of 20 (50%) asked for a single email field, 3 of 20 (15%) asked for 2 fields, and 7 of 20 (35%) asked for 3 to 5 fields. Zero pages in the sample asked for more than 5 visible fields."
+  - question: When should a waitlist ask for more than an email address?
+    answer: "Add 1 to 3 qualification questions when you plan to invite testers in small waves and need to group applicants by company, role, or workflow. Keep it to email only when your primary goal is measuring demand and encouraging referral sharing."
+  - question: Does this study prove that shorter waitlist forms convert better?
+    answer: "No. This is an observational study of public HTML pages, not private conversion analytics. It shows what live teams ask before signup, not which form converted at a higher rate."
+---
+
+Founders debating a pre-launch page usually split into two camps: ask for an email address only, or qualify every applicant before they join the list. Instead of repeating generic advice, we inspected 20 live SaaS, AI, and developer-tool waitlist pages on December 16, 2026 and recorded what each form actually asks before submit.
+
+You can download the full dataset—including every public URL and observation date—as a [CSV file](/research/saas-waitlist-signup-study-2026.csv).
+
+## Key findings from 20 live waitlist pages
+
+| Pattern observed | Count (n = 20) | Share |
+| --- | ---: | ---: |
+| Email only (1 visible field) | 10 | 50% |
+| Lightweight qualification (2 visible fields) | 3 | 15% |
+| Multi-field intake or application (3 to 5 visible fields) | 7 | 35% |
+| More than 5 visible fields | 0 | 0% |
+| Mentions referrals, rank, or priority access on page | 11 | 55% |
+| Asks for a name | 6 | 30% |
+| Asks for company, organization, or website | 5 | 25% |
+| Includes an open-text use-case or feedback box | 4 | 20% |
+| Mentions anti-spam, unsubscribe, or email verification | 6 | 30% |
+| Explicitly requests a work or company email | 3 | 15% |
+
+Three practical patterns stood out across the sample:
+
+1. **Five fields is the practical ceiling.** Even the most selective B2B and AI beta pages in the sample stopped at 5 visible fields (email, name, company, role, and one short use-case box). None put a long survey in front of the initial submit button.
+2. **Half of teams keep the first step to email only.** Ten of 20 pages collected only an email address—often pairing it with short copy about early access, rank, or priority waves.
+3. **Qualification focuses on routing, not demographics.** When teams added fields beyond email, they asked for a website or company (5 pages), a role or segment dropdown (3 pages), or a single open-text sentence about what the user wanted to accomplish (4 pages).
+
+## How to choose between 1 field and 3 to 5 fields
+
+Use the split in this sample as a workflow rule rather than a rigid formula:
+
+- **Start with 1 field (email only)** when you want to test landing page demand, run a referral queue, or invite everyone at once when you launch. You can always send a short follow-up survey later. See our [waitlist landing page examples](/blog/waitlist-landing-page-examples) and [open startup waitlist use case](/use-cases/startup-waitlists).
+- **Use 2 to 5 fields** when onboarding capacity is limited and you need to pick your first cohort deliberately—for example, inviting 25 testers from 200 signups. Pair a short [beta application form](/templates/form-beta-application) with a clear selection rubric; see [how to choose 25 beta testers from 200 signups](/blog/choose-beta-testers) and the [SaaS beta applications use case](/use-cases/saas-beta-applications).
+
+## Methodology, selection criteria, and limitations
+
+To avoid hand-picking only well-known brands, we queried recent public software and startup submissions referencing waitlists or early access via the public Hacker News search API on December 16, 2026, then fetched each live page and parsed its primary signup `<form>` HTML.
+
+- **Included:** Publicly reachable SaaS, AI, and software product pages with an active waitlist or early-access signup form returning HTTP 200 on December 16, 2026.
+- **Excluded before scoring:** News articles, blog changelogs, sales contact pages, games, login forms, newsletter-only footers, and unreachable URLs.
+- **Field counting rule:** Only visible respondent inputs (`input`, `select`, `textarea`) inside the primary waitlist form were counted. Hidden inputs, submit buttons, and anti-bot honeypot fields (observed on 2 of 20 pages) were excluded from the visible field count.
+- **Limitations:** A sample of 20 pages is small and skewed toward developer- and founder-facing software. Public HTML inspection cannot observe private conversion rates, post-signup onboarding questionnaires, or confirmation-screen referral prompts that appear only after submit.
+
+## Full observed sample (December 16, 2026)
+
+| Product domain | Visible fields | Fields asked | Model | Referral / priority copy |
+| --- | ---: | --- | --- | --- |
+| `kobopayments.com` | 1 | Email | Email-only waitlist | Yes |
+| `getlobster.dev` | 1 | Email | Email-only waitlist | No |
+| `thelingo.xyz` | 1 | Email | Email-only waitlist | Yes |
+| `merrai.co` | 1 | Email | Email-only waitlist | No |
+| `fleetlayer.ai` | 1 | Email | Email-only waitlist | No |
+| `getstreek.com` | 1 | Email | Email-only waitlist | No |
+| `interviewtrackr.com` | 1 | Email | Email-only waitlist | No |
+| `raypherlabs.tech` | 1 | Email | Email-only waitlist | No |
+| `getfilingbell.com` | 1 | Email | Email-only waitlist | Yes |
+| `heyrepairo.in` | 1 | Email | Email-only waitlist | No |
+| `clayseal.com` | 2 | Email, company website | Lightweight qualification | No |
+| `kriralabs.com` | 2 | Email, open-text note | Lightweight qualification | No |
+| `knowlanceai.com` | 2 | Email, website | Lightweight qualification | Yes |
+| `jobfloor.ai` | 3 | First name, last name, email | Multi-field intake | Yes |
+| `heymaxwell.ai` | 3 | Name, email, organization | Multi-field intake | Yes |
+| `openbrowser.me` | 3 | Name, email, use case | Multi-field intake | Yes |
+| `explore.thunderbird.net` | 4 | Email, first name, last name, segment select | Structured application | Yes |
+| `strikerates.com` | 4 | Company, employee status, equity range, email | Structured application | Yes |
+| `spacebar.ai` | 5 | Email, 2 short inputs, select, open-text note | Structured application | Yes |
+| `theoma.ai` | 5 | Work email, name, company, role select, use case | Structured application | Yes |
+
+Every source URL is preserved in the [downloadable CSV](/research/saas-waitlist-signup-study-2026.csv) so readers can verify or extend the dataset.

@@ -1,0 +1,21 @@
+observed_date,product,url,visible_fields,signup_model,fields_asked,cta_button,mentions_referral_or_priority,explicit_work_email_copy,mentions_spam_or_verify
+2026-12-16,Kobo Payments,https://www.kobopayments.com/,1,Email-only waitlist,email,Get early access,yes,no,no
+2026-12-16,Lobster,https://www.getlobster.dev/,1,Email-only waitlist,email,Join the waitlist,no,no,no
+2026-12-16,TheLingo,https://thelingo.xyz,1,Email-only waitlist,email,Claim your rank,yes,no,no
+2026-12-16,Merrai,https://merrai.co/,1,Email-only waitlist,email,Sign up for early access,no,no,no
+2026-12-16,FleetLayer,https://fleetlayer.ai/,1,Email-only waitlist,email,Join the waitlist,no,no,no
+2026-12-16,Streek,https://www.getstreek.com/,1,Email-only waitlist,email,Join waitlist,no,no,no
+2026-12-16,InterviewTrackr,https://interviewtrackr.com/,1,Email-only waitlist,email,Join Waitlist,no,no,no
+2026-12-16,Raypher Labs,https://raypherlabs.tech/,1,Email-only waitlist,email,Join Waitlist,no,no,yes
+2026-12-16,FilingBell,https://getfilingbell.com/feed/,1,Email-only waitlist,email,Join the waitlist,yes,no,no
+2026-12-16,Repairo,https://www.heyrepairo.in/,1,Email-only waitlist,email,Request access,no,yes,no
+2026-12-16,ClaySeal,https://www.clayseal.com,2,Lightweight qualification,"email; company website",Request access,no,yes,no
+2026-12-16,Krira Labs,https://www.kriralabs.com/waitlist,2,Lightweight qualification,"email; open-text note",Join Waitlist,no,no,no
+2026-12-16,Knowlance AI,https://knowlanceai.com/,2,Lightweight qualification,"email; website",Get early access,yes,no,yes
+2026-12-16,JobFloor,https://www.jobfloor.ai,3,Multi-field intake,"first name; last name; email",Join waitlist,yes,no,yes
+2026-12-16,HeyMaxwell,https://heymaxwell.ai/,3,Multi-field intake,"name; email; organization",Request early access,yes,no,yes
+2026-12-16,OpenBrowser,https://openbrowser.me/,3,Multi-field intake,"name; email; use case",Join the Waitlist,yes,no,no
+2026-12-16,Thundermail,https://explore.thunderbird.net/desktop-thundermail-waitlist-rel-1048,4,Structured application,"email; first name; last name; segment select",Sign Up to the Waitlist,yes,no,yes
+2026-12-16,StrikeRates,https://www.strikerates.com,4,Structured application,"company; employee status; equity range; email",Add My Name,yes,no,no
+2026-12-16,Spacebar,https://www.spacebar.ai/waitlist,5,Structured application,"email; 2 short inputs; select; open-text note",Join the waitlist,yes,no,yes
+2026-12-16,Theoma,https://theoma.ai,5,Structured application,"work email; name; company; role select; use case",Submit,yes,yes,no
