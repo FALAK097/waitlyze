@@ -64,6 +64,48 @@ const templateGuides = {
     "product-market-fit-survey-results",
     "Interpret a small survey sample",
   ],
+  "form-nps-feedback": ["product-market-fit-survey-results", "Interpret a small survey sample"],
+};
+
+const templateGuidance = {
+  "form-customer-feedback": {
+    heading: "General feedback vs bug report vs feature request",
+    body: "Use this form for broad sentiment after onboarding, support, or a purchase. Route actionable defects and product ideas into dedicated intake forms so your team gets reproducible steps instead of one-line comments.",
+    items: [
+      {
+        label: "General feedback (stay here)",
+        detail:
+          "Example: “Setup took longer than expected, and the pricing page didn’t clarify team seats.”",
+      },
+      {
+        label: "Bug report",
+        detail:
+          "Example: “Clicking Export CSV on Safari returns a blank file.” Collect URL, expected behavior, and steps to reproduce.",
+        href: "/templates/form-bug-report",
+        linkLabel: "Open Bug report template",
+      },
+      {
+        label: "Feature request",
+        detail:
+          "Example: “We need weekly Slack digests for new signups.” Capture the underlying workflow and frequency.",
+        href: "/templates/form-feature-request",
+        linkLabel: "Open Feature request template",
+      },
+    ],
+  },
+  "form-nps-feedback": {
+    heading: "How to calculate and read your NPS score",
+    body: "Net Promoter Score subtracts the share of Detractors (0–6) from Promoters (9–10). Passives (7–8) count in total responses but not in the numerator. For example, 12 Promoters (60%), 5 Passives (25%), and 3 Detractors (15%) give an NPS of +45 (60% − 15%), with a ±32.4 point 95% confidence interval on 20 responses.",
+    items: [
+      {
+        label: "Check statistical confidence",
+        detail:
+          "Plug your Promoter, Passive, and Detractor counts into the calculator before treating a small-sample jump as a real trend.",
+        href: "/tools/nps-calculator",
+        linkLabel: "Open the NPS calculator",
+      },
+    ],
+  },
 };
 
 export default async function TemplateDetailPage({ params }) {
@@ -75,6 +117,7 @@ export default async function TemplateDetailPage({ params }) {
   const isForm = template.kind === "FORM" || isFormTemplateId(id);
   const projectKind = isForm ? "FORM" : "WAITLIST";
   const guide = templateGuides[id];
+  const guidance = templateGuidance[id];
   const customQuestions = Array.isArray(template.snapshot.form?.customFields)
     ? template.snapshot.form.customFields
     : [];
@@ -281,6 +324,35 @@ export default async function TemplateDetailPage({ params }) {
                     Choose questions for your beta
                   </Link>
                 )}
+                {id === "form-nps-feedback" && (
+                  <p className="mt-3">
+                    <Link className="underline underline-offset-4" href="/tools/nps-calculator">
+                      Calculate your NPS and 95% confidence interval
+                    </Link>
+                  </p>
+                )}
+              </div>
+            )}
+            {guidance && (
+              <div className="mt-6 rounded-xl border border-product-border-subtle bg-product-bg-surface p-4 text-sm text-product-text-secondary">
+                <h3 className="font-semibold text-product-text-primary">{guidance.heading}</h3>
+                <p className="mt-2 leading-relaxed">{guidance.body}</p>
+                <ul className="mt-3 space-y-2.5">
+                  {guidance.items.map((item) => (
+                    <li key={item.label} className="leading-relaxed">
+                      <strong className="text-product-text-primary">{item.label}:</strong>{" "}
+                      {item.detail}{" "}
+                      {item.href ? (
+                        <Link
+                          href={item.href}
+                          className="font-medium text-product-text-primary underline underline-offset-4"
+                        >
+                          {item.linkLabel}
+                        </Link>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
             <div className="mt-6 rounded-xl border border-product-border-subtle bg-product-bg-surface p-4 text-sm text-product-text-secondary">

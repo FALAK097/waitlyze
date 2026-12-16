@@ -590,46 +590,51 @@ export const competitors = [
   {
     name: "Tally",
     group: "forms",
+    researchedOn: "December 16, 2026",
     whereTheyWinToday:
-      "If you want Notion-doc editing ergonomics with virtually unlimited free forms and submissions—and do not need waitlists, referral leaderboards, or email broadcasts—Tally has the strongest pure-free form tier.",
+      "If you want Notion-doc editing ergonomics with unlimited free forms and submissions (under fair use)—and do not need waitlists, referral leaderboards, or email broadcasts—Tally has the strongest pure-free form tier. Teams that already run their workflows on Tally Free without needing custom domains, branding removal, or verified waitlists should stay with Tally.",
     whoShouldPickThemSummary:
-      "Solo creators who love doc-style editing and only need simple free forms without launch waitlists or marketing tools.",
+      "Solo creators and small teams who love doc-style editing, need more than 500 visible monthly responses at $0, and do not need launch waitlists or audience broadcasts.",
     slug: "tally",
     pricingSource: "https://tally.so/pricing",
     logo: "/competitors/tally.svg",
     category: "Minimalist doc-style forms",
-    price: "$29/mo",
-    freePlan: "Unlimited forms & responses",
-    freePlanAnswer: "Yes. Tally includes unlimited forms and responses on its free tier.",
-    model: "Free core; $29/mo Pro unlock",
+    price: "$29/mo ($290/yr)",
+    freePlan: "Unlimited forms & responses (fair use)",
+    freePlanAnswer:
+      "Yes. Tally includes unlimited forms and responses on its free tier under its fair use policy, with Tally branding and 10 MB per-file uploads.",
+    model: "Free core; $29/mo Pro · $89/mo Business",
     entryMonthly: 29,
     features: {
       pageBuilder: { level: "included", label: "Doc-style builder" },
       referrals: { level: "none", label: "Not built-in" },
       email: { level: "limited", label: "Notifications only" },
-      analytics: { level: "limited", label: "Summary metrics" },
+      analytics: { level: "limited", label: "Summary metrics (Pro for GA/Pixel)" },
       customDomain: { level: "paid", label: "Pro · $29/mo" },
       api: { level: "included", label: "Webhooks & API" },
     },
     summary:
-      "Tally is well-loved for Notion-like form authoring at $0 (with custom domains and workspace seats at $29/mo Pro). Waitlyze brings Conversational Typeform-style flows, full Waitlists + Referrals, NPS Insights, Broadcasts, and Pro at nearly half the monthly price ($15/mo).",
+      "Tally is well-loved for Notion-like form authoring at $0 (with custom domains, branding removal, and unlimited team seats on Tally Pro at $29/mo or $290/yr, and email verification on Business at $89/mo). Waitlyze brings Conversational Typeform-style flows, full Waitlists + Referrals, double opt-in verification, NPS Insights, Broadcasts, and Pro at nearly half the monthly price ($15/mo).",
     pricingStory:
-      "Free covers unlimited standard submissions with Tally branding; Tally Pro is $29/mo ($290/yr) for team seats, branding removal, custom domains, and partial submissions.",
+      "Checked December 16, 2026: Tally Free covers unlimited standard submissions with Tally branding and 10 MB uploads. Tally Pro is $29/mo ($290/yr, ~$24/mo) for branding removal, custom domains, unlimited team seats, partial submissions, custom CSS, and custom email domains. Tally Business is $89/mo ($890/yr, ~$74/mo) and adds respondent email verification, data retention controls, and 90-day version history.",
     bestFor: "Creators who want Notion-style free forms without waitlists or broadcasts.",
     verdict:
-      "Choose Waitlyze when you need both waitlists + forms, conversational UX, BYOE broadcasts, and $15/mo Pro features.",
+      "Choose Waitlyze when you need both waitlists + forms, conversational UX, email verification + broadcasts, and $15/mo Pro features; stay with Tally if you only need free unlimited standard forms in a doc-style editor.",
     chooseWaitlyze: [
-      `Pro is ${WAITLYZE_PRICING.pro.monthly.formatted}/mo (${WAITLYZE_PRICING.pro.annual.formatted}/yr) vs Tally Pro at $29/mo`,
-      "True 1-by-1 Typeform-style conversational mode + full landing blocks",
-      "Includes viral referrals, queue tracking, broadcasts, and MCP tools",
+      `Pro is ${WAITLYZE_PRICING.pro.monthly.formatted}/mo (${WAITLYZE_PRICING.pro.annual.formatted}/yr) vs Tally Pro at $29/mo ($290/yr)`,
+      "Email verification is included on Free & Pro (Tally gates email verification on its $89/mo Business plan)",
+      "True 1-by-1 Typeform-style conversational mode + full landing blocks, viral referrals, broadcasts, and MCP tools",
     ],
     chooseThem: [
-      "You need >500 visible responses/mo purely on a $0 tier for standard surveys",
-      "You strongly prefer typing forms inside a Notion-like document canvas",
+      "You need >500 visible responses/mo purely on a $0 tier for standard surveys and don't mind Tally branding",
+      "You strongly prefer typing forms inside a Notion-like document canvas and don't need waitlists or broadcasts",
     ],
-    strengths: ["Unlimited free submissions for standard forms", "Fast Notion-inspired authoring"],
+    strengths: [
+      "Unlimited free submissions for standard forms (under fair use)",
+      "Fast Notion-inspired authoring and flat-rate unlimited team seats on Pro",
+    ],
     tradeoffs: [
-      "Pro upgrade costs $29/mo (nearly double Waitlyze Pro)",
+      "Pro upgrade costs $29/mo (nearly double Waitlyze Pro) and email verification requires $89/mo Business",
       "No waitlist referral engine, fraud review, or cohort broadcasts",
     ],
   },

@@ -105,6 +105,31 @@ export default async function UseCaseDetailPage({ params }) {
                 <li key={bullet}>{bullet}</li>
               ))}
             </ul>
+            {item.decisionGuide ? (
+              <div className="mt-6 border-t border-product-border-subtle pt-6">
+                <h2 className="m-0 font-product-display text-xl tracking-tight">
+                  {item.decisionGuide.heading}
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-product-text-secondary">
+                  {item.decisionGuide.intro}
+                </p>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  {item.decisionGuide.options.map((option) => (
+                    <div
+                      key={option.label}
+                      className="bg-product-bg-canvas rounded-xl border border-product-border-subtle p-4"
+                    >
+                      <h3 className="m-0 text-sm font-semibold text-product-text-primary">
+                        {option.label}
+                      </h3>
+                      <p className="mt-1.5 text-sm leading-relaxed text-product-text-secondary">
+                        {option.detail}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
             <div className="mt-6 flex flex-wrap gap-4 border-t border-product-border-subtle pt-4 text-sm">
               {item.relatedLinks.map((link) => (
                 <Link

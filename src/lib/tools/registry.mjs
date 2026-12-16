@@ -1504,7 +1504,7 @@ export const TOOLS_REGISTRY = Object.freeze([
       "The Waitlyze NPS Calculator computes your Net Promoter Score (% Promoters minus % Detractors on a -100 to +100 scale) alongside a 95% statistical confidence interval so small samples are not misread as major shifts.",
     ctaLabel: "Run a live NPS survey in Waitlyze",
     recommendedTemplateId: "form-nps-feedback",
-    relatedBlogSlugs: ["waitlist-metrics-that-matter"],
+    relatedBlogSlugs: ["waitlist-metrics-that-matter", "product-market-fit-survey-results"],
     howItWorks: {
       heading: "How NPS and margin of error work",
       summary:
@@ -1528,12 +1528,12 @@ export const TOOLS_REGISTRY = Object.freeze([
       ],
     },
     workedExample: {
-      title: "Example: 100 responses (64 Promoters, 22 Passives, 14 Detractors)",
+      title: "Example: 20 responses (12 Promoters, 5 Passives, 3 Detractors)",
       summary:
-        "64% - 14% yields an Excellent NPS of +50 with a ±13.6 point 95% confidence interval.",
+        "12 of 20 respondents (60%) are Promoters, 5 (25%) are Passives, and 3 (15%) are Detractors. Subtracting 15% from 60% gives an NPS of +45—strong on paper, but with a ±32.4 point 95% confidence interval because the sample is small.",
       metrics: [
-        { label: "NPS Score", value: "+50" },
-        { label: "95% Confidence Interval", value: "+36 to +64" },
+        { label: "NPS Score", value: "+45" },
+        { label: "95% Confidence Interval", value: "+13 to +77" },
       ],
     },
     interpretationGuide: [
@@ -1551,13 +1551,19 @@ export const TOOLS_REGISTRY = Object.freeze([
     methodology: {
       author: "Waitlyze Analytics Team",
       reviewer: "Falak Gala",
-      updatedAt: "2026-12-11",
+      updatedAt: "2026-12-16",
       sources: [
         "Bain & Company standard Net Promoter Score definition and multinomial variance bound",
       ],
-      changelog: "v1.0: Initial NPS calculator with 95% multinomial confidence interval.",
+      changelog:
+        "v1.1: Added 20-response small-sample worked example (12 Promoters, 5 Passives, 3 Detractors = +45 NPS) and linked the NPS feedback template.",
     },
     faqs: [
+      {
+        question: "How do 12 Promoters, 5 Passives, and 3 Detractors equal an NPS of 45?",
+        answer:
+          "Out of 20 total responses, 12 Promoters are 60% and 3 Detractors are 15%. Passives (25%) stay in the denominator (20) but do not add or subtract points, so 60% minus 15% equals +45.",
+      },
       {
         question: "Does Waitlyze calculate NPS automatically in Form Insights?",
         answer:

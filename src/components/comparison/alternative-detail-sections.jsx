@@ -198,16 +198,23 @@ export function PricingSection({ competitor }) {
         <Eyebrow>Pricing</Eyebrow>
         <h2 id="pricing">How the bill grows</h2>
         <p>{competitor.pricingStory}</p>
-        {competitor.pricingSource ? (
-          <p>
-            <a
-              className="compare-inline-link"
-              href={competitor.pricingSource}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Check {competitor.name}’s current plans
-            </a>
+        {competitor.pricingSource || competitor.group === "forms" ? (
+          <p className="flex flex-wrap gap-4">
+            {competitor.pricingSource ? (
+              <a
+                className="compare-inline-link"
+                href={competitor.pricingSource}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Check {competitor.name}’s current plans
+              </a>
+            ) : null}
+            {competitor.group === "forms" ? (
+              <Link className="compare-inline-link" href="/tools/form-cost-calculator">
+                Estimate your monthly form bill in the Form Cost Calculator →
+              </Link>
+            ) : null}
           </p>
         ) : null}
       </div>
