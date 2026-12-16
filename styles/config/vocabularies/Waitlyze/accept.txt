@@ -86,7 +86,7 @@ mcptry
 (?i)backlinks?
 (?i)crawlable
 (?i)agentic
-Jobbit
+(?i)jobbit
 (?i)choropleth
 (?i)Peerlist
 (?i)Uneed
