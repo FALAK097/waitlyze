@@ -15,8 +15,27 @@ export const USE_CASES = [
     ],
     relatedLinks: [
       { label: "Beta Application template", href: "/templates/form-beta-application" },
-      { label: "Conversational form builder", href: "/docs/forms" },
+      { label: "Choose 25 beta testers from 200 signups", href: "/blog/choose-beta-testers" },
+      { label: "Beta application question picker", href: "/tools/beta-application-questions" },
+      { label: "Open startup waitlist use case", href: "/use-cases/startup-waitlists" },
     ],
+    decisionGuide: {
+      heading: "Open signup vs selective beta application",
+      intro:
+        "Choose selective applications when onboarding capacity is limited or you need a specific user profile before opening self-serve access.",
+      options: [
+        {
+          label: "Use selective applications when",
+          detail:
+            "You can onboard 20–50 teams per wave, need to verify workflow fit or stack requirements, or want to collect structured first-session feedback.",
+        },
+        {
+          label: "Use an open waitlist instead when",
+          detail:
+            "Your goal is measuring broad demand before building, rewarding word-of-mouth referrals, and keeping signup friction to a single email field.",
+        },
+      ],
+    },
   },
   {
     slug: "startup-waitlists",
@@ -35,7 +54,26 @@ export const USE_CASES = [
     relatedLinks: [
       { label: "Waitlist software guide", href: "/docs/waitlists" },
       { label: "Viral growth calculator", href: "/tools/viral-coefficient-calculator" },
+      { label: "SaaS beta application use case", href: "/use-cases/saas-beta-applications" },
+      { label: "Waitlist email templates", href: "/blog/waitlist-email-templates" },
     ],
+    decisionGuide: {
+      heading: "Open waitlist vs selective beta application",
+      intro:
+        "Most SaaS launches start with an open waitlist to validate demand, then add a short application form once they are ready to invite their first active cohort.",
+      options: [
+        {
+          label: "Start with an open waitlist when",
+          detail:
+            "You want maximum signup volume from a landing page, verified referral sharing, and a simple queue before your product is ready for daily use.",
+        },
+        {
+          label: "Switch to a selective application when",
+          detail:
+            "You need to screen applicants by role, current workflow, or willingness to complete a first-week onboarding call.",
+        },
+      ],
+    },
   },
   {
     slug: "lead-qualification",
@@ -73,6 +111,7 @@ export const USE_CASES = [
     relatedLinks: [
       { label: "NPS Feedback template", href: "/templates/form-nps-feedback" },
       { label: "NPS calculator", href: "/tools/nps-calculator" },
+      { label: "Interpret a small survey sample", href: "/blog/product-market-fit-survey-results" },
     ],
   },
   {

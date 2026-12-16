@@ -81,14 +81,28 @@ export default function ComparePage() {
             <Eyebrow>Side-by-side comparison</Eyebrow>
             <h1 className="compare-title">Compare waitlist tools side by side.</h1>
             <p className="compare-lede">
-              See how seven dedicated platforms price growth and which plans include essential
-              launch features. Open a focused guide when the workflow matters as much as the
-              checklist.
+              Use this matrix to scan pricing models, free tiers, and core launch features across
+              seven dedicated waitlist platforms. Want workflow-by-workflow advice instead of a spec
+              table? Read our{" "}
+              <Link
+                className="compare-inline-link"
+                href="/blog/best-waitlist-software-for-startup-founders"
+              >
+                startup waitlist software guide
+              </Link>
+              , or switch to the{" "}
+              <Link className="compare-inline-link" href="/compare/forms">
+                form builder comparison
+              </Link>
+              .
             </p>
             <div className="compare-hero-actions">
               <PrimaryLink href="/alternatives">Read the focused guides</PrimaryLink>
-              <Link className="compare-text-link" href="/#features">
-                See Waitlyze in action
+              <Link
+                className="compare-text-link"
+                href="/blog/best-waitlist-software-for-startup-founders"
+              >
+                Choose by launch workflow
               </Link>
             </div>
             <ResearchNote date={RESEARCHED_ON} />

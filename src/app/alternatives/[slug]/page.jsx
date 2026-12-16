@@ -82,6 +82,7 @@ export default async function AlternativeDetailPage({ params }) {
 
   const faqs = getCompetitorFaqs(competitor);
   const related = getRelatedCompetitors(slug);
+  const researchedOn = competitor.researchedOn || RESEARCHED_ON;
   const crumbs = [
     { label: "Home", href: "/" },
     { label: "Alternatives", href: "/alternatives" },
@@ -124,7 +125,7 @@ export default async function AlternativeDetailPage({ params }) {
                 See the side-by-side
               </a>
             </div>
-            <ResearchNote date={RESEARCHED_ON} />
+            <ResearchNote date={researchedOn} />
           </div>
           <MatchupCard competitor={competitor} pricingRows={pricingRows} />
         </section>
@@ -149,7 +150,7 @@ export default async function AlternativeDetailPage({ params }) {
 
         <RelatedComparisonsSection related={related} />
 
-        <HowWeChecked date={RESEARCHED_ON} />
+        <HowWeChecked date={researchedOn} />
 
         <ComparisonCta
           title={`Ready to try the ${competitor.name} alternative?`}
