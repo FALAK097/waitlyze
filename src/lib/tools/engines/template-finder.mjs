@@ -19,6 +19,8 @@ export const TEMPLATE_FINDER_OPTIONS = Object.freeze({
     { value: "bug_report", label: "Bug reports" },
     { value: "client_intake", label: "Client intake" },
     { value: "volunteer", label: "Volunteer applications" },
+    { value: "beta_feedback", label: "Beta tester feedback" },
+    { value: "pmf", label: "Product-market fit survey" },
     { value: "research", label: "Research survey" },
 
     { value: "email_only", label: "Fast email capture" },
@@ -214,6 +216,8 @@ const TEMPLATE_PROFILES = Object.freeze({
             "form-bug-report": "bug_report",
             "form-client-intake": "client_intake",
             "form-volunteer-application": "volunteer",
+            "form-beta-feedback": "beta_feedback",
+            "form-product-market-fit": "pmf",
             "form-research-survey": "research",
           }[item.id],
         ],
@@ -237,6 +241,8 @@ export function recommendTemplates({
     "client_intake",
     "volunteer",
     "research",
+    "beta_feedback",
+    "pmf",
   ];
   const candidates = TEMPLATE_IDS.filter((id) =>
     formGoals.includes(motion)

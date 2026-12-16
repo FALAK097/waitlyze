@@ -245,6 +245,24 @@ export default async function TemplateDetailPage({ params }) {
                 </li>
               ))}
             </ul>
+            {isForm && customQuestions.length > 0 && (
+              <div className="mt-6 text-sm">
+                <h3 className="font-semibold">Questions in this template</h3>
+                <ol className="mt-3 list-decimal space-y-2 pl-5 text-product-text-secondary">
+                  {customQuestions.map((question) => (
+                    <li key={question.id}>{question.label}</li>
+                  ))}
+                </ol>
+                {id === "form-beta-application" && (
+                  <Link
+                    className="mt-3 inline-block underline underline-offset-4"
+                    href="/tools/beta-application-questions"
+                  >
+                    Choose questions for your beta
+                  </Link>
+                )}
+              </div>
+            )}
             <div className="mt-6 rounded-xl border border-product-border-subtle bg-product-bg-surface p-4 text-sm text-product-text-secondary">
               <p className="font-semibold text-product-text-primary">
                 Default copy &amp; conversion setup
