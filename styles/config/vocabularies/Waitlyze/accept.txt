@@ -85,6 +85,8 @@ mcptry
 (?i)subreddits?
 (?i)backlinks?
 (?i)crawlable
+(?i)agentic
+Jobbit
 (?i)choropleth
 (?i)Peerlist
 (?i)Uneed
