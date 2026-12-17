@@ -337,9 +337,10 @@ ${competitors
     const competitor = getCompetitor(alternativeMatch[1]);
     if (competitor) {
       const faqs = getCompetitorFaqs(competitor);
+      const researchedOn = competitor.researchedOn || RESEARCHED_ON;
       const body = `${competitor.summary}
 
-**Researched**: ${RESEARCHED_ON}
+**Researched**: ${researchedOn}
 
 ## Verdict
 ${competitor.verdict}
@@ -369,7 +370,7 @@ ${faqs.map(([q, a]) => `### ${q}\n${a}`).join("\n\n")}`;
         description: `${competitor.name} alternative: compare Waitlyze and ${competitor.name} on free plans, pricing, hosted pages, referrals, email, analytics, custom domains, and API access.`,
         path: `/alternatives/${competitor.slug}`,
         body,
-        updated: "2026-11-09",
+        updated: researchedOn,
         related: [
           {
             title: "All Waitlist Alternatives",
@@ -784,7 +785,7 @@ ${tools.map((t) => `- [${t.title}](${canonical(t.path)}): ${t.targetJob}`).join(
       body: `| Platform | Free limit | Paid entry | Custom domain | Waitlist referrals |
 | --- | --- | --- | --- | --- |
 | Waitlyze | 1 waitlist + 3 forms, 500 visible/mo (unlimited collected) | $15/mo or $119/yr | Pro ($15/mo) | Built-in |
-| Typeform | 10 responses/mo | $29/mo | Plus ($59/mo) | None |
+| Typeform | 10 responses/mo | $39/mo | Plus ($79/mo) | None |
 | Jotform | 5 forms, 100/mo | $39/mo | Enterprise only | None |
 | Fillout | 1,000/mo | $19/mo | Business ($89/mo) | None |
 | Tally | Unlimited basic | $29/mo | Pro ($29/mo) | None |

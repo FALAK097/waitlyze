@@ -448,47 +448,49 @@ export const competitors = [
   {
     name: "Typeform",
     group: "forms",
+    researchedOn: "December 17, 2026",
     whereTheyWinToday:
-      "If you need Typeform's mature 400+ marketplace integrations, embedded video/audio prompts, and are comfortable paying $79–$129/mo for strict monthly response buckets, Typeform offers an established form ecosystem.",
+      "If you need Typeform's mature 400+ marketplace integrations, embedded video/audio prompts, and are comfortable paying $79–$129/mo for strict monthly response buckets, Typeform offers an established form ecosystem. Teams already wired into legacy Typeform CRM connectors should stay with Typeform unless response-cap billing is hurting.",
     whoShouldPickThemSummary:
       "Larger brand and marketing teams prioritizing video questions and legacy CRM connectors with budgets for response-capped pricing.",
     slug: "typeform",
     pricingSource: "https://www.typeform.com/pricing",
     logo: "/competitors/typeform.svg",
     category: "Conversational form builder",
-    price: "$39/mo",
+    price: "$39/mo ($28/mo annual)",
     freePlan: "10 responses/mo",
-    freePlanAnswer: "Typeform's free plan caps accounts at 10 responses per month.",
-    model: "Response caps & per-seat tiers",
+    freePlanAnswer:
+      "Typeform's free plan caps accounts at 10 pooled responses per month across all forms.",
+    model: "Pooled response caps & per-seat tiers",
     entryMonthly: 39,
     features: {
       pageBuilder: { level: "included", label: "Conversational flows" },
       referrals: { level: "none", label: "Not built-in" },
       email: { level: "limited", label: "Basic notifications" },
-      analytics: { level: "included", label: "Completion metrics" },
-      customDomain: { level: "paid", label: "Custom subdomain on Plus" },
+      analytics: { level: "included", label: "Completion metrics (drop-off on Business)" },
+      customDomain: { level: "paid", label: "Custom subdomain on Plus ($79/mo)" },
       api: { level: "included", label: "Create & Responses API" },
     },
     summary:
-      "Typeform pioneered one-question-at-a-time conversational forms, but charges steep monthly response caps ($39/mo for 100 responses). Waitlyze delivers conversational forms, multi-step intake, and viral waitlists with unlimited collection on Free and flat $15/mo Pro pricing.",
+      "Typeform pioneered one-question-at-a-time conversational forms, but charges steep monthly response caps ($39/mo for 100 responses, $79/mo for 1,000 responses, $129/mo for 10,000 responses). Waitlyze delivers conversational forms, multi-step intake, and viral waitlists with 500 visible responses/mo on Free (unlimited collection) and flat $15/mo Pro pricing.",
     pricingStory:
-      "Free is capped at 10 responses/month; Basic starts at $39/mo for 100 responses/month, and branding removal and a custom Typeform subdomain start on Plus ($79/mo).",
+      "Checked December 17, 2026: Typeform Free is capped at 10 responses/month. On base plans, Typeform Basic is $39/mo ($28/mo billed annually, 1 seat) with 100 included responses/month (Basic also supports paid additional response allowances up to 750/month) vs Waitlyze Free ($0 for 500 visible responses/month). Comparing base tiers at 1,000 responses/month, Typeform Plus is $79/mo ($56/mo billed annually, 3 seats, branding removal & custom subdomain) vs Waitlyze Pro ($15/mo, $119/yr for unlimited). Typeform Business is $129/mo ($91/mo annual) for 10,000 responses/month and drop-off analysis.",
     bestFor: "Brand teams needing video prompts and deep legacy CRM connectors.",
     verdict:
-      "Choose Waitlyze when you want conversational forms, conditional logic, and waitlists without response-cap billing jumps.",
+      "Choose Waitlyze when you want conversational forms, conditional logic, and waitlists without response-cap billing jumps at 100, 500, or 1,000 monthly responses.",
     chooseWaitlyze: [
       "500 visible responses/mo Free (never shuts off) vs Typeform's 10/mo cap",
-      `Flat ${WAITLYZE_PRICING.pro.monthly.formatted}/mo (${WAITLYZE_PRICING.pro.annual.formatted}/yr) covers unlimited responses, forms, and waitlists`,
-      "Combines waitlists + conversational forms + Form Insights in one codebase",
+      `Flat ${WAITLYZE_PRICING.pro.monthly.formatted}/mo (${WAITLYZE_PRICING.pro.annual.formatted}/yr) vs Typeform Plus at $79/mo for 1,000 responses/mo & branding removal`,
+      "Combines waitlists + conversational forms + Form Insights + broadcasts in one workspace",
     ],
     chooseThem: [
       "You rely on embedded video/audio prompts inside questions",
-      "You already have a paid legacy Typeform CRM integration running",
+      "You already have a paid legacy Typeform CRM integration running and don't want to migrate",
     ],
     strengths: ["Polished one-question-at-a-time UX", "Large third-party connector marketplace"],
     tradeoffs: [
-      "10 responses/mo Free ceiling cuts off live launches quickly",
-      "Custom subdomain and branding removal require Plus ($79/mo)",
+      "10 responses/mo Free ceiling and 100/mo included Basic allowance require add-on allowances (up to 750/mo on Basic) or upgrading to $79/mo Plus",
+      "Custom subdomain and branding removal require Plus ($79/mo); drop-off analytics require Business ($129/mo)",
       "No built-in referral waitlists or launch broadcast suite",
     ],
   },

@@ -36,6 +36,7 @@ Bcrypt
 BcryptJS
 Sonner
 Framer Motion
+(?i)framer
 Glama
 Gurbinder
 mcptry

@@ -33,21 +33,21 @@ export function calculateFormCosts(rawInputs = {}) {
   const typeformTier = pickTier(
     [
       { limit: 10, name: "Free", monthly: 0 },
-      { limit: 100, name: "Basic", monthly: 29 },
-      { limit: 1000, name: "Plus", monthly: 59 },
-      { limit: 10000, name: "Business", monthly: 99 },
+      { limit: 100, name: "Basic", monthly: 39 },
+      { limit: 1000, name: "Plus", monthly: 79 },
+      { limit: 10000, name: "Business", monthly: 129 },
       { limit: null, name: "Growth / Enterprise", monthly: 199 },
     ],
     monthlyResponses,
   );
   let typeformMonthly = typeformTier.monthly;
   let typeformName = typeformTier.name;
-  if (customDomain && typeformMonthly < 59) {
-    typeformMonthly = 59;
-    typeformName = "Plus (custom domain)";
+  if (customDomain && typeformMonthly < 79) {
+    typeformMonthly = 79;
+    typeformName = "Plus (custom subdomain)";
   }
-  if (teamSeats > 3 && typeformMonthly < 99) {
-    typeformMonthly = 99;
+  if (teamSeats > 3 && typeformMonthly < 129) {
+    typeformMonthly = 129;
     typeformName = "Business (5 seats)";
   }
 
