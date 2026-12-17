@@ -249,9 +249,7 @@ export function AudienceTable({
   const loading = isFetching || (isPending && !error);
   const [sheet, setSheet] = useState(null);
   const [exporting, setExporting] = useState(false);
-  const [exportColumns, setExportColumns] = useState(() =>
-    projectColumns(waitlist.kind).map((column) => column.key),
-  );
+  const [selectedExportColumns, setExportColumns] = useState(null);
   const [visibleCustomIds, setVisibleCustomIds] = useState(() =>
     waitlist.kind === "FORM" && Array.isArray(waitlist.formFieldDefs)
       ? waitlist.formFieldDefs.slice(0, 2).map((def) => def.id)
@@ -296,6 +294,7 @@ export function AudienceTable({
     ],
     [formFieldDefs, waitlist.kind],
   );
+  const exportColumns = selectedExportColumns ?? allExportColumns.map((column) => column.key);
   const activeCustomFieldDefs = useMemo(
     () => visibleCustomIds.map((id) => formFieldDefs.find((f) => f.id === id)).filter(Boolean),
     [formFieldDefs, visibleCustomIds],
@@ -1739,10 +1738,11 @@ export function AudienceTable({
                           checked={exportColumns.includes(column.key)}
                           onCheckedChange={(checked) =>
                             setExportColumns((current) => {
+                              const selected = current ?? exportColumns;
                               const next = new Set(
                                 checked
-                                  ? [...current, column.key]
-                                  : current.filter((key) => key !== column.key),
+                                  ? [...selected, column.key]
+                                  : selected.filter((key) => key !== column.key),
                               );
                               return allExportColumns
                                 .map((item) => item.key)

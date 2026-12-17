@@ -13,6 +13,7 @@ import { DateControl } from "@/components/ui/date-control";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { addressCountries } from "@/lib/forms/field-validation.mjs";
+import { acceptsUpload } from "@/lib/forms/upload-types.mjs";
 import { cn } from "@/lib/utils";
 
 import { RepeatingGroup } from "./repeating-group";
@@ -121,6 +122,7 @@ function NpsScaleInput({ id, field, value, onChange }) {
 }
 
 function FileUploadField({ id, field, value, onChange, waitListId }) {
+  const [progress, setProgress] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const maxMb = field.maxFileSizeMb || 10;
@@ -130,7 +132,13 @@ function FileUploadField({ id, field, value, onChange, waitListId }) {
       : ".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.docx,.zip";
 
   async function handleFileSelect(file) {
-    if (!file) return;
+    if (!file || uploading) return;
+    if (!file.size || !acceptsUpload(field, file.type.toLowerCase())) {
+      setUploadError(
+        !file.size ? "Choose a non-empty file." : "Choose an allowed file type: " + accept,
+      );
+      return;
+    }
     setUploadError("");
     if (file.size > maxMb * 1024 * 1024) {
       setUploadError(`File exceeds ${maxMb} MB limit.`);
@@ -140,15 +148,27 @@ function FileUploadField({ id, field, value, onChange, waitListId }) {
       onChange({ key: "form-uploads/preview", name: file.name, size: file.size, type: file.type });
       return;
     }
+    setProgress(0);
     setUploading(true);
     try {
       const fd = new FormData();
       fd.set("waitListId", waitListId);
       fd.set("fieldId", field.id);
       fd.set("file", file);
-      const res = await fetch("/api/forms/upload", { method: "POST", body: fd });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      const request = new XMLHttpRequest();
+      request.open("POST", "/api/forms/upload");
+      request.responseType = "json";
+      request.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total)
+          setProgress(Math.floor((100 * event.loaded) / event.total));
+      };
+      await new Promise((resolve, reject) => {
+        request.onload = resolve;
+        request.onerror = request.onabort = reject;
+        request.send(fd);
+      });
+      const data = request.response || {};
+      if (request.status < 200 || request.status >= 300 || !data.key) {
         setUploadError(data.error || "Upload failed.");
         return;
       }
@@ -202,28 +222,37 @@ function FileUploadField({ id, field, value, onChange, waitListId }) {
       <label
         htmlFor={id}
         className={cn(
-          "flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-wl border border-dashed border-wl-input-border bg-wl-input px-4 py-4 text-center transition hover:border-wl-button",
-          uploading && "pointer-events-none opacity-60",
+          "relative flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-wl border border-dashed border-wl-input-border bg-wl-input px-4 py-4 text-center transition focus-within:ring-2 hover:border-wl-button",
+          uploading && "opacity-60",
         )}
       >
         <HugeiconsIcon icon={Upload04Icon} size={20} className="text-wl-muted" aria-hidden="true" />
         <span className="text-sm font-medium text-wl-input-text">
-          {uploading ? "Uploading file…" : "Choose a file or drop it here"}
+          {uploading
+            ? progress === 100
+              ? "Saving file…"
+              : `Uploading file… ${progress}%`
+            : "Choose a file or drop it here"}
         </span>
         <span className="text-xs text-wl-muted">Max size {maxMb} MB</span>
         <Input
           id={id}
           type="file"
           accept={accept}
-          className="sr-only"
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
           disabled={uploading}
           onChange={(event) => {
             const file = event.target.files?.[0];
+            event.target.value = "";
             if (file) void handleFileSelect(file);
           }}
         />
       </label>
-      {uploadError ? <p className="m-0 text-xs text-red-600">{uploadError}</p> : null}
+      {uploadError ? (
+        <p role="alert" className="m-0 text-xs text-red-600">
+          {uploadError}
+        </p>
+      ) : null}
     </div>
   );
 }

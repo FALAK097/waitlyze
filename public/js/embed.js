@@ -157,6 +157,20 @@
 
       const frame = buildIframeForContainer(container, queryParams);
       const previousInert = new Map();
+      const restoreScroll = [document.documentElement, document.body].map(({ style }) => {
+        const axes = ["overflow-x", "overflow-y"].map((property) => [
+          property,
+          style.getPropertyValue(property),
+          style.getPropertyPriority(property),
+        ]);
+        style.setProperty("overflow", "hidden", "important");
+        return () => {
+          style.removeProperty("overflow");
+          for (const [property, value, priority] of axes) {
+            if (value) style.setProperty(property, value, priority);
+          }
+        };
+      });
       let closed = false;
       const focusFrame = () => frame.focus();
       const closeOverlay = ({ restoreFocus = true } = {}) => {
@@ -165,6 +179,7 @@
         document.removeEventListener("keydown", onKeyDown);
         for (const [element, wasInert] of previousInert) element.inert = wasInert;
         backdrop.remove();
+        for (const restore of restoreScroll) restore();
         if (activeOverlayCleanup === cleanup) {
           activeOverlayCleanup = null;
           activeOverlayFrame = null;

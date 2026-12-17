@@ -5,22 +5,11 @@ import { NextResponse } from "next/server";
 import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
 import { getPublishedFormConfig } from "@/lib/campaigns/form-rules.mjs";
 import { env } from "@/lib/env.mjs";
+import { acceptsUpload, ALLOWED_EXTENSIONS } from "@/lib/forms/upload-types.mjs";
 import prisma from "@/lib/prisma";
 import { privateUploadsBucket, r2 } from "@/lib/r2";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { publicClientIdentity } from "@/lib/security/public-rate-limit.mjs";
-
-const ALLOWED_EXTENSIONS = new Map([
-  ["application/pdf", "pdf"],
-  ["image/png", "png"],
-  ["image/jpeg", "jpg"],
-  ["image/webp", "webp"],
-  ["text/plain", "txt"],
-  ["text/csv", "csv"],
-  ["application/zip", "zip"],
-  ["application/x-zip-compressed", "zip"],
-  ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"],
-]);
 
 export async function POST(req) {
   try {
@@ -85,21 +74,11 @@ export async function POST(req) {
       );
     }
 
-    if (Array.isArray(field.allowedMimeTypes) && field.allowedMimeTypes.length > 0) {
-      const matchesAllowed = field.allowedMimeTypes.some((pattern) => {
-        const clean = String(pattern || "")
-          .trim()
-          .toLowerCase();
-        if (!clean) return false;
-        if (clean.endsWith("/*")) return mime.startsWith(clean.slice(0, -1));
-        return mime === clean;
-      });
-      if (!matchesAllowed) {
-        return NextResponse.json(
-          { error: `File type ${mime || "unknown"} is not allowed for this question.` },
-          { status: 400 },
-        );
-      }
+    if (!acceptsUpload(field, mime)) {
+      return NextResponse.json(
+        { error: "File type is not allowed for this question." },
+        { status: 400 },
+      );
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
