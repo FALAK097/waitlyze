@@ -693,14 +693,16 @@ export function AudienceTable({
               )}
               {isForm && (
                 <span className="order-last grid w-full gap-1 px-1 text-xs text-product-text-secondary sm:hidden">
-                  {row.original.customFields
-                    ?.filter((e) => e.value && e.value.length !== 0)
-                    .slice(0, 2)
-                    .map((e) => (
-                      <span className="truncate" key={e.id}>
-                        {e.label || e.id} · {formatCellPreview(e.value)}
+                  {activeCustomFieldDefs.slice(0, 2).map((field) => {
+                    const answer = Array.isArray(row.original.customFields)
+                      ? row.original.customFields.find((entry) => entry.id === field.id)
+                      : null;
+                    return (
+                      <span className="truncate" key={field.id}>
+                        {field.label} · {formatCellPreview(answer?.value)}
                       </span>
-                    ))}
+                    );
+                  })}
                 </span>
               )}
               {email ? (

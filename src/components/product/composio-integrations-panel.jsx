@@ -228,11 +228,12 @@ export function ComposioIntegrationsPanel({
   const actionsByConnectionId = useMemo(() => {
     const map = new Map();
     for (const action of actions) {
+      if (projectId && action.waitListId && action.waitListId !== projectId) continue;
       if (!map.has(action.connectionId)) map.set(action.connectionId, []);
       map.get(action.connectionId).push(action);
     }
     return map;
-  }, [actions]);
+  }, [actions, projectId]);
 
   const argumentsValidation = useMemo(() => validateArgumentsJson(argumentsText), [argumentsText]);
 
@@ -1046,34 +1047,51 @@ export function ComposioIntegrationsPanel({
         const connected = connectedCount > 0;
         const isPendingVerification =
           !connected && pendingRetryReturn?.toolkitSlug === toolkit.slug;
-        const automationCount = connections.reduce(
-          (sum, connection) => sum + (actionsByConnectionId.get(connection.id)?.length || 0),
-          0,
+        const automations = connections.flatMap(
+          (connection) => actionsByConnectionId.get(connection.id) || [],
         );
+        const automationCount = automations.length;
+        const failed = automations.filter(
+          (action) =>
+            action.enabled &&
+            action.lastErrorCode &&
+            action.lastErrorCode !== "SKIPPED_NO_MARKETING_CONSENT",
+        );
+        const needsAttention = failed.length > 0;
         return (
           <IntegrationGridCard
             key={toolkit.slug}
             name={toolkit.name}
             logo={toolkit.logo}
             description={
-              connected
-                ? `${connectedCount} account${connectedCount === 1 ? "" : "s"} connected · ${toolkit.description || "Automate project events."}`
-                : toolkit.description || "Connect this app to automate project events."
+              needsAttention
+                ? deliveryAdvice(failed[0].lastErrorCode)
+                : connected
+                  ? `${connectedCount} account${connectedCount === 1 ? "" : "s"} connected · ${toolkit.description || "Automate project events."}`
+                  : toolkit.description || "Connect this app to automate project events."
             }
             status={
-              isPendingVerification
-                ? "Verification pending"
-                : automationCount > 0
-                  ? `${automationCount} automation${automationCount === 1 ? "" : "s"}`
-                  : connected
-                    ? "Connected"
-                    : null
+              needsAttention
+                ? `${failed.length} failed automation${failed.length === 1 ? "" : "s"}`
+                : isPendingVerification
+                  ? "Verification pending"
+                  : automationCount > 0
+                    ? `${automationCount} automation${automationCount === 1 ? "" : "s"}`
+                    : connected
+                      ? "Connected"
+                      : null
             }
-            statusTone={isPendingVerification ? "danger" : connected ? "connected" : "neutral"}
+            statusTone={
+              needsAttention || isPendingVerification
+                ? "danger"
+                : connected
+                  ? "connected"
+                  : "neutral"
+            }
             action={
               connected ? (
                 <Button variant="outline" size="sm" onClick={() => openToolkitDrawer(toolkit.slug)}>
-                  Manage
+                  {needsAttention ? "Review deliveries" : "Manage"}
                 </Button>
               ) : isPendingVerification ? (
                 <Button variant="outline" size="sm" onClick={() => openToolkitDrawer(toolkit.slug)}>
@@ -1281,7 +1299,15 @@ export function ComposioIntegrationsPanel({
                           {canManage && (
                             <>
                               <SheetDestination action={action} />
-                              <DeliveryLog workspaceId={workspaceId} actionId={action.id} />
+                              <DeliveryLog
+                                workspaceId={workspaceId}
+                                actionId={action.id}
+                                defaultOpen={Boolean(
+                                  action.enabled &&
+                                  action.lastErrorCode &&
+                                  action.lastErrorCode !== "SKIPPED_NO_MARKETING_CONSENT",
+                                )}
+                              />
                             </>
                           )}
                           {canManage ? (

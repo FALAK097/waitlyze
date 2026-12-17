@@ -29,6 +29,7 @@ import {
   sanitizeCustomFieldAnswers,
 } from "@/lib/campaigns/form-rules.mjs";
 import { describeRule } from "@/lib/campaigns/logic-review.mjs";
+import { recallText } from "@/lib/forms/answer-recall.mjs";
 import { focusField } from "@/lib/forms/focus-field.js";
 import { cn } from "@/lib/utils";
 import { collectAttribution } from "@/utils/attribution";
@@ -599,6 +600,13 @@ function SignupFormInner({
     [customFields, logic.hiddenFieldIds],
   );
 
+  const displayText = (text, targetId) =>
+    recallText(text, formConfig, answers, hiddenFieldsMap, logic.hiddenFieldIds, targetId);
+  const displayFields = visibleCustomFields.map((field) => ({
+    ...field,
+    label: displayText(field.label, field.id) || "Question",
+  }));
+
   // Restore before writing, including on step-by-step forms.
   const sessionRef = useRef(null);
   const session = useCallback(() => {
@@ -742,7 +750,7 @@ function SignupFormInner({
       return;
     }
     setEmailError("");
-    for (const field of visibleCustomFields) {
+    for (const field of displayFields) {
       if (field.required && !hasAnswerValue(field, answers[field.id])) {
         setFieldError({ id: field.id, message: `Please complete “${field.label}”.` });
         focusField(field.id);
@@ -764,8 +772,8 @@ function SignupFormInner({
     if (preview) {
       const ending = formConfig.endingScreens?.find((item) => item.id === logic.endingId);
       setResult({
-        heading: ending?.title || statusPage.heading,
-        body: ending?.body ?? statusPage.body,
+        heading: displayText(ending?.title) || displayText(statusPage.heading),
+        body: displayText(ending?.body) ?? displayText(statusPage.body),
         notice: "Preview complete. No response was saved.",
       });
       return;
@@ -869,15 +877,15 @@ function SignupFormInner({
         editUntil: data.editUntil,
         redirectUrl: data.signUp?.redirectUrl,
         heading: matchedEnding
-          ? matchedEnding.title
+          ? displayText(matchedEnding.title)
           : verified
-            ? statusPage.heading
-            : statusPage.pendingHeading,
+            ? displayText(statusPage.heading)
+            : displayText(statusPage.pendingHeading),
         body: matchedEnding
-          ? matchedEnding.body
+          ? displayText(matchedEnding.body)
           : verified
-            ? statusPage.body
-            : statusPage.pendingBody,
+            ? displayText(statusPage.body)
+            : displayText(statusPage.pendingBody),
         buttonLabel: matchedEnding?.buttonLabel || "",
         buttonUrl: matchedEnding?.buttonUrl || "",
         endingShowReferralCard:
@@ -962,13 +970,13 @@ function SignupFormInner({
         <ol className="my-3 list-decimal space-y-1 pl-5">
           {(isStepFlow
             ? makeFormSteps({
-                customFields: visibleCustomFields,
+                customFields: displayFields,
                 presentationMode,
                 collectEmail,
                 collectPhone,
                 requireConsent: formConfig.requireConsent,
               })
-            : [{ id: "form", fields: visibleCustomFields }]
+            : [{ id: "form", fields: displayFields }]
           ).map((step) => (
             <li key={step.id}>
               {step.fields.map((field) => field.label).join(" · ") || "Contact details"}
@@ -1115,6 +1123,7 @@ function SignupFormInner({
           key={resetKey + ":" + hydratedDraft}
           waitListId={waitListId}
           formConfig={formConfig}
+          displayFields={displayFields}
           brand={brand}
           answers={answers}
           onAnswerChange={setAnswer}
@@ -1224,7 +1233,7 @@ function SignupFormInner({
 
       {!compact && visibleCustomFields.length > 0 ? (
         <div className="mt-4 grid gap-4">
-          {visibleCustomFields.map((field) => (
+          {displayFields.map((field) => (
             <RichFieldInput
               key={`${field.id}:${resetKey}`}
               field={field}

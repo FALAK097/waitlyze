@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
+import { Input } from "@/components/ui/input";
 import { reviewLogic, describeRule } from "@/lib/campaigns/logic-review.mjs";
 
 import { Field, PointsField, SelectField } from "../snapshot-editor-fields";
@@ -36,6 +37,7 @@ export function LogicRulesEditor({
   onChange,
   onSelect,
 }) {
+  const [query, setQuery] = useState("");
   const [editing, setEditing] = useState(null);
   const questions = fields.filter((f) => !["hidden", "statement"].includes(f.type));
   const sources = [
@@ -44,8 +46,19 @@ export function LogicRulesEditor({
   ];
   const form = { customFields: fields, logicRules: rules, hiddenFields, endingScreens };
   const issues = reviewLogic(form);
+  const search = query.trim().toLowerCase();
+  const matches = rules.filter((rule) =>
+    [describeRule(form, rule), rule.id, rule.fieldId, rule.targetId, rule.action]
+      .join(" ")
+      .toLowerCase()
+      .includes(search),
+  );
+  const unusedEndings = issues.filter((issue) =>
+    endingScreens.some((ending) => ending.id === issue.id),
+  );
   const patch = (id, update) => onChange(rules.map((r) => (r.id === id ? { ...r, ...update } : r)));
   function add(action = "show_field") {
+    setQuery("");
     const source =
       questions.find((f, index) => f.options?.length && index < questions.length - 1) ||
       questions[0];
@@ -147,7 +160,29 @@ export function LogicRulesEditor({
           </p>
         )}
       </div>
-      {rules.map((rule, index) => {
+      {unusedEndings.map((issue) => (
+        <p key={issue.id} className="text-caption text-product-text-secondary">
+          Warning · {issue.message}
+        </p>
+      ))}
+      {rules.length > 0 && (
+        <div className="grid gap-1.5">
+          <Input
+            type="search"
+            aria-label="Search rules"
+            placeholder="Search questions, actions or endings"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          {search && (
+            <p role="status" className="text-caption text-product-text-secondary">
+              {matches.length ? `${matches.length} of ${rules.length} rules` : "No matching rules"}
+            </p>
+          )}
+        </div>
+      )}
+      {matches.map((rule) => {
+        const index = rules.indexOf(rule);
         const source = fields.find((f) => f.id === rule.fieldId);
         const advanced = advancedActions.some((a) => a.id === rule.action);
         const open = editing === rule.id;
@@ -177,7 +212,9 @@ export function LogicRulesEditor({
             aria-label={`Logic rule ${index + 1}`}
           >
             <div className="flex items-start justify-between gap-2">
-              <p className="text-caption leading-relaxed">{describeRule(form, rule)}</p>
+              <p className="min-w-0 text-caption leading-relaxed wrap-anywhere">
+                {describeRule(form, rule)}
+              </p>
               <div className="flex shrink-0 gap-1">
                 <Button
                   type="button"
@@ -209,9 +246,14 @@ export function LogicRulesEditor({
                     : "text-caption text-product-text-secondary"
                 }
               >
-                {p.message}
+                {p.blocking ? "Fix before publishing" : "Warning"} · {p.message}
               </p>
             ))}
+            {problems.length > 0 && source && onSelect && (
+              <Button type="button" size="xs" variant="outline" onClick={() => onSelect(source.id)}>
+                Edit source question
+              </Button>
+            )}
             {open && (
               <div className="grid gap-3 border-t border-product-border-subtle pt-3">
                 <SelectField
@@ -306,6 +348,24 @@ export function LogicRulesEditor({
                     onChange={(targetId) => patch(rule.id, { targetId })}
                   />
                 )}
+                <Disclosure title="Rule IDs">
+                  <dl className="grid gap-1 text-caption wrap-anywhere">
+                    <div>
+                      <dt>Rule</dt>
+                      <dd>{rule.id}</dd>
+                    </div>
+                    <div>
+                      <dt>Source</dt>
+                      <dd>{rule.fieldId}</dd>
+                    </div>
+                    {rule.targetId && (
+                      <div>
+                        <dt>Target</dt>
+                        <dd>{rule.targetId}</dd>
+                      </div>
+                    )}
+                  </dl>
+                </Disclosure>
                 <Disclosure title="Scoring and tags" defaultOpen={advanced}>
                   <div className="grid gap-3 pt-2">
                     <SelectField

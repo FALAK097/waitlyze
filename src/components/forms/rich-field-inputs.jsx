@@ -665,10 +665,11 @@ function FieldBody({
   }
 
   if (field.type === "multiselect") {
-    const options = (field.options || []).filter(
-      (option) => option === value || option.toLowerCase().includes(search.toLowerCase()),
-    );
     const selectedValues = Array.isArray(value) ? value : [];
+    const options = (field.options || []).filter(
+      (option) =>
+        selectedValues.includes(option) || option.toLowerCase().includes(search.toLowerCase()),
+    );
     const toggle = (option) => {
       if (selectedValues.includes(option)) {
         onChange(selectedValues.filter((item) => item !== option));
@@ -681,7 +682,7 @@ function FieldBody({
         {labelEl}
         {searchBox}
         <div className="grid gap-2 sm:grid-cols-2">
-          {options.map((option) => {
+          {options.map((option, idx) => {
             const active = selectedValues.includes(option);
             return (
               <Button
@@ -693,15 +694,29 @@ function FieldBody({
                 aria-pressed={active}
                 onClick={() => toggle(option)}
                 className={cn(
-                  "flex items-center justify-between gap-2 rounded-wl border px-3.5 py-2.5 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",
+                  "flex min-h-11 items-center justify-between gap-2 rounded-wl border px-3.5 py-2.5 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",
                   active
                     ? "border-wl-button bg-wl-button text-wl-button-text"
                     : "border-wl-input-border bg-wl-input text-wl-input-text hover:border-wl-button",
                 )}
               >
-                <span>
-                  {option}
-                  {full(option) ? " · Full" : ""}
+                <span className="flex items-center gap-2.5">
+                  {showShortcuts && !searchable && idx < 9 ? (
+                    <span
+                      className={cn(
+                        "inline-flex size-6 shrink-0 items-center justify-center rounded border text-xs font-bold",
+                        active
+                          ? "border-wl-button-text/30 bg-wl-button-text/15"
+                          : "border-wl-input-border text-wl-muted",
+                      )}
+                    >
+                      {idx + 1}
+                    </span>
+                  ) : null}
+                  <span>
+                    {option}
+                    {full(option) ? " · Full" : ""}
+                  </span>
                 </span>
                 {active ? (
                   <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} aria-hidden="true" />

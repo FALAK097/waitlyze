@@ -13,6 +13,7 @@ import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Disclosure as DisclosurePanel } from "@/components/ui/disclosure";
 import { portableForm } from "@/lib/forms/portable.mjs";
 
+import { AnswerPicker } from "./forms/answer-picker";
 import { EndingsEditor } from "./forms/endings-editor";
 import { FieldSettings, defaultGroup } from "./forms/field-settings";
 import { LifecycleEditor } from "./forms/lifecycle-editor";
@@ -104,6 +105,7 @@ function Disclosure({ title, count, defaultOpen = false, children }) {
  * Form builder inspector panel supporting waitlists, classic, multi-step, and conversational forms.
  */
 export function FormPanel({
+  projectId,
   form,
   update,
   kind = "WAITLIST",
@@ -454,6 +456,15 @@ export function FormPanel({
                   onChange={(label) => updateField(field.id, { label })}
                 />
 
+                {kind === "FORM" && field.type !== "hidden" && (
+                  <AnswerPicker
+                    form={form}
+                    targetId={field.id}
+                    value={field.label}
+                    limit={140}
+                    onChange={(label) => updateField(field.id, { label })}
+                  />
+                )}
                 <SelectField
                   label="Type"
                   value={field.type}
@@ -721,6 +732,7 @@ export function FormPanel({
           {(kind === "FORM" || endingScreens.length > 0) && (
             <Disclosure title="Endings" count={endingScreens.length}>
               <EndingsEditor
+                form={form}
                 isForm={kind === "FORM"}
                 endings={endingScreens}
                 onChange={(nextEndings) => update({ endingScreens: nextEndings })}
@@ -853,6 +865,7 @@ export function FormPanel({
           )}
           <Disclosure title="Schedule & response cap">
             <LifecycleEditor
+              projectId={projectId}
               lifecycle={form.lifecycle}
               onChange={(lifecycle) => update({ lifecycle })}
             />

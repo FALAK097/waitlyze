@@ -29,7 +29,12 @@ export function ResponseViews({ reviewsEnabled, id, fields, config, onApply }) {
   async function request(method, view = "") {
     const response = await fetch(url + view, {
       method,
-      ...(method === "POST" ? { body: JSON.stringify({ name, config: draft }) } : {}),
+      ...(method === "POST"
+        ? {
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, config: draft }),
+          }
+        : {}),
     });
     if (!response.ok) throw new Error("Could not update views.");
     return response.json();

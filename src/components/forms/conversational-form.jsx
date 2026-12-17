@@ -33,6 +33,7 @@ export function ConversationalForm({
   onReach,
   waitListId,
   formConfig,
+  displayFields,
   brand,
   answers,
   onAnswerChange,
@@ -87,13 +88,13 @@ export function ConversationalForm({
   const steps = useMemo(
     () =>
       makeFormSteps({
-        customFields: visibleFields,
+        customFields: displayFields ?? visibleFields,
         presentationMode: mode,
         collectEmail,
         collectPhone,
         requireConsent: Boolean(formConfig.requireConsent),
       }),
-    [visibleFields, mode, collectEmail, collectPhone, formConfig.requireConsent],
+    [displayFields, visibleFields, mode, collectEmail, collectPhone, formConfig.requireConsent],
   );
 
   const safeIndex = Math.min(stepIndex, Math.max(steps.length - 1, 0));
@@ -213,13 +214,35 @@ export function ConversationalForm({
     )
       return;
     const field = currentStep?.fields[0];
-    if (!field || !/^[1-9a-i]$/i.test(event.key)) return;
+    if (!field || !/^[0-9a-i]$/i.test(event.key)) return;
+    if (field.type === "nps" && /^[0-9]$/.test(event.key)) {
+      event.preventDefault();
+      handleFieldChange(field, Number(event.key));
+      return;
+    }
+    if (event.key === "0") return;
     const index = "abcdefghi".indexOf(event.key.toLowerCase());
     const number = index < 0 ? Number(event.key) : index + 1;
     if (field.type === "select" && field.options?.[number - 1] !== undefined) {
       event.preventDefault();
       if (!field.fullKeys?.includes(field.optionKeys?.[number - 1]))
         handleFieldChange(field, field.options[number - 1]);
+    } else if (
+      field.type === "multiselect" &&
+      (field.options?.length || 0) <= 8 &&
+      field.options?.[number - 1] !== undefined
+    ) {
+      event.preventDefault();
+      const option = field.options[number - 1];
+      const current = Array.isArray(answers[field.id]) ? answers[field.id] : [];
+      if (current.includes(option)) {
+        handleFieldChange(
+          field,
+          current.filter((item) => item !== option),
+        );
+      } else if (!field.fullKeys?.includes(field.optionKeys?.[number - 1])) {
+        handleFieldChange(field, [...current, option]);
+      }
     } else if (field.type === "rating" && index < 0 && number <= (field.max || 5)) {
       event.preventDefault();
       handleFieldChange(field, number);

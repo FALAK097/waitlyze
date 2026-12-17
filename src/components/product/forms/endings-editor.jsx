@@ -4,6 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 
 import { Field, Toggle } from "../snapshot-editor-fields";
+import { AnswerPicker } from "./answer-picker";
 
 function makeEndingId() {
   return `end-${crypto.randomUUID().slice(0, 8).toLowerCase()}`;
@@ -21,7 +22,7 @@ function normalizeButtonUrl(raw) {
 /**
  * Inspector editor for branching post-submission ending screens (up to 10 per project).
  */
-export function EndingsEditor({ endings = [], onChange, isForm }) {
+export function EndingsEditor({ form, endings = [], onChange, isForm }) {
   const safeEndings = Array.isArray(endings) ? endings : [];
 
   const updateEnding = (id, patch) => {
@@ -91,6 +92,14 @@ export function EndingsEditor({ endings = [], onChange, isForm }) {
             onChange={(body) => updateEnding(ending.id, { body })}
           />
 
+          {isForm && form && (
+            <AnswerPicker
+              form={form}
+              value={ending.body}
+              limit={600}
+              onChange={(body) => updateEnding(ending.id, { body })}
+            />
+          )}
           {isForm && (
             <Toggle
               label="Booking link for qualified responses"
