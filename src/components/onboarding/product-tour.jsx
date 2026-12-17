@@ -15,7 +15,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
-import { TOUR_EASE, TourScene, TourStage } from "@/components/onboarding/tour-stage";
+import { TOUR_EASE, TourStage, usePreloadTourImages } from "@/components/onboarding/tour-stage";
 import { TOUR_SLIDES } from "@/components/onboarding/tour-steps";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -76,7 +76,7 @@ function Rail({ slides, index, onPick, onSkip, last }) {
   return (
     <nav
       aria-label="Tour chapters"
-      className="flex w-52 shrink-0 flex-col border-r border-product-border-subtle bg-product-bg-inset/65 px-3.5 py-5 max-[920px]:hidden [@media(max-height:620px)]:hidden"
+      className="flex w-54 shrink-0 flex-col border-r border-product-border-subtle bg-product-bg-inset/65 px-3.5 py-5 max-[920px]:hidden [@media(max-height:620px)]:hidden"
     >
       <div className="flex items-center gap-2.5 px-2">
         <BrandMark />
@@ -85,7 +85,7 @@ function Rail({ slides, index, onPick, onSkip, last }) {
         </span>
       </div>
 
-      <ol className="mt-6 flex-1 space-y-1 overflow-y-auto pr-0.5">
+      <ol className="mt-5 flex-1 space-y-1 overflow-y-auto pr-0.5">
         {starts.map((start, ci) => {
           const chapter = slides[start].chapter;
           const current = ci === at.ci;
@@ -177,14 +177,25 @@ function ChapterStrip({ slides, index, onPick }) {
   useEffect(() => {
     const container = stripRef.current;
     if (!container) return;
-    const activeChip = container.querySelector('[data-active="true"]');
-    if (activeChip instanceof HTMLElement) {
-      activeChip.scrollIntoView({
-        behavior: reduceMotion ? "instant" : "smooth",
-        inline: "center",
-        block: "nearest",
-      });
-    }
+    const centerActive = (behavior) => {
+      const activeChip = container.querySelector('[data-active="true"]');
+      if (activeChip instanceof HTMLElement) {
+        const target = activeChip.offsetLeft - (container.clientWidth - activeChip.offsetWidth) / 2;
+        container.scrollTo({
+          left: Math.max(0, target),
+          behavior,
+        });
+      }
+    };
+    const raf = window.requestAnimationFrame(() =>
+      centerActive(reduceMotion ? "instant" : "smooth"),
+    );
+    const ro = new ResizeObserver(() => centerActive("instant"));
+    ro.observe(container);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
   }, [at.ci, reduceMotion]);
 
   return (
@@ -223,22 +234,71 @@ function ChapterStrip({ slides, index, onPick }) {
   );
 }
 
+function SubSlideTabs({ slides, slide, onPick }) {
+  const chapterSlides = slide.chapter.slides;
+  if (chapterSlides.length <= 1) {
+    return (
+      <span className="inline-flex h-7 items-center rounded-full bg-product-bg-inset px-2.5 text-[11.5px] font-medium text-product-text-secondary">
+        {slide.scope}
+      </span>
+    );
+  }
+
+  const chapterStart = slides.findIndex((s) => s.chapter.id === slide.chapter.id);
+
+  return (
+    <div
+      role="tablist"
+      aria-label={`${slide.chapter.name} views`}
+      className="inline-flex items-center gap-1 rounded-full bg-product-bg-inset p-0.5"
+      data-no-swipe
+    >
+      {chapterSlides.map((item, si) => {
+        const active = item.id === slide.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onPick(chapterStart + si)}
+            className={cn(
+              "inline-flex h-7 items-center rounded-full px-3 text-[12px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-product-focus",
+              active
+                ? "bg-white font-semibold text-product-text-primary shadow-xs ring-1 ring-product-border-subtle"
+                : "font-medium text-product-text-secondary hover:text-product-text-primary",
+            )}
+          >
+            {item.tabLabel}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function SlideCopy({ slide, titleId, firstName }) {
-  const isWelcome = slide.id === "projects" || slide.id === "start";
+  const isWelcome = slide.id === "projects";
   const lead = isWelcome && firstName ? `Welcome, ${firstName}.` : slide.lead;
   const count = slide.chapter.slides.length;
 
   return (
-    <div className="grid shrink-0 grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] items-center gap-8 px-7 py-5 max-[920px]:grid-cols-1 max-[920px]:gap-4 max-[920px]:px-5 max-[920px]:py-4 [@media(max-height:620px)]:grid-cols-1 [@media(max-height:620px)]:gap-3 [@media(max-height:620px)]:px-5 [@media(max-height:620px)]:py-3.5">
+    <div className="grid shrink-0 grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] items-center gap-7 px-7 py-5 max-[920px]:grid-cols-1 max-[920px]:gap-4 max-[920px]:px-5 max-[920px]:py-4 [@media(max-height:620px)]:grid-cols-1 [@media(max-height:620px)]:gap-3 [@media(max-height:620px)]:px-5 [@media(max-height:620px)]:py-3.5">
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold tracking-[0.1em] text-[#196642] uppercase">
-          {slide.chapter.name}
-          {count > 1 && ` · ${slide.si + 1} of ${count}`}
+        <p className="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-[0.09em] text-[#196642] uppercase">
+          <span>
+            {slide.chapter.name}
+            {count > 1 && ` · ${slide.si + 1} of ${count}`}
+          </span>
+          <span className="text-product-border-control" aria-hidden="true">
+            /
+          </span>
+          <span className="text-product-text-muted">{slide.scope}</span>
         </p>
 
         <h2
           id={titleId}
-          className="mt-1.5 font-product-display text-[clamp(1.3rem,2.1vw,1.65rem)] leading-[1.14] font-medium tracking-[-0.03em]"
+          className="mt-1.5 font-product-display text-[clamp(1.25rem,2vw,1.58rem)] leading-[1.16] font-medium tracking-[-0.03em]"
         >
           <span className="text-product-text-muted">{lead} </span>
           <span className="text-product-text-primary">{slide.title}</span>
@@ -253,9 +313,9 @@ function SlideCopy({ slide, titleId, firstName }) {
         {slide.points.map((point) => (
           <li
             key={point}
-            className="flex items-center gap-2.5 text-[13px] leading-[1.4] text-product-text-secondary"
+            className="flex items-start gap-2.5 text-[13px] leading-[1.42] text-product-text-secondary"
           >
-            <span className="inline-flex size-4.5 shrink-0 items-center justify-center rounded-full bg-[#e8f5ee] text-[#196642] ring-1 ring-[#196642]/15">
+            <span className="mt-0.5 inline-flex size-4.5 shrink-0 items-center justify-center rounded-full bg-[#e8f5ee] text-[#196642] ring-1 ring-[#196642]/15">
               <HugeiconsIcon icon={Tick02Icon} className="size-2.5" aria-hidden="true" />
             </span>
             <span>{point}</span>
@@ -274,6 +334,8 @@ export function ProductTour({ entry, onClose, open, userName }) {
   const touchRef = useRef(null);
   const primaryButtonRef = useRef(null);
   const titleId = useId();
+
+  usePreloadTourImages(stepIndex);
 
   const slide = slides[Math.min(stepIndex, slides.length - 1)];
   const lastStep = stepIndex === slides.length - 1;
@@ -363,12 +425,12 @@ export function ProductTour({ entry, onClose, open, userName }) {
   }
 
   const primaryLabel = lastStep
-    ? "Explore Waitlyze"
+    ? "Start using Waitlyze"
     : stepIndex === 0
       ? "Show me around"
       : nextSlide?.si === 0
         ? `Next: ${nextSlide.chapter.name}`
-        : "Next";
+        : `Next: ${nextSlide?.tabLabel || "Continue"}`;
 
   const share = ((stepIndex + 1) / slides.length) * 100;
 
@@ -378,16 +440,16 @@ export function ProductTour({ entry, onClose, open, userName }) {
         showCloseButton={false}
         aria-labelledby={titleId}
         overlayClassName="bg-product-text-primary/35 supports-backdrop-filter:backdrop-blur-[2px]"
-        className="product-ui flex h-[min(780px,calc(100dvh-2rem))] w-[min(1220px,calc(100vw-2rem))]! max-w-none! gap-0 overflow-hidden rounded-2xl bg-white p-0 shadow-[0_32px_90px_-28px_rgba(0,22,13,0.32)] ring-1 ring-product-border-subtle duration-200 max-[920px]:h-[calc(100dvh-1rem)] max-[920px]:w-[calc(100vw-1rem)]! [@media(max-height:620px)]:h-[calc(100dvh-1rem)]"
+        className="product-ui flex h-[min(810px,calc(100dvh-2rem))] w-[min(1240px,calc(100vw-2rem))]! max-w-none! gap-0 overflow-hidden rounded-2xl bg-white p-0 shadow-[0_32px_90px_-28px_rgba(0,22,13,0.32)] ring-1 ring-product-border-subtle duration-200 max-[920px]:h-[calc(100dvh-1rem)] max-[920px]:w-[calc(100vw-1rem)]! [@media(max-height:620px)]:h-[calc(100dvh-1rem)]"
       >
-        <DialogTitle className="sr-only">Product tour · {slide.chapter.name}</DialogTitle>
+        <DialogTitle className="sr-only">
+          Product tour · {slide.chapter.name} · {slide.tabLabel}
+        </DialogTitle>
 
         {/* Persistent live region outside AnimatePresence for screen readers */}
         <p aria-live="polite" className="sr-only">
-          {slide.chapter.name}:{" "}
-          {(slide.id === "projects" || slide.id === "start") && firstName
-            ? `Welcome, ${firstName}. `
-            : `${slide.lead} `}
+          {slide.chapter.name}, {slide.tabLabel}:{" "}
+          {slide.id === "projects" && firstName ? `Welcome, ${firstName}. ` : `${slide.lead} `}
           {slide.title}
         </p>
 
@@ -400,15 +462,34 @@ export function ProductTour({ entry, onClose, open, userName }) {
         />
 
         <div className="relative flex min-w-0 flex-1 flex-col bg-white">
-          {/* Desktop floating Skip/Close button */}
-          <button
-            type="button"
-            onClick={() => finish(lastStep ? "completed" : "skipped")}
-            className="absolute top-5 right-5 z-20 inline-flex h-8 items-center gap-1.5 rounded-full bg-white/95 px-3 text-[12px] font-medium text-product-text-secondary shadow-xs ring-1 ring-product-border-subtle backdrop-blur-sm transition-colors hover:bg-white hover:text-product-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-product-focus max-[920px]:hidden [@media(max-height:620px)]:hidden"
-          >
-            <HugeiconsIcon icon={Cancel01Icon} className="size-3.5" aria-hidden="true" />
-            <span>{lastStep ? "Close" : "Skip tour"}</span>
-          </button>
+          {/* Desktop top stage bar: sub-slide switcher + single close button (never overlaps screenshot) */}
+          <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-product-border-subtle bg-white px-5 max-[920px]:hidden [@media(max-height:620px)]:hidden">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <SubSlideTabs slides={slides} slide={slide} onPick={goTo} />
+            </div>
+
+            <div className="flex shrink-0 items-center gap-3">
+              <span
+                className="hidden items-center gap-1 text-[11px] text-product-text-muted lg:inline-flex"
+                aria-hidden="true"
+              >
+                <kbd className="rounded border border-product-border-subtle bg-product-bg-inset px-1.5 py-0.5 font-mono text-[10px]">
+                  ←
+                </kbd>
+                <kbd className="rounded border border-product-border-subtle bg-product-bg-inset px-1.5 py-0.5 font-mono text-[10px]">
+                  →
+                </kbd>
+              </span>
+              <button
+                type="button"
+                onClick={() => finish(lastStep ? "completed" : "skipped")}
+                aria-label={lastStep ? "Close product tour" : "Skip and close product tour"}
+                className="inline-flex size-8 items-center justify-center rounded-full text-product-text-secondary transition-colors hover:bg-product-bg-inset hover:text-product-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-product-focus"
+              >
+                <HugeiconsIcon icon={Cancel01Icon} className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
 
           {/* Compact / mobile / short-viewport top chapter strip */}
           <div className="hidden h-12 shrink-0 items-center gap-2 border-b border-product-border-subtle bg-product-bg-inset/50 px-3 max-[920px]:flex [@media(max-height:620px)]:flex">
@@ -417,7 +498,8 @@ export function ProductTour({ entry, onClose, open, userName }) {
             <button
               type="button"
               onClick={() => finish(lastStep ? "completed" : "skipped")}
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-white px-3 text-[12px] font-medium text-product-text-secondary ring-1 ring-product-border-subtle transition-colors hover:text-product-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-product-focus"
+              aria-label={lastStep ? "Close product tour" : "Skip product tour"}
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[12px] font-medium text-product-text-secondary ring-1 ring-product-border-subtle transition-colors hover:text-product-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-product-focus"
             >
               <HugeiconsIcon icon={Cancel01Icon} className="size-3.5" aria-hidden="true" />
               <span>{lastStep ? "Close" : "Skip"}</span>
@@ -451,10 +533,19 @@ export function ProductTour({ entry, onClose, open, userName }) {
                 transition={{ duration: reduceMotion ? 0 : 0.22, ease: TOUR_EASE }}
                 className="absolute inset-0 flex flex-col bg-white max-[920px]:overflow-y-auto max-[920px]:overscroll-contain [@media(max-height:620px)]:overflow-y-auto [@media(max-height:620px)]:overscroll-contain"
               >
-                <div className="min-h-0 flex-1 p-3 pb-0 max-[920px]:h-[clamp(190px,38dvh,310px)] max-[920px]:flex-none max-[920px]:p-2.5 max-[920px]:pb-0 [@media(max-height:620px)]:h-[clamp(165px,42dvh,235px)] [@media(max-height:620px)]:flex-none">
-                  <TourStage className="rounded-[12px] ring-1 ring-product-border-subtle">
-                    <TourScene id={slide.scene} />
-                  </TourStage>
+                {/* Mobile sub-slide tabs when a chapter has Waitlist + Form views */}
+                {slide.chapter.slides.length > 1 && (
+                  <div className="hidden shrink-0 px-3 pt-2.5 max-[920px]:flex [@media(max-height:620px)]:flex">
+                    <SubSlideTabs slides={slides} slide={slide} onPick={goTo} />
+                  </div>
+                )}
+
+                <div className="min-h-0 flex-1 p-3 pb-0 max-[920px]:aspect-[16/10] max-[920px]:w-full max-[920px]:flex-none max-[920px]:p-2.5 max-[920px]:pb-0 [@media(max-height:620px)]:h-[clamp(180px,44dvh,250px)] [@media(max-height:620px)]:flex-none">
+                  <TourStage
+                    src={slide.image}
+                    alt={slide.alt}
+                    className="rounded-[12px] ring-1 ring-product-border-subtle"
+                  />
                 </div>
 
                 <SlideCopy slide={slide} titleId={titleId} firstName={firstName} />
@@ -466,7 +557,7 @@ export function ProductTour({ entry, onClose, open, userName }) {
           <footer className="flex h-15 shrink-0 items-center gap-4 border-t border-product-border-subtle bg-white px-6 max-sm:h-14 max-sm:gap-2.5 max-sm:px-4">
             <div className="flex min-w-0 flex-1 items-center gap-3 max-sm:gap-2">
               <div
-                className="h-1.5 w-32 max-w-full min-w-8 shrink-0 overflow-hidden rounded-full bg-product-bg-inset max-sm:w-14 max-sm:min-w-6"
+                className="h-1.5 w-32 max-w-full min-w-8 shrink-0 overflow-hidden rounded-full bg-product-bg-inset max-sm:w-10 max-sm:min-w-6"
                 aria-hidden="true"
               >
                 <motion.div
@@ -505,7 +596,7 @@ export function ProductTour({ entry, onClose, open, userName }) {
               >
                 <span className="max-sm:hidden">{primaryLabel}</span>
                 <span className="sm:hidden">
-                  {lastStep ? "Explore Waitlyze" : stepIndex === 0 ? "Start tour" : "Next"}
+                  {lastStep ? "Get started" : stepIndex === 0 ? "Start tour" : "Next"}
                 </span>
                 <HugeiconsIcon icon={ArrowRight02Icon} aria-hidden="true" />
               </Button>
