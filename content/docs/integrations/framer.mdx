@@ -29,7 +29,7 @@ Embed a published Waitlyze waitlist or conversational form on any Framer landing
 
 Before sharing your Framer launch page, run one live test:
 
-1. Open your published Framer URL with test referral and UTM parameters appended:
+1. Open your published Framer URL in a fresh private/incognito window with test referral and UTM parameters appended (using a fresh session prevents the tracker from reusing an earlier attribution snapshot from the same tab):
    `https://your-site.framer.website/?r=TESTCODE&utm_source=framer-check&utm_medium=embed`
 2. Submit a test email address you control.
 3. If double opt-in is enabled, open the verification email and confirm the address.
@@ -46,6 +46,6 @@ Waitlyze's `embed.js` reads `r`, `utm_source`, `utm_medium`, `utm_campaign`, `ut
 
 - **Form height gets cut off on step 2 or confirmation:** Change the Framer Embed component's **Height** from **Fixed** to **Fit Content** and ensure parent stacks do not have `Overflow: Hidden` clipping the auto-resized frame.
 - **Embed looks blank inside Framer's editor canvas:** Publish to `*.framer.website` and test in a normal browser tab, since Framer restricts external script execution in design mode.
-- **Multiple embeds on one Framer page:** Include `<script src="https://waitlyze.com/js/embed.js" defer></script>` once (or in Site Settings → Custom Code → End of `<body>`), then place `<div class="waitlyze-widget" data-key-id="...">` blocks wherever you want a form.
+- **Multiple embeds on one Framer page:** In each HTML Embed component that contains a `<div class="waitlyze-widget" data-key-id="...">` block, include `<script src="https://waitlyze.com/js/embed.js" defer></script>` in that same component. Framer can render an HTML Embed in its own frame, so a script placed in Site Settings → Custom Code → End of `<body>` may not initialize widgets inside Embed frames.
 
 See [Hosted pages and embeds](/docs/embed) for prefill attributes and popup options, or [Troubleshooting](/docs/troubleshooting) if the frame stays blank.

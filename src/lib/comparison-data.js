@@ -474,7 +474,7 @@ export const competitors = [
     summary:
       "Typeform pioneered one-question-at-a-time conversational forms, but charges steep monthly response caps ($39/mo for 100 responses, $79/mo for 1,000 responses, $129/mo for 10,000 responses). Waitlyze delivers conversational forms, multi-step intake, and viral waitlists with 500 visible responses/mo on Free (unlimited collection) and flat $15/mo Pro pricing.",
     pricingStory:
-      "Checked December 17, 2026: Typeform Free is capped at 10 responses/month. At 100 responses/month, Typeform Basic is $39/mo ($28/mo billed annually, 1 seat) vs Waitlyze Free ($0). At 500 to 1,000 responses/month, Typeform requires Plus at $79/mo ($56/mo billed annually, 3 seats, branding removal & custom subdomain) vs Waitlyze Free ($0 for 500 visible) or Pro ($15/mo, $119/yr for unlimited). Typeform Business is $129/mo ($91/mo annual) for 10,000 responses/month and drop-off analysis.",
+      "Checked December 17, 2026: Typeform Free is capped at 10 responses/month. On base plans, Typeform Basic is $39/mo ($28/mo billed annually, 1 seat) with 100 included responses/month (Basic also supports paid additional response allowances up to 750/month) vs Waitlyze Free ($0 for 500 visible responses/month). Comparing base tiers at 1,000 responses/month, Typeform Plus is $79/mo ($56/mo billed annually, 3 seats, branding removal & custom subdomain) vs Waitlyze Pro ($15/mo, $119/yr for unlimited). Typeform Business is $129/mo ($91/mo annual) for 10,000 responses/month and drop-off analysis.",
     bestFor: "Brand teams needing video prompts and deep legacy CRM connectors.",
     verdict:
       "Choose Waitlyze when you want conversational forms, conditional logic, and waitlists without response-cap billing jumps at 100, 500, or 1,000 monthly responses.",
@@ -489,7 +489,7 @@ export const competitors = [
     ],
     strengths: ["Polished one-question-at-a-time UX", "Large third-party connector marketplace"],
     tradeoffs: [
-      "10 responses/mo Free ceiling and 100/mo Basic cap force early upgrades to $79/mo Plus",
+      "10 responses/mo Free ceiling and 100/mo included Basic allowance require add-on allowances (up to 750/mo on Basic) or upgrading to $79/mo Plus",
       "Custom subdomain and branding removal require Plus ($79/mo); drop-off analytics require Business ($129/mo)",
       "No built-in referral waitlists or launch broadcast suite",
     ],
