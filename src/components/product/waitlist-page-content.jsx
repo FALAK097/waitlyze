@@ -789,7 +789,7 @@ export function WaitlistPageContent({
             "z-10 inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-4 py-2 text-sm no-underline shadow-md",
             compact ? "relative mt-3 ml-auto flex w-fit" : "absolute right-5 bottom-5",
           )}
-          href={SITE_URL}
+          href={`${SITE_URL}?utm_source=powered_by&utm_medium=badge`}
           target="_blank"
           rel="noopener noreferrer"
         >

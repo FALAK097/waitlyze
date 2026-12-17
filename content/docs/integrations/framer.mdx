@@ -1,12 +1,15 @@
 ---
 title: Add Waitlyze to Framer
-description: Embed a published Waitlyze waitlist form in a Framer site.
+description: Embed a Waitlyze waitlist or form in Framer, forward referral and UTM parameters automatically, and verify live submissions.
 ---
 
-1. Publish your form or waitlist in Waitlyze and copy its snippet from **Builder → Share → Embed**.
-2. In Framer, insert an **Embed** component where the form should appear.
-3. Paste the full snippet and set the embed to fill its container width.
-4. Publish the Framer site, open its live URL, and submit a test address. Check that it appears in the waitlist's **Audience**.
+Embed a published Waitlyze waitlist or conversational form on any Framer landing page without backend code. The embed script automatically forwards referral codes (`?r=CODE`) and UTM campaign parameters from your Framer page URL into the form.
+
+## Step 1: Copy your embed snippet
+
+1. Open your published waitlist or form in Waitlyze and go to **Builder → Share → Embed**.
+2. Choose **Inline** (to render directly inside a Framer stack or frame) or a popup/floating button mode.
+3. Copy the complete snippet, including both the `waitlyze-widget` container and the `embed.js` script:
 
 ```html
 <div class="waitlyze-widget" data-key-id="YOUR_WAITLIST_ID">
@@ -15,4 +18,34 @@ description: Embed a published Waitlyze waitlist form in a Framer site.
 <script src="https://waitlyze.com/js/embed.js" defer></script>
 ```
 
-The form uses an isolated, auto-sizing frame, so adjust the Framer embed container rather than trying to style the form from Framer. Referral and UTM parameters from the page URL are forwarded automatically. See [Hosted pages and embeds](/docs/embed) and [Troubleshooting](/docs/troubleshooting).
+## Step 2: Insert the Embed component in Framer
+
+1. In Framer, open the **Insert** menu, search for **Embed**, and drag it into your target stack or section.
+2. In the right-hand properties panel, switch **Type** to **HTML** and paste the full snippet.
+3. Set **Width** to **Fill** (with a max-width such as `560px` on the parent stack for a clean single-column form) and set **Height** to **Fit Content** so the Waitlyze frame can resize itself automatically across form steps and confirmation screens.
+4. Click **Publish** to deploy to your `*.framer.website` staging URL or custom domain. Framer's canvas preview may sandbox or defer third-party scripts until published.
+
+## Step 3: Verify submissions and referral attribution
+
+Before sharing your Framer launch page, run one live test:
+
+1. Open your published Framer URL with test referral and UTM parameters appended:
+   `https://your-site.framer.website/?r=TESTCODE&utm_source=framer-check&utm_medium=embed`
+2. Submit a test email address you control.
+3. If double opt-in is enabled, open the verification email and confirm the address.
+4. Check your Waitlyze project's **Audience** (or **Responses**) tab and confirm:
+   - The new record appears with your submitted answers.
+   - `utm_source` (`framer-check`) and `utm_medium` (`embed`) are saved on the signup.
+   - If you tested with a real subscriber's referral code in `?r=...`, their referral count increments once the test address is verified.
+
+## How referral and UTM forwarding works
+
+Waitlyze's `embed.js` reads `r`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, and `utm_content` from `window.location.search` on your Framer page and passes them to the isolated iframe automatically. You do not need custom Framer code overrides or hidden-field scripts.
+
+## Common Framer issues
+
+- **Form height gets cut off on step 2 or confirmation:** Change the Framer Embed component's **Height** from **Fixed** to **Fit Content** and ensure parent stacks do not have `Overflow: Hidden` clipping the auto-resized frame.
+- **Embed looks blank inside Framer's editor canvas:** Publish to `*.framer.website` and test in a normal browser tab, since Framer restricts external script execution in design mode.
+- **Multiple embeds on one Framer page:** Include `<script src="https://waitlyze.com/js/embed.js" defer></script>` once (or in Site Settings → Custom Code → End of `<body>`), then place `<div class="waitlyze-widget" data-key-id="...">` blocks wherever you want a form.
+
+See [Hosted pages and embeds](/docs/embed) for prefill attributes and popup options, or [Troubleshooting](/docs/troubleshooting) if the frame stays blank.
