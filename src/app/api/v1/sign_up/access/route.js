@@ -79,7 +79,7 @@ export async function POST(request) {
   const answers = answerMap(row.customFields);
   if (draft) {
     const count = await prisma.signUp.count({
-      where: { waitListId, submissionStatus: { not: "PARTIAL" } },
+      where: { waitListId, canceledAt: null, submissionStatus: { not: "PARTIAL" } },
     });
     if (!form.enablePartialSubmissions || !checkFormLifecycle(form, count, now).open)
       return unavailable();

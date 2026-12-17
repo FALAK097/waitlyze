@@ -80,7 +80,7 @@ export async function POST(req) {
     }
 
     const count = await prisma.signUp.count({
-      where: { waitListId, submissionStatus: { not: "PARTIAL" } },
+      where: { waitListId, canceledAt: null, submissionStatus: { not: "PARTIAL" } },
     });
     if (!checkFormLifecycle(formConfig, count).open)
       return NextResponse.json({ message: "This form is closed." }, { status: 409 });

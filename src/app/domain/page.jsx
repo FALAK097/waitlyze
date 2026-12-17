@@ -36,7 +36,11 @@ const loadPage = cache(async function loadPage() {
           status: true,
           publishedRevision: true,
           showReferrals: true,
-          _count: { select: { signUps: { where: { submissionStatus: { not: "PARTIAL" } } } } },
+          _count: {
+            select: {
+              signUps: { where: { canceledAt: null, submissionStatus: { not: "PARTIAL" } } },
+            },
+          },
         },
       },
     },

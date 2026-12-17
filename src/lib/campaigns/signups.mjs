@@ -368,7 +368,11 @@ export async function createCampaignSignup(
     }
 
     const activeSubmissions = await db.signUp.count({
-      where: { waitListId: input.waitListId, submissionStatus: { not: "PARTIAL" } },
+      where: {
+        waitListId: input.waitListId,
+        canceledAt: null,
+        submissionStatus: { not: "PARTIAL" },
+      },
     });
     const lifecycle = checkFormLifecycle(formConfig, activeSubmissions, now);
     if (!lifecycle.open) {
@@ -684,24 +688,8 @@ export async function createCampaignSignup(
           analyticsEvents = verifiedResult.analyticsEvents;
         }
 
-        if (
-          formConfig.sendRespondentReceipt &&
-          rawEmail &&
-          !requiresVerification &&
-          (await hasCustomerEmailSender(db, { workspaceId, waitListId: input.waitListId }))
-        ) {
-          try {
-            await db.outboxEvent.create({
-              data: {
-                eventKey: `form.receipt:${createdSignup.id}`,
-                type: "FORM_SUBMISSION_RECEIPT_REQUESTED",
-                waitListId: input.waitListId,
-                payload: { signUpId: createdSignup.id, waitListId: input.waitListId },
-              },
-            });
-          } catch (error) {
-            if (!isUniqueConstraintError(error)) throw error;
-          }
+        if (formConfig.sendRespondentReceipt && rawEmail && !requiresVerification) {
+          await queueReceipt(db, createdSignup.id, input.waitListId, workspaceId);
         }
 
         const created = await db.signUp.findUnique({
@@ -734,6 +722,22 @@ export async function createCampaignSignup(
         },
         data: { monthlySignupUsageCount: { decrement: 1 }, signupUsageCount: { decrement: 1 } },
       });
+    if (
+      formConfigRef?.lifecycle?.maxSubmissions &&
+      (String(error).includes("FORM_CAP_REACHED") ||
+        error?.code === "P2003" ||
+        /constraint/i.test(String(error)))
+    ) {
+      const count = await db.signUp.count({
+        where: {
+          waitListId: input.waitListId,
+          canceledAt: null,
+          submissionStatus: { not: "PARTIAL" },
+        },
+      });
+      const lifecycle = checkFormLifecycle(formConfigRef, count, now);
+      if (!lifecycle.open) throw new FormClosedError(lifecycle);
+    }
     if (
       candidateAnswers &&
       (await capacityConflict(error, db, input.waitListId, formConfigRef, candidateAnswers))
@@ -796,6 +800,22 @@ export async function createCampaignSignup(
   return { ...publicSignUp, rank, rewardSummary };
 }
 
+async function queueReceipt(db, signUpId, waitListId, workspaceId) {
+  if (!(await hasCustomerEmailSender(db, { workspaceId, waitListId }))) return;
+  try {
+    await db.outboxEvent.create({
+      data: {
+        eventKey: `form.receipt:${signUpId}`,
+        type: "FORM_SUBMISSION_RECEIPT_REQUESTED",
+        waitListId,
+        payload: { signUpId, waitListId },
+      },
+    });
+  } catch (error) {
+    if (!isUniqueConstraintError(error)) throw error;
+  }
+}
+
 export async function verifyCampaignSignup(db, token, { now = new Date() } = {}) {
   if (typeof token !== "string" || token.length < 32 || token.length > 128) return false;
   const verification = await db.signUpVerification.findUnique({
@@ -821,6 +841,7 @@ export async function verifyCampaignSignup(db, token, { now = new Date() } = {})
       waitListId: true,
       ipAddress: true,
       emailNormalized: true,
+      waitList: { select: { workspaceId: true, kind: true } },
       qualificationScore: true,
     },
   });
@@ -834,6 +855,15 @@ export async function verifyCampaignSignup(db, token, { now = new Date() } = {})
   });
   for (const event of analyticsEvents || []) {
     trackServerEvent(event).catch(() => {});
+  }
+  if (signup.waitList?.kind === "FORM" && signup.emailNormalized) {
+    try {
+      const config = await getPublishedFormConfig(db, signup.waitListId);
+      if (config?.sendRespondentReceipt)
+        await queueReceipt(db, signup.id, signup.waitListId, signup.waitList.workspaceId);
+    } catch (error) {
+      console.error("Could not enqueue verified form receipt", error.name);
+    }
   }
   return true;
 }

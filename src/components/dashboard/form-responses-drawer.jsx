@@ -108,6 +108,8 @@ function AnswerValue({ entry, def, responseId }) {
     );
   }
 
+  if (def?.type === "select") return <Badge variant="tag">{String(val)}</Badge>;
+  if (def?.type === "number") return <span className="tabular-nums">{String(val)}</span>;
   if (def?.type === "rating") {
     return <Badge variant="secondary">{String(val)} stars</Badge>;
   }
@@ -124,7 +126,7 @@ function AnswerValue({ entry, def, responseId }) {
   }
 
   if (typeof val === "boolean") {
-    return <span>{val ? "Yes" : "No"}</span>;
+    return <Badge variant="outline">{val ? "Yes" : "No"}</Badge>;
   }
 
   return <span className="break-words whitespace-pre-wrap">{String(val)}</span>;
@@ -135,7 +137,16 @@ function AnswerValue({ entry, def, responseId }) {
  * inside the respondent profile drawer.
  */
 export function FormResponsesDrawerSection({ profile, fieldDefs = [] }) {
-  const answers = Array.isArray(profile?.customFields) ? profile.customFields : [];
+  const recorded = Array.isArray(profile?.customFields) ? profile.customFields : [];
+  const answered = new Set(recorded.map((answer) => String(answer.id).toLowerCase()));
+  const answers = [
+    ...recorded,
+    ...fieldDefs
+      .filter(
+        (def) => !answered.has(def.id.toLowerCase()) && !["hidden", "statement"].includes(def.type),
+      )
+      .map((def) => ({ id: def.id, value: null })),
+  ];
   const tags = Array.isArray(profile?.tags) ? profile.tags : [];
   const hiddenEntries =
     profile?.hiddenFields && typeof profile.hiddenFields === "object"

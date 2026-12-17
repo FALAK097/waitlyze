@@ -514,12 +514,12 @@ async function dispatchOffboard(db, event, send, now, attempt, result) {
   }
 }
 
-function safePayload(payload) {
+function safePayload(payload, eventType) {
   if (
     !payload ||
     typeof payload !== "object" ||
     typeof payload.signUpId !== "string" ||
-    typeof payload.token !== "string"
+    (eventType !== "FORM_SUBMISSION_RECEIPT_REQUESTED" && typeof payload.token !== "string")
   )
     return null;
   return payload;
@@ -710,7 +710,7 @@ export async function dispatchPendingOutboxEvents(
     });
     if (claimed.count !== 1) return;
     result.claimed++;
-    const payload = safePayload(event.payload);
+    const payload = safePayload(event.payload, event.type);
     const attempt = event.attempts + 1;
     if (event.type === "DRAFT_REMINDER") {
       let status = "DELIVERED";
@@ -965,7 +965,7 @@ export async function dispatchPendingOutboxEvents(
     if (event.type === "FORM_SUBMISSION_RECEIPT_REQUESTED" && payload) {
       const [signup, waitList] = await Promise.all([
         db.signUp.findUnique({
-          where: { id: payload.signUpId },
+          where: { id: payload.signUpId, waitListId: event.waitListId || payload.waitListId },
           select: { id: true, email: true, emailNormalized: true, customFields: true },
         }),
         db.waitList.findUnique({
