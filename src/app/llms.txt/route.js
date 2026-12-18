@@ -46,6 +46,8 @@ Waitlyze is the open-source form builder and waitlist software platform for mode
 
 ## What Waitlyze Does
 
+- [Interactive waitlist demo](${SITE_URL}/demo): Simulate a signup, email confirmation, verified referrals and inspect embed, API and MCP examples.
+
 - [Conversational Form Builder](${SITE_URL}/docs/forms): Typeform-style 1-by-1, multi-step, classic, and landing forms with 18 field types, conditional logic, lead scoring, file uploads, and Form Insights
 - [Form Imports](${SITE_URL}/docs/forms-import): Import Google Forms, Typeform, Tally, Jotform, Youform and Fillout; preview supported questions and review conversion warnings before creating a draft
 - [Form Logic](${SITE_URL}/docs/form-logic): Conditional questions, scoring and endings

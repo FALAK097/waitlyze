@@ -64,6 +64,19 @@ export async function renderMarkdownRoute(rawPath) {
   if (path === "/index" || path === "index") path = "/";
   if (!path.startsWith("/")) path = `/${path}`;
 
+  if (path === "/demo") {
+    return buildMarkdownDoc({
+      title: "Waitlist software demo",
+      description: "Try a simulated signup and referral queue without signing in.",
+      path,
+      body: `[Open the interactive demo](${canonical("/demo")}). Join the sample beta and simulate email confirmation. Add verified referrals to see sample positions and points. Real queue positions vary. The embed tab provides a snippet for your public project ID. The inspector shows example signup and points requests and an MCP tool call. No email is sent or signup stored.`,
+      related: [
+        { title: "Embed guide", path: "/docs/embed", description: "Publish the widget" },
+        { title: "API reference", path: "/docs/api/reference", description: "Connect your server" },
+      ],
+    });
+  }
+
   // 1. Home /
   if (path === "/") {
     const templates = listTemplates();
@@ -953,6 +966,7 @@ export function listMarkdownRoutes() {
   const tools = listTools();
 
   return [
+    { path: "/demo", title: "Waitlist demo", type: "page" },
     { path: "/", title: SITE_TITLE, type: "page" },
     { path: "/tools", title: "Waitlyze Tools Lab", type: "tools-hub" },
     ...tools.map((t) => ({

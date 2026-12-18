@@ -28,6 +28,7 @@ export default function sitemap() {
       return !latest || modified > latest ? modified : latest;
     }, undefined) ?? SITE_UPDATED;
   return [
+    { url: `${SITE_URL}/demo`, lastModified: "2026-12-18", priority: 0.85 },
     { url: SITE_URL, lastModified: HOME_UPDATED, priority: 1 },
     { url: `${SITE_URL}/tools`, lastModified: TOOLS_UPDATED_DATE, priority: 0.9 },
     ...listTools().map((tool) => ({
