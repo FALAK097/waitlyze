@@ -1,25 +1,15 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Sequence, useCurrentFrame, useVideoConfig } from "remotion";
 
 import { easeRange, travelEasing } from "./motion/easing";
-import {
-  Scene01HookLaunch,
-  Scene02RootCauseStack,
-  Scene03PainBots,
-} from "./scenes/Act1Pain";
-import {
-  Scene04MeetWaitlyze,
-  Scene05ReferralLoop,
-  Scene06FraudReview,
-} from "./scenes/Act2Solution";
-import {
-  Scene07LaunchInMinutes,
-  Scene08Analytics,
-  Scene09Broadcasts,
-  Scene10Developers,
-  Scene11CallbackPayoff,
-  Scene12Outro,
-} from "./scenes/Act3MontageAndPayoff";
+import { Scene01Pain } from "./scenes/Scene01Pain";
+import { Scene02MeetWaitlyze } from "./scenes/Scene02MeetWaitlyze";
+import { Scene03AiBuilder } from "./scenes/Scene03AiBuilder";
+import { Scene04FormsLogicPay } from "./scenes/Scene04FormsLogicPay";
+import { Scene05WaitlistFraud } from "./scenes/Scene05WaitlistFraud";
+import { Scene06InsightsAudiences } from "./scenes/Scene06InsightsAudiences";
+import { Scene07PublishConnect } from "./scenes/Scene07PublishConnect";
+import { Scene08PayoffOutro } from "./scenes/Scene08PayoffOutro";
 import { WL } from "./theme";
 import voManifest from "./vo-manifest.json";
 
@@ -32,18 +22,14 @@ const SCENE_COMPONENTS: Record<
   string,
   React.FC<{ localSec: number; fps: number }>
 > = {
-  "01_hook_launch": Scene01HookLaunch,
-  "02_root_cause_stack": Scene02RootCauseStack,
-  "03_pain_bots": Scene03PainBots,
-  "04_meet_waitlyze": Scene04MeetWaitlyze,
-  "05_referral_loop": Scene05ReferralLoop,
-  "06_fraud_review": Scene06FraudReview,
-  "07_launch_in_minutes": Scene07LaunchInMinutes,
-  "08_analytics": Scene08Analytics,
-  "09_broadcasts": Scene09Broadcasts,
-  "10_developers": Scene10Developers,
-  "11_callback_payoff": Scene11CallbackPayoff,
-  "12_outro": Scene12Outro,
+  "01_pain_tax": Scene01Pain,
+  "02_meet_waitlyze": Scene02MeetWaitlyze,
+  "03_ai_builder": Scene03AiBuilder,
+  "04_forms_logic_pay": Scene04FormsLogicPay,
+  "05_waitlist_fraud": Scene05WaitlistFraud,
+  "06_insights_audiences": Scene06InsightsAudiences,
+  "07_publish_connect": Scene07PublishConnect,
+  "08_payoff_outro": Scene08PayoffOutro,
 };
 
 interface AlignedToken {
@@ -52,11 +38,6 @@ interface AlignedToken {
   end: number;
 }
 
-/**
- * Splits aligned narration tokens cleanly at sentence/clause boundaries first,
- * then caps each single-line phrase at maxWords (8) so lines never wrap awkwardly
- * or orphan punctuation across beats.
- */
 function buildPhraseChunks(tokens: AlignedToken[], maxWords = 8): AlignedToken[][] {
   const sentences: AlignedToken[][] = [];
   let buf: AlignedToken[] = [];
@@ -76,7 +57,6 @@ function buildPhraseChunks(tokens: AlignedToken[], maxWords = 8): AlignedToken[]
       chunks.push(sent);
       continue;
     }
-    // Balance long sentences evenly across minimal lines (e.g. 12 words -> 6 + 6 instead of 8 + 4)
     const lineCount = Math.ceil(sent.length / maxWords);
     const perLine = Math.ceil(sent.length / lineCount);
     for (let i = 0; i < sent.length; i += perLine) {
@@ -86,10 +66,6 @@ function buildPhraseChunks(tokens: AlignedToken[], maxWords = 8): AlignedToken[]
   return chunks;
 }
 
-/**
- * Word-synchronized live captions synced 1:1 to vo-manifest.json WordBoundary timings.
- * Automatically adapts contrast for light studio scenes and the dark rewind beat.
- */
 const LiveCaptionsOverlay: React.FC<{
   currentSec: number;
   activeSeg: (typeof voManifest.segments)[number];
@@ -111,7 +87,6 @@ const LiveCaptionsOverlay: React.FC<{
 
   const chunks = buildPhraseChunks(alignedTokens, 8);
 
-  // Pick the phrase active at currentSec (advancing cleanly right as the next phrase starts)
   const activeChunk =
     chunks.find((_, idx) => {
       const nextChunk = chunks[idx + 1];
@@ -119,16 +94,15 @@ const LiveCaptionsOverlay: React.FC<{
       return currentSec < nextChunk[0].start - 0.04;
     }) || chunks[chunks.length - 1];
 
-  // Smooth fade-in right before first word, fade-out cleanly after last word finishes
   const fadeIn = easeRange(currentSec, activeSeg.voStart - 0.14, activeSeg.voStart + 0.04, 0, 1, travelEasing);
-  const fadeOut = easeRange(currentSec, activeSeg.voEnd + 0.28, activeSeg.voEnd + 0.56, 1, 0, travelEasing);
+  const fadeOut = easeRange(currentSec, activeSeg.voEnd + 0.25, activeSeg.voEnd + 0.52, 1, 0, travelEasing);
   const opacity = Math.min(fadeIn, fadeOut);
 
   if (opacity <= 0.01) return null;
 
   const featherBg = isDarkStage
-    ? "linear-gradient(180deg, rgba(13,21,18,0) 0%, rgba(13,21,18,0.78) 54%, rgba(13,21,18,0.95) 100%)"
-    : "linear-gradient(180deg, rgba(245,246,243,0) 0%, rgba(245,246,243,0.82) 54%, rgba(245,246,243,0.96) 100%)";
+    ? "linear-gradient(180deg, rgba(13,21,18,0) 0%, rgba(13,21,18,0.82) 54%, rgba(13,21,18,0.96) 100%)"
+    : "linear-gradient(180deg, rgba(245,246,243,0) 0%, rgba(245,246,243,0.86) 52%, rgba(245,246,243,0.98) 100%)";
 
   const strokeColor = isDarkStage ? "rgba(13, 21, 18, 0.96)" : "rgba(245, 246, 243, 0.98)";
   const shadowColor = isDarkStage ? "rgba(13, 21, 18, 0.9)" : "rgba(255, 255, 255, 0.96)";
@@ -207,11 +181,33 @@ const LiveCaptionsOverlay: React.FC<{
   );
 };
 
-/**
- * Waitlyze Launch Film — Problem -> Solution -> Payoff
- * Built with authentic Waitlyze tokens, real 3200x1920 product captures,
- * Stageshow motion craft, and word-synchronized live captions.
- */
+const SceneSlot: React.FC<{
+  segId: string;
+  isFirst: boolean;
+  isLast: boolean;
+  isHardCutBefore: boolean;
+  isHardCutAfter: boolean;
+  durationInFrames: number;
+}> = ({ segId, isFirst, isLast, isHardCutBefore, isHardCutAfter, durationInFrames }) => {
+  const localFrame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const localSec = localFrame / fps;
+  const remainingFrames = Math.max(0, durationInFrames - localFrame);
+
+  const fadeIn =
+    isFirst || isHardCutBefore ? 1 : easeRange(localFrame, 0, 12, 0, 1, travelEasing);
+  const fadeOut =
+    isLast || isHardCutAfter ? 1 : easeRange(remainingFrames, 0, 12, 0, 1, travelEasing);
+
+  const SceneComponent = SCENE_COMPONENTS[segId] ?? Scene08PayoffOutro;
+
+  return (
+    <AbsoluteFill style={{ opacity: Math.min(fadeIn, fadeOut) }}>
+      <SceneComponent localSec={localSec} fps={fps} />
+    </AbsoluteFill>
+  );
+};
+
 export const WaitlyzeLaunch: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -223,36 +219,29 @@ export const WaitlyzeLaunch: React.FC = () => {
   );
   const resolvedIndex = segIndex === -1 ? segments.length - 1 : segIndex;
   const activeSeg = segments[resolvedIndex];
-
-  const localSec = Math.max(0, currentSec - activeSeg.sceneStart);
-  const remainingSec = Math.max(0, activeSeg.sceneEnd - currentSec);
-
-  const ActiveScene = SCENE_COMPONENTS[activeSeg.id] ?? Scene12Outro;
-
-  const isHardCutBefore =
-    activeSeg.id === "04_meet_waitlyze" || activeSeg.id === "02_root_cause_stack";
-  const fadeIn =
-    resolvedIndex === 0 || isHardCutBefore
-      ? 1
-      : easeRange(localSec * fps, 0, 14, 0, 1, travelEasing);
-
-  const nextSeg = segments[resolvedIndex + 1];
-  const isHardCutAfter =
-    nextSeg &&
-    (nextSeg.id === "04_meet_waitlyze" || nextSeg.id === "02_root_cause_stack");
-  const fadeOut =
-    !nextSeg || isHardCutAfter
-      ? 1
-      : easeRange(remainingSec * fps, 0, 14, 0, 1, travelEasing);
-
-  const sceneOpacity = Math.min(fadeIn, fadeOut);
-  const isDarkStage = activeSeg.id === "01_hook_launch" && localSec * fps >= 162;
+  const isDarkStage = activeSeg.id === "01_pain_tax";
 
   return (
     <AbsoluteFill style={{ backgroundColor: WL.stageClean, overflow: "hidden" }}>
-      <AbsoluteFill style={{ opacity: sceneOpacity }}>
-        <ActiveScene localSec={localSec} fps={fps} />
-      </AbsoluteFill>
+      {segments.map((seg, idx) => {
+        const nextSeg = segments[idx + 1];
+        const from = Math.round(seg.sceneStart * FPS);
+        const end = nextSeg ? Math.round(nextSeg.sceneStart * FPS) : TOTAL_FRAMES;
+        const durationInFrames = Math.max(1, end - from);
+
+        return (
+          <Sequence key={seg.id} from={from} durationInFrames={durationInFrames}>
+            <SceneSlot
+              segId={seg.id}
+              isFirst={idx === 0}
+              isLast={idx === segments.length - 1}
+              isHardCutBefore={seg.id === "02_meet_waitlyze"}
+              isHardCutAfter={Boolean(nextSeg && nextSeg.id === "02_meet_waitlyze")}
+              durationInFrames={durationInFrames}
+            />
+          </Sequence>
+        );
+      })}
       <LiveCaptionsOverlay
         currentSec={currentSec}
         activeSeg={activeSeg}

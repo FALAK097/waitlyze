@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Audio, Composition, staticFile } from "remotion";
 
+import { PosterFrame } from "./PosterFrame";
 import { FPS, HEIGHT, TOTAL_FRAMES, WIDTH, WaitlyzeLaunch } from "./WaitlyzeLaunch";
 
 const fontFaceCss = `
@@ -78,15 +79,39 @@ export const LaunchFilm: React.FC = () => {
   );
 };
 
+export const LaunchPoster: React.FC = () => {
+  return (
+    <AbsoluteFill
+      style={{
+        backgroundColor: "#F5F6F3",
+        overflow: "hidden",
+      }}
+    >
+      <style dangerouslySetInnerHTML={{ __html: fontFaceCss }} />
+      <PosterFrame />
+    </AbsoluteFill>
+  );
+};
+
 export const RemotionRoot: React.FC = () => {
   return (
-    <Composition
-      id="LaunchFilm"
-      component={LaunchFilm}
-      durationInFrames={TOTAL_FRAMES}
-      fps={FPS}
-      width={WIDTH}
-      height={HEIGHT}
-    />
+    <>
+      <Composition
+        id="LaunchFilm"
+        component={LaunchFilm}
+        durationInFrames={TOTAL_FRAMES}
+        fps={FPS}
+        width={WIDTH}
+        height={HEIGHT}
+      />
+      <Composition
+        id="PosterFrame"
+        component={LaunchPoster}
+        durationInFrames={1}
+        fps={FPS}
+        width={WIDTH}
+        height={HEIGHT}
+      />
+    </>
   );
 };

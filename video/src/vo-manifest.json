@@ -1,1215 +1,1168 @@
 {
   "voice": "en-US-AndrewMultilingualNeural",
-  "totalDuration": 103.47,
+  "totalDuration": 84.67,
   "segments": [
     {
-      "id": "01_hook_launch",
-      "chapter": "THE SILENCE",
-      "text": "Why did nobody show up on launch day? Let's rewind.",
-      "file": "vo/01_hook_launch.mp3",
-      "voStart": 0.6,
-      "voEnd": 3.744,
-      "duration": 3.144,
+      "id": "01_pain_tax",
+      "chapter": "THE AUDIENCE TAX",
+      "text": "One tool for your waitlist. Another for forms and surveys. Then a post takes off \u2014 and your form locks at a hundred responses, while fake signups flood your list.",
+      "file": "vo/01_pain_tax.mp3",
+      "voStart": 0.35,
+      "voEnd": 10.502,
+      "duration": 10.152,
       "sceneStart": 0.0,
-      "sceneEnd": 4.544,
+      "sceneEnd": 11.052,
       "words": [
-        {
-          "text": "Why",
-          "start": 0.7,
-          "end": 0.8
-        },
-        {
-          "text": "did",
-          "start": 0.8,
-          "end": 0.887
-        },
-        {
-          "text": "nobody",
-          "start": 0.887,
-          "end": 1.125
-        },
-        {
-          "text": "show",
-          "start": 1.125,
-          "end": 1.388
-        },
-        {
-          "text": "up",
-          "start": 1.387,
-          "end": 1.512
-        },
-        {
-          "text": "on",
-          "start": 1.512,
-          "end": 1.65
-        },
-        {
-          "text": "launch",
-          "start": 1.65,
-          "end": 1.938
-        },
-        {
-          "text": "day",
-          "start": 1.95,
-          "end": 2.3
-        },
-        {
-          "text": "Let's",
-          "start": 2.688,
-          "end": 2.825
-        },
-        {
-          "text": "rewind",
-          "start": 2.825,
-          "end": 3.375
-        }
-      ]
-    },
-    {
-      "id": "02_root_cause_stack",
-      "chapter": "THE DUCT-TAPE STACK",
-      "text": "Four weeks ago, you shipped a waitlist in an afternoon. A form widget, a spreadsheet, a Zapier hook, and a generic thanks screen.",
-      "file": "vo/02_root_cause_stack.mp3",
-      "voStart": 4.894,
-      "voEnd": 13.846,
-      "duration": 8.952,
-      "sceneStart": 4.544,
-      "sceneEnd": 14.496,
-      "words": [
-        {
-          "text": "Four",
-          "start": 5.053,
-          "end": 5.176
-        },
-        {
-          "text": "weeks",
-          "start": 5.188,
-          "end": 5.384
-        },
-        {
-          "text": "ago",
-          "start": 5.384,
-          "end": 5.752
-        },
-        {
-          "text": "you",
-          "start": 6.181,
-          "end": 6.303
-        },
-        {
-          "text": "shipped",
-          "start": 6.316,
-          "end": 6.61
-        },
-        {
-          "text": "a",
-          "start": 6.622,
-          "end": 6.72
-        },
-        {
-          "text": "waitlist",
-          "start": 6.732,
-          "end": 7.443
-        },
-        {
-          "text": "in",
-          "start": 7.455,
-          "end": 7.529
-        },
-        {
-          "text": "an",
-          "start": 7.529,
-          "end": 7.59
-        },
-        {
-          "text": "afternoon",
-          "start": 7.59,
-          "end": 8.105
-        },
-        {
-          "text": "A",
-          "start": 8.509,
-          "end": 8.57
-        },
-        {
-          "text": "form",
-          "start": 8.57,
-          "end": 8.914
-        },
-        {
-          "text": "widget",
-          "start": 8.914,
-          "end": 9.244
-        },
-        {
-          "text": "a",
-          "start": 9.661,
-          "end": 9.698
-        },
-        {
-          "text": "spreadsheet",
-          "start": 9.698,
-          "end": 10.36
-        },
-        {
-          "text": "a",
-          "start": 10.776,
-          "end": 10.838
-        },
-        {
-          "text": "Zapier",
-          "start": 11.083,
-          "end": 11.597
-        },
-        {
-          "text": "hook",
-          "start": 11.597,
-          "end": 11.904
-        },
-        {
-          "text": "and",
-          "start": 12.186,
-          "end": 12.394
-        },
-        {
-          "text": "a",
-          "start": 12.504,
-          "end": 12.541
-        },
-        {
-          "text": "generic",
-          "start": 12.541,
-          "end": 12.921
-        },
-        {
-          "text": "thanks",
-          "start": 12.921,
-          "end": 13.178
-        },
-        {
-          "text": "screen",
-          "start": 13.178,
-          "end": 13.509
-        }
-      ]
-    },
-    {
-      "id": "03_pain_bots",
-      "chapter": "BOTS & ZERO MOMENTUM",
-      "text": "Bots found your form before customers did. One person gamed your referral spots with burner emails. Four hundred twelve signups. One hundred eighty-seven fake. Zero referrals. And no idea which post actually worked.",
-      "file": "vo/03_pain_bots.mp3",
-      "voStart": 14.846,
-      "voEnd": 28.598,
-      "duration": 13.752,
-      "sceneStart": 14.496,
-      "sceneEnd": 29.748,
-      "words": [
-        {
-          "text": "Bots",
-          "start": 14.944,
-          "end": 15.177
-        },
-        {
-          "text": "found",
-          "start": 15.177,
-          "end": 15.397
-        },
-        {
-          "text": "your",
-          "start": 15.397,
-          "end": 15.495
-        },
-        {
-          "text": "form",
-          "start": 15.495,
-          "end": 15.814
-        },
-        {
-          "text": "before",
-          "start": 15.826,
-          "end": 16.169
-        },
-        {
-          "text": "customers",
-          "start": 16.182,
-          "end": 16.647
-        },
-        {
-          "text": "did",
-          "start": 16.647,
-          "end": 16.917
-        },
         {
           "text": "One",
-          "start": 17.321,
-          "end": 17.579
+          "start": 0.443,
+          "end": 0.642
         },
         {
-          "text": "person",
-          "start": 17.579,
-          "end": 17.983
-        },
-        {
-          "text": "gamed",
-          "start": 17.983,
-          "end": 18.253
-        },
-        {
-          "text": "your",
-          "start": 18.265,
-          "end": 18.351
-        },
-        {
-          "text": "referral",
-          "start": 18.351,
-          "end": 18.755
-        },
-        {
-          "text": "spots",
-          "start": 18.755,
-          "end": 19.319
-        },
-        {
-          "text": "with",
-          "start": 19.417,
-          "end": 19.564
-        },
-        {
-          "text": "burner",
-          "start": 19.564,
-          "end": 19.907
-        },
-        {
-          "text": "emails",
-          "start": 19.907,
-          "end": 20.483
-        },
-        {
-          "text": "Four",
-          "start": 20.949,
-          "end": 21.121
-        },
-        {
-          "text": "hundred",
-          "start": 21.133,
-          "end": 21.366
-        },
-        {
-          "text": "twelve",
-          "start": 21.366,
-          "end": 21.647
-        },
-        {
-          "text": "signups",
-          "start": 21.647,
-          "end": 22.297
-        },
-        {
-          "text": "One",
-          "start": 22.689,
-          "end": 22.824
-        },
-        {
-          "text": "hundred",
-          "start": 22.836,
-          "end": 23.155
-        },
-        {
-          "text": "eighty-seven",
-          "start": 23.326,
-          "end": 23.878
-        },
-        {
-          "text": "fake",
-          "start": 23.878,
-          "end": 24.344
-        },
-        {
-          "text": "Zero",
-          "start": 24.723,
-          "end": 25.079
-        },
-        {
-          "text": "referrals",
-          "start": 25.079,
-          "end": 25.826
-        },
-        {
-          "text": "And",
-          "start": 26.219,
-          "end": 26.353
-        },
-        {
-          "text": "no",
-          "start": 26.353,
-          "end": 26.537
-        },
-        {
-          "text": "idea",
-          "start": 26.537,
-          "end": 26.966
-        },
-        {
-          "text": "which",
-          "start": 26.966,
-          "end": 27.162
-        },
-        {
-          "text": "post",
-          "start": 27.162,
-          "end": 27.554
-        },
-        {
-          "text": "actually",
-          "start": 27.567,
-          "end": 27.836
-        },
-        {
-          "text": "worked",
-          "start": 27.836,
-          "end": 28.253
-        }
-      ]
-    },
-    {
-      "id": "04_meet_waitlyze",
-      "chapter": "MEET WAITLYZE",
-      "text": "Meet Waitlyze.",
-      "file": "vo/04_meet_waitlyze.mp3",
-      "voStart": 30.198,
-      "voEnd": 32.07,
-      "duration": 1.872,
-      "sceneStart": 29.748,
-      "sceneEnd": 33.42,
-      "words": [
-        {
-          "text": "Meet",
-          "start": 30.296,
-          "end": 30.541
-        },
-        {
-          "text": "Waitlyze",
-          "start": 30.553,
-          "end": 31.289
-        }
-      ]
-    },
-    {
-      "id": "05_referral_loop",
-      "chapter": "VERIFIED REFERRALS",
-      "text": "When someone joins your waitlist, Waitlyze verifies their email, locks in their live queue spot, and hands them a personal referral link \u2014 so every real signup brings the next three.",
-      "file": "vo/05_referral_loop.mp3",
-      "voStart": 33.77,
-      "voEnd": 44.786,
-      "duration": 11.016,
-      "sceneStart": 33.42,
-      "sceneEnd": 45.636,
-      "words": [
-        {
-          "text": "When",
-          "start": 33.844,
-          "end": 33.942
-        },
-        {
-          "text": "someone",
-          "start": 33.954,
-          "end": 34.236
-        },
-        {
-          "text": "joins",
-          "start": 34.236,
-          "end": 34.554
-        },
-        {
-          "text": "your",
-          "start": 34.554,
-          "end": 34.665
-        },
-        {
-          "text": "waitlist",
-          "start": 34.665,
-          "end": 35.253
-        },
-        {
-          "text": "Waitlyze",
-          "start": 35.461,
-          "end": 36.049
-        },
-        {
-          "text": "verifies",
-          "start": 36.062,
-          "end": 36.674
-        },
-        {
-          "text": "their",
-          "start": 36.674,
-          "end": 36.834
-        },
-        {
-          "text": "email",
-          "start": 36.846,
-          "end": 37.324
-        },
-        {
-          "text": "locks",
-          "start": 37.741,
-          "end": 38.133
-        },
-        {
-          "text": "in",
-          "start": 38.145,
-          "end": 38.206
-        },
-        {
-          "text": "their",
-          "start": 38.206,
-          "end": 38.329
-        },
-        {
-          "text": "live",
-          "start": 38.329,
-          "end": 38.709
-        },
-        {
-          "text": "queue",
-          "start": 38.721,
-          "end": 38.954
-        },
-        {
-          "text": "spot",
-          "start": 38.954,
-          "end": 39.432
-        },
-        {
-          "text": "and",
-          "start": 39.836,
-          "end": 39.897
-        },
-        {
-          "text": "hands",
-          "start": 39.897,
-          "end": 40.204
-        },
-        {
-          "text": "them",
-          "start": 40.216,
-          "end": 40.326
-        },
-        {
-          "text": "a",
-          "start": 40.339,
-          "end": 40.388
-        },
-        {
-          "text": "personal",
-          "start": 40.388,
-          "end": 40.866
-        },
-        {
-          "text": "referral",
-          "start": 40.878,
-          "end": 41.27
-        },
-        {
-          "text": "link",
-          "start": 41.27,
-          "end": 41.576
-        },
-        {
-          "text": "so",
-          "start": 41.993,
-          "end": 42.263
-        },
-        {
-          "text": "every",
-          "start": 42.275,
-          "end": 42.606
-        },
-        {
-          "text": "real",
-          "start": 42.606,
-          "end": 42.839
-        },
-        {
-          "text": "signup",
-          "start": 42.851,
-          "end": 43.366
-        },
-        {
-          "text": "brings",
-          "start": 43.439,
-          "end": 43.684
-        },
-        {
-          "text": "the",
-          "start": 43.684,
-          "end": 43.758
-        },
-        {
-          "text": "next",
-          "start": 43.758,
-          "end": 44.04
-        },
-        {
-          "text": "three",
-          "start": 44.04,
-          "end": 44.432
-        }
-      ]
-    },
-    {
-      "id": "06_fraud_review",
-      "chapter": "FRAUD PROTECTION",
-      "text": "Bots stop at Cloudflare Turnstile. Duplicate browser fingerprints get held for review before any referral credit is granted. Only real people move up.",
-      "file": "vo/06_fraud_review.mp3",
-      "voStart": 45.986,
-      "voEnd": 55.778,
-      "duration": 9.792,
-      "sceneStart": 45.636,
-      "sceneEnd": 56.628,
-      "words": [
-        {
-          "text": "Bots",
-          "start": 46.084,
-          "end": 46.268
-        },
-        {
-          "text": "stop",
-          "start": 46.28,
-          "end": 46.574
-        },
-        {
-          "text": "at",
-          "start": 46.586,
-          "end": 46.66
-        },
-        {
-          "text": "Cloudflare",
-          "start": 46.66,
-          "end": 47.481
-        },
-        {
-          "text": "Turnstile",
-          "start": 47.591,
-          "end": 48.29
-        },
-        {
-          "text": "Duplicate",
-          "start": 48.682,
-          "end": 49.234
-        },
-        {
-          "text": "browser",
-          "start": 49.246,
-          "end": 49.687
-        },
-        {
-          "text": "fingerprints",
-          "start": 49.687,
-          "end": 50.238
-        },
-        {
-          "text": "get",
-          "start": 50.251,
-          "end": 50.41
-        },
-        {
-          "text": "held",
-          "start": 50.422,
-          "end": 50.741
+          "text": "tool",
+          "start": 0.642,
+          "end": 1.039
         },
         {
           "text": "for",
-          "start": 50.753,
-          "end": 50.912
-        },
-        {
-          "text": "review",
-          "start": 50.925,
-          "end": 51.427
-        },
-        {
-          "text": "before",
-          "start": 51.636,
-          "end": 52.101
-        },
-        {
-          "text": "any",
-          "start": 52.211,
-          "end": 52.432
-        },
-        {
-          "text": "referral",
-          "start": 52.432,
-          "end": 52.849
-        },
-        {
-          "text": "credit",
-          "start": 52.849,
-          "end": 53.131
-        },
-        {
-          "text": "is",
-          "start": 53.143,
-          "end": 53.229
-        },
-        {
-          "text": "granted",
-          "start": 53.229,
-          "end": 53.67
-        },
-        {
-          "text": "Only",
-          "start": 54.062,
-          "end": 54.295
-        },
-        {
-          "text": "real",
-          "start": 54.295,
-          "end": 54.552
-        },
-        {
-          "text": "people",
-          "start": 54.564,
-          "end": 54.871
-        },
-        {
-          "text": "move",
-          "start": 54.871,
-          "end": 55.14
-        },
-        {
-          "text": "up",
-          "start": 55.14,
-          "end": 55.41
-        }
-      ]
-    },
-    {
-      "id": "07_launch_in_minutes",
-      "chapter": "PUBLISH ANYWHERE",
-      "text": "No glue code, no stitched-together stack. Pick a template, match your brand, and publish to your custom domain \u2014 or drop one embed snippet into your site in minutes.",
-      "file": "vo/07_launch_in_minutes.mp3",
-      "voStart": 56.978,
-      "voEnd": 67.298,
-      "duration": 10.32,
-      "sceneStart": 56.628,
-      "sceneEnd": 68.098,
-      "words": [
-        {
-          "text": "No",
-          "start": 57.076,
-          "end": 57.235
-        },
-        {
-          "text": "glue",
-          "start": 57.235,
-          "end": 57.431
-        },
-        {
-          "text": "code",
-          "start": 57.431,
-          "end": 57.86
-        },
-        {
-          "text": "no",
-          "start": 58.13,
-          "end": 58.338
-        },
-        {
-          "text": "stitched-together",
-          "start": 58.351,
-          "end": 59.037
-        },
-        {
-          "text": "stack",
-          "start": 59.037,
-          "end": 59.527
-        },
-        {
-          "text": "Pick",
-          "start": 59.944,
-          "end": 60.078
-        },
-        {
-          "text": "a",
-          "start": 60.078,
-          "end": 60.14
-        },
-        {
-          "text": "template",
-          "start": 60.14,
-          "end": 60.642
-        },
-        {
-          "text": "match",
-          "start": 60.875,
-          "end": 61.132
+          "start": 1.215,
+          "end": 1.343
         },
         {
           "text": "your",
-          "start": 61.145,
-          "end": 61.243
+          "start": 1.343,
+          "end": 1.436
         },
         {
-          "text": "brand",
-          "start": 61.243,
-          "end": 61.672
+          "text": "waitlist",
+          "start": 1.436,
+          "end": 1.997
+        },
+        {
+          "text": "Another",
+          "start": 2.371,
+          "end": 2.628
+        },
+        {
+          "text": "for",
+          "start": 2.628,
+          "end": 2.768
+        },
+        {
+          "text": "forms",
+          "start": 2.78,
+          "end": 3.271
         },
         {
           "text": "and",
-          "start": 62.052,
-          "end": 62.15
+          "start": 3.271,
+          "end": 3.341
         },
         {
-          "text": "publish",
-          "start": 62.15,
-          "end": 62.578
+          "text": "surveys",
+          "start": 3.352,
+          "end": 4.03
         },
         {
-          "text": "to",
-          "start": 62.579,
-          "end": 62.677
+          "text": "Then",
+          "start": 4.404,
+          "end": 4.567
         },
         {
-          "text": "your",
-          "start": 62.677,
-          "end": 62.775
+          "text": "a",
+          "start": 4.567,
+          "end": 4.626
         },
         {
-          "text": "custom",
-          "start": 62.775,
-          "end": 63.13
+          "text": "post",
+          "start": 4.626,
+          "end": 5.011
         },
         {
-          "text": "domain",
-          "start": 63.13,
-          "end": 63.608
+          "text": "takes",
+          "start": 5.011,
+          "end": 5.292
         },
         {
-          "text": "or",
-          "start": 64.123,
-          "end": 64.172
+          "text": "off",
+          "start": 5.292,
+          "end": 5.619
         },
         {
-          "text": "drop",
-          "start": 64.184,
-          "end": 64.478
-        },
-        {
-          "text": "one",
-          "start": 64.527,
-          "end": 64.809
-        },
-        {
-          "text": "embed",
-          "start": 64.821,
-          "end": 65.238
-        },
-        {
-          "text": "snippet",
-          "start": 65.25,
-          "end": 65.667
-        },
-        {
-          "text": "into",
-          "start": 65.728,
-          "end": 65.912
+          "text": "and",
+          "start": 6.063,
+          "end": 6.121
         },
         {
           "text": "your",
-          "start": 65.912,
-          "end": 66.047
+          "start": 6.121,
+          "end": 6.214
         },
         {
-          "text": "site",
-          "start": 66.059,
-          "end": 66.365
+          "text": "form",
+          "start": 6.214,
+          "end": 6.565
         },
         {
-          "text": "in",
-          "start": 66.365,
-          "end": 66.439
+          "text": "locks",
+          "start": 6.565,
+          "end": 6.985
         },
         {
-          "text": "minutes",
-          "start": 66.439,
-          "end": 66.953
-        }
-      ]
-    },
-    {
-      "id": "08_analytics",
-      "chapter": "FULL-FUNNEL ANALYTICS",
-      "text": "See which channels drive verified signups, with real conversion benchmarks and viral K-factor.",
-      "file": "vo/08_analytics.mp3",
-      "voStart": 68.448,
-      "voEnd": 75.024,
-      "duration": 6.576,
-      "sceneStart": 68.098,
-      "sceneEnd": 75.774,
-      "words": [
-        {
-          "text": "See",
-          "start": 68.546,
-          "end": 68.742
+          "text": "at",
+          "start": 7.067,
+          "end": 7.172
         },
         {
-          "text": "which",
-          "start": 68.742,
-          "end": 68.926
+          "text": "a",
+          "start": 7.172,
+          "end": 7.196
         },
         {
-          "text": "channels",
-          "start": 68.926,
-          "end": 69.379
+          "text": "hundred",
+          "start": 7.207,
+          "end": 7.535
         },
         {
-          "text": "drive",
-          "start": 69.379,
-          "end": 69.931
+          "text": "responses",
+          "start": 7.535,
+          "end": 8.212
         },
         {
-          "text": "verified",
-          "start": 70.053,
-          "end": 70.642
+          "text": "while",
+          "start": 8.574,
+          "end": 8.726
+        },
+        {
+          "text": "fake",
+          "start": 8.726,
+          "end": 8.971
         },
         {
           "text": "signups",
-          "start": 70.642,
-          "end": 71.267
+          "start": 8.971,
+          "end": 9.404
         },
         {
-          "text": "with",
-          "start": 71.634,
-          "end": 71.855
-        },
-        {
-          "text": "real",
-          "start": 71.867,
-          "end": 72.161
-        },
-        {
-          "text": "conversion",
-          "start": 72.161,
-          "end": 72.664
-        },
-        {
-          "text": "benchmarks",
-          "start": 72.664,
-          "end": 73.313
-        },
-        {
-          "text": "and",
-          "start": 73.436,
-          "end": 73.62
-        },
-        {
-          "text": "viral",
-          "start": 73.62,
-          "end": 73.963
-        },
-        {
-          "text": "K-factor",
-          "start": 73.963,
-          "end": 74.661
-        }
-      ]
-    },
-    {
-      "id": "09_broadcasts",
-      "chapter": "COHORT BROADCASTS",
-      "text": "Automate welcome and milestone emails, or invite your top supporters in launch-day waves.",
-      "file": "vo/09_broadcasts.mp3",
-      "voStart": 76.124,
-      "voEnd": 82.124,
-      "duration": 6.0,
-      "sceneStart": 75.774,
-      "sceneEnd": 82.874,
-      "words": [
-        {
-          "text": "Automate",
-          "start": 76.222,
-          "end": 76.7
-        },
-        {
-          "text": "welcome",
-          "start": 76.712,
-          "end": 77.251
-        },
-        {
-          "text": "and",
-          "start": 77.374,
-          "end": 77.46
-        },
-        {
-          "text": "milestone",
-          "start": 77.46,
-          "end": 78.146
-        },
-        {
-          "text": "emails",
-          "start": 78.146,
-          "end": 78.71
-        },
-        {
-          "text": "or",
-          "start": 79.102,
-          "end": 79.175
-        },
-        {
-          "text": "invite",
-          "start": 79.175,
-          "end": 79.47
+          "text": "flood",
+          "start": 9.404,
+          "end": 9.661
         },
         {
           "text": "your",
-          "start": 79.47,
-          "end": 79.592
-        },
-        {
-          "text": "top",
-          "start": 79.592,
-          "end": 79.849
-        },
-        {
-          "text": "supporters",
-          "start": 79.862,
-          "end": 80.45
-        },
-        {
-          "text": "in",
-          "start": 80.573,
-          "end": 80.744
-        },
-        {
-          "text": "launch-day",
-          "start": 80.744,
-          "end": 81.185
-        },
-        {
-          "text": "waves",
-          "start": 81.185,
-          "end": 81.761
-        }
-      ]
-    },
-    {
-      "id": "10_developers",
-      "chapter": "WEBHOOKS & API",
-      "text": "Connect your stack with signed webhooks, Slack and Discord alerts, and a server-side Signup API.",
-      "file": "vo/10_developers.mp3",
-      "voStart": 83.224,
-      "voEnd": 89.152,
-      "duration": 5.928,
-      "sceneStart": 82.874,
-      "sceneEnd": 89.952,
-      "words": [
-        {
-          "text": "Connect",
-          "start": 83.31,
-          "end": 83.518
-        },
-        {
-          "text": "your",
-          "start": 83.518,
-          "end": 83.628
-        },
-        {
-          "text": "stack",
-          "start": 83.628,
-          "end": 84.033
-        },
-        {
-          "text": "with",
-          "start": 84.033,
-          "end": 84.155
-        },
-        {
-          "text": "signed",
-          "start": 84.155,
-          "end": 84.462
-        },
-        {
-          "text": "webhooks",
-          "start": 84.462,
-          "end": 85.05
-        },
-        {
-          "text": "Slack",
-          "start": 85.234,
-          "end": 85.626
-        },
-        {
-          "text": "and",
-          "start": 85.638,
-          "end": 85.712
-        },
-        {
-          "text": "Discord",
-          "start": 85.724,
-          "end": 86.153
-        },
-        {
-          "text": "alerts",
-          "start": 86.153,
-          "end": 86.643
-        },
-        {
-          "text": "and",
-          "start": 86.913,
-          "end": 86.998
-        },
-        {
-          "text": "a",
-          "start": 86.999,
-          "end": 87.047
-        },
-        {
-          "text": "server-side",
-          "start": 87.048,
-          "end": 87.807
-        },
-        {
-          "text": "Signup",
-          "start": 87.82,
-          "end": 88.187
-        },
-        {
-          "text": "API",
-          "start": 88.199,
-          "end": 88.8
-        }
-      ]
-    },
-    {
-      "id": "11_callback_payoff",
-      "chapter": "LAUNCH DAY",
-      "text": "Verified people. Compounding referrals. A launch list that actually shows up on day one.",
-      "file": "vo/11_callback_payoff.mp3",
-      "voStart": 90.352,
-      "voEnd": 96.328,
-      "duration": 5.976,
-      "sceneStart": 89.952,
-      "sceneEnd": 97.428,
-      "words": [
-        {
-          "text": "Verified",
-          "start": 90.45,
-          "end": 91.001
-        },
-        {
-          "text": "people",
-          "start": 91.014,
-          "end": 91.467
-        },
-        {
-          "text": "Compounding",
-          "start": 91.847,
-          "end": 92.374
-        },
-        {
-          "text": "referrals",
-          "start": 92.374,
-          "end": 93.122
-        },
-        {
-          "text": "A",
-          "start": 93.502,
-          "end": 93.538
-        },
-        {
-          "text": "launch",
-          "start": 93.538,
-          "end": 93.869
+          "start": 9.661,
+          "end": 9.754
         },
         {
           "text": "list",
-          "start": 93.881,
-          "end": 94.335
-        },
-        {
-          "text": "that",
-          "start": 94.433,
-          "end": 94.592
-        },
-        {
-          "text": "actually",
-          "start": 94.604,
-          "end": 94.935
-        },
-        {
-          "text": "shows",
-          "start": 94.948,
-          "end": 95.254
-        },
-        {
-          "text": "up",
-          "start": 95.254,
-          "end": 95.352
-        },
-        {
-          "text": "on",
-          "start": 95.352,
-          "end": 95.475
-        },
-        {
-          "text": "day",
-          "start": 95.487,
-          "end": 95.671
-        },
-        {
-          "text": "one",
-          "start": 95.671,
-          "end": 95.989
+          "start": 9.754,
+          "end": 10.151
         }
       ]
     },
     {
-      "id": "12_outro",
-      "chapter": "WAITLYZE",
-      "text": "Waitlyze. Your launch starts before launch day.",
-      "file": "vo/12_outro.mp3",
-      "voStart": 97.878,
-      "voEnd": 101.07,
-      "duration": 3.192,
-      "sceneStart": 97.428,
-      "sceneEnd": 103.47,
+      "id": "02_meet_waitlyze",
+      "chapter": "MEET WAITLYZE",
+      "text": "There's a calmer way. Meet Waitlyze \u2014 waitlists and forms, together in one place.",
+      "file": "vo/02_meet_waitlyze.mp3",
+      "voStart": 11.302,
+      "voEnd": 17.182,
+      "duration": 5.88,
+      "sceneStart": 11.052,
+      "sceneEnd": 17.732,
       "words": [
         {
-          "text": "Waitlyze",
-          "start": 97.976,
-          "end": 98.589
+          "text": "There's",
+          "start": 11.395,
+          "end": 11.501
         },
         {
-          "text": "Your",
-          "start": 98.993,
-          "end": 99.079
+          "text": "a",
+          "start": 11.501,
+          "end": 11.547
+        },
+        {
+          "text": "calmer",
+          "start": 11.559,
+          "end": 11.898
+        },
+        {
+          "text": "way",
+          "start": 11.898,
+          "end": 12.202
+        },
+        {
+          "text": "Meet",
+          "start": 12.587,
+          "end": 12.809
+        },
+        {
+          "text": "Waitlyze",
+          "start": 12.821,
+          "end": 13.615
+        },
+        {
+          "text": "waitlists",
+          "start": 13.966,
+          "end": 14.55
+        },
+        {
+          "text": "and",
+          "start": 14.55,
+          "end": 14.62
+        },
+        {
+          "text": "forms",
+          "start": 14.62,
+          "end": 15.297
+        },
+        {
+          "text": "together",
+          "start": 15.484,
+          "end": 15.893
+        },
+        {
+          "text": "in",
+          "start": 15.893,
+          "end": 15.998
+        },
+        {
+          "text": "one",
+          "start": 16.01,
+          "end": 16.209
+        },
+        {
+          "text": "place",
+          "start": 16.22,
+          "end": 16.828
+        }
+      ]
+    },
+    {
+      "id": "03_ai_builder",
+      "chapter": "AI & VISUAL STUDIO",
+      "text": "Start with a sentence and let AI build your first draft \u2014 or pick a template and switch between a launch page, multi-step form, or one question at a time.",
+      "file": "vo/03_ai_builder.mp3",
+      "voStart": 18.032,
+      "voEnd": 27.56,
+      "duration": 9.528,
+      "sceneStart": 17.732,
+      "sceneEnd": 28.06,
+      "words": [
+        {
+          "text": "Start",
+          "start": 18.114,
+          "end": 18.359
+        },
+        {
+          "text": "with",
+          "start": 18.359,
+          "end": 18.464
+        },
+        {
+          "text": "a",
+          "start": 18.464,
+          "end": 18.511
+        },
+        {
+          "text": "sentence",
+          "start": 18.523,
+          "end": 19.072
+        },
+        {
+          "text": "and",
+          "start": 19.189,
+          "end": 19.387
+        },
+        {
+          "text": "let",
+          "start": 19.387,
+          "end": 19.609
+        },
+        {
+          "text": "AI",
+          "start": 19.726,
+          "end": 20.275
+        },
+        {
+          "text": "build",
+          "start": 20.392,
+          "end": 20.731
+        },
+        {
+          "text": "your",
+          "start": 20.731,
+          "end": 20.824
+        },
+        {
+          "text": "first",
+          "start": 20.836,
+          "end": 21.151
+        },
+        {
+          "text": "draft",
+          "start": 21.151,
+          "end": 21.583
+        },
+        {
+          "text": "or",
+          "start": 22.039,
+          "end": 22.109
+        },
+        {
+          "text": "pick",
+          "start": 22.109,
+          "end": 22.261
+        },
+        {
+          "text": "a",
+          "start": 22.261,
+          "end": 22.308
+        },
+        {
+          "text": "template",
+          "start": 22.308,
+          "end": 22.763
+        },
+        {
+          "text": "and",
+          "start": 22.868,
+          "end": 22.962
+        },
+        {
+          "text": "switch",
+          "start": 22.962,
+          "end": 23.289
+        },
+        {
+          "text": "between",
+          "start": 23.301,
+          "end": 23.558
+        },
+        {
+          "text": "a",
+          "start": 23.558,
+          "end": 23.593
         },
         {
           "text": "launch",
-          "start": 99.079,
-          "end": 99.3
+          "start": 23.593,
+          "end": 23.955
         },
         {
-          "text": "starts",
-          "start": 99.312,
-          "end": 99.667
+          "text": "page",
+          "start": 23.955,
+          "end": 24.422
+        },
+        {
+          "text": "multi-step",
+          "start": 24.773,
+          "end": 25.368
+        },
+        {
+          "text": "form",
+          "start": 25.368,
+          "end": 25.731
+        },
+        {
+          "text": "or",
+          "start": 26.151,
+          "end": 26.256
+        },
+        {
+          "text": "one",
+          "start": 26.256,
+          "end": 26.467
+        },
+        {
+          "text": "question",
+          "start": 26.467,
+          "end": 26.794
+        },
+        {
+          "text": "at",
+          "start": 26.794,
+          "end": 26.852
+        },
+        {
+          "text": "a",
+          "start": 26.864,
+          "end": 26.887
+        },
+        {
+          "text": "time",
+          "start": 26.899,
+          "end": 27.214
+        }
+      ]
+    },
+    {
+      "id": "04_forms_logic_pay",
+      "chapter": "SMART FORMS & PAYMENTS",
+      "text": "Ask the right questions with ratings, file uploads, and smart rules that score leads, show tailored endings, and even collect payments or deposits right inside your form.",
+      "file": "vo/04_forms_logic_pay.mp3",
+      "voStart": 28.36,
+      "voEnd": 38.368,
+      "duration": 10.008,
+      "sceneStart": 28.06,
+      "sceneEnd": 38.918,
+      "words": [
+        {
+          "text": "Ask",
+          "start": 28.453,
+          "end": 28.734
+        },
+        {
+          "text": "the",
+          "start": 28.734,
+          "end": 28.804
+        },
+        {
+          "text": "right",
+          "start": 28.804,
+          "end": 29.143
+        },
+        {
+          "text": "questions",
+          "start": 29.154,
+          "end": 29.622
+        },
+        {
+          "text": "with",
+          "start": 29.622,
+          "end": 29.762
+        },
+        {
+          "text": "ratings",
+          "start": 29.774,
+          "end": 30.346
+        },
+        {
+          "text": "file",
+          "start": 30.545,
+          "end": 30.813
+        },
+        {
+          "text": "uploads",
+          "start": 30.883,
+          "end": 31.573
+        },
+        {
+          "text": "and",
+          "start": 31.771,
+          "end": 31.911
+        },
+        {
+          "text": "smart",
+          "start": 31.911,
+          "end": 32.309
+        },
+        {
+          "text": "rules",
+          "start": 32.309,
+          "end": 32.542
+        },
+        {
+          "text": "that",
+          "start": 32.542,
+          "end": 32.659
+        },
+        {
+          "text": "score",
+          "start": 32.659,
+          "end": 33.033
+        },
+        {
+          "text": "leads",
+          "start": 33.033,
+          "end": 33.547
+        },
+        {
+          "text": "show",
+          "start": 33.769,
+          "end": 33.967
+        },
+        {
+          "text": "tailored",
+          "start": 33.967,
+          "end": 34.306
+        },
+        {
+          "text": "endings",
+          "start": 34.306,
+          "end": 34.832
+        },
+        {
+          "text": "and",
+          "start": 35.007,
+          "end": 35.229
+        },
+        {
+          "text": "even",
+          "start": 35.358,
+          "end": 35.568
+        },
+        {
+          "text": "collect",
+          "start": 35.58,
+          "end": 35.837
+        },
+        {
+          "text": "payments",
+          "start": 35.837,
+          "end": 36.257
+        },
+        {
+          "text": "or",
+          "start": 36.304,
+          "end": 36.456
+        },
+        {
+          "text": "deposits",
+          "start": 36.456,
+          "end": 37.063
+        },
+        {
+          "text": "right",
+          "start": 37.063,
+          "end": 37.262
+        },
+        {
+          "text": "inside",
+          "start": 37.262,
+          "end": 37.601
+        },
+        {
+          "text": "your",
+          "start": 37.612,
+          "end": 37.682
+        },
+        {
+          "text": "form",
+          "start": 37.694,
+          "end": 38.021
+        }
+      ]
+    },
+    {
+      "id": "05_waitlist_fraud",
+      "chapter": "VERIFIED WAITLISTS",
+      "text": "Launching something new? Every real signup gets their live spot in line and a personal invite link \u2014 while built-in bot protection stops fake accounts before they steal referral spots.",
+      "file": "vo/05_waitlist_fraud.mp3",
+      "voStart": 39.218,
+      "voEnd": 49.61,
+      "duration": 10.392,
+      "sceneStart": 38.918,
+      "sceneEnd": 50.11,
+      "words": [
+        {
+          "text": "Launching",
+          "start": 39.311,
+          "end": 39.627
+        },
+        {
+          "text": "something",
+          "start": 39.627,
+          "end": 39.954
+        },
+        {
+          "text": "new",
+          "start": 39.954,
+          "end": 40.199
+        },
+        {
+          "text": "Every",
+          "start": 40.55,
+          "end": 40.842
+        },
+        {
+          "text": "real",
+          "start": 40.842,
+          "end": 41.064
+        },
+        {
+          "text": "signup",
+          "start": 41.075,
+          "end": 41.543
+        },
+        {
+          "text": "gets",
+          "start": 41.554,
+          "end": 41.73
+        },
+        {
+          "text": "their",
+          "start": 41.73,
+          "end": 41.846
+        },
+        {
+          "text": "live",
+          "start": 41.858,
+          "end": 42.15
+        },
+        {
+          "text": "spot",
+          "start": 42.15,
+          "end": 42.466
+        },
+        {
+          "text": "in",
+          "start": 42.466,
+          "end": 42.582
+        },
+        {
+          "text": "line",
+          "start": 42.583,
+          "end": 43.015
+        },
+        {
+          "text": "and",
+          "start": 43.202,
+          "end": 43.33
+        },
+        {
+          "text": "a",
+          "start": 43.447,
+          "end": 43.494
+        },
+        {
+          "text": "personal",
+          "start": 43.494,
+          "end": 43.961
+        },
+        {
+          "text": "invite",
+          "start": 43.973,
+          "end": 44.405
+        },
+        {
+          "text": "link",
+          "start": 44.405,
+          "end": 44.709
+        },
+        {
+          "text": "while",
+          "start": 45.083,
+          "end": 45.246
+        },
+        {
+          "text": "built-in",
+          "start": 45.246,
+          "end": 45.596
+        },
+        {
+          "text": "bot",
+          "start": 45.597,
+          "end": 45.795
+        },
+        {
+          "text": "protection",
+          "start": 45.795,
+          "end": 46.274
+        },
+        {
+          "text": "stops",
+          "start": 46.59,
+          "end": 46.952
+        },
+        {
+          "text": "fake",
+          "start": 46.963,
+          "end": 47.209
+        },
+        {
+          "text": "accounts",
+          "start": 47.209,
+          "end": 47.571
         },
         {
           "text": "before",
-          "start": 99.679,
-          "end": 100.023
+          "start": 47.571,
+          "end": 47.956
         },
         {
-          "text": "launch",
-          "start": 100.023,
-          "end": 100.378
+          "text": "they",
+          "start": 47.968,
+          "end": 48.073
         },
         {
-          "text": "day",
-          "start": 100.39,
-          "end": 100.721
+          "text": "steal",
+          "start": 48.073,
+          "end": 48.389
+        },
+        {
+          "text": "referral",
+          "start": 48.389,
+          "end": 48.692
+        },
+        {
+          "text": "spots",
+          "start": 48.692,
+          "end": 49.265
+        }
+      ]
+    },
+    {
+      "id": "06_insights_audiences",
+      "chapter": "INSIGHTS & AUDIENCES",
+      "text": "See where people drop off, which posts bring real signups, and what your audience actually wants \u2014 then tag and group your best leads in one click.",
+      "file": "vo/06_insights_audiences.mp3",
+      "voStart": 50.41,
+      "voEnd": 58.882,
+      "duration": 8.472,
+      "sceneStart": 50.11,
+      "sceneEnd": 59.382,
+      "words": [
+        {
+          "text": "See",
+          "start": 50.503,
+          "end": 50.644
+        },
+        {
+          "text": "where",
+          "start": 50.655,
+          "end": 50.76
+        },
+        {
+          "text": "people",
+          "start": 50.772,
+          "end": 51.076
+        },
+        {
+          "text": "drop",
+          "start": 51.076,
+          "end": 51.438
+        },
+        {
+          "text": "off",
+          "start": 51.438,
+          "end": 51.847
+        },
+        {
+          "text": "which",
+          "start": 52.069,
+          "end": 52.209
+        },
+        {
+          "text": "posts",
+          "start": 52.209,
+          "end": 52.63
+        },
+        {
+          "text": "bring",
+          "start": 52.641,
+          "end": 52.968
+        },
+        {
+          "text": "real",
+          "start": 52.98,
+          "end": 53.249
+        },
+        {
+          "text": "signups",
+          "start": 53.249,
+          "end": 53.915
+        },
+        {
+          "text": "and",
+          "start": 54.148,
+          "end": 54.265
+        },
+        {
+          "text": "what",
+          "start": 54.277,
+          "end": 54.394
+        },
+        {
+          "text": "your",
+          "start": 54.405,
+          "end": 54.534
+        },
+        {
+          "text": "audience",
+          "start": 54.534,
+          "end": 54.896
+        },
+        {
+          "text": "actually",
+          "start": 54.908,
+          "end": 55.176
+        },
+        {
+          "text": "wants",
+          "start": 55.188,
+          "end": 55.679
+        },
+        {
+          "text": "then",
+          "start": 55.924,
+          "end": 56.099
+        },
+        {
+          "text": "tag",
+          "start": 56.099,
+          "end": 56.531
+        },
+        {
+          "text": "and",
+          "start": 56.66,
+          "end": 56.73
+        },
+        {
+          "text": "group",
+          "start": 56.73,
+          "end": 56.987
+        },
+        {
+          "text": "your",
+          "start": 56.999,
+          "end": 57.092
+        },
+        {
+          "text": "best",
+          "start": 57.092,
+          "end": 57.501
+        },
+        {
+          "text": "leads",
+          "start": 57.513,
+          "end": 57.817
+        },
+        {
+          "text": "in",
+          "start": 57.828,
+          "end": 57.922
+        },
+        {
+          "text": "one",
+          "start": 57.922,
+          "end": 58.109
+        },
+        {
+          "text": "click",
+          "start": 58.109,
+          "end": 58.529
+        }
+      ]
+    },
+    {
+      "id": "07_publish_connect",
+      "chapter": "PUBLISH & CONNECT",
+      "text": "Publish on your own domain, embed it anywhere on your site, email your top supporters in waves, and connect Slack, Notion, HubSpot, and over a thousand apps you already use.",
+      "file": "vo/07_publish_connect.mp3",
+      "voStart": 59.682,
+      "voEnd": 70.53,
+      "duration": 10.848,
+      "sceneStart": 59.382,
+      "sceneEnd": 71.03,
+      "words": [
+        {
+          "text": "Publish",
+          "start": 59.775,
+          "end": 60.067
+        },
+        {
+          "text": "on",
+          "start": 60.068,
+          "end": 60.149
+        },
+        {
+          "text": "your",
+          "start": 60.161,
+          "end": 60.254
+        },
+        {
+          "text": "own",
+          "start": 60.254,
+          "end": 60.406
+        },
+        {
+          "text": "domain",
+          "start": 60.406,
+          "end": 60.85
+        },
+        {
+          "text": "embed",
+          "start": 61.259,
+          "end": 61.504
+        },
+        {
+          "text": "it",
+          "start": 61.504,
+          "end": 61.586
+        },
+        {
+          "text": "anywhere",
+          "start": 61.715,
+          "end": 62.065
+        },
+        {
+          "text": "on",
+          "start": 62.065,
+          "end": 62.147
+        },
+        {
+          "text": "your",
+          "start": 62.159,
+          "end": 62.24
+        },
+        {
+          "text": "site",
+          "start": 62.252,
+          "end": 62.626
+        },
+        {
+          "text": "email",
+          "start": 63.093,
+          "end": 63.374
+        },
+        {
+          "text": "your",
+          "start": 63.374,
+          "end": 63.479
+        },
+        {
+          "text": "top",
+          "start": 63.479,
+          "end": 63.724
+        },
+        {
+          "text": "supporters",
+          "start": 63.736,
+          "end": 64.168
+        },
+        {
+          "text": "in",
+          "start": 64.168,
+          "end": 64.25
+        },
+        {
+          "text": "waves",
+          "start": 64.261,
+          "end": 64.822
+        },
+        {
+          "text": "and",
+          "start": 65.032,
+          "end": 65.231
+        },
+        {
+          "text": "connect",
+          "start": 65.325,
+          "end": 65.628
+        },
+        {
+          "text": "Slack",
+          "start": 65.628,
+          "end": 66.131
+        },
+        {
+          "text": "Notion",
+          "start": 66.504,
+          "end": 67.053
+        },
+        {
+          "text": "HubSpot",
+          "start": 67.392,
+          "end": 67.941
+        },
+        {
+          "text": "and",
+          "start": 68.292,
+          "end": 68.374
+        },
+        {
+          "text": "over",
+          "start": 68.374,
+          "end": 68.596
+        },
+        {
+          "text": "a",
+          "start": 68.596,
+          "end": 68.631
+        },
+        {
+          "text": "thousand",
+          "start": 68.631,
+          "end": 69.11
+        },
+        {
+          "text": "apps",
+          "start": 69.11,
+          "end": 69.355
+        },
+        {
+          "text": "you",
+          "start": 69.355,
+          "end": 69.46
+        },
+        {
+          "text": "already",
+          "start": 69.472,
+          "end": 69.729
+        },
+        {
+          "text": "use",
+          "start": 69.729,
+          "end": 70.196
+        }
+      ]
+    },
+    {
+      "id": "08_payoff_outro",
+      "chapter": "START FREE",
+      "text": "And your forms never shut off when a post goes viral. Start free forever with a waitlist and three forms \u2014 or unlock everything for fifteen dollars a month. Waitlyze.",
+      "file": "vo/08_payoff_outro.mp3",
+      "voStart": 71.38,
+      "voEnd": 83.02,
+      "duration": 11.64,
+      "sceneStart": 71.03,
+      "sceneEnd": 84.67,
+      "words": [
+        {
+          "text": "And",
+          "start": 71.462,
+          "end": 71.532
+        },
+        {
+          "text": "your",
+          "start": 71.532,
+          "end": 71.625
+        },
+        {
+          "text": "forms",
+          "start": 71.625,
+          "end": 72.081
+        },
+        {
+          "text": "never",
+          "start": 72.151,
+          "end": 72.466
+        },
+        {
+          "text": "shut",
+          "start": 72.478,
+          "end": 72.723
+        },
+        {
+          "text": "off",
+          "start": 72.723,
+          "end": 73.062
+        },
+        {
+          "text": "when",
+          "start": 73.062,
+          "end": 73.156
+        },
+        {
+          "text": "a",
+          "start": 73.156,
+          "end": 73.214
+        },
+        {
+          "text": "post",
+          "start": 73.214,
+          "end": 73.646
+        },
+        {
+          "text": "goes",
+          "start": 73.658,
+          "end": 73.868
+        },
+        {
+          "text": "viral",
+          "start": 73.88,
+          "end": 74.336
+        },
+        {
+          "text": "Start",
+          "start": 74.721,
+          "end": 74.99
+        },
+        {
+          "text": "free",
+          "start": 75.001,
+          "end": 75.48
+        },
+        {
+          "text": "forever",
+          "start": 75.492,
+          "end": 75.913
+        },
+        {
+          "text": "with",
+          "start": 75.913,
+          "end": 76.03
+        },
+        {
+          "text": "a",
+          "start": 76.03,
+          "end": 76.088
+        },
+        {
+          "text": "waitlist",
+          "start": 76.1,
+          "end": 76.859
+        },
+        {
+          "text": "and",
+          "start": 77.058,
+          "end": 77.268
+        },
+        {
+          "text": "three",
+          "start": 77.28,
+          "end": 77.794
+        },
+        {
+          "text": "forms",
+          "start": 77.794,
+          "end": 78.436
+        },
+        {
+          "text": "or",
+          "start": 78.833,
+          "end": 79.008
+        },
+        {
+          "text": "unlock",
+          "start": 79.102,
+          "end": 79.534
+        },
+        {
+          "text": "everything",
+          "start": 79.674,
+          "end": 80.177
+        },
+        {
+          "text": "for",
+          "start": 80.387,
+          "end": 80.504
+        },
+        {
+          "text": "fifteen",
+          "start": 80.504,
+          "end": 80.983
+        },
+        {
+          "text": "dollars",
+          "start": 80.983,
+          "end": 81.263
+        },
+        {
+          "text": "a",
+          "start": 81.263,
+          "end": 81.287
+        },
+        {
+          "text": "month",
+          "start": 81.287,
+          "end": 81.719
+        },
+        {
+          "text": "Waitlyze",
+          "start": 82.093,
+          "end": 82.677
         }
       ]
     }
