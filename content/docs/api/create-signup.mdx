@@ -24,7 +24,19 @@ curl --request POST "$WAITLYZE_URL/api/waitlist" \
 
 ## Response
 
-A successful response includes the signup's position, verification state, referral link, and reward summary. A duplicate returns `409` with the existing signup position; an expired or mismatched key returns `401`. See the [API reference](/docs/api/reference) for all supported endpoints and authentication rules.
+A successful response can include the signup's position, verification state, referral link, and reward summary.
+
+Free workspaces also return a successful response after reaching the monthly visibility limit. The signup is collected, but its details are hidden. The response contains `data: { collected: true, hidden: true }` and omits position, verification, referral, and reward fields. Handle `hidden: true` explicitly. Don't assume those fields exist. See the [API reference](/docs/api/reference) for supported endpoints and authentication rules.
+
+## Troubleshoot signup errors
+
+| HTTP status | Next step |
+| --- | --- |
+| 400 | Check the email, project ID and required fields against the published version. |
+| 401 | Check the key and its waitlist scope on your server. |
+| 403 | Read the error and check verification or access requirements before retrying. |
+| 409 | Check for a duplicate email, a reused idempotency key or a closed waitlist. A duplicate may include position data when visible. |
+| 429 | Wait for the number of seconds in `Retry-After` before retrying. |
 
 <Callout type="warn" title="Keep the key on your server">
 Waitlist API keys are secrets. Never expose one in browser code, a mobile bundle, or a public repository. For browser-only forms, use the [hosted page or embed](/docs/embed).

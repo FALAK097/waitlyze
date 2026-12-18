@@ -13,7 +13,7 @@ import {
 import { FEATURES_LIST, getFeatureBySlug } from "@/lib/features-data";
 import { getGlossaryTerm, GLOSSARY_TERMS } from "@/lib/glossary-data";
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site-metadata";
-import { source } from "@/lib/source";
+import { docsMarkdown, source } from "@/lib/source";
 import { listTemplates } from "@/lib/templates/catalog.mjs";
 import { getGalleryMeta, isTemplateId, TEMPLATE_COUNTS } from "@/lib/templates/gallery.mjs";
 import { getToolBySlug, listTools, TOOLS_UPDATED_DATE } from "@/lib/tools/registry.mjs";
@@ -546,7 +546,7 @@ ${text}${faqs}`;
     const docSlug = path === "/docs" ? [] : path.replace(/^\/docs\/?/, "").split("/");
     const page = source.getPage(docSlug);
     if (page) {
-      const text = await page.data.getText("processed");
+      const text = docsMarkdown(await page.data.getText("processed"));
       return buildMarkdownDoc({
         title: `${page.data.title} | Waitlyze Docs`,
         description: page.data.description,

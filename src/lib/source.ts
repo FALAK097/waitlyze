@@ -22,8 +22,15 @@ export const source = loader({
   },
 });
 
+export function docsMarkdown(text: string) {
+  return text.replaceAll(
+    "<ApiExplorer />",
+    "```sh\ncurl -fsS https://waitlyze.com/openapi.json\n```",
+  );
+}
+
 export const docsLlms = llms(source, {
   renderPage: async (page) => `# ${page.data.title} (${page.url})
 
-${await page.data.getText("processed")}`,
+${docsMarkdown(await page.data.getText("processed"))}`,
 });

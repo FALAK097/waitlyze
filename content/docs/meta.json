@@ -30,6 +30,8 @@
     "api/lookup-signup",
     "api/award-points",
     "api-keys",
+    "security",
+    "self-hosting",
     "api/cli",
     "api/mcp",
     "custom-frontend",

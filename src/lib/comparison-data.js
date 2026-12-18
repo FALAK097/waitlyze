@@ -852,7 +852,7 @@ export const pairwiseMatchups = [
   {
     pair: "GetWaitlist vs LaunchList",
     question: "How does GetWaitlist compare with LaunchList?",
-    summary: `GetWaitlist ($15/mo, no free plan for new accounts) focuses on an embeddable signup widget with unlimited signups on its entry paid plan, while LaunchList ($9/mo, free up to 100 contacts) offers a hosted page builder, trust scoring, and contact-tiered pricing. Waitlyze gives you both a hosted page builder and a free plan with the first 500 signups visible, plus flat workspace pricing (${WAITLYZE_PRICING.pro.monthly.formatted}/mo or ${WAITLYZE_PRICING.pro.annual.formatted}/yr).`,
+    summary: `GetWaitlist ($15/mo, no free plan for new accounts) focuses on an embeddable signup widget with unlimited signups on its entry paid plan, while LaunchList ($9/mo, free up to 100 contacts) offers a hosted page builder, trust scoring, and contact-tiered pricing. Waitlyze gives you both a hosted page builder and a free plan with the first 500 responses visible each UTC calendar month, plus flat workspace pricing (${WAITLYZE_PRICING.pro.monthly.formatted}/mo or ${WAITLYZE_PRICING.pro.annual.formatted}/yr).`,
     links: [
       { label: "GetWaitlist alternative & pricing", href: "/alternatives/getwaitlist" },
       { label: "LaunchList alternative & pricing", href: "/alternatives/launchlist" },
@@ -861,7 +861,7 @@ export const pairwiseMatchups = [
   {
     pair: "Viral Loops vs KickoffLabs",
     question: "What is the difference between Viral Loops and KickoffLabs?",
-    summary: `Viral Loops ($49/mo, 14-day trial capped at 10 participants) is a multi-program referral suite priced by total participants, whereas KickoffLabs ($49/mo, free up to 50 new monthly leads) specializes in giveaways, sweepstakes, and A/B-tested contest pages priced by monthly lead volume. Waitlyze focuses specifically on product waitlists with verified referrals for ${WAITLYZE_PRICING.free.formatted} with the first 500 signups visible, and ${WAITLYZE_PRICING.pro.monthly.formatted}/mo flat on Pro.`,
+    summary: `Viral Loops ($49/mo, 14-day trial capped at 10 participants) is a multi-program referral suite priced by total participants, whereas KickoffLabs ($49/mo, free up to 50 new monthly leads) specializes in giveaways, sweepstakes, and A/B-tested contest pages priced by monthly lead volume. Waitlyze focuses specifically on product waitlists with verified referrals for ${WAITLYZE_PRICING.free.formatted} with the first 500 responses visible each UTC calendar month, and ${WAITLYZE_PRICING.pro.monthly.formatted}/mo flat on Pro.`,
     links: [
       { label: "Viral Loops alternative & pricing", href: "/alternatives/viral-loops" },
       { label: "KickoffLabs alternative & pricing", href: "/alternatives/kickofflabs" },

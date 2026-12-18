@@ -11,11 +11,13 @@ import { TypeTable } from "fumadocs-ui/components/type-table";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 
 import { ProductCallout } from "@/components/blog/product-callout";
+import { ApiExplorer } from "@/components/docs/api-explorer";
 import { McpClientSetup } from "@/components/docs/mcp-client-setup";
 
 export function getMDXComponents(components) {
   return {
     ...defaultMdxComponents,
+    ApiExplorer,
     Accordion,
     Accordions,
     Banner,

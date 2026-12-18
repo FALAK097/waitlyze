@@ -69,6 +69,14 @@ export function FormCostWidget() {
         </div>
       </div>
 
+      <p className="text-sm text-product-text-secondary" aria-live="polite">
+        On Waitlyze Free, {result.visibleFree.toLocaleString()} of{" "}
+        {result.monthlyResponses.toLocaleString()} responses would be visible across the workspace
+        this UTC month.{" "}
+        {result.savedBeyondFree > 0
+          ? `The other ${result.savedBeyondFree.toLocaleString()} stay saved and unlock with Pro.`
+          : "All fit within the monthly visibility limit."}
+      </p>
       <ToolStatStrip>
         <ToolStatTile
           label="Waitlyze monthly cost"
@@ -83,14 +91,18 @@ export function FormCostWidget() {
         />
         <ToolStatTile
           label="Savings vs. Typeform"
-          value={`$${result.annualSavingsVsTypeform.toLocaleString()}/yr`}
-          hint="At your current settings"
+          value={
+            result.annualSavingsVsTypeform === null
+              ? "Get quote"
+              : `$${result.annualSavingsVsTypeform.toLocaleString()}/yr`
+          }
+          hint="12 monthly payments on both plans"
           tone="accent"
         />
         <ToolStatTile
-          label="Highest vendor bill"
+          label="Highest modeled bill"
           value={`$${result.maxCompetitorAnnual.toLocaleString()}/yr`}
-          hint="Jotform / Typeform / Fillout"
+          hint="Excludes custom quotes"
         />
       </ToolStatStrip>
 
@@ -99,9 +111,9 @@ export function FormCostWidget() {
           <thead>
             <tr className="border-b border-product-border-subtle text-xs text-product-text-secondary uppercase">
               <th className="px-4 py-3 font-semibold">Platform</th>
-              <th className="px-4 py-3 font-semibold">Required tier</th>
+              <th className="px-4 py-3 font-semibold">Estimated tier</th>
               <th className="px-4 py-3 font-semibold">Monthly</th>
-              <th className="px-4 py-3 font-semibold">Annual total</th>
+              <th className="px-4 py-3 font-semibold">12 monthly payments</th>
               <th className="px-4 py-3 font-semibold">Notes</th>
             </tr>
           </thead>
@@ -115,8 +127,12 @@ export function FormCostWidget() {
               >
                 <td className="px-4 py-3 font-semibold">{row.vendor}</td>
                 <td className="px-4 py-3">{row.plan}</td>
-                <td className="px-4 py-3 tabular-nums">${row.monthlyUsd}/mo</td>
-                <td className="px-4 py-3 tabular-nums">${row.annualUsd.toLocaleString()}/yr</td>
+                <td className="px-4 py-3 tabular-nums">
+                  {row.monthlyUsd === null ? "Get quote" : `$${row.monthlyUsd}/mo`}
+                </td>
+                <td className="px-4 py-3 tabular-nums">
+                  {row.annualUsd === null ? "Get quote" : `$${row.annualUsd.toLocaleString()}/yr`}
+                </td>
                 <td className="px-4 py-3 text-xs text-product-text-secondary">{row.note}</td>
               </tr>
             ))}
@@ -124,6 +140,12 @@ export function FormCostWidget() {
         </table>
       </div>
 
+      <p className="text-sm text-product-text-secondary">
+        The table compares 12 monthly payments before annual discounts. Waitlyze annual billing is
+        shown separately above. Estimates use base allowances. Check vendor quotes for extra seats,
+        higher volumes, partial responses and custom domains. A branded subdomain may differ from
+        your own domain.
+      </p>
       <ToolHandoffCta
         toolSlug="form-cost-calculator"
         label="Start building with flat pricing"

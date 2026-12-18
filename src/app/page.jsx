@@ -505,8 +505,22 @@ export default async function LandingPage() {
               the docs, review the code and follow what changes in the changelog.
             </p>
             <p>
-              Have a question, spotted a rough edge, or want to see how something works? You can
-              reach me.
+              Try the{" "}
+              <Link className="underline" href="/docs">
+                developer quickstart
+              </Link>{" "}
+              without an account. Use JavaScript or Python with the REST API, or install the CLI
+              with <code>npm install -g waitlyze</code>.
+            </p>
+            <p>
+              <a className="underline" href={`${github}/issues`}>
+                Join the community on GitHub
+              </a>{" "}
+              or read our{" "}
+              <Link className="underline" href="/docs/security">
+                security guide
+              </Link>
+              .
             </p>
             <div className="wl-about-links">
               <a href="mailto:support@waitlyze.com">

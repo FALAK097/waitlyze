@@ -1427,9 +1427,8 @@ export const TOOLS_REGISTRY = Object.freeze([
     howItWorks: {
       heading: "How the pricing model works",
       summary:
-        "Most form tools meter you by monthly response caps or push custom domains onto $59–$89+/mo enterprise tiers, whereas Waitlyze Pro stays a flat $15/month ($119/year) per workspace.",
-      formula:
-        "Annual Cost = Required Tier Monthly Price * 12 (or $119/yr for Waitlyze Pro Annual).",
+        "Compare base response allowances and plan features. The table uses monthly billing for every vendor. Verify custom quotes and optional add-ons before buying.",
+      formula: "12 monthly payments = estimated monthly price × 12. Annual discounts are excluded.",
       items: [
         {
           label: "Monthly submissions",
@@ -1439,35 +1438,35 @@ export const TOOLS_REGISTRY = Object.freeze([
         {
           label: "Custom domains",
           detail:
-            "Factors domain & branding removal gates ($15/mo on Waitlyze vs $59 Typeform / $89 Fillout).",
+            "Distinguishes a custom domain on Waitlyze Pro from a branded subdomain on Typeform Plus.",
         },
       ],
     },
     workedExample: {
-      title: "Example: 2,500 monthly responses with a custom domain",
+      title: "Example: 2,500 responses per month on monthly billing",
       summary:
-        "Typeform Plus/Business runs $59–$99/mo ($708–$1,188/yr); Fillout Business runs $89/mo ($1,068/yr); Waitlyze Pro Annual is $119/yr flat.",
+        "At base plan allowances, Typeform Business costs $129 per month and Waitlyze Pro costs $15. Over 12 monthly payments the difference is $1,368.",
       metrics: [
-        { label: "Waitlyze Pro Annual", value: "$119/yr" },
-        { label: "Typeform Business", value: "$1,188/yr" },
-        { label: "Annual savings", value: "$1,069/yr" },
+        { label: "Waitlyze Pro (monthly billing)", value: "$180/yr" },
+        { label: "Typeform Business", value: "$1,548/yr" },
+        { label: "Annual savings", value: "$1,368/yr" },
       ],
     },
     interpretationGuide: [
       {
-        band: "Under 500 responses/month",
+        band: "Up to 500 responses/month",
         guidance:
           "Waitlyze Free covers 1 waitlist + 3 forms cleanly, and never cuts off submissions if you spike.",
       },
       {
-        band: "500–25,000+ responses/month",
+        band: "Over 500 responses/month",
         guidance: "Waitlyze Pro ($15/mo or $119/yr) eliminates response-cap jumps permanently.",
       },
     ],
     methodology: {
       author: "Waitlyze Product Team",
       reviewer: "Falak Gala",
-      updatedAt: "2026-12-11",
+      updatedAt: "2026-12-18",
       sources: [
         "Publicly published 2026 pricing pages for Waitlyze, Typeform, Jotform, Fillout, and Tally",
       ],
@@ -1478,7 +1477,7 @@ export const TOOLS_REGISTRY = Object.freeze([
       {
         question: "Why does Waitlyze stay $15/mo regardless of response count?",
         answer:
-          "Waitlyze runs on Cloudflare Workers and D1 edge storage, so collecting 10,000 responses costs fractions of a cent per launch rather than requiring tiered per-response billing.",
+          "Waitlyze Pro is priced per workspace. The monthly plan includes access to all saved responses without a per-response fee.",
       },
       {
         question: "What happens if my Free form gets over 500 responses in a month?",

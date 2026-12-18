@@ -36,19 +36,24 @@ export function calculateFormCosts(rawInputs = {}) {
       { limit: 100, name: "Basic", monthly: 39 },
       { limit: 1000, name: "Plus", monthly: 79 },
       { limit: 10000, name: "Business", monthly: 129 },
-      { limit: null, name: "Growth / Enterprise", monthly: 199 },
+      { limit: null, name: "Growth / Enterprise", monthly: null },
     ],
     monthlyResponses,
   );
   let typeformMonthly = typeformTier.monthly;
   let typeformName = typeformTier.name;
-  if (customDomain && typeformMonthly < 79) {
+  if (typeformMonthly !== null && (customDomain || teamSeats > 1) && typeformMonthly < 79) {
     typeformMonthly = 79;
-    typeformName = "Plus (custom subdomain)";
+    typeformName = "Plus";
   }
-  if (teamSeats > 3 && typeformMonthly < 129) {
+  if (typeformMonthly !== null && teamSeats > 3 && typeformMonthly < 129) {
     typeformMonthly = 129;
     typeformName = "Business (5 seats)";
+  }
+
+  if (teamSeats > 5) {
+    typeformMonthly = null;
+    typeformName = "Check seat pricing";
   }
 
   const jotformTier = pickTier(
@@ -57,11 +62,11 @@ export function calculateFormCosts(rawInputs = {}) {
       { limit: 1000, name: "Bronze", monthly: 39 },
       { limit: 2500, name: "Silver", monthly: 49 },
       { limit: 10000, name: "Gold", monthly: 129 },
-      { limit: null, name: "Enterprise", monthly: 199 },
+      { limit: null, name: "Enterprise", monthly: null },
     ],
     monthlyResponses,
   );
-  const jotformMonthly = customDomain ? 199 : jotformTier.monthly;
+  const jotformMonthly = customDomain ? null : jotformTier.monthly;
   const jotformName = customDomain ? "Enterprise (custom domain)" : jotformTier.name;
 
   const filloutTier = pickTier(
@@ -85,7 +90,7 @@ export function calculateFormCosts(rawInputs = {}) {
       vendor: "Waitlyze",
       plan: needProWaitlyze ? "Pro ($15/mo or $119/yr)" : "Free",
       monthlyUsd: waitlyzeMonthly,
-      annualUsd: needProWaitlyze ? 119 : 0,
+      annualUsd: waitlyzeMonthly * 12,
       annualMonthlyEq: waitlyzeAnnualMonthlyEq,
       note: needProWaitlyze
         ? "Unlimited responses, forms, waitlists, custom domains & teammates"
@@ -95,7 +100,7 @@ export function calculateFormCosts(rawInputs = {}) {
       vendor: "Typeform",
       plan: typeformName,
       monthlyUsd: typeformMonthly,
-      annualUsd: typeformMonthly * 12,
+      annualUsd: typeformMonthly === null ? null : typeformMonthly * 12,
       annualMonthlyEq: typeformMonthly,
       note: "Metered monthly response buckets",
     },
@@ -103,7 +108,7 @@ export function calculateFormCosts(rawInputs = {}) {
       vendor: "Jotform",
       plan: jotformName,
       monthlyUsd: jotformMonthly,
-      annualUsd: jotformMonthly * 12,
+      annualUsd: jotformMonthly === null ? null : jotformMonthly * 12,
       annualMonthlyEq: jotformMonthly,
       note: customDomain ? "Custom domain gated to Enterprise" : "Submission & storage limits",
     },
@@ -125,14 +130,17 @@ export function calculateFormCosts(rawInputs = {}) {
     },
   ];
 
-  const maxCompetitorAnnual = Math.max(...vendors.slice(1).map((item) => item.annualUsd), 0);
-  const annualSavingsVsTypeform = Math.max(0, typeformMonthly * 12 - (needProWaitlyze ? 119 : 0));
+  const maxCompetitorAnnual = Math.max(...vendors.slice(1).map((item) => item.annualUsd ?? 0), 0);
+  const annualSavingsVsTypeform =
+    typeformMonthly === null ? null : Math.max(0, (typeformMonthly - waitlyzeMonthly) * 12);
 
   return {
     monthlyResponses,
     teamSeats,
     customDomain,
     partialSubmissions,
+    visibleFree: Math.min(500, monthlyResponses),
+    savedBeyondFree: Math.max(0, monthlyResponses - 500),
     waitlyzeMonthly,
     waitlyzeAnnual: needProWaitlyze ? 119 : 0,
     annualSavingsVsTypeform,
