@@ -514,6 +514,7 @@ export function FormPanel({
                       patch.options = ["Option 1", "Option 2"];
                     }
                     if (nextType === "ranking") {
+                      patch.optionKeys = undefined;
                       patch.options =
                         Array.isArray(field.options) && field.options.length >= 2
                           ? field.options.slice(0, 15)

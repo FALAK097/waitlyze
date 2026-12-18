@@ -55,7 +55,7 @@ function sanitizeTriggerSelector(raw) {
   return Array.from(String(raw || ""))
     .filter((ch) => {
       const code = ch.charCodeAt(0);
-      return code > 0x1f && code !== 0x7f && !`"'<>\\`.includes(ch);
+      return code > 0x1f && code !== 0x7f;
     })
     .join("")
     .trim()
@@ -437,7 +437,38 @@ export function PublishAndShare({
                           return (
                             <div key={field.key} className="grid gap-1.5">
                               <Label htmlFor={inputId}>{field.label}</Label>
-                              {field.type === "select" && Array.isArray(field.options) ? (
+                              {field.type === "multiselect" && Array.isArray(field.options) ? (
+                                <div className="flex flex-wrap gap-2">
+                                  {field.options.map((option) => {
+                                    let selected = [];
+                                    try {
+                                      selected = JSON.parse(currentVal || "[]");
+                                    } catch {
+                                      /* Empty draft. */
+                                    }
+                                    return (
+                                      <Button
+                                        key={option}
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        aria-pressed={selected.includes(option)}
+                                        onClick={() =>
+                                          updateValue(
+                                            JSON.stringify(
+                                              selected.includes(option)
+                                                ? selected.filter((v) => v !== option)
+                                                : [...selected, option],
+                                            ),
+                                          )
+                                        }
+                                      >
+                                        {option}
+                                      </Button>
+                                    );
+                                  })}
+                                </div>
+                              ) : field.type === "select" && Array.isArray(field.options) ? (
                                 <ChoiceSelect
                                   id={inputId}
                                   value={currentVal}

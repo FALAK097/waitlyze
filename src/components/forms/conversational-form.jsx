@@ -67,6 +67,7 @@ export function ConversationalForm({
   const [stepErrorField, setStepErrorField] = useState("");
   const stepRef = useRef(null);
   const advanceTimerRef = useRef(null);
+  const advanceStepIdRef = useRef(null);
   const [advancePending, setAdvancePending] = useState(false);
 
   const rawCustomFields = useMemo(
@@ -178,8 +179,9 @@ export function ConversationalForm({
       return;
     }
     cancelAutoAdvance();
+    advanceStepIdRef.current = currentStep?.id;
     setAdvancePending(true);
-  }, [mode, formConfig.autoAdvance, isLastStep, busy, cancelAutoAdvance]);
+  }, [mode, formConfig.autoAdvance, isLastStep, busy, cancelAutoAdvance, currentStep?.id]);
 
   useEffect(() => {
     if (!advancePending || busy || isLastStep || formConfig.autoAdvance !== true) return;
@@ -191,10 +193,19 @@ export function ConversationalForm({
     advanceTimerRef.current = setTimeout(() => {
       advanceTimerRef.current = null;
       setAdvancePending(false);
+      if (advanceStepIdRef.current !== currentStep?.id) return;
       if (validateCurrentStep()) setStepIndex((idx) => Math.min(idx + 1, steps.length - 1));
     }, delay);
     return () => clearTimeout(advanceTimerRef.current);
-  }, [advancePending, busy, isLastStep, formConfig.autoAdvance, steps.length, validateCurrentStep]);
+  }, [
+    advancePending,
+    busy,
+    isLastStep,
+    formConfig.autoAdvance,
+    steps.length,
+    validateCurrentStep,
+    currentStep?.id,
+  ]);
 
   const goNext = useCallback(() => {
     if (busy) return;
@@ -293,16 +304,7 @@ export function ConversationalForm({
       field.options?.[number - 1] !== undefined
     ) {
       event.preventDefault();
-      const option = field.options[number - 1];
-      const current = Array.isArray(answers[field.id]) ? answers[field.id] : [];
-      if (current.includes(option)) {
-        handleFieldChange(
-          field,
-          current.filter((item) => item !== option),
-        );
-      } else if (!field.fullKeys?.includes(field.optionKeys?.[number - 1])) {
-        handleFieldChange(field, [...current, option]);
-      }
+      stepRef.current?.querySelectorAll("[data-preset-option]")[number - 1]?.click();
     } else if (field.type === "rating" && index < 0 && number <= (field.max || 5)) {
       event.preventDefault();
       handleFieldChange(field, number, true);

@@ -140,7 +140,7 @@ export function ResponseViews({ reviewsEnabled, id, fields, config, onApply }) {
               }
             />
             {current &&
-              (current.options?.length ? (
+              (["select", "multiselect"].includes(current.type) && current.options?.length ? (
                 <SelectField
                   label="Choice"
                   value={draft.extra.answer || ""}

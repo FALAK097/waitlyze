@@ -89,45 +89,6 @@
     "overflow-block",
   ];
 
-  function extractRawOverflowDecls(styleText) {
-    if (!styleText) return [];
-    const decls = [];
-    let start = 0;
-    let quote = null;
-    let depth = 0;
-    for (let i = 0; i <= styleText.length; i += 1) {
-      const ch = styleText[i];
-      if (i < styleText.length) {
-        if (quote) {
-          if (ch === "\\" && i + 1 < styleText.length) i += 1;
-          else if (ch === quote) quote = null;
-          continue;
-        }
-        if (ch === '"' || ch === "'") {
-          quote = ch;
-          continue;
-        }
-        if (ch === "(") {
-          depth += 1;
-          continue;
-        }
-        if (ch === ")") {
-          depth = Math.max(0, depth - 1);
-          continue;
-        }
-        if (ch !== ";" || depth > 0) continue;
-      }
-      const decl = styleText.slice(start, i).trim();
-      start = i + 1;
-      if (!decl) continue;
-      const colon = decl.indexOf(":");
-      if (colon <= 0) continue;
-      const prop = decl.slice(0, colon).trim().toLowerCase();
-      if (/^overflow(?:-(?:x|y|inline|block))?$/.test(prop)) decls.push(decl);
-    }
-    return decls;
-  }
-
   function buildIframeForContainer(container, queryParams) {
     const keyId = container.getAttribute("data-key-id");
     const height = container.getAttribute("data-height");
@@ -218,19 +179,15 @@
         let usedFallback = false;
         let prevAttr = null;
         let lockedAttr = null;
-        let savedRawOverflow = [];
-        let lockedProps = [];
+        let lockedStyle = null;
         if (!isScrollLocked(computed.overflowX) || !isScrollLocked(computed.overflowY)) {
           usedFallback = true;
           prevAttr = element.getAttribute("style");
-          savedRawOverflow = extractRawOverflowDecls(prevAttr);
           element.style.cssText = `${prevAttr ? `${prevAttr};` : ""}${SCROLL_LOCK_CSS}`;
           lockedAttr = element.getAttribute("style");
-          lockedProps = OVERFLOW_PROPS.map((prop) => [
-            prop,
-            element.style.getPropertyValue(prop),
-            element.style.getPropertyPriority(prop),
-          ]);
+          lockedStyle = document.createElement("div").style;
+          lockedStyle.cssText = lockedAttr;
+
         }
         return () => {
           element.removeAttribute("data-waitlyze-scroll-locked");
@@ -240,32 +197,24 @@
             else element.setAttribute("style", prevAttr);
             return;
           }
-          const overflowUntouched = lockedProps.every(
-            ([prop, val, prio]) =>
-              element.style.getPropertyValue(prop) === val &&
-              element.style.getPropertyPriority(prop) === prio,
-          );
-          if (overflowUntouched) {
-            for (const prop of OVERFLOW_PROPS) element.style.removeProperty(prop);
-            if (savedRawOverflow.length > 0) {
-              const rest = (element.getAttribute("style") || "").trim().replace(/;+$/, "");
-              element.setAttribute(
-                "style",
-                `${rest ? `${rest};` : ""}${savedRawOverflow.join(";")}`,
-              );
-            } else if (!(element.getAttribute("style") || "").trim() && prevAttr === null) {
-              element.removeAttribute("style");
-            }
-          } else {
-            for (const [prop, val, prio] of lockedProps) {
-              if (
-                element.style.getPropertyValue(prop) === val &&
-                element.style.getPropertyPriority(prop) === prio
-              ) {
-                element.style.removeProperty(prop);
-              }
+          const current = element.style;
+          const changed = [];
+          const props = new Set([...Array.from(current), ...Array.from(lockedStyle), ...OVERFLOW_PROPS.slice(1)]);
+          props.delete("overflow");
+          for (const prop of props) {
+            const value = current.getPropertyValue(prop);
+            const priority = current.getPropertyPriority(prop);
+            if (value !== lockedStyle.getPropertyValue(prop) || priority !== lockedStyle.getPropertyPriority(prop)) {
+              changed.push([prop, value, priority]);
             }
           }
+          // Restore raw host declarations first; apply only actual host changes afterward.
+          element.setAttribute("style", prevAttr || "");
+          for (const [prop, value, priority] of changed) {
+            if (value) element.style.setProperty(prop, value, priority);
+            else element.style.removeProperty(prop);
+          }
+
         };
       });
       let closed = false;

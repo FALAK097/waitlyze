@@ -878,9 +878,8 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
           ["select", "multiselect"].includes(field.type) && field.allowOther === true;
         const presetSet = new Set(field.options || []);
         const rawOtherLabel = field.otherLabel?.trim() || "Other";
-        const otherBucketLabel = presetSet.has(rawOtherLabel)
-          ? `${rawOtherLabel} (custom)`
-          : rawOtherLabel;
+        let otherBucketLabel = rawOtherLabel;
+        while (presetSet.has(otherBucketLabel)) otherBucketLabel += " (custom)";
         if (allowOther) optionCounts.set(otherBucketLabel, 0);
         for (const a of answers) {
           const vals = Array.isArray(a.value) ? a.value : [String(a.value)];

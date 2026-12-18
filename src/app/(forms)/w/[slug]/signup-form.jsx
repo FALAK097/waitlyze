@@ -572,12 +572,17 @@ function SignupFormInner({
         restoredAnswers[field.id] = ["1", "true", "yes", "on"].includes(rawParam.toLowerCase());
       } else if (field.type === "multiselect" || field.type === "ranking") {
         const allowed = new Set(Array.isArray(field.options) ? field.options : []);
+        let supplied = rawParam.split(",");
+        try {
+          const parsed = JSON.parse(rawParam);
+          if (Array.isArray(parsed) && parsed.every((v) => typeof v === "string"))
+            supplied = parsed;
+        } catch {
+          /* Legacy comma-separated link. */
+        }
         const picked = [
           ...new Set(
-            rawParam
-              .split(",")
-              .map((item) => item.trim())
-              .filter((item) => item && allowed.has(item)),
+            supplied.map((item) => item.trim()).filter((item) => item && allowed.has(item)),
           ),
         ];
         if (picked.length > 0) restoredAnswers[field.id] = picked;

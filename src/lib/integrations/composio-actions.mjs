@@ -295,7 +295,12 @@ export async function deliverComposioAction(db, event, now = new Date()) {
     if (action.requiresMarketingConsent && context.subscriber.marketingConsent !== true) {
       await db.waitlistComposioAction.update({
         where: { id: action.id },
-        data: { lastRunAt: now, lastErrorCode: "SKIPPED_NO_MARKETING_CONSENT" },
+        data: {
+          lastRunAt: now,
+          ...(!action.lastErrorCode || action.lastErrorCode === "SKIPPED_NO_MARKETING_CONSENT"
+            ? { lastErrorCode: "SKIPPED_NO_MARKETING_CONSENT" }
+            : {}),
+        },
       });
       return { ok: true, skipped: true, reason: "NO_MARKETING_CONSENT" };
     }

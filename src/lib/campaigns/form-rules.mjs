@@ -188,13 +188,11 @@ function matchesRule(rawVal, operator, expectedRaw, fieldType) {
   }
 
   if (fieldType === "ranking") {
-    const items = Array.isArray(rawVal)
-      ? rawVal.map((item) =>
-          String(item ?? "")
-            .trim()
-            .toLowerCase(),
-        )
-      : [];
+    const items = normalizeMultiSelectValue(rawVal).map((item) =>
+      String(item ?? "")
+        .trim()
+        .toLowerCase(),
+    );
     if (operator === "equals") return items.length > 0 && items[0] === expectedLower;
     if (operator === "not_equals") return items.length > 0 && items[0] !== expectedLower;
     if (operator === "contains")
@@ -880,7 +878,10 @@ export function interpolateRedirectUrl(form, contextMap = {}) {
   const raw = typeof form?.successRedirectUrl === "string" ? form.successRedirectUrl.trim() : "";
   if (!raw) return null;
   const interpolated = raw.replace(/\{\{([a-z0-9_.-]+)\}\}/gi, (_match, key) => {
-    const val = contextMap[key] ?? contextMap[key.toLowerCase()] ?? "";
+    const lower = key.toLowerCase();
+    const val = ["score", "tags"].includes(lower)
+      ? (contextMap[lower] ?? "")
+      : (contextMap[key] ?? contextMap[lower] ?? "");
     return encodeURIComponent(Array.isArray(val) ? val.join(",") : String(val ?? ""));
   });
   return resolveSuccessRedirect({

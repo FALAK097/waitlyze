@@ -609,6 +609,8 @@ export const templateFormSchema = z
         });
       if (field.type === "ranking") {
         if (
+          field.options.some((option) => !option.trim()) ||
+          field.options.some((option) => option !== option.trim()) ||
           field.options.length < 2 ||
           field.options.length > 15 ||
           new Set(field.options).size !== field.options.length

@@ -180,7 +180,7 @@ function LinearScaleInput({ id, field, value, onChange, onCommit }) {
   const current = hasVal ? Number(value) : null;
   return (
     <div id={id} role="radiogroup" aria-label={field.label} className="@container grid gap-2">
-      <div className="grid grid-cols-5 gap-1.5 @min-[28rem]:flex">
+      <div className="grid grid-cols-5 gap-1.5 @min-[28rem]:flex @min-[28rem]:flex-wrap">
         {points.map((score) => {
           const selected = current === score;
           return (
@@ -246,7 +246,7 @@ function SortableRankRow({ option, index, total, onMoveUp, onMoveDown, onRemove 
         variant="ghost"
         size="auto"
         aria-label={`Drag ${option} to reorder`}
-        className="inline-flex min-h-9 min-w-9 shrink-0 cursor-grab items-center justify-center rounded-md text-wl-muted hover:text-wl-text active:cursor-grabbing"
+        className="inline-flex min-h-9 min-w-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-wl-muted hover:text-wl-text active:cursor-grabbing"
       >
         <HugeiconsIcon icon={DragDropIcon} size={15} aria-hidden="true" />
       </Button>
@@ -999,6 +999,7 @@ function MultiselectField({
               type="button"
               disabled={!active && full(option)}
               aria-pressed={active}
+              data-preset-option=""
               onClick={() => toggle(option)}
               className={cn(
                 "flex min-h-11 items-center justify-between gap-2 rounded-wl border px-3.5 py-2.5 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",

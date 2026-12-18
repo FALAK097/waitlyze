@@ -210,9 +210,10 @@ export function FieldSettings({ field, update, isForm }) {
       <div className="grid gap-3">
         <OptionList
           options={field.options}
+          commitOnBlur
           minOptions={2}
           maxOptions={15}
-          onChange={(options) => update({ options })}
+          onChange={(options) => update({ options, optionKeys: undefined })}
         />
         <Toggle
           label="Randomize initial order"

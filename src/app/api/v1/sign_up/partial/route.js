@@ -109,7 +109,12 @@ export async function POST(req) {
     let cells = 0;
     for (const { id, value } of raw) {
       if (!allowed.has(id) || value === "" || value == null) continue;
-      const { type, label, group } = formConfig.customFields.find((f) => f.id === id);
+      const {
+        type,
+        label,
+        group,
+        options: choices,
+      } = formConfig.customFields.find((f) => f.id === id);
       const invalid = () =>
         NextResponse.json({ message: "Check the draft answers." }, { status: 400 });
       if (type === "group") {
@@ -142,8 +147,13 @@ export async function POST(req) {
           typeof value.name !== "string")
       )
         return invalid();
-      if (type === "multiselect") {
+      if (type === "multiselect" || type === "ranking") {
         if (!Array.isArray(value) || value.some((v) => typeof v !== "string")) return invalid();
+        if (
+          type === "ranking" &&
+          (new Set(value).size !== value.length || value.some((v) => !choices.includes(v)))
+        )
+          return invalid();
       } else if (["address", "daterange"].includes(type)) {
         if (
           typeof value !== "object" ||
