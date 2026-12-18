@@ -15,7 +15,12 @@ import {
   validatePreset,
 } from "../forms/field-validation.mjs";
 import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "../templates/catalog.mjs";
-import { controlsVisibility, ruleConditions } from "./logic-review.mjs";
+import {
+  SCORE_SOURCE_ID,
+  controlsVisibility,
+  ruleConditions,
+  usesScoreSource,
+} from "./logic-review.mjs";
 
 const MAX_CUSTOM_FIELDS = 60;
 const MAX_CUSTOM_VALUE = 10000;
@@ -140,10 +145,22 @@ function buildValuesMap(answersOrMap, hiddenFieldsMap = {}) {
   return map;
 }
 
-function matchesRule(rawVal, operator, expectedRaw) {
+function matchesRule(rawVal, operator, expectedRaw, fieldType) {
   const expected = String(expectedRaw ?? "").trim();
   const expectedLower = expected.toLowerCase();
   const isTruthy = (v) => v === true || v === "true" || v === "on" || v === "yes";
+
+  if (fieldType === "score") {
+    const left = Number(rawVal);
+    const right = Number(expected);
+    if (rawVal == null || !expected || !Number.isFinite(left) || !Number.isFinite(right))
+      return false;
+    if (operator === "equals") return left === right;
+    if (operator === "not_equals") return left !== right;
+    if (operator === "gte") return left >= right;
+    if (operator === "lte") return left <= right;
+    return false;
+  }
 
   if (operator === "is_checked") {
     return isTruthy(rawVal);
@@ -168,6 +185,21 @@ function matchesRule(rawVal, operator, expectedRaw) {
       return false;
     }
     return operator === "gte" ? left >= right : left <= right;
+  }
+
+  if (fieldType === "ranking") {
+    const items = Array.isArray(rawVal)
+      ? rawVal.map((item) =>
+          String(item ?? "")
+            .trim()
+            .toLowerCase(),
+        )
+      : [];
+    if (operator === "equals") return items.length > 0 && items[0] === expectedLower;
+    if (operator === "not_equals") return items.length > 0 && items[0] !== expectedLower;
+    if (operator === "contains")
+      return Boolean(expectedLower) && items.some((item) => item.includes(expectedLower));
+    return false;
   }
 
   if (Array.isArray(rawVal)) {
@@ -247,9 +279,39 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
       if (field.paramName) values.set(field.paramName.toLowerCase(), value);
     }
   }
-  // Resolve dependencies before applying effects in their original priority order.
+  const fieldById = new Map();
+  for (const field of form?.customFields || []) {
+    if (field?.id) fieldById.set(String(field.id).toLowerCase(), field);
+  }
+  // Resolve dependencies in two stages so score-based branching evaluates deterministically:
+  // 1) non-score visibility, 2) score accumulation, 3) score visibility, 4) final outcomes.
+  const scoringInputIds = new Set();
+  const scoreQueue = [];
+  for (const rule of rules) {
+    if (rule?.action === "add_points" && !usesScoreSource(rule)) {
+      for (const cond of ruleConditions(rule)) {
+        if (cond.fieldId && !scoringInputIds.has(cond.fieldId)) {
+          scoringInputIds.add(cond.fieldId);
+          scoreQueue.push(cond.fieldId);
+        }
+      }
+    }
+  }
+  while (scoreQueue.length > 0) {
+    const cur = scoreQueue.shift();
+    for (const rule of rules) {
+      if (!controlsVisibility(rule) || usesScoreSource(rule) || rule.targetId !== cur) continue;
+      for (const cond of ruleConditions(rule)) {
+        if (cond.fieldId && !scoringInputIds.has(cond.fieldId)) {
+          scoringInputIds.add(cond.fieldId);
+          scoreQueue.push(cond.fieldId);
+        }
+      }
+    }
+  }
+
   const incoming = new Map();
-  for (const rule of rules.filter(controlsVisibility)) {
+  for (const rule of rules.filter((r) => controlsVisibility(r) && !usesScoreSource(r))) {
     if (!incoming.has(rule.targetId)) incoming.set(rule.targetId, []);
     incoming.get(rule.targetId).push(rule);
   }
@@ -257,12 +319,14 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
   const visited = new Set();
   const visiting = new Set();
   function matchesCondition(condition) {
+    const sourceField = fieldById.get(String(condition.fieldId).toLowerCase());
     return (
       visible(condition.fieldId) &&
       matchesRule(
         values.get(String(condition.fieldId).toLowerCase()),
         condition.operator,
         condition.value,
+        condition.fieldId === SCORE_SOURCE_ID ? "score" : sourceField?.type,
       )
     );
   }
@@ -273,6 +337,7 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
       : conditions.every(matchesCondition);
   }
   function visible(id) {
+    if (id === SCORE_SOURCE_ID) return true;
     if (visited.has(id)) return !hiddenFieldIds.has(id);
     if (visiting.has(id)) {
       hiddenFieldIds.add(id);
@@ -291,19 +356,61 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
     return !hiddenFieldIds.has(id);
   }
   for (const id of incoming.keys()) visible(id);
+
+  let rawBonus = 0;
+  for (const rule of rules) {
+    if (!rule || typeof rule !== "object" || !rule.fieldId) continue;
+    if (rule.action === "add_points" && !usesScoreSource(rule) && matches(rule)) {
+      if (Number.isFinite(Number(rule.points))) rawBonus += Number(rule.points);
+    }
+  }
+  const bonusPoints = Math.max(0, Math.min(100000, Math.trunc(rawBonus)));
+  values.set(SCORE_SOURCE_ID, bonusPoints);
+
+  const scoreVisRules = rules.filter((r) => controlsVisibility(r) && usesScoreSource(r));
+  if (scoreVisRules.length > 0) {
+    const resetSet = new Set();
+    const queue = [];
+    for (const rule of scoreVisRules) {
+      if (rule.targetId && !scoringInputIds.has(rule.targetId)) {
+        if (!incoming.has(rule.targetId)) incoming.set(rule.targetId, []);
+        incoming.get(rule.targetId).push(rule);
+        if (!resetSet.has(rule.targetId)) {
+          resetSet.add(rule.targetId);
+          queue.push(rule.targetId);
+        }
+      }
+    }
+    while (queue.length > 0) {
+      const cur = queue.shift();
+      for (const [targetId, targetRules] of incoming.entries()) {
+        if (resetSet.has(targetId) || scoringInputIds.has(targetId)) continue;
+        if (targetRules.some((r) => ruleConditions(r).some((c) => c.fieldId === cur))) {
+          resetSet.add(targetId);
+          queue.push(targetId);
+        }
+      }
+    }
+    for (const targetId of resetSet) {
+      visited.delete(targetId);
+      hiddenFieldIds.delete(targetId);
+    }
+    for (const targetId of resetSet) visible(targetId);
+  }
+
   const matchedIds = [];
   const tags = new Set();
-  let bonusPoints = 0;
   let endingId = null;
   let disqualified = false;
 
   for (const rule of rules) {
     if (!rule || typeof rule !== "object" || !rule.fieldId) continue;
+    if (rule.action === "add_points" && usesScoreSource(rule)) continue;
+    if (controlsVisibility(rule) && usesScoreSource(rule) && scoringInputIds.has(rule.targetId))
+      continue;
     if (!matches(rule)) continue;
     matchedIds.push(rule.id);
-    if (rule.action === "add_points" && Number.isFinite(Number(rule.points))) {
-      bonusPoints += Number(rule.points);
-    } else if (rule.action === "add_tag" && typeof rule.tag === "string" && rule.tag.trim()) {
+    if (rule.action === "add_tag" && typeof rule.tag === "string" && rule.tag.trim()) {
       tags.add(rule.tag.trim().slice(0, 40));
     } else if (
       rule.action === "route_ending" &&
@@ -320,7 +427,7 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
   return {
     matchedIds,
     hiddenFieldIds,
-    bonusPoints: Math.max(0, Math.min(100000, Math.trunc(bonusPoints))),
+    bonusPoints,
     tags: [...tags].slice(0, 20),
     endingId,
     disqualified,
@@ -462,7 +569,7 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
     if (field.type === "checkbox" || field.type === "consent") {
       value =
         value === true || value === "true" || value === "on" || value === "yes" ? "yes" : "no";
-    } else if (field.type === "multiselect") {
+    } else if (field.type === "multiselect" || field.type === "ranking") {
       value = normalizeMultiSelectValue(value);
     } else if (field.type === "file") {
       value = sanitizeFileAnswer(value);
@@ -536,7 +643,7 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
       !answer ||
       (field.type === "checkbox" || field.type === "consent"
         ? answer.value !== "yes"
-        : ["multiselect", "group"].includes(field.type)
+        : ["multiselect", "group", "ranking"].includes(field.type)
           ? !Array.isArray(answer.value) || answer.value.length === 0
           : field.type === "file"
             ? !answer.value
@@ -574,6 +681,23 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
       const num = Number(answer.value);
       if (!Number.isInteger(num) || num < 0 || num > 10) {
         return reject(field, `“${field.label}” must be a score from 0 to 10.`);
+      }
+    }
+    if (field.type === "scale") {
+      const min = Number.isInteger(field.min) ? field.min : 1;
+      const max = Number.isInteger(field.max) ? field.max : 5;
+      const num = Number(answer.value);
+      if (!Number.isInteger(num) || num < min || num > max) {
+        return reject(field, `“${field.label}” must be between ${min} and ${max}.`);
+      }
+    }
+    if (field.type === "ranking") {
+      const opts = Array.isArray(field.options) ? field.options : [];
+      if (!Array.isArray(answer.value) || answer.value.some((choice) => !opts.includes(choice))) {
+        return reject(field, `Choose valid options for “${field.label}”.`);
+      }
+      if (answer.value.length !== opts.length) {
+        return reject(field, `Rank all choices for “${field.label}”.`);
       }
     }
     if (field.type === "date") {

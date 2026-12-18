@@ -1,6 +1,30 @@
 "use client";
 
-import { Cancel01Icon, CheckmarkCircle02Icon, Upload04Icon } from "@hugeicons/core-free-icons";
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
+  ArrowDown01Icon,
+  ArrowUp01Icon,
+  Cancel01Icon,
+  CheckmarkCircle02Icon,
+  DragDropIcon,
+  StarIcon,
+  Upload04Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useId, useMemo, useState, useSyncExternalStore } from "react";
 import { getCountries } from "react-phone-number-input";
@@ -48,41 +72,65 @@ function moveRadio(event) {
   next.click();
 }
 
-function StarRatingInput({ id, field, value, onChange }) {
+function StarRatingInput({ id, field, value, onChange, onCommit }) {
   const max = Math.min(Math.max(Number(field.max || 5), 3), 10);
   const current = Number(value) || 0;
+  const [hovered, setHovered] = useState(0);
+  const activeUntil = hovered || current;
   return (
-    <div id={id} role="radiogroup" aria-label={field.label} className="flex flex-wrap gap-2">
-      {Array.from({ length: max }, (_, idx) => {
-        const score = idx + 1;
-        const selected = current === score;
-        return (
-          <Button
-            variant="ghost"
-            size="auto"
-            key={score}
-            type="button"
-            role="radio"
-            tabIndex={(current >= 1 && current <= max ? selected : idx === 0) ? 0 : -1}
-            onKeyDown={moveRadio}
-            aria-checked={selected}
-            onClick={() => onChange(score)}
-            className={cn(
-              "inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-wl border px-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",
-              selected
-                ? "border-wl-button bg-wl-button text-wl-button-text"
-                : "border-wl-input-border bg-wl-input text-wl-input-text hover:border-wl-button",
-            )}
-          >
-            <span>{score}</span>
-          </Button>
-        );
-      })}
+    <div id={id} role="radiogroup" aria-label={field.label} className="grid gap-1.5">
+      <div className="flex flex-wrap gap-2" onMouseLeave={() => setHovered(0)}>
+        {Array.from({ length: max }, (_, idx) => {
+          const score = idx + 1;
+          const selected = current === score;
+          const filled = score <= activeUntil;
+          return (
+            <Button
+              variant="ghost"
+              size="auto"
+              key={score}
+              type="button"
+              role="radio"
+              aria-label={`${score} of ${max} stars`}
+              tabIndex={(current >= 1 && current <= max ? selected : idx === 0) ? 0 : -1}
+              onKeyDown={moveRadio}
+              aria-checked={selected}
+              onMouseEnter={() => setHovered(score)}
+              onClick={(event) => {
+                onChange(score);
+                if (event.detail > 0) onCommit?.();
+              }}
+              className={cn(
+                "inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-wl border px-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",
+                selected
+                  ? "border-wl-button bg-wl-button text-wl-button-text"
+                  : filled
+                    ? "border-wl-button text-wl-text"
+                    : "border-wl-input-border bg-wl-input text-wl-input-text hover:border-wl-button",
+              )}
+            >
+              <HugeiconsIcon
+                icon={StarIcon}
+                size={16}
+                fill={filled ? "currentColor" : "none"}
+                aria-hidden="true"
+              />
+              <span className="tabular-nums">{score}</span>
+            </Button>
+          );
+        })}
+      </div>
+      {(field.lowLabel || field.highLabel) && (
+        <div className="flex items-center justify-between gap-3 text-xs text-wl-muted">
+          <span>{field.lowLabel || ""}</span>
+          <span className="text-right">{field.highLabel || ""}</span>
+        </div>
+      )}
     </div>
   );
 }
 
-function NpsScaleInput({ id, field, value, onChange }) {
+function NpsScaleInput({ id, field, value, onChange, onCommit }) {
   const hasVal = value !== undefined && value !== null && value !== "";
   const current = hasVal ? Number(value) : -1;
   return (
@@ -100,7 +148,10 @@ function NpsScaleInput({ id, field, value, onChange }) {
               tabIndex={(current >= 0 && current <= 10 ? selected : score === 0) ? 0 : -1}
               onKeyDown={moveRadio}
               aria-checked={selected}
-              onClick={() => onChange(score)}
+              onClick={(event) => {
+                onChange(score);
+                if (event.detail > 0) onCommit?.();
+              }}
               className={cn(
                 "flex h-11 items-center justify-center rounded-wl border text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",
                 selected
@@ -117,6 +168,249 @@ function NpsScaleInput({ id, field, value, onChange }) {
         <span>0 — Not at all likely</span>
         <span className="text-right">10 — Extremely likely</span>
       </div>
+    </div>
+  );
+}
+
+function LinearScaleInput({ id, field, value, onChange, onCommit }) {
+  const min = Number.isInteger(field.min) ? field.min : 1;
+  const max = Number.isInteger(field.max) ? field.max : 5;
+  const points = Array.from({ length: Math.max(2, max - min + 1) }, (_, idx) => min + idx);
+  const hasVal = value !== undefined && value !== null && value !== "";
+  const current = hasVal ? Number(value) : null;
+  return (
+    <div id={id} role="radiogroup" aria-label={field.label} className="@container grid gap-2">
+      <div className="grid grid-cols-5 gap-1.5 @min-[28rem]:flex">
+        {points.map((score) => {
+          const selected = current === score;
+          return (
+            <Button
+              variant="ghost"
+              size="auto"
+              key={score}
+              type="button"
+              role="radio"
+              tabIndex={
+                (current != null && current >= min && current <= max ? selected : score === min)
+                  ? 0
+                  : -1
+              }
+              onKeyDown={moveRadio}
+              aria-checked={selected}
+              onClick={(event) => {
+                onChange(score);
+                if (event.detail > 0) onCommit?.();
+              }}
+              className={cn(
+                "flex h-11 min-w-10 flex-1 items-center justify-center rounded-wl border text-sm font-semibold tabular-nums transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",
+                selected
+                  ? "border-wl-button bg-wl-button text-wl-button-text"
+                  : "border-wl-input-border bg-wl-input text-wl-input-text hover:border-wl-button",
+              )}
+            >
+              {score}
+            </Button>
+          );
+        })}
+      </div>
+      {(field.lowLabel || field.highLabel) && (
+        <div className="flex items-center justify-between gap-3 text-xs text-wl-muted">
+          <span>{field.lowLabel || ""}</span>
+          <span className="text-right">{field.highLabel || ""}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SortableRankRow({ option, index, total, onMoveUp, onMoveDown, onRemove }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: option,
+  });
+  return (
+    <li
+      ref={setNodeRef}
+      style={{
+        "--sortable-transform": CSS.Transform.toString(transform),
+        "--sortable-transition": transition,
+      }}
+      className={cn(
+        "sortable-block-row flex min-h-11 items-center gap-2 rounded-wl border border-wl-input-border bg-wl-input px-3 py-2 text-sm text-wl-input-text",
+        isDragging && "z-10 opacity-85 ring-2 ring-wl-button/30",
+      )}
+    >
+      <Button
+        {...attributes}
+        {...listeners}
+        type="button"
+        variant="ghost"
+        size="auto"
+        aria-label={`Drag ${option} to reorder`}
+        className="inline-flex min-h-9 min-w-9 shrink-0 cursor-grab items-center justify-center rounded-md text-wl-muted hover:text-wl-text active:cursor-grabbing"
+      >
+        <HugeiconsIcon icon={DragDropIcon} size={15} aria-hidden="true" />
+      </Button>
+      <span className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded border border-wl-input-border text-xs font-bold text-wl-muted tabular-nums">
+        #{index + 1}
+      </span>
+      <span className="min-w-0 flex-1 font-medium wrap-anywhere">{option}</span>
+      <div className="flex shrink-0 items-center gap-1">
+        <Button
+          type="button"
+          variant="ghost"
+          size="auto"
+          disabled={index === 0}
+          aria-label={`Move ${option} up`}
+          onClick={onMoveUp}
+          className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-md border border-wl-input-border text-wl-muted hover:text-wl-text disabled:opacity-40"
+        >
+          <HugeiconsIcon icon={ArrowUp01Icon} size={14} aria-hidden="true" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="auto"
+          disabled={index === total - 1}
+          aria-label={`Move ${option} down`}
+          onClick={onMoveDown}
+          className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-md border border-wl-input-border text-wl-muted hover:text-wl-text disabled:opacity-40"
+        >
+          <HugeiconsIcon icon={ArrowDown01Icon} size={14} aria-hidden="true" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="auto"
+          aria-label={`Remove ${option} from ranking`}
+          onClick={onRemove}
+          className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-md border border-wl-input-border text-wl-muted hover:text-wl-text"
+        >
+          <HugeiconsIcon icon={Cancel01Icon} size={14} aria-hidden="true" />
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+function RankingInput({ id, field, value, onChange, describedBy }) {
+  const allOptions = useMemo(
+    () => (Array.isArray(field.options) ? field.options : []),
+    [field.options],
+  );
+  const ranked = useMemo(() => {
+    if (!Array.isArray(value)) return [];
+    const seen = new Set();
+    const out = [];
+    for (const item of value) {
+      if (allOptions.includes(item) && !seen.has(item)) {
+        seen.add(item);
+        out.push(item);
+      }
+    }
+    return out;
+  }, [value, allOptions]);
+  const unranked = allOptions.filter((opt) => !ranked.includes(opt));
+  const [announcement, setAnnouncement] = useState("");
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const addItem = (option) => {
+    const next = [...ranked, option];
+    onChange(next);
+    setAnnouncement(`Ranked ${option} as number ${next.length}.`);
+  };
+  const moveItem = (from, to) => {
+    if (to < 0 || to >= ranked.length || from === to) return;
+    const next = arrayMove(ranked, from, to);
+    onChange(next);
+    setAnnouncement(`Moved ${ranked[from]} to position ${to + 1} of ${next.length}.`);
+  };
+  const removeItem = (option) => {
+    const next = ranked.filter((item) => item !== option);
+    onChange(next);
+    setAnnouncement(`Removed ${option} from ranking.`);
+  };
+  const rankRemaining = () => {
+    const next = [...ranked, ...unranked];
+    onChange(next);
+    setAnnouncement(`Ranked all ${next.length} choices.`);
+  };
+
+  return (
+    <div id={id} aria-describedby={describedBy} className="grid gap-3">
+      {ranked.length > 0 && (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={({ active, over }) => {
+            if (!over || active.id === over.id) return;
+            const from = ranked.indexOf(active.id);
+            const to = ranked.indexOf(over.id);
+            if (from >= 0 && to >= 0) moveItem(from, to);
+          }}
+        >
+          <SortableContext items={ranked} strategy={verticalListSortingStrategy}>
+            <ol
+              aria-label={`${field.label} ranked order`}
+              className="m-0 grid list-none gap-1.5 p-0"
+            >
+              {ranked.map((option, idx) => (
+                <SortableRankRow
+                  key={option}
+                  option={option}
+                  index={idx}
+                  total={ranked.length}
+                  onMoveUp={() => moveItem(idx, idx - 1)}
+                  onMoveDown={() => moveItem(idx, idx + 1)}
+                  onRemove={() => removeItem(option)}
+                />
+              ))}
+            </ol>
+          </SortableContext>
+        </DndContext>
+      )}
+      {unranked.length > 0 && (
+        <div className="grid gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-wl-muted">
+            <span>
+              {ranked.length === 0
+                ? "Select choices in priority order"
+                : `Remaining choices (${unranked.length})`}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="auto"
+              onClick={rankRemaining}
+              className="text-xs font-medium text-wl-text underline underline-offset-4"
+            >
+              Rank remaining in order
+            </Button>
+          </div>
+          <div className="grid gap-1.5 sm:grid-cols-2">
+            {unranked.map((option) => (
+              <Button
+                key={option}
+                variant="ghost"
+                size="auto"
+                type="button"
+                onClick={() => addItem(option)}
+                className="flex min-h-11 items-center justify-between gap-2 rounded-wl border border-dashed border-wl-input-border bg-wl-input px-3.5 py-2.5 text-left text-sm font-medium text-wl-input-text transition hover:border-wl-button focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent"
+              >
+                <span className="min-w-0 wrap-anywhere">{option}</span>
+                <span aria-hidden="true" className="text-xs font-bold text-wl-muted">
+                  +
+                </span>
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </p>
     </div>
   );
 }
@@ -448,6 +742,7 @@ function SelectWithOther({
   showShortcuts,
   value,
   onChange,
+  onCommit,
   full,
   inputClass,
   error,
@@ -504,9 +799,10 @@ function SelectWithOther({
                 }
                 onKeyDown={moveRadio}
                 aria-checked={selected}
-                onClick={() => {
+                onClick={(event) => {
                   setOtherState({ active: false, text: "", syncedValue: "" });
                   onChange(option);
+                  if (event.detail > 0) onCommit?.();
                 }}
                 className={cn(
                   "flex items-center justify-between gap-3 rounded-wl border px-4 py-3 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent disabled:cursor-not-allowed disabled:opacity-60",
@@ -600,6 +896,7 @@ function SelectWithOther({
             } else if (next.startsWith("p:")) {
               setOtherState({ active: false, text: "", syncedValue: "" });
               onChange(next.slice(2));
+              onCommit?.();
             } else {
               setOtherState({ active: false, text: "", syncedValue: "" });
               onChange("");
@@ -782,6 +1079,7 @@ function FieldBody({
   field,
   value,
   onChange,
+  onCommit,
   waitListId,
   controlClass,
   choiceVariant = "select",
@@ -922,6 +1220,7 @@ function FieldBody({
         showShortcuts={showShortcuts}
         value={value}
         onChange={onChange}
+        onCommit={onCommit}
         full={full}
         inputClass={inputClass}
         error={error}
@@ -941,6 +1240,7 @@ function FieldBody({
         showShortcuts={showShortcuts}
         value={value}
         onChange={onChange}
+        onCommit={onCommit}
         full={full}
         inputClass={inputClass}
         error={error}
@@ -953,7 +1253,13 @@ function FieldBody({
     return (
       <div className="grid gap-2">
         {labelEl}
-        <StarRatingInput id={baseId} field={field} value={value} onChange={onChange} />
+        <StarRatingInput
+          id={baseId}
+          field={field}
+          value={value}
+          onChange={onChange}
+          onCommit={onCommit}
+        />
       </div>
     );
   }
@@ -962,7 +1268,43 @@ function FieldBody({
     return (
       <div className="grid gap-2">
         {labelEl}
-        <NpsScaleInput id={baseId} field={field} value={value} onChange={onChange} />
+        <NpsScaleInput
+          id={baseId}
+          field={field}
+          value={value}
+          onChange={onChange}
+          onCommit={onCommit}
+        />
+      </div>
+    );
+  }
+
+  if (field.type === "scale") {
+    return (
+      <div className="grid gap-2">
+        {labelEl}
+        <LinearScaleInput
+          id={baseId}
+          field={field}
+          value={value}
+          onChange={onChange}
+          onCommit={onCommit}
+        />
+      </div>
+    );
+  }
+
+  if (field.type === "ranking") {
+    return (
+      <div className="grid gap-2">
+        {labelEl}
+        <RankingInput
+          id={baseId}
+          field={field}
+          value={value}
+          onChange={onChange}
+          describedBy={errorId}
+        />
       </div>
     );
   }

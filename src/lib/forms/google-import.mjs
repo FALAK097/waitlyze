@@ -1,4 +1,4 @@
-import { ImportError, scaleField } from "./typeform-import.mjs";
+import { ImportError, linearScaleField, scaleField } from "./typeform-import.mjs";
 
 export function convertGoogleForm(definition) {
   if (!Array.isArray(definition?.items))
@@ -33,12 +33,16 @@ export function convertGoogleForm(definition) {
     } else if (q?.dateQuestion && !q.dateQuestion.includeTime && q.dateQuestion.includeYear)
       field.type = "date";
     else if (q?.timeQuestion && !q.timeQuestion.duration) field.type = "time";
-    else if (q?.ratingQuestion || q?.scaleQuestion) {
+    else if (q?.ratingQuestion)
+      Object.assign(field, scaleField(1, q.ratingQuestion.ratingScaleLevel));
+    else if (q?.scaleQuestion) {
       Object.assign(
         field,
-        scaleField(
-          q.scaleQuestion?.low ?? (q.ratingQuestion ? 1 : 0),
-          q.scaleQuestion?.high ?? q.ratingQuestion?.ratingScaleLevel,
+        linearScaleField(
+          q.scaleQuestion.low ?? 0,
+          q.scaleQuestion.high,
+          q.scaleQuestion.lowLabel,
+          q.scaleQuestion.highLabel,
         ),
       );
     } else {

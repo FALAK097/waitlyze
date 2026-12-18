@@ -205,6 +205,62 @@ export function FieldSettings({ field, update, isForm }) {
   }
   if (["select", "multiselect"].includes(field.type))
     return <Choices isForm={isForm} field={field} update={update} />;
+  if (field.type === "ranking")
+    return (
+      <div className="grid gap-3">
+        <OptionList
+          options={field.options}
+          minOptions={2}
+          maxOptions={15}
+          onChange={(options) => update({ options })}
+        />
+        <Toggle
+          label="Randomize initial order"
+          checked={field.randomizeOptions === true}
+          hint="Shuffles choices before visitors rank them."
+          onChange={(randomizeOptions) =>
+            update({ randomizeOptions: randomizeOptions || undefined })
+          }
+        />
+      </div>
+    );
+  if (field.type === "scale") {
+    const scaleMin = Number.isInteger(field.min) ? field.min : 1;
+    const scaleMax = Number.isInteger(field.max) ? field.max : 5;
+    return (
+      <div className="grid gap-3">
+        <SelectField
+          label="Scale range"
+          value={`${scaleMin}-${scaleMax}`}
+          options={[
+            { id: "1-5", label: "1 to 5" },
+            { id: "1-7", label: "1 to 7" },
+            { id: "1-10", label: "1 to 10" },
+            { id: "0-5", label: "0 to 5" },
+            { id: "0-10", label: "0 to 10" },
+          ]}
+          onChange={(range) => {
+            const [lo, hi] = range.split("-").map(Number);
+            update({ min: lo, max: hi });
+          }}
+        />
+        <Field
+          label="Low endpoint label"
+          maxLength={60}
+          placeholder="Not at all"
+          value={field.lowLabel ?? ""}
+          onChange={(lowLabel) => update({ lowLabel: lowLabel || undefined })}
+        />
+        <Field
+          label="High endpoint label"
+          maxLength={60}
+          placeholder="Extremely"
+          value={field.highLabel ?? ""}
+          onChange={(highLabel) => update({ highLabel: highLabel || undefined })}
+        />
+      </div>
+    );
+  }
   if (field.type === "address")
     return (
       <CountryMultiSelect

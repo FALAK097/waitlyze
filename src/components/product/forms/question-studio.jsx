@@ -173,10 +173,10 @@ export function EditableText({ label, value, onChange, onEnter, multiline = fals
   );
 }
 
-export function OptionList({ options, onChange }) {
+export function OptionList({ options, onChange, minOptions = 1, maxOptions = 40 }) {
   const list = useRef(null);
   function add(index) {
-    if (options.length >= 40) return;
+    if (options.length >= maxOptions) return;
     onChange(options.toSpliced(index, 0, `Option ${options.length + 1}`));
     requestAnimationFrame(() => list.current?.querySelectorAll("input")[index]?.select());
   }
@@ -196,7 +196,7 @@ export function OptionList({ options, onChange }) {
             type="button"
             variant="ghost"
             size="sm"
-            disabled={options.length === 1}
+            disabled={options.length <= minOptions}
             aria-label={`Remove option ${index + 1}`}
             onClick={() => onChange(options.toSpliced(index, 1))}
           >
@@ -208,7 +208,7 @@ export function OptionList({ options, onChange }) {
         type="button"
         variant="outline"
         size="sm"
-        disabled={options.length >= 40}
+        disabled={options.length >= maxOptions}
         onClick={() => add(options.length)}
       >
         Add option

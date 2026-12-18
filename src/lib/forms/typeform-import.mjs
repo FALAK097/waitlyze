@@ -38,6 +38,26 @@ export function scaleField(min, max) {
   };
 }
 
+export function linearScaleField(min, max, lowLabel, highLabel) {
+  if (!Number.isInteger(min) || !Number.isInteger(max) || min < 0 || max <= min || max > 11)
+    throw new ImportError("Check the scale limits.");
+  if (max <= 10) {
+    const low = plain(lowLabel, 60);
+    const high = plain(highLabel, 60);
+    return {
+      type: "scale",
+      min,
+      max,
+      ...(low ? { lowLabel: low } : {}),
+      ...(high ? { highLabel: high } : {}),
+    };
+  }
+  return {
+    type: "select",
+    options: Array.from({ length: max - min + 1 }, (_, index) => String(min + index)),
+  };
+}
+
 function convertField(field, id) {
   const base = {
     id,
@@ -79,11 +99,25 @@ function convertField(field, id) {
     case "opinion_scale":
       return {
         ...base,
-        ...scaleField(
+        ...linearScaleField(
           field.properties?.start_at_one ? 1 : 0,
           (field.properties?.steps || 11) - (field.properties?.start_at_one ? 0 : 1),
+          field.properties?.labels?.left,
+          field.properties?.labels?.right,
         ),
       };
+    case "ranking": {
+      const items = choices(field);
+      if (items.length < 2 || items.length > 15 || new Set(items).size !== items.length) {
+        throw new ImportError("Ranking questions need 2 to 15 unique choices.");
+      }
+      return {
+        ...base,
+        type: "ranking",
+        options: items,
+        ...(field.properties?.randomize ? { randomizeOptions: true } : {}),
+      };
+    }
     case "nps":
       return { ...base, type: "nps", min: 0, max: 10 };
     case "date":
@@ -106,7 +140,6 @@ function convertField(field, id) {
 const UNSUPPORTED_LABEL = {
   payment: "payment",
   matrix: "matrix",
-  ranking: "ranking",
   calendly: "scheduling",
   contact_info: "contact info",
   address: "address",

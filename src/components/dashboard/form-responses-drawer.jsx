@@ -100,6 +100,21 @@ function AnswerValue({ entry, def, responseId }) {
     );
   }
 
+  if (def?.type === "ranking" && Array.isArray(val)) {
+    if (val.length === 0) return <span className="text-product-text-secondary">-</span>;
+    return (
+      <ol className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+        {val.map((item, idx) => (
+          <li key={String(item)}>
+            <Badge variant="outline" className="h-auto max-w-full wrap-anywhere whitespace-normal">
+              {idx + 1}. {String(item)}
+            </Badge>
+          </li>
+        ))}
+      </ol>
+    );
+  }
+
   if (Array.isArray(val)) {
     if (val.length === 0) return <span className="text-product-text-secondary">-</span>;
     return (
@@ -126,6 +141,13 @@ function AnswerValue({ entry, def, responseId }) {
   if (def?.type === "number") return <span className="tabular-nums">{String(val)}</span>;
   if (def?.type === "rating") {
     return <Badge variant="secondary">{String(val)} stars</Badge>;
+  }
+  if (def?.type === "scale") {
+    return (
+      <Badge variant="secondary">
+        {String(val)} / {def?.max ?? 5}
+      </Badge>
+    );
   }
 
   if (def?.type === "nps") {
@@ -158,6 +180,9 @@ function formatAnswerPlain(entry) {
         return `Entry ${idx + 1} (${parts.join("; ")})`;
       })
       .join("\n");
+  }
+  if (entry?.type === "ranking" && Array.isArray(val)) {
+    return val.length ? val.map((item, idx) => `${idx + 1}. ${String(item)}`).join(", ") : "-";
   }
   if (entry?.type === "file" && typeof val === "object" && !Array.isArray(val)) {
     const size = val.size ? ` (${formatBytes(val.size)})` : "";

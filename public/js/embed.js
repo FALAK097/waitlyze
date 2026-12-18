@@ -81,6 +81,52 @@
     round: "12px",
     pill: "9999px",
   };
+  const OVERFLOW_PROPS = [
+    "overflow",
+    "overflow-x",
+    "overflow-y",
+    "overflow-inline",
+    "overflow-block",
+  ];
+
+  function extractRawOverflowDecls(styleText) {
+    if (!styleText) return [];
+    const decls = [];
+    let start = 0;
+    let quote = null;
+    let depth = 0;
+    for (let i = 0; i <= styleText.length; i += 1) {
+      const ch = styleText[i];
+      if (i < styleText.length) {
+        if (quote) {
+          if (ch === "\\" && i + 1 < styleText.length) i += 1;
+          else if (ch === quote) quote = null;
+          continue;
+        }
+        if (ch === '"' || ch === "'") {
+          quote = ch;
+          continue;
+        }
+        if (ch === "(") {
+          depth += 1;
+          continue;
+        }
+        if (ch === ")") {
+          depth = Math.max(0, depth - 1);
+          continue;
+        }
+        if (ch !== ";" || depth > 0) continue;
+      }
+      const decl = styleText.slice(start, i).trim();
+      start = i + 1;
+      if (!decl) continue;
+      const colon = decl.indexOf(":");
+      if (colon <= 0) continue;
+      const prop = decl.slice(0, colon).trim().toLowerCase();
+      if (/^overflow(?:-(?:x|y|inline|block))?$/.test(prop)) decls.push(decl);
+    }
+    return decls;
+  }
 
   function buildIframeForContainer(container, queryParams) {
     const keyId = container.getAttribute("data-key-id");
@@ -116,7 +162,9 @@
     const textColor = /^#[0-9a-f]{6}$/i.test(container.getAttribute("data-button-text-color") || "")
       ? container.getAttribute("data-button-text-color")
       : "#00160d";
-    const radius = RADIUS_PX[container.getAttribute("data-radius") || "round"] || "12px";
+    const radius =
+      RADIUS_PX[container.getAttribute("data-radius") || (mode === "fab" ? "pill" : "round")] ||
+      "12px";
 
     const trigger = document.createElement("button");
     trigger.type = "button";
@@ -124,7 +172,7 @@
     trigger.setAttribute("data-waitlyze-trigger", mode);
     trigger.style.cssText =
       mode === "fab"
-        ? `position:fixed;right:20px;bottom:20px;z-index:2147483640;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;font:600 14px/1.2 system-ui,-apple-system,sans-serif;cursor:pointer;border:1px solid ${textColor};background:${accentColor};color:${textColor};border-radius:9999px;box-shadow:0 8px 24px rgba(0,0,0,0.16);`
+        ? `position:fixed;right:20px;bottom:20px;z-index:2147483640;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;font:600 14px/1.2 system-ui,-apple-system,sans-serif;cursor:pointer;border:1px solid ${textColor};background:${accentColor};color:${textColor};border-radius:${radius};box-shadow:0 8px 24px rgba(0,0,0,0.16);`
         : `display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 20px;font:600 14px/1.2 system-ui,-apple-system,sans-serif;cursor:pointer;border:1px solid ${textColor};background:${accentColor};color:${textColor};border-radius:${radius};`;
 
     const openOverlay = (event) => {
@@ -170,17 +218,53 @@
         let usedFallback = false;
         let prevAttr = null;
         let lockedAttr = null;
+        let savedRawOverflow = [];
+        let lockedProps = [];
         if (!isScrollLocked(computed.overflowX) || !isScrollLocked(computed.overflowY)) {
           usedFallback = true;
           prevAttr = element.getAttribute("style");
+          savedRawOverflow = extractRawOverflowDecls(prevAttr);
           element.style.cssText = `${prevAttr ? `${prevAttr};` : ""}${SCROLL_LOCK_CSS}`;
           lockedAttr = element.getAttribute("style");
+          lockedProps = OVERFLOW_PROPS.map((prop) => [
+            prop,
+            element.style.getPropertyValue(prop),
+            element.style.getPropertyPriority(prop),
+          ]);
         }
         return () => {
           element.removeAttribute("data-waitlyze-scroll-locked");
-          if (usedFallback && element.getAttribute("style") === lockedAttr) {
+          if (!usedFallback) return;
+          if (element.getAttribute("style") === lockedAttr) {
             if (prevAttr === null) element.removeAttribute("style");
-            else element.style.cssText = prevAttr;
+            else element.setAttribute("style", prevAttr);
+            return;
+          }
+          const overflowUntouched = lockedProps.every(
+            ([prop, val, prio]) =>
+              element.style.getPropertyValue(prop) === val &&
+              element.style.getPropertyPriority(prop) === prio,
+          );
+          if (overflowUntouched) {
+            for (const prop of OVERFLOW_PROPS) element.style.removeProperty(prop);
+            if (savedRawOverflow.length > 0) {
+              const rest = (element.getAttribute("style") || "").trim().replace(/;+$/, "");
+              element.setAttribute(
+                "style",
+                `${rest ? `${rest};` : ""}${savedRawOverflow.join(";")}`,
+              );
+            } else if (!(element.getAttribute("style") || "").trim() && prevAttr === null) {
+              element.removeAttribute("style");
+            }
+          } else {
+            for (const [prop, val, prio] of lockedProps) {
+              if (
+                element.style.getPropertyValue(prop) === val &&
+                element.style.getPropertyPriority(prop) === prio
+              ) {
+                element.style.removeProperty(prop);
+              }
+            }
           }
         };
       });

@@ -79,7 +79,7 @@ function resolveEndingScreen(formConfig, endingId, status) {
   return ending || null;
 }
 
-function buildRedirectContext(rawEmail, phone, hiddenFields, answers) {
+function buildRedirectContext(rawEmail, phone, hiddenFields, answers, logic) {
   const ctx = {
     email: rawEmail || "",
     phone: phone || "",
@@ -88,6 +88,8 @@ function buildRedirectContext(rawEmail, phone, hiddenFields, answers) {
   for (const ans of answers || []) {
     if (ans?.id) ctx[ans.id] = ans.value;
   }
+  ctx.score = String(logic?.bonusPoints ?? 0);
+  ctx.tags = Array.isArray(logic?.tags) ? logic.tags.join(",") : "";
   return ctx;
 }
 
@@ -422,6 +424,7 @@ export async function createCampaignSignup(
       input.phone,
       hiddenFields,
       fieldsResult.answers,
+      logic,
     );
     const pipedRedirectUrl = interpolateRedirectUrl(formConfig, redirectContext);
 

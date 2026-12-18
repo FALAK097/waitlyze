@@ -22,7 +22,7 @@ export function orderFieldOptions(field, seed) {
   if (
     !field?.randomizeOptions ||
     !seed ||
-    !["select", "multiselect"].includes(field.type) ||
+    !["select", "multiselect", "ranking"].includes(field.type) ||
     !Array.isArray(field.options) ||
     field.options.length < 2
   ) {

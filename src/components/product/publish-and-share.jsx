@@ -18,7 +18,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ChoiceSelect } from "@/components/ui/choice-select";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -32,6 +34,88 @@ const escapeAttribute = (value) =>
     .replace(/"/g, "&quot;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
+
+const PREFILLABLE_TYPES = new Set([
+  "text",
+  "textarea",
+  "number",
+  "select",
+  "multiselect",
+  "checkbox",
+  "rating",
+  "scale",
+  "nps",
+  "date",
+  "time",
+  "url",
+  "phone",
+]);
+
+function sanitizeTriggerSelector(raw) {
+  return Array.from(String(raw || ""))
+    .filter((ch) => {
+      const code = ch.charCodeAt(0);
+      return code > 0x1f && code !== 0x7f && !`"'<>\\`.includes(ch);
+    })
+    .join("")
+    .trim()
+    .slice(0, 80);
+}
+
+function getPrefillFields(form) {
+  const fields = [];
+  const seen = new Set();
+  const add = (item) => {
+    if (!item.key || seen.has(item.key)) return;
+    seen.add(item.key);
+    fields.push(item);
+  };
+  if (form?.submissionPolicy !== "anonymous" && form?.collectEmail !== false) {
+    add({
+      key: "email",
+      label: form?.label || "Email",
+      type: "text",
+      placeholder: "alex@company.com",
+    });
+  }
+  if (form?.collectPhone === true || form?.requirePhone === true) {
+    add({ key: "phone", label: "Phone number", type: "text", placeholder: "+14155550100" });
+  }
+  for (const item of form?.hiddenFields || []) {
+    if (item?.paramName) {
+      add({
+        key: item.paramName,
+        label: `URL · ${item.paramName}`,
+        type: "text",
+        placeholder: item.defaultValue || "utm_source value",
+      });
+    }
+  }
+  for (const field of form?.customFields || []) {
+    if (field.type === "hidden") {
+      const key = field.paramName || field.id;
+      add({ key, label: `URL · ${key}`, type: "text", placeholder: "Query value" });
+    } else if (PREFILLABLE_TYPES.has(field.type)) {
+      add({
+        key: field.paramName || field.id,
+        label: field.label || field.id,
+        type: field.type,
+        options: field.options,
+        min: field.min,
+        max: field.max,
+        placeholder:
+          field.type === "multiselect"
+            ? "Comma-separated choices"
+            : field.type === "date"
+              ? "YYYY-MM-DD"
+              : field.type === "time"
+                ? "14:30"
+                : "Default value",
+      });
+    }
+  }
+  return fields;
+}
 
 const sections = [
   { id: "checklist", label: "Publish checklist", icon: CloudUploadIcon },
@@ -170,6 +254,12 @@ export function PublishAndShare({
   const router = useRouter();
   const [section, setSection] = useState("checklist");
   const [embedMode, setEmbedMode] = useState("inline");
+  const [embedTheme, setEmbedTheme] = useState("auto");
+  const [embedButtonText, setEmbedButtonText] = useState("");
+  const [embedRadius, setEmbedRadius] = useState("round");
+  const [embedTrigger, setEmbedTrigger] = useState("none");
+  const [embedTriggerSelector, setEmbedTriggerSelector] = useState("");
+  const [prefillValues, setPrefillValues] = useState({});
   const [previewOpen, setPreviewOpen] = useState(false);
   const [confirming, setConfirming] = useState(null);
   const isForm = waitList.kind === "FORM";
@@ -178,13 +268,40 @@ export function PublishAndShare({
   const hostedUrl = waitList.publicSlug
     ? `${origin}/${isForm ? "f" : "w"}/${encodeURIComponent(waitList.publicSlug)}`
     : "";
+  const prefillFields = getPrefillFields(snapshot?.form);
+  const prefillParams = new URLSearchParams();
+  for (const field of prefillFields) {
+    const raw = prefillValues[field.key];
+    if (typeof raw === "string" && raw.trim()) prefillParams.set(field.key, raw.trim());
+  }
+  const prefilledUrl =
+    hostedUrl && prefillParams.size ? `${hostedUrl}?${prefillParams.toString()}` : hostedUrl;
   const safeId = escapeAttribute(waitList.id);
   const safeOrigin = escapeAttribute(origin);
+  const defaultOverlayLabel =
+    embedMode === "fab"
+      ? isForm
+        ? "Feedback"
+        : "Join waitlist"
+      : isForm
+        ? "Open form"
+        : "Join waitlist";
+  const resolvedButtonLabel = embedButtonText.trim().slice(0, 40) || defaultOverlayLabel;
+  const cleanedSelector = sanitizeTriggerSelector(embedTriggerSelector);
+  const themeAttr = embedTheme === "auto" ? "" : ` data-theme="${escapeAttribute(embedTheme)}"`;
+  const overlayAttrs = [
+    `data-mode="${escapeAttribute(embedMode)}"`,
+    `data-button-text="${escapeAttribute(resolvedButtonLabel)}"`,
+    ...(embedTheme !== "auto" ? [`data-theme="${escapeAttribute(embedTheme)}"`] : []),
+    `data-radius="${escapeAttribute(embedRadius)}"`,
+    ...(embedTrigger !== "none" ? [`data-trigger="${escapeAttribute(embedTrigger)}"`] : []),
+    ...(cleanedSelector ? [`data-trigger-selector="${escapeAttribute(cleanedSelector)}"`] : []),
+  ].join(" ");
   const snippetByMode = {
-    inline: `<div class="waitlyze-widget" data-key-id="${safeId}"><a href="${safeOrigin}" target="_blank" rel="noopener">Powered by Waitlyze</a></div>\n<script src="${safeOrigin}/js/embed.js" defer></script>`,
-    modal: `<div class="waitlyze-widget" data-key-id="${safeId}" data-mode="modal" data-button-text="${isForm ? "Open form" : "Join waitlist"}"></div>\n<script src="${safeOrigin}/js/embed.js" defer></script>`,
-    drawer: `<div class="waitlyze-widget" data-key-id="${safeId}" data-mode="drawer" data-button-text="${isForm ? "Open form" : "Join waitlist"}"></div>\n<script src="${safeOrigin}/js/embed.js" defer></script>`,
-    fab: `<div class="waitlyze-widget" data-key-id="${safeId}" data-mode="fab" data-button-text="${isForm ? "Feedback" : "Join waitlist"}"></div>\n<script src="${safeOrigin}/js/embed.js" defer></script>`,
+    inline: `<div class="waitlyze-widget" data-key-id="${safeId}"${themeAttr}><a href="${safeOrigin}" target="_blank" rel="noopener">Powered by Waitlyze</a></div>\n<script src="${safeOrigin}/js/embed.js" defer></script>`,
+    modal: `<div class="waitlyze-widget" data-key-id="${safeId}" ${overlayAttrs}></div>\n<script src="${safeOrigin}/js/embed.js" defer></script>`,
+    drawer: `<div class="waitlyze-widget" data-key-id="${safeId}" ${overlayAttrs}></div>\n<script src="${safeOrigin}/js/embed.js" defer></script>`,
+    fab: `<div class="waitlyze-widget" data-key-id="${safeId}" ${overlayAttrs}></div>\n<script src="${safeOrigin}/js/embed.js" defer></script>`,
     anyform: `<script src="${safeOrigin}/js/embed.js" defer></script>\n<script>\n  window.addEventListener("DOMContentLoaded", () => {\n    window.WaitlyzeEmbed?.wrapForm("#your-form-id", {\n      keyId: "${safeId}",\n      onSuccess: () => alert("Thanks for submitting!"),\n    });\n  });\n</script>`,
   };
   const embedCode = snippetByMode[embedMode] || snippetByMode.inline;
@@ -305,6 +422,82 @@ export function PublishAndShare({
                 <div className="flex flex-wrap items-center gap-2">
                   <CopyButton value={hostedUrl} label="Page link" />
                 </div>
+                {prefillFields.length > 0 && (
+                  <Disclosure title="Build a prefilled link" variant="panel">
+                    <div className="mt-3 grid gap-3">
+                      <p className="m-0 text-xs leading-relaxed text-product-text-secondary">
+                        Pre-populate known answers or hidden URL parameters when sharing this link.
+                      </p>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {prefillFields.map((field) => {
+                          const inputId = `prefill-${field.key}`;
+                          const currentVal = prefillValues[field.key] ?? "";
+                          const updateValue = (val) =>
+                            setPrefillValues((prev) => ({ ...prev, [field.key]: val }));
+                          return (
+                            <div key={field.key} className="grid gap-1.5">
+                              <Label htmlFor={inputId}>{field.label}</Label>
+                              {field.type === "select" && Array.isArray(field.options) ? (
+                                <ChoiceSelect
+                                  id={inputId}
+                                  value={currentVal}
+                                  onValueChange={updateValue}
+                                  options={[
+                                    { value: "", label: "Do not prefill" },
+                                    ...[...new Set(field.options.filter(Boolean))].map((opt) => ({
+                                      value: opt,
+                                      label: opt,
+                                    })),
+                                  ]}
+                                />
+                              ) : field.type === "checkbox" ? (
+                                <ChoiceSelect
+                                  id={inputId}
+                                  value={currentVal}
+                                  onValueChange={updateValue}
+                                  options={[
+                                    { value: "", label: "Do not prefill" },
+                                    { value: "true", label: "Checked (true)" },
+                                    { value: "false", label: "Unchecked (false)" },
+                                  ]}
+                                />
+                              ) : (
+                                <Input
+                                  id={inputId}
+                                  type={
+                                    ["number", "rating", "scale", "nps"].includes(field.type)
+                                      ? "number"
+                                      : "text"
+                                  }
+                                  value={currentVal}
+                                  maxLength={200}
+                                  placeholder={field.placeholder}
+                                  onChange={(event) => updateValue(event.target.value)}
+                                />
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <pre className="m-0 rounded-lg bg-product-bg-inset p-3 text-xs leading-relaxed break-all whitespace-pre-wrap">
+                        <code>{prefilledUrl}</code>
+                      </pre>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <CopyButton value={prefilledUrl} label="Prefilled link" />
+                        {prefillParams.size > 0 && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setPrefillValues({})}
+                          >
+                            Clear values
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </Disclosure>
+                )}
               </div>
             ) : (
               <p className="m-0 text-sm leading-relaxed text-product-text-secondary">
@@ -329,12 +522,86 @@ export function PublishAndShare({
                       size="sm"
                       variant={embedMode === id ? "secondary" : "ghost"}
                       aria-pressed={embedMode === id}
-                      onClick={() => setEmbedMode(id)}
+                      onClick={() => {
+                        setEmbedMode(id);
+                        setEmbedRadius(id === "fab" ? "pill" : "round");
+                      }}
                     >
                       {label}
                     </Button>
                   ))}
                 </div>
+                {embedMode !== "anyform" && (
+                  <div className="grid gap-3 rounded-xl border border-product-border-subtle bg-product-bg-surface p-3.5 sm:grid-cols-2">
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="embed-theme-select">Theme</Label>
+                      <ChoiceSelect
+                        id="embed-theme-select"
+                        value={embedTheme}
+                        onValueChange={setEmbedTheme}
+                        options={[
+                          { value: "auto", label: "Auto (project default)" },
+                          { value: "light", label: "Light" },
+                          { value: "dark", label: "Dark" },
+                        ]}
+                      />
+                    </div>
+                    {embedMode !== "inline" && (
+                      <>
+                        <div className="grid gap-1.5">
+                          <Label htmlFor="embed-button-label">Button label</Label>
+                          <Input
+                            id="embed-button-label"
+                            value={embedButtonText}
+                            maxLength={40}
+                            placeholder={defaultOverlayLabel}
+                            onChange={(event) => setEmbedButtonText(event.target.value)}
+                          />
+                        </div>
+                        <div className="grid gap-1.5">
+                          <Label htmlFor="embed-radius-select">Button corners</Label>
+                          <ChoiceSelect
+                            id="embed-radius-select"
+                            value={embedRadius}
+                            onValueChange={setEmbedRadius}
+                            options={[
+                              { value: "sharp", label: "Sharp" },
+                              { value: "soft", label: "Soft" },
+                              { value: "round", label: "Rounded (default)" },
+                              { value: "pill", label: "Pill" },
+                            ]}
+                          />
+                        </div>
+                        <div className="grid gap-1.5">
+                          <Label htmlFor="embed-trigger-select">Auto-open trigger</Label>
+                          <ChoiceSelect
+                            id="embed-trigger-select"
+                            value={embedTrigger}
+                            onValueChange={setEmbedTrigger}
+                            options={[
+                              { value: "none", label: "Manual click only" },
+                              { value: "delay:5", label: "After 5s delay" },
+                              { value: "scroll:50", label: "At 50% scroll" },
+                              { value: "exit", label: "Exit intent" },
+                            ]}
+                          />
+                        </div>
+                        <div className="grid gap-1.5 sm:col-span-2">
+                          <Label htmlFor="embed-trigger-selector">
+                            Custom trigger selector (optional)
+                          </Label>
+                          <Input
+                            id="embed-trigger-selector"
+                            value={embedTriggerSelector}
+                            maxLength={80}
+                            placeholder="#pricing-cta"
+                            onChange={(event) => setEmbedTriggerSelector(event.target.value)}
+                          />
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
                 <pre className="m-0 rounded-lg bg-product-bg-inset p-4 text-xs leading-relaxed break-words whitespace-pre-wrap">
                   <code>{embedCode}</code>
                 </pre>
@@ -354,7 +621,7 @@ export function PublishAndShare({
                   <div className="overflow-hidden rounded-xl border border-product-border-subtle bg-white">
                     <iframe
                       title={`${waitList.name} form preview`}
-                      src={`${origin}/forms/${encodeURIComponent(waitList.id)}`}
+                      src={`${origin}/forms/${encodeURIComponent(waitList.id)}${embedTheme !== "auto" ? `?theme=${encodeURIComponent(embedTheme)}` : ""}`}
                       sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
                       referrerPolicy="strict-origin-when-cross-origin"
                       className="block h-96 w-full border-0"

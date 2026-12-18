@@ -1,3 +1,5 @@
+export const SCORE_SOURCE_ID = "$score";
+
 export const controlsVisibility = (rule) => ["show_field", "hide_field"].includes(rule.action);
 
 export function ruleConditions(rule) {
@@ -8,16 +10,25 @@ export function ruleConditions(rule) {
     : [primary];
 }
 
-function describeCondition(label, condition) {
-  const operator = {
-    equals: "is",
-    not_equals: "is not",
-    contains: "contains",
-    gte: "is at least",
-    lte: "is at most",
-    is_checked: "is checked",
-    is_not_empty: "has an answer",
-  }[condition.operator];
+export const usesScoreSource = (rule) =>
+  ruleConditions(rule).some((c) => c.fieldId === SCORE_SOURCE_ID);
+
+function describeCondition(label, condition, fieldType) {
+  const operator =
+    fieldType === "ranking" &&
+    (condition.operator === "equals" || condition.operator === "not_equals")
+      ? condition.operator === "equals"
+        ? "top choice is"
+        : "top choice is not"
+      : {
+          equals: "is",
+          not_equals: "is not",
+          contains: "contains",
+          gte: "is at least",
+          lte: "is at most",
+          is_checked: "is checked",
+          is_not_empty: "has an answer",
+        }[condition.operator];
   const value = ["is_checked", "is_not_empty"].includes(condition.operator)
     ? ""
     : ` “${condition.value}”`;
@@ -26,6 +37,7 @@ function describeCondition(label, condition) {
 
 export function describeRule(form, rule) {
   const label = (id) => {
+    if (id === SCORE_SOURCE_ID) return "Total score";
     const custom = form.customFields?.find(
       (field) => field.id === id || (field.type === "hidden" && field.paramName === id),
     );
@@ -37,9 +49,10 @@ export function describeRule(form, rule) {
     const hidden = form.hiddenFields?.find((field) => field.id === id || field.paramName === id);
     return hidden ? hidden.paramName || hidden.id : id;
   };
+  const typeOf = (id) => form.customFields?.find((field) => field.id === id)?.type;
   const joiner = rule.match === "any" ? " or " : " and ";
   const conditionText = ruleConditions(rule)
-    .map((condition) => describeCondition(label, condition))
+    .map((condition) => describeCondition(label, condition, typeOf(condition.fieldId)))
     .join(joiner);
   const ending = form.endingScreens?.find((item) => item.id === rule.targetId);
   const outcome = {
@@ -60,10 +73,35 @@ export function reviewLogic({
   endingScreens = [],
 } = {}) {
   const sources = new Set([
+    SCORE_SOURCE_ID,
     ...customFields.filter((f) => f.type !== "statement").map((f) => f.id),
     ...customFields.filter((f) => f.type === "hidden").map((f) => f.paramName || f.id),
     ...hiddenFields.flatMap((f) => [f.paramName, f.id]),
   ]);
+  const scoringInputIds = new Set();
+  const scoreQueue = [];
+  for (const r of logicRules) {
+    if (r.action === "add_points" && !usesScoreSource(r)) {
+      for (const c of ruleConditions(r)) {
+        if (c.fieldId && !scoringInputIds.has(c.fieldId)) {
+          scoringInputIds.add(c.fieldId);
+          scoreQueue.push(c.fieldId);
+        }
+      }
+    }
+  }
+  while (scoreQueue.length > 0) {
+    const cur = scoreQueue.shift();
+    for (const r of logicRules) {
+      if (!controlsVisibility(r) || usesScoreSource(r) || r.targetId !== cur) continue;
+      for (const c of ruleConditions(r)) {
+        if (c.fieldId && !scoringInputIds.has(c.fieldId)) {
+          scoringInputIds.add(c.fieldId);
+          scoreQueue.push(c.fieldId);
+        }
+      }
+    }
+  }
   const issues = [];
   const routes = new Set();
   const conditions = new Map();
@@ -85,6 +123,32 @@ export function reviewLogic({
       report("Select an existing question or URL parameter.");
     const visibility = controlsVisibility(rule);
     const routing = rule.action === "route_ending";
+    if (usesScoreSource(rule)) {
+      if (rule.action === "add_points") {
+        report("Score rules cannot depend on total score.");
+      }
+      if (visibility && scoringInputIds.has(rule.targetId)) {
+        report("A score rule cannot hide or show a question that affects the score.");
+      }
+      if (
+        ruleConds.some(
+          (c) =>
+            c.fieldId === SCORE_SOURCE_ID &&
+            !["equals", "not_equals", "gte", "lte"].includes(c.operator),
+        )
+      ) {
+        report("Use a numeric comparison for total score.");
+      }
+      if (
+        ruleConds.some(
+          (c) =>
+            c.fieldId === SCORE_SOURCE_ID &&
+            (!String(c.value ?? "").trim() || !Number.isFinite(Number(c.value))),
+        )
+      ) {
+        report("Enter a number to compare with total score.");
+      }
+    }
     if (visibility) {
       if (!customFields.some((f) => f.id === rule.targetId))
         report("Select an existing target question.");

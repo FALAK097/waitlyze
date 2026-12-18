@@ -51,9 +51,11 @@ function safeCtaHref(raw) {
 function hasAnswerValue(field, value) {
   if (field.type === "statement" || field.type === "hidden") return true;
   if (field.type === "checkbox" || field.type === "consent") return value === true;
-  if (field.type === "multiselect") return Array.isArray(value) && value.length > 0;
+  if (field.type === "multiselect" || field.type === "ranking")
+    return Array.isArray(value) && value.length > 0;
   if (field.type === "rating") return typeof value === "number" && value >= 1;
-  if (field.type === "nps") return value !== "" && value != null && Number.isFinite(Number(value));
+  if (field.type === "nps" || field.type === "scale")
+    return value !== "" && value != null && Number.isFinite(Number(value));
   if (field.type === "file") return Boolean(value && typeof value === "object" && value.key);
   if (field.type === "address")
     return Boolean(value && typeof value === "object" && (value.line1 || value.city));
@@ -568,14 +570,18 @@ function SignupFormInner({
       if (rawParam == null || rawParam === "") continue;
       if (field.type === "checkbox" || field.type === "consent") {
         restoredAnswers[field.id] = ["1", "true", "yes", "on"].includes(rawParam.toLowerCase());
-      } else if (field.type === "multiselect") {
+      } else if (field.type === "multiselect" || field.type === "ranking") {
         const allowed = new Set(Array.isArray(field.options) ? field.options : []);
-        const picked = rawParam
-          .split(",")
-          .map((item) => item.trim())
-          .filter((item) => item && allowed.has(item));
+        const picked = [
+          ...new Set(
+            rawParam
+              .split(",")
+              .map((item) => item.trim())
+              .filter((item) => item && allowed.has(item)),
+          ),
+        ];
         if (picked.length > 0) restoredAnswers[field.id] = picked;
-      } else if (field.type === "rating" || field.type === "nps") {
+      } else if (field.type === "rating" || field.type === "nps" || field.type === "scale") {
         const num = Number.parseInt(rawParam, 10);
         if (Number.isFinite(num)) restoredAnswers[field.id] = num;
       } else {
@@ -602,8 +608,16 @@ function SignupFormInner({
     [customFields, logic.hiddenFieldIds],
   );
 
-  const displayText = (text, targetId) =>
-    recallText(text, formConfig, answers, hiddenFieldsMap, logic.hiddenFieldIds, targetId);
+  const displayText = (text, targetId, systemOverride) =>
+    recallText(
+      text,
+      formConfig,
+      answers,
+      hiddenFieldsMap,
+      logic.hiddenFieldIds,
+      targetId,
+      systemOverride ?? { score: logic.bonusPoints },
+    );
   const displayFields = visibleCustomFields.map((field) => {
     const ordered = orderFieldOptions(field, preview ? "" : optionSeed);
     return {
@@ -884,21 +898,27 @@ function SignupFormInner({
       const returning = data.signUp?.outcome === "returning";
       const summary = data.signUp ?? {};
       const matchedEnding = summary.endingScreen || null;
+      const submittedScore = {
+        score:
+          typeof summary.qualificationScore === "number"
+            ? summary.qualificationScore
+            : logic.bonusPoints,
+      };
 
       setResult({
         editToken: data.editToken,
         editUntil: data.editUntil,
         redirectUrl: data.signUp?.redirectUrl,
         heading: matchedEnding
-          ? displayText(matchedEnding.title)
+          ? displayText(matchedEnding.title, undefined, submittedScore)
           : verified
-            ? displayText(statusPage.heading)
-            : displayText(statusPage.pendingHeading),
+            ? displayText(statusPage.heading, undefined, submittedScore)
+            : displayText(statusPage.pendingHeading, undefined, submittedScore),
         body: matchedEnding
-          ? displayText(matchedEnding.body)
+          ? displayText(matchedEnding.body, undefined, submittedScore)
           : verified
-            ? displayText(statusPage.body)
-            : displayText(statusPage.pendingBody),
+            ? displayText(statusPage.body, undefined, submittedScore)
+            : displayText(statusPage.pendingBody, undefined, submittedScore),
         buttonLabel: matchedEnding?.buttonLabel || "",
         buttonUrl: matchedEnding?.buttonUrl || "",
         endingShowReferralCard:

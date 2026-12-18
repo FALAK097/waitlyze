@@ -51,6 +51,9 @@ function formatReceiptAnswer(item) {
   const val = item?.value;
   if (Array.isArray(val)) {
     if (val.length === 0) return "-";
+    if (item?.type === "ranking") {
+      return val.map((v, idx) => `${idx + 1}. ${String(v)}`).join("; ");
+    }
     if (item?.type === "group" || (val[0] && typeof val[0] === "object" && "values" in val[0])) {
       return val
         .map((row, idx) => {

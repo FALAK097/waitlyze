@@ -667,14 +667,24 @@ export function SnapshotPageBuilder({
           description: "",
           placeholder: "",
           step: fields.at(-1)?.step || 1,
-          options: ["select", "multiselect"].includes(type) ? ["Option 1", "Option 2"] : [],
+          options: ["select", "multiselect"].includes(type)
+            ? ["Option 1", "Option 2"]
+            : type === "ranking"
+              ? ["Option 1", "Option 2", "Option 3"]
+              : [],
           allowedMimeTypes: [],
           maxFileSizeMb: Math.min(10, formProps.maxUploadMb),
           paramName: type === "hidden" ? id : "",
           consentUrl: "",
           consentLinkLabel: "",
           ...(type === "group" ? { group: defaultGroup() } : {}),
-          ...(type === "rating" ? { min: 1, max: 5 } : type === "nps" ? { min: 0, max: 10 } : {}),
+          ...(type === "rating"
+            ? { min: 1, max: 5 }
+            : type === "scale"
+              ? { min: 1, max: 5, lowLabel: "Not at all", highLabel: "Extremely" }
+              : type === "nps"
+                ? { min: 0, max: 10 }
+                : {}),
         };
         updateRoot("form", { customFields: [...fields, field] });
         selectQuestion(id);

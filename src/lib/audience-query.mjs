@@ -203,12 +203,14 @@ export function buildExportRow(subscriber, columns, extra = {}) {
         entry.id,
         entry.type === "group"
           ? JSON.stringify(entry.value)
-          : entry.choiceKeys?.length
-            ? [entry.value]
-                .flat()
-                .map((v, i) => (entry.choiceKeys[i] ? v + " [" + entry.choiceKeys[i] + "]" : v))
-                .join(", ")
-            : entry.value,
+          : entry.type === "ranking" && Array.isArray(entry.value)
+            ? entry.value.map((v, i) => `${i + 1}. ${String(v)}`).join("; ")
+            : entry.choiceKeys?.length
+              ? [entry.value]
+                  .flat()
+                  .map((v, i) => (entry.choiceKeys[i] ? v + " [" + entry.choiceKeys[i] + "]" : v))
+                  .join(", ")
+              : entry.value,
       ]),
   );
   const values = {

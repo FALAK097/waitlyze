@@ -395,6 +395,8 @@ export function ImportPreview({ value, onChange, report, workspaceId }) {
                 select: "Single choice",
                 multiselect: "Multiple choices",
                 nps: "Net Promoter Score",
+                scale: "Opinion scale",
+                ranking: "Ranking",
                 url: "Website",
                 time: "Time",
                 daterange: "Date range",

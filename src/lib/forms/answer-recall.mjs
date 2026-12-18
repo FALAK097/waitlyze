@@ -21,15 +21,24 @@ export function recallSources(form, targetId) {
     seenParams.add(key);
     sources.push({ id: "url." + paramName, label: "URL · " + paramName });
   }
-  return sources.filter(({ id }) => /^(answer|url)\.[\w.-]+$/.test(id));
+  const hasScoring = (form.logicRules || []).some((rule) => rule.action === "add_points");
+  if (!targetId || hasScoring) {
+    sources.push({ id: "score", label: "Calculated · Total score" });
+  }
+  return sources.filter(({ id }) => /^(?:(?:answer|url)\.[\w.-]+|score)$/.test(id));
 }
 
-export function recallText(text, form, answers, hidden, excluded, targetId) {
+export function recallText(text, form, answers, hidden, excluded, targetId, system = {}) {
   if (!text?.includes("{{")) return text;
   const allowed = new Set(recallSources(form, targetId).map((item) => item.id));
   return text.replace(
-    /\{\{(answer|url)\.([\w.-]+)(?:\|([^{}]*))?\}\}/g,
-    (_, kind, key, fallback = "") => {
+    /\{\{(?:(answer|url)\.([\w.-]+)|(score))(?:\|([^{}]*))?\}\}/g,
+    (_, kind, key, sysKey, fallback = "") => {
+      if (sysKey === "score") {
+        if (!allowed.has("score") || system?.score == null) return fallback;
+        const n = Number(system.score);
+        return Number.isFinite(n) ? String(n) : fallback;
+      }
       const values = kind === "answer" ? answers : hidden;
       if (
         !allowed.has(kind + "." + key) ||

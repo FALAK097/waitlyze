@@ -17,7 +17,7 @@ export function answerMap(entries) {
       e.parts ??
         (["checkbox", "consent"].includes(e.type)
           ? e.value === "yes"
-          : ["rating", "nps"].includes(e.type) && e.value !== ""
+          : ["rating", "nps", "scale"].includes(e.type) && e.value !== ""
             ? Number(e.value)
             : e.value),
     ]),

@@ -44,7 +44,9 @@ export const FIELD_TYPES = [
   { id: "checkbox", label: "Checkbox" },
   { id: "consent", label: "Legal consent checkbox" },
   { id: "rating", label: "Star rating" },
+  { id: "scale", label: "Opinion scale" },
   { id: "nps", label: "NPS scale (0–10)" },
+  { id: "ranking", label: "Ranking" },
   { id: "date", label: "Date" },
   { id: "time", label: "Time" },
   { id: "daterange", label: "Date range" },
@@ -211,6 +213,15 @@ export function FormPanel({
                 label="Show progress bar"
                 checked={form.showProgressBar !== false}
                 onChange={(showProgressBar) => update({ showProgressBar })}
+              />
+            )}
+
+            {presentationMode === "conversational" && (
+              <Toggle
+                label="Auto-advance on single choice"
+                checked={form.autoAdvance === true}
+                hint="Moves to the next question right after a respondent picks a choice, rating, scale, or NPS score."
+                onChange={(autoAdvance) => update({ autoAdvance })}
               />
             )}
 
@@ -485,8 +496,12 @@ export function FormPanel({
                       otherLabel: ["select", "multiselect"].includes(nextType)
                         ? field.otherLabel
                         : undefined,
-                      randomizeOptions: ["select", "multiselect"].includes(nextType)
+                      randomizeOptions: ["select", "multiselect", "ranking"].includes(nextType)
                         ? field.randomizeOptions
+                        : undefined,
+                      lowLabel: ["scale", "rating"].includes(nextType) ? field.lowLabel : undefined,
+                      highLabel: ["scale", "rating"].includes(nextType)
+                        ? field.highLabel
                         : undefined,
                       validation: undefined,
                       maxLength: undefined,
@@ -498,9 +513,29 @@ export function FormPanel({
                     ) {
                       patch.options = ["Option 1", "Option 2"];
                     }
+                    if (nextType === "ranking") {
+                      patch.options =
+                        Array.isArray(field.options) && field.options.length >= 2
+                          ? field.options.slice(0, 15)
+                          : ["Option 1", "Option 2", "Option 3"];
+                    }
                     if (nextType === "rating") {
                       patch.min = 1;
                       patch.max = field.max && field.max <= 10 ? field.max : 5;
+                    }
+                    if (nextType === "scale") {
+                      const nextMin =
+                        Number.isInteger(field.min) && field.min >= 0 && field.min < 10
+                          ? field.min
+                          : 1;
+                      const nextMax =
+                        Number.isInteger(field.max) && field.max > nextMin && field.max <= 10
+                          ? field.max
+                          : Math.max(5, nextMin + 1);
+                      patch.min = nextMin;
+                      patch.max = nextMax;
+                      patch.lowLabel = field.lowLabel ?? "Not at all";
+                      patch.highLabel = field.highLabel ?? "Extremely";
                     }
                     if (nextType === "nps") {
                       patch.min = 0;

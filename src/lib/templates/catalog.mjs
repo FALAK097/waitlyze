@@ -299,6 +299,8 @@ const customFieldSchema = z.strictObject({
     "consent",
     "rating",
     "nps",
+    "scale",
+    "ranking",
     "date",
     "time",
     "daterange",
@@ -319,6 +321,8 @@ const customFieldSchema = z.strictObject({
   step: z.number().int().min(1).max(30).default(1),
   min: z.number().int().min(0).max(100).optional(),
   max: z.number().int().min(1).max(100).optional(),
+  lowLabel: text(60).optional(),
+  highLabel: text(60).optional(),
   maxLength: z.number().int().min(1).max(10000).optional(),
   privateUpload: z.boolean().optional(),
   allowedMimeTypes: z.array(z.string().max(80)).max(12).default([]),
@@ -498,6 +502,7 @@ export const templateFormSchema = z
     editableIds: z.array(z.string().max(40)).max(60).optional(),
     enablePartialSubmissions: z.boolean().default(false),
     showProgressBar: z.boolean().default(true),
+    autoAdvance: z.boolean().default(false),
     welcomeTitle: text(140).default(""),
     welcomeBody: text(500).default(""),
     welcomeButtonText: text(40).default("Start"),
@@ -602,6 +607,37 @@ export const templateFormSchema = z
           message: `“${field.label}” needs at least one option.`,
           path: ["customFields", index, "options"],
         });
+      if (field.type === "ranking") {
+        if (
+          field.options.length < 2 ||
+          field.options.length > 15 ||
+          new Set(field.options).size !== field.options.length
+        ) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Ranking questions need 2 to 15 unique choices.",
+            path: ["customFields", index, "options"],
+          });
+        }
+        if (field.allowOther || field.capacities) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'Ranking questions do not support "Other" or per-choice limits.',
+            path: ["customFields", index],
+          });
+        }
+      }
+      if (field.type === "scale") {
+        const min = Number.isInteger(field.min) ? field.min : 1;
+        const max = Number.isInteger(field.max) ? field.max : 5;
+        if (min < 0 || max > 10 || min >= max) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Scale range must stay between 0 and 10.",
+            path: ["customFields", index],
+          });
+        }
+      }
     });
     // Country allow/block lists normalize (and silently drop) anything that
     // isn't a two-letter code - surface that here so a founder typing "USA"

@@ -66,6 +66,8 @@ export function ConversationalForm({
   const [stepError, setStepError] = useState("");
   const [stepErrorField, setStepErrorField] = useState("");
   const stepRef = useRef(null);
+  const advanceTimerRef = useRef(null);
+  const [advancePending, setAdvancePending] = useState(false);
 
   const rawCustomFields = useMemo(
     () => (Array.isArray(formConfig.customFields) ? formConfig.customFields : []),
@@ -161,8 +163,42 @@ export function ConversationalForm({
     turnstileReady,
   ]);
 
+  const cancelAutoAdvance = useCallback(() => {
+    setAdvancePending(false);
+    if (advanceTimerRef.current !== null) {
+      clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => cancelAutoAdvance(), [safeIndex, cancelAutoAdvance]);
+
+  const scheduleAutoAdvance = useCallback(() => {
+    if (mode !== "conversational" || formConfig.autoAdvance !== true || isLastStep || busy) {
+      return;
+    }
+    cancelAutoAdvance();
+    setAdvancePending(true);
+  }, [mode, formConfig.autoAdvance, isLastStep, busy, cancelAutoAdvance]);
+
+  useEffect(() => {
+    if (!advancePending || busy || isLastStep || formConfig.autoAdvance !== true) return;
+    const delay =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
+        ? 80
+        : 240;
+    advanceTimerRef.current = setTimeout(() => {
+      advanceTimerRef.current = null;
+      setAdvancePending(false);
+      if (validateCurrentStep()) setStepIndex((idx) => Math.min(idx + 1, steps.length - 1));
+    }, delay);
+    return () => clearTimeout(advanceTimerRef.current);
+  }, [advancePending, busy, isLastStep, formConfig.autoAdvance, steps.length, validateCurrentStep]);
+
   const goNext = useCallback(() => {
     if (busy) return;
+    cancelAutoAdvance();
     if (!started) {
       setStarted(true);
       setStepError("");
@@ -174,19 +210,29 @@ export function ConversationalForm({
       return;
     }
     setStepIndex((idx) => Math.min(idx + 1, steps.length - 1));
-  }, [busy, started, validateCurrentStep, isLastStep, onSubmitFinal, steps.length]);
+  }, [
+    busy,
+    cancelAutoAdvance,
+    started,
+    validateCurrentStep,
+    isLastStep,
+    onSubmitFinal,
+    steps.length,
+  ]);
 
   const goBack = useCallback(() => {
     if (busy) return;
+    cancelAutoAdvance();
     setStepError("");
     if (safeIndex === 0 && hasWelcome) {
       setStarted(false);
       return;
     }
     setStepIndex((idx) => Math.max(0, idx - 1));
-  }, [busy, safeIndex, hasWelcome]);
+  }, [busy, cancelAutoAdvance, safeIndex, hasWelcome]);
 
-  const handleFieldChange = (field, nextValue) => {
+  const handleFieldChange = (field, nextValue, preserveAdvance = false) => {
+    if (!preserveAdvance) cancelAutoAdvance();
     onAnswerChange(field.id, nextValue);
     setStepError("");
     setStepErrorField("");
@@ -217,7 +263,19 @@ export function ConversationalForm({
     if (!field || !/^[0-9a-i]$/i.test(event.key)) return;
     if (field.type === "nps" && /^[0-9]$/.test(event.key)) {
       event.preventDefault();
-      handleFieldChange(field, Number(event.key));
+      handleFieldChange(field, Number(event.key), true);
+      scheduleAutoAdvance();
+      return;
+    }
+    if (field.type === "scale" && /^[0-9]$/.test(event.key)) {
+      const min = Number.isInteger(field.min) ? field.min : 1;
+      const max = Number.isInteger(field.max) ? field.max : 5;
+      const num = Number(event.key);
+      if (num >= min && num <= max) {
+        event.preventDefault();
+        handleFieldChange(field, num, true);
+        scheduleAutoAdvance();
+      }
       return;
     }
     if (event.key === "0") return;
@@ -225,8 +283,10 @@ export function ConversationalForm({
     const number = index < 0 ? Number(event.key) : index + 1;
     if (field.type === "select" && field.options?.[number - 1] !== undefined) {
       event.preventDefault();
-      if (!field.fullKeys?.includes(field.optionKeys?.[number - 1]))
-        handleFieldChange(field, field.options[number - 1]);
+      if (!field.fullKeys?.includes(field.optionKeys?.[number - 1])) {
+        handleFieldChange(field, field.options[number - 1], true);
+        scheduleAutoAdvance();
+      }
     } else if (
       field.type === "multiselect" &&
       (field.options?.length || 0) <= 8 &&
@@ -245,7 +305,8 @@ export function ConversationalForm({
       }
     } else if (field.type === "rating" && index < 0 && number <= (field.max || 5)) {
       event.preventDefault();
-      handleFieldChange(field, number);
+      handleFieldChange(field, number, true);
+      scheduleAutoAdvance();
     }
   }
 
@@ -327,6 +388,11 @@ export function ConversationalForm({
             field={field}
             value={answers[field.id]}
             onChange={(val) => handleFieldChange(field, val)}
+            onCommit={
+              mode === "conversational" && formConfig.autoAdvance === true && !isLastStep
+                ? scheduleAutoAdvance
+                : undefined
+            }
             waitListId={waitListId}
             brand={brand}
             choiceVariant="cards"

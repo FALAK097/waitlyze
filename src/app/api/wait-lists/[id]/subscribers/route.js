@@ -524,7 +524,7 @@ function responseFilter(params, access, filters) {
       );
     if (get("min") || get("max")) {
       test.push(
-        Prisma.sql`json_extract(a.value,'$.value')!='' AND json_extract(a.value,'$.type') IN ('number','nps','rating')`,
+        Prisma.sql`json_extract(a.value,'$.value')!='' AND json_extract(a.value,'$.type') IN ('number','nps','rating','scale')`,
       );
       if (get("min"))
         test.push(Prisma.sql`CAST(json_extract(a.value,'$.value') AS REAL)>=${Number(get("min"))}`);

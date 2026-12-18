@@ -5,7 +5,13 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
-import { describeRule, reviewLogic, ruleConditions } from "@/lib/campaigns/logic-review.mjs";
+import {
+  SCORE_SOURCE_ID,
+  describeRule,
+  reviewLogic,
+  ruleConditions,
+  usesScoreSource,
+} from "@/lib/campaigns/logic-review.mjs";
 
 import { Field, PointsField, SelectField } from "../snapshot-editor-fields";
 
@@ -29,18 +35,49 @@ const advancedActions = [
   { id: "disqualify", label: "Mark as not qualified" },
 ];
 
-function operatorChoicesFor(source, currentOperator) {
+function operatorChoicesFor(source, currentOperator, sourceId) {
   const values = source?.options || [];
-  const ordered = ["rating", "nps", "number", "date", "time"].includes(source?.type);
-  const choices = operators.filter((o) =>
-    ordered
-      ? ["equals", "not_equals", "gte", "lte", "is_not_empty"].includes(o.id)
-      : values.length
-        ? ["equals", "not_equals", "contains", "is_not_empty"].includes(o.id)
-        : source?.type === "consent"
-          ? ["is_checked", "equals", "is_not_empty"].includes(o.id)
-          : !["gte", "lte", "is_checked"].includes(o.id),
-  );
+  if (sourceId === SCORE_SOURCE_ID) {
+    const scoreChoices = operators.filter((o) =>
+      ["equals", "not_equals", "gte", "lte"].includes(o.id),
+    );
+    if (currentOperator && !scoreChoices.some((o) => o.id === currentOperator)) {
+      scoreChoices.push(
+        operators.find((o) => o.id === currentOperator) || {
+          id: currentOperator,
+          label: currentOperator,
+        },
+      );
+    }
+    return scoreChoices;
+  }
+  const ordered = ["rating", "nps", "scale", "number", "date", "time"].includes(source?.type);
+  const ranking = source?.type === "ranking";
+  const choices = operators
+    .filter((o) =>
+      ordered
+        ? ["equals", "not_equals", "gte", "lte", "is_not_empty"].includes(o.id)
+        : values.length
+          ? ["equals", "not_equals", "contains", "is_not_empty"].includes(o.id)
+          : source?.type === "consent"
+            ? ["is_checked", "equals", "is_not_empty"].includes(o.id)
+            : !["gte", "lte", "is_checked"].includes(o.id),
+    )
+    .map((o) =>
+      ranking
+        ? {
+            ...o,
+            label:
+              o.id === "equals"
+                ? "Top choice is"
+                : o.id === "not_equals"
+                  ? "Top choice is not"
+                  : o.id === "contains"
+                    ? "Includes choice"
+                    : o.label,
+          }
+        : o,
+    );
   if (currentOperator && !choices.some((o) => o.id === currentOperator)) {
     choices.push(
       operators.find((o) => o.id === currentOperator) || {
@@ -62,15 +99,17 @@ function defaultCondition(source) {
 }
 
 function ConditionFields({ labelPrefix, condition, fields, sources, onChange }) {
-  const source = fields.find((f) => f.id === condition.fieldId);
+  const isScore = condition.fieldId === SCORE_SOURCE_ID;
+  const source = isScore ? null : fields.find((f) => f.id === condition.fieldId);
   const values = source?.options || [];
-  const choices = operatorChoicesFor(source, condition.operator);
-  const placeholder =
-    source?.type === "time"
+  const choices = operatorChoicesFor(source, condition.operator, condition.fieldId);
+  const placeholder = isScore
+    ? "For example, 50"
+    : source?.type === "time"
       ? "For example, 14:30"
       : source?.type === "date"
         ? "YYYY-MM-DD"
-        : ["rating", "nps", "number"].includes(source?.type)
+        : ["rating", "nps", "scale", "number"].includes(source?.type)
           ? "For example, 5"
           : "Type an answer";
 
@@ -81,6 +120,10 @@ function ConditionFields({ labelPrefix, condition, fields, sources, onChange }) 
         value={condition.fieldId}
         options={sources}
         onChange={(fieldId) => {
+          if (fieldId === SCORE_SOURCE_ID) {
+            onChange({ fieldId, operator: "gte", value: "10" });
+            return;
+          }
           const f = fields.find((q) => q.id === fieldId);
           onChange({
             fieldId,
@@ -91,7 +134,7 @@ function ConditionFields({ labelPrefix, condition, fields, sources, onChange }) 
         }}
       />
       <SelectField
-        label="Their answer"
+        label={isScore ? "Score check" : "Their answer"}
         value={condition.operator}
         options={choices}
         onChange={(operator) => onChange({ operator })}
@@ -112,13 +155,15 @@ function ConditionFields({ labelPrefix, condition, fields, sources, onChange }) 
         ) : (
           <Field
             label={
-              source?.type === "time"
-                ? "Time (HH:MM)"
-                : source?.type === "date"
-                  ? "Date (YYYY-MM-DD)"
-                  : ["rating", "nps", "number"].includes(source?.type)
-                    ? "Number"
-                    : "Answer to match"
+              isScore
+                ? "Score"
+                : source?.type === "time"
+                  ? "Time (HH:MM)"
+                  : source?.type === "date"
+                    ? "Date (YYYY-MM-DD)"
+                    : ["rating", "nps", "scale", "number"].includes(source?.type)
+                      ? "Number"
+                      : "Answer to match"
             }
             value={condition.value ?? ""}
             placeholder={placeholder}
@@ -157,19 +202,23 @@ export function LogicRulesEditor({
   ]) {
     if (item.id && !hiddenById.has(item.id)) hiddenById.set(item.id, item);
   }
-  const sources = [
+  const baseSources = [
     ...questions.map((f) => ({ id: f.id, label: f.label || "Untitled question" })),
     ...Array.from(hiddenById.values(), ({ id, label }) => ({ id, label })),
   ];
   for (const rule of rules) {
     for (const cond of ruleConditions(rule)) {
-      if (!cond.fieldId || sources.some((s) => s.id === cond.fieldId)) continue;
+      if (!cond.fieldId || baseSources.some((s) => s.id === cond.fieldId)) continue;
       const legacyHidden = Array.from(hiddenById.values()).find(
         (h) => h.paramName === cond.fieldId,
       );
-      if (legacyHidden) sources.push({ id: cond.fieldId, label: legacyHidden.label });
+      if (legacyHidden) baseSources.push({ id: cond.fieldId, label: legacyHidden.label });
     }
   }
+  const hasScoring = rules.some((r) => r.action === "add_points" || usesScoreSource(r));
+  const sources = hasScoring
+    ? [...baseSources, { id: SCORE_SOURCE_ID, label: "Total score" }]
+    : baseSources;
   const form = { customFields: fields, logicRules: rules, hiddenFields, endingScreens };
   const issues = reviewLogic(form);
   const search = query.trim().toLowerCase();
@@ -373,7 +422,11 @@ export function LogicRulesEditor({
                   labelPrefix="When someone answers"
                   condition={rule}
                   fields={fields}
-                  sources={sources}
+                  sources={
+                    rule.action === "add_points" && rule.fieldId !== SCORE_SOURCE_ID
+                      ? baseSources
+                      : sources
+                  }
                   onChange={(update) =>
                     patch(rule.id, {
                       ...update,
@@ -419,7 +472,11 @@ export function LogicRulesEditor({
                       labelPrefix="Question or URL param"
                       condition={condition}
                       fields={fields}
-                      sources={sources}
+                      sources={
+                        rule.action === "add_points" && condition.fieldId !== SCORE_SOURCE_ID
+                          ? baseSources
+                          : sources
+                      }
                       onChange={(update) =>
                         patch(rule.id, {
                           conditions: extraConditions.with(condIdx, { ...condition, ...update }),
@@ -428,16 +485,16 @@ export function LogicRulesEditor({
                     />
                   </div>
                 ))}
-                {extraConditions.length < 5 && sources.length > 0 && (
+                {extraConditions.length < 5 && baseSources.length > 0 && (
                   <Button
                     type="button"
                     size="xs"
                     variant="outline"
                     onClick={() => {
                       const fallbackSource = fields.find(
-                        (f) => f.id === (sources[1]?.id || sources[0]?.id),
+                        (f) => f.id === (baseSources[1]?.id || baseSources[0]?.id),
                       ) ||
-                        questions[0] || { id: sources[0].id };
+                        questions[0] || { id: baseSources[0].id };
                       patch(rule.id, {
                         match: rule.match || "all",
                         conditions: [...extraConditions, defaultCondition(fallbackSource)],

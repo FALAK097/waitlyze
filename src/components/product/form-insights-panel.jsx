@@ -65,6 +65,11 @@ function QuestionBreakdownCard({ question, waitListId }) {
               {question.average != null ? `Average: ${question.average}` : "No ratings yet"}
               {nps ? ` · NPS: ${nps.score >= 0 ? `+${nps.score}` : nps.score}` : ""}
             </p>
+            {(question.lowLabel || question.highLabel) && (
+              <p className="mt-0.5 mb-0 text-xs text-product-text-secondary">
+                {[question.lowLabel, question.highLabel].filter(Boolean).join(" → ")}
+              </p>
+            )}
           </div>
           <span className="shrink-0 text-xs text-product-text-secondary tabular-nums">
             {question.responseCount.toLocaleString()}{" "}
@@ -118,6 +123,55 @@ function QuestionBreakdownCard({ question, waitListId }) {
     );
   }
 
+  if (Array.isArray(question.rankings)) {
+    const maxRank = Math.max(1, question.rankings.length);
+    return (
+      <article className="grid min-w-0 gap-3 rounded-xl border border-product-border-subtle bg-product-bg-surface p-4">
+        <header className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+          <h4 className="m-0 text-sm font-medium wrap-anywhere text-product-text-primary">
+            {question.label}
+          </h4>
+          <span className="shrink-0 text-xs text-product-text-secondary tabular-nums">
+            {question.responseCount.toLocaleString()}{" "}
+            {question.responseCount === 1 ? "reply" : "replies"}
+          </span>
+        </header>
+        {question.rankings.length === 0 ? (
+          <p className="m-0 text-xs text-product-text-secondary">No answers yet.</p>
+        ) : (
+          <div className="grid gap-2.5">
+            {question.rankings.map((item, idx) => {
+              const strength =
+                item.avgRank != null
+                  ? Math.round(((maxRank + 1 - item.avgRank) / maxRank) * 100)
+                  : 0;
+              return (
+                <div key={item.label} className="grid gap-1">
+                  <div className="flex min-w-0 items-start justify-between gap-2 text-xs">
+                    <span className="min-w-0 font-medium wrap-anywhere text-product-text-primary">
+                      #{idx + 1} · {item.label}
+                    </span>
+                    <span className="shrink-0 text-product-text-secondary tabular-nums">
+                      {item.avgRank != null
+                        ? `Avg rank ${item.avgRank} · ${item.firstPlaceCount} #1 (${item.percentFirst}%)`
+                        : "Unranked"}
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-product-bg-inset">
+                    <div
+                      className="h-full w-(--bar-w) rounded-full bg-product-success-text"
+                      style={{ "--bar-w": `${Math.min(100, Math.max(0, strength))}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </article>
+    );
+  }
+
   return (
     <article className="grid min-w-0 gap-3 rounded-xl border border-product-border-subtle bg-product-bg-surface p-4">
       <header className="flex min-w-0 flex-wrap items-start justify-between gap-3">
@@ -160,10 +214,10 @@ export function FormInsightsPanel({ insights, series = [], formatDate, waitListI
   ];
   const selected = question === "all" ? questions : questions.filter((q) => q.id === question);
   const choiceQuestions = selected.filter(
-    (q) => Array.isArray(q.options) || Array.isArray(q.buckets),
+    (q) => Array.isArray(q.options) || Array.isArray(q.buckets) || Array.isArray(q.rankings),
   );
   const textQuestions = selected.filter(
-    (q) => !Array.isArray(q.options) && !Array.isArray(q.buckets),
+    (q) => !Array.isArray(q.options) && !Array.isArray(q.buckets) && !Array.isArray(q.rankings),
   );
   const active = series.some((day) => day.visitors || day.signups);
   return (
