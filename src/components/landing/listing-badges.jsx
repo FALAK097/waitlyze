@@ -472,6 +472,15 @@ const BADGES = [
     height: 54,
     rel: "noopener",
   },
+  {
+    href: "https://toastlaunch.com/products/waitlyze",
+    src: "https://toastlaunch.com/badges/live/waitlyze/light.svg",
+    alt: "Featured on ToastLaunch",
+    width: 220,
+    height: 54,
+    rel: "noopener",
+    dataToastlaunch: "waitlyze",
+  },
 ];
 
 function BadgeGroup({ clone = false }) {
@@ -491,6 +500,7 @@ function BadgeGroup({ clone = false }) {
           target="_blank"
           rel={badge.rel}
           data-publishyoursaas-badge={badge.dataPublishYourSaasBadge}
+          data-toastlaunch={badge.dataToastlaunch}
           tabIndex={clone ? -1 : undefined}
           className="inline-flex shrink-0 items-center"
         >
