@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { competitors } from "@/lib/comparison-data";
 import { publicFontClasses } from "@/lib/public-fonts";
+import { cn } from "@/lib/utils";
 
 import CopyrightYear from "./copyright-year";
 import GitHubMark from "./github-mark";
@@ -16,7 +17,10 @@ import Wordmark from "./wordmark";
 export default function PublicShell({ children }) {
   return (
     <div
-      className={`min-h-screen max-w-full overflow-x-clip bg-product-bg-page font-product-sans text-base leading-relaxed text-product-text-primary antialiased selection:bg-product-accent-solid/40 ${publicFontClasses}`}
+      className={cn(
+        "min-h-screen max-w-full overflow-x-clip bg-product-bg-page font-product-sans text-base leading-relaxed text-product-text-primary antialiased selection:bg-product-accent-solid/40",
+        publicFontClasses,
+      )}
     >
       <a
         href="#main-content"
@@ -49,9 +53,6 @@ export default function PublicShell({ children }) {
               <span className="mb-2 flex items-center gap-2 text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
                 Explore
               </span>
-              <Link href="/demo" className="hover:underline">
-                Try the demo
-              </Link>
               <Link
                 href="/features"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"

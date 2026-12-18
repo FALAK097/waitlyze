@@ -25,6 +25,7 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { dashboardQueryKeys } from "@/lib/dashboard-query-keys";
 import { SIGNUP_POINTS, REFERRAL_POINTS } from "@/lib/referrals/points.mjs";
+import { cn } from "@/lib/utils";
 
 import { number } from "./waitlist-analytics-formatters";
 import {
@@ -140,7 +141,7 @@ function Comparison({ value }) {
   const tone =
     value > 0 ? "text-product-success-text" : value < 0 ? "text-product-danger-text" : "";
   return (
-    <small className={`${COMPARISON} ${tone}`}>
+    <small className={cn(COMPARISON, `${tone}`)}>
       <span>{Math.abs(value)}%</span>
       <span aria-hidden="true">{value > 0 ? "↑" : value < 0 ? "↓" : "–"}</span>
       <span className="sr-only">
@@ -195,11 +196,14 @@ function BenchmarkBadge({ rate, benchmark, note }) {
   const verdict = rate >= benchmark ? "above" : "below";
   return (
     <small
-      className={`${BENCHMARK} ${
-        verdict === "above"
-          ? "bg-product-success-text/14 text-product-success-text"
-          : "bg-product-danger-text/10 text-product-danger-text"
-      }`}
+      className={cn(
+        BENCHMARK,
+        `${
+          verdict === "above"
+            ? "bg-product-success-text/14 text-product-success-text"
+            : "bg-product-danger-text/10 text-product-danger-text"
+        }`,
+      )}
       title={note}
     >
       {verdict === "above" ? "Above" : "Below"} ~{benchmark}%
@@ -922,7 +926,7 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
                 </section>
 
                 <section
-                  className={`${DATA_PANEL} col-span-full pb-4`}
+                  className={cn(DATA_PANEL, `col-span-full pb-4`)}
                   aria-labelledby="waitlist-audience-title"
                 >
                   <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
@@ -943,7 +947,10 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
                     ]}
                   />
                   <div
-                    className={`${PANEL_BODY} h-auto max-h-none min-h-95 has-[data-analytics-map]:min-h-0`}
+                    className={cn(
+                      PANEL_BODY,
+                      `h-auto max-h-none min-h-95 has-[data-analytics-map]:min-h-0`,
+                    )}
                   >
                     {audienceView === "map" ? (
                       <EvilWorldMap
@@ -972,7 +979,7 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
 
               {referrals ? (
                 <section
-                  className={`${DATA_PANEL} pb-4`}
+                  className={cn(DATA_PANEL, `pb-4`)}
                   aria-labelledby="waitlist-referrals-title"
                 >
                   <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
@@ -983,7 +990,7 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
                       {referralShareLabel}
                     </span>
                   </header>
-                  <div className={`${PANEL_BODY} h-auto max-h-85 min-h-35`}>
+                  <div className={cn(PANEL_BODY, `h-auto max-h-85 min-h-35`)}>
                     <div className="grid grid-cols-1 sm:grid-cols-2 [&>div+div]:border-s [&>div+div]:border-product-border-subtle max-[600px]:[&>div+div]:border-s-0 max-[600px]:[&>div+div]:border-t max-[600px]:[&>div+div]:border-product-border-subtle">
                       <div>
                         <p className={REFERRAL_COL_TITLE}>Organic vs referred</p>
@@ -1007,7 +1014,7 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
               ) : null}
 
               {emailsEnabled ? (
-                <section className={`${DATA_PANEL} pb-4`} aria-labelledby="waitlist-emails-title">
+                <section className={cn(DATA_PANEL, `pb-4`)} aria-labelledby="waitlist-emails-title">
                   <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
                     <h3 id="waitlist-emails-title" className="text-sm font-semibold">
                       Email delivery

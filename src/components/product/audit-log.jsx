@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/table";
 import { nameInitial } from "@/lib/name-initial.mjs";
 import { formatProductDate } from "@/lib/product-date.mjs";
+import { cn } from "@/lib/utils";
 
 const ACTION_LABELS = {
   "workspace.created": ["Created", "success"],
@@ -325,15 +326,16 @@ export function AuditLog({ events }) {
                     >
                       <span
                         aria-hidden="true"
-                        className={`text-micro ${
+                        className={cn(
+                          "text-micro",
                           tone === "success"
                             ? "text-product-success-text"
                             : tone === "danger"
                               ? "text-product-danger-text"
                               : tone === "info"
                                 ? "text-product-text-muted"
-                                : "text-product-text-secondary"
-                        }`}
+                                : "text-product-text-secondary",
+                        )}
                       >
                         ●
                       </span>

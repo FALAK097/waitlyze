@@ -7,6 +7,7 @@ import PublicShell from "@/components/landing/public-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getPosts, getReadingMinutes, getTags, MIN_INDEXABLE_TAG_POSTS } from "@/lib/blog-source";
 import { absoluteUrl, breadcrumbNode } from "@/lib/seo-helpers";
+import { cn } from "@/lib/utils";
 
 export const revalidate = 3600;
 
@@ -68,7 +69,10 @@ export default async function BlogTagPage({ params }) {
         ]}
       />
       <main id="main-content" className="scroll-mt-28">
-        <section className={`${containerClasses} pt-14 pb-10 md:pt-18`} aria-labelledby="tag-title">
+        <section
+          className={cn(containerClasses, `pt-14 pb-10 md:pt-18`)}
+          aria-labelledby="tag-title"
+        >
           <nav aria-label="Breadcrumb">
             <Link
               href="/blog"
@@ -88,14 +92,14 @@ export default async function BlogTagPage({ params }) {
             {tag.name.toLowerCase()}.
           </p>
         </section>
-        <section className={`${containerClasses} pb-18`} aria-label={`${tag.name} articles`}>
+        <section className={cn(containerClasses, `pb-18`)} aria-label={`${tag.name} articles`}>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {posts.map((post) => (
               <PostCard key={post.url} post={post} minutes={minutes.get(post.url)} />
             ))}
           </div>
         </section>
-        <section className={`${containerClasses} pb-18`}>
+        <section className={cn(containerClasses, `pb-18`)}>
           <BlogCta compact />
         </section>
       </main>

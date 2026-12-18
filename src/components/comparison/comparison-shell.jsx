@@ -12,6 +12,7 @@ import Link from "next/link";
 import PublicShell from "@/components/landing/public-shell";
 import SignupButton from "@/components/landing/signup-button";
 import { FEATURE_LEVELS } from "@/lib/comparison-data";
+import { cn } from "@/lib/utils";
 
 import "./comparison.css";
 
@@ -58,7 +59,10 @@ export function ToolLogo({ tool, size = 40, className = "" }) {
       .toUpperCase();
     return (
       <span
-        className={`compare-logo inline-flex items-center justify-center rounded-lg border border-product-border-subtle bg-product-bg-inset font-product-display text-xs font-bold text-product-text-primary ${className}`}
+        className={cn(
+          "compare-logo inline-flex items-center justify-center rounded-lg border border-product-border-subtle bg-product-bg-inset font-product-display text-xs font-bold text-product-text-primary",
+          className,
+        )}
         style={{ "--logo-size": `${size}px` }}
         aria-hidden="true"
       >
@@ -67,7 +71,7 @@ export function ToolLogo({ tool, size = 40, className = "" }) {
     );
   }
   return (
-    <span className={`compare-logo ${className}`} style={{ "--logo-size": `${size}px` }}>
+    <span className={cn("compare-logo", className)} style={{ "--logo-size": `${size}px` }}>
       <Image src={tool.logo} alt="" width={size} height={size} />
     </span>
   );
@@ -82,7 +86,7 @@ const levelIcons = {
 
 export function FeatureValue({ value }) {
   return (
-    <span className={`compare-value is-${value.level}`}>
+    <span className={cn("compare-value", `is-${value.level}`)}>
       <HugeiconsIcon icon={levelIcons[value.level]} size={17} aria-hidden="true" />
       <span>
         <span className="sr-only">{FEATURE_LEVELS[value.level]}: </span>
@@ -96,7 +100,7 @@ export function FeatureLegend() {
   return (
     <ul className="compare-legend" aria-label="Legend">
       {Object.entries(FEATURE_LEVELS).map(([level, label]) => (
-        <li className={`compare-value is-${level}`} key={level}>
+        <li className={cn("compare-value", `is-${level}`)} key={level}>
           <HugeiconsIcon icon={levelIcons[level]} size={15} aria-hidden="true" />
           {label}
         </li>

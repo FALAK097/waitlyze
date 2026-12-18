@@ -52,6 +52,7 @@ import {
 } from "@/components/ui/table";
 import { nameInitial } from "@/lib/name-initial.mjs";
 import { formatProductDate } from "@/lib/product-date.mjs";
+import { cn } from "@/lib/utils";
 
 function formatDate(value) {
   return formatProductDate(value, { includeTime: false });
@@ -406,9 +407,10 @@ export function TeamAccessSettings({
                       >
                         <span
                           aria-hidden="true"
-                          className={`text-micro ${
-                            failed ? "text-product-danger-text" : "text-product-text-muted"
-                          }`}
+                          className={cn(
+                            "text-micro",
+                            failed ? "text-product-danger-text" : "text-product-text-muted",
+                          )}
                         >
                           ●
                         </span>

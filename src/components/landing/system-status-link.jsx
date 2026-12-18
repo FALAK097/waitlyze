@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { cn } from "@/lib/utils";
+
 const STATUS_URL = "https://status.waitlyze.com";
 const STATUS_API_URL = `${STATUS_URL}/index.json`;
 
@@ -48,22 +50,24 @@ export default function SystemStatusLink() {
     >
       <span
         aria-hidden="true"
-        className={`flex size-3 shrink-0 items-center justify-center rounded-full ${
+        className={cn(
+          "flex size-3 shrink-0 items-center justify-center rounded-full",
           healthy
             ? "bg-product-success-bg"
             : checking
               ? "bg-product-bg-inset motion-safe:animate-pulse"
-              : "bg-product-danger-bg"
-        }`}
+              : "bg-product-danger-bg",
+        )}
       >
         <span
-          className={`size-1.5 rounded-full ${
+          className={cn(
+            "size-1.5 rounded-full",
             healthy
               ? "bg-product-success-text"
               : checking
                 ? "bg-product-text-muted"
-                : "bg-product-danger-text"
-          }`}
+                : "bg-product-danger-text",
+          )}
         />
       </span>
       <span className="whitespace-nowrap">{STATE_LABELS[status]}</span>

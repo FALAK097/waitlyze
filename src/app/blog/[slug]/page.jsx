@@ -21,6 +21,7 @@ import {
 } from "@/lib/blog-source";
 import { absoluteUrl, breadcrumbNode, faqNode } from "@/lib/seo-helpers";
 import { SITE_URL } from "@/lib/site-metadata";
+import { cn } from "@/lib/utils";
 
 import { getMDXComponents } from "../../../../mdx-components";
 
@@ -118,7 +119,7 @@ export default async function BlogPostPage({ params }) {
       />
       <main id="main-content" className="scroll-mt-28">
         <article>
-          <header className={`${containerClasses} pt-12 pb-8 md:pt-16`}>
+          <header className={cn(containerClasses, `pt-12 pb-8 md:pt-16`)}>
             <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm">
               <Link
                 href="/blog"
@@ -184,7 +185,10 @@ export default async function BlogPostPage({ params }) {
           </header>
 
           <div
-            className={`${containerClasses} grid grid-cols-1 gap-12 pb-16 lg:grid-cols-[minmax(0,44rem)_16rem] lg:justify-between`}
+            className={cn(
+              containerClasses,
+              `grid grid-cols-1 gap-12 pb-16 lg:grid-cols-[minmax(0,44rem)_16rem] lg:justify-between`,
+            )}
           >
             <div className="min-w-0">
               <aside
@@ -210,12 +214,12 @@ export default async function BlogPostPage({ params }) {
           </div>
         </article>
 
-        <section className={`${containerClasses} pb-16`}>
+        <section className={cn(containerClasses, `pb-16`)}>
           <BlogCta compact />
         </section>
 
         {related.length > 0 && (
-          <section className={`${containerClasses} pb-18`} aria-labelledby="related-title">
+          <section className={cn(containerClasses, `pb-18`)} aria-labelledby="related-title">
             <h2
               id="related-title"
               className="font-product-display text-3xl leading-tight font-semibold tracking-tight"

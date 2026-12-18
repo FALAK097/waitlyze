@@ -10,7 +10,7 @@ const navLinkCurrent = "border-product-accent-solid text-product-text-primary";
 export function EmailToolsNav({ waitListId, current, action }) {
   const root = `/projects/${waitListId}/emails`;
   return (
-    <div className={`${scope} mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3`}>
+    <div className={cn(scope, `mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3`)}>
       <nav
         aria-label="Email tools"
         className="no-scrollbar flex min-w-0 items-center gap-5.5 overflow-x-auto"

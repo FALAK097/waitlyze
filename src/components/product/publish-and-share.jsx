@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { CodeBlock } from "@/components/shared/code-block";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ChoiceSelect } from "@/components/ui/choice-select";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -510,9 +511,7 @@ export function PublishAndShare({
                           );
                         })}
                       </div>
-                      <pre className="m-0 rounded-lg bg-product-bg-inset p-3 text-xs leading-relaxed break-all whitespace-pre-wrap">
-                        <code>{prefilledUrl}</code>
-                      </pre>
+                      <CodeBlock code={prefilledUrl} label="Prefilled URL" language="text" />
                       <div className="flex flex-wrap items-center gap-2">
                         <CopyButton value={prefilledUrl} label="Prefilled link" />
                         {prefillParams.size > 0 && (
@@ -633,9 +632,7 @@ export function PublishAndShare({
                     )}
                   </div>
                 )}
-                <pre className="m-0 rounded-lg bg-product-bg-inset p-4 text-xs leading-relaxed break-words whitespace-pre-wrap">
-                  <code>{embedCode}</code>
-                </pre>
+                <CodeBlock code={embedCode} label="HTML embed" language="html" />
                 <div className="flex flex-wrap items-center gap-2">
                   <CopyButton value={embedCode} label="Embed code" />
                   <Button

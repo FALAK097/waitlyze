@@ -282,6 +282,7 @@ export function ImportPreview({ value, onChange, report, workspaceId }) {
             <div className="grid gap-1.5">
               <CodeBlock
                 label={provider ? "Form JSON" : format === "json" ? "Questions JSON" : "Questions"}
+                language={provider || format === "json" ? "json" : "text"}
                 code={source}
                 placeholder={examples[format]}
                 disabled={busy}

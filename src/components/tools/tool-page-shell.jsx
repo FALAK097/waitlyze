@@ -10,6 +10,7 @@ import { absoluteUrl, breadcrumbNode } from "@/lib/seo-helpers";
 import { SITE_URL } from "@/lib/site-metadata";
 import { getGalleryMeta } from "@/lib/templates/gallery.mjs";
 import { getRelatedTools, getToolBySlug } from "@/lib/tools/registry.mjs";
+import { cn } from "@/lib/utils";
 
 import { ToolAnalyticsTracker } from "./tool-analytics-tracker";
 
@@ -108,7 +109,7 @@ export function ToolPageShell({ slug, children, extraJsonLd = [] }) {
       <ToolAnalyticsTracker toolSlug={tool.slug} toolVersion={tool.version} />
       <main id="main-content" className="scroll-mt-24 pb-20">
         {/* 1. Compact Header */}
-        <header className={`${CONTAINER} pt-8 pb-6 md:pt-12`}>
+        <header className={cn(CONTAINER, `pt-8 pb-6 md:pt-12`)}>
           <Link
             href="/tools"
             className="inline-flex items-center gap-1.5 text-caption font-medium text-product-text-secondary transition-colors hover:text-product-text-primary"
@@ -128,13 +129,16 @@ export function ToolPageShell({ slug, children, extraJsonLd = [] }) {
         </header>
 
         {/* 2. Interactive Tool Workspace */}
-        <section className={`${CONTAINER} pb-14`} aria-label={`${tool.title} workspace`}>
+        <section className={cn(CONTAINER, `pb-14`)} aria-label={`${tool.title} workspace`}>
           {children}
         </section>
 
         {/* 3. Plain-English Reference (How it works, What goes in, Example) */}
         <section
-          className={`${CONTAINER} grid gap-12 border-t border-product-border-subtle py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]`}
+          className={cn(
+            CONTAINER,
+            `grid gap-12 border-t border-product-border-subtle py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]`,
+          )}
           aria-labelledby="how-it-works-heading"
         >
           <div className="grid content-start gap-7">
@@ -225,7 +229,7 @@ export function ToolPageShell({ slug, children, extraJsonLd = [] }) {
 
         {/* 4. FAQs (Waitlyze Base UI Accordion) */}
         {tool.faqs?.length ? (
-          <section className={`${CONTAINER} py-12`} aria-labelledby="faq-heading">
+          <section className={cn(CONTAINER, `py-12`)} aria-labelledby="faq-heading">
             <div className="max-w-3xl">
               <h2
                 id="faq-heading"
@@ -239,7 +243,7 @@ export function ToolPageShell({ slug, children, extraJsonLd = [] }) {
         ) : null}
 
         {/* 5. Quiet Related Links */}
-        <section className={`${CONTAINER} pt-12`} aria-labelledby="next-steps-heading">
+        <section className={cn(CONTAINER, `pt-12`)} aria-labelledby="next-steps-heading">
           <div className="flex flex-wrap items-baseline justify-between gap-4">
             <h2
               id="next-steps-heading"

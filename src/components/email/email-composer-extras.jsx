@@ -1,6 +1,6 @@
 "use client";
 
-import { MonitorIcon, SmartphoneIcon } from "@hugeicons/core-free-icons";
+import { Copy01Icon, MonitorIcon, SmartphoneIcon, Tick01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRef, useState } from "react";
 
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { spamHint } from "@/lib/email/variables.mjs";
 
 const chipsLine = "m-0 text-xs text-product-text-secondary";
@@ -83,18 +84,19 @@ function highlightHtml(source) {
 
 export function HtmlSourceEditor({ value, onChange, label = "Email HTML source" }) {
   const preRef = useRef(null);
+  const { copied, copy } = useCopyToClipboard();
   return (
     <div className="relative h-80 max-h-[70vh] min-h-64 resize-y overflow-hidden rounded-lg border border-product-border-subtle bg-white font-product-mono text-caption leading-relaxed">
       <pre
         ref={preRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 m-0 overflow-hidden p-4 break-words whitespace-pre-wrap text-product-text-primary"
+        className="pointer-events-none absolute inset-0 m-0 overflow-hidden p-4 pr-14 break-words whitespace-pre-wrap text-product-text-primary"
       >
         {highlightHtml(value)}
         {"\n"}
       </pre>
       <Textarea
-        className="relative h-full max-h-full min-h-full w-full resize-none overflow-auto bg-transparent p-4 break-words whitespace-pre-wrap text-transparent caret-product-text-primary selection:bg-product-success-bg focus-visible:outline-2 focus-visible:outline-product-success-text [&::-webkit-scrollbar]:hidden"
+        className="relative h-full max-h-full min-h-full w-full resize-none overflow-auto bg-transparent p-4 pr-14 break-words whitespace-pre-wrap text-transparent caret-product-text-primary selection:bg-product-success-bg focus-visible:outline-2 focus-visible:outline-product-success-text [&::-webkit-scrollbar]:hidden"
         aria-label={label}
         value={value}
         spellCheck={false}
@@ -108,6 +110,23 @@ export function HtmlSourceEditor({ value, onChange, label = "Email HTML source" 
         }}
         style={{ WebkitTextFillColor: "transparent" }}
       />
+      <Button
+        type="button"
+        variant="product-ghost"
+        size="icon-sm"
+        className="absolute top-2 right-2 bg-product-bg-surface"
+        aria-label={copied ? "HTML copied" : "Copy HTML"}
+        onClick={() => void copy(value)}
+      >
+        <HugeiconsIcon
+          icon={copied ? Tick01Icon : Copy01Icon}
+          className="size-4"
+          aria-hidden="true"
+        />
+      </Button>
+      <span role="status" className="sr-only">
+        {copied ? "HTML copied to clipboard" : ""}
+      </span>
     </div>
   );
 }

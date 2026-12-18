@@ -3,6 +3,7 @@
 import { useId, useMemo, useRef, useState } from "react";
 
 import { ColorPicker } from "@/components/reui/color-picker";
+import { CodeBlock } from "@/components/shared/code-block";
 import { ToolHandoffCta } from "@/components/tools/tool-handoff-cta";
 import {
   ToolCopyButton,
@@ -342,9 +343,7 @@ export function EmbedConfiguratorWidget({
               />
             </div>
 
-            <pre className="overflow-x-auto rounded-lg bg-product-bg-inset/60 p-4 font-product-mono text-micro leading-relaxed text-product-text-primary">
-              <code>{snippet.code}</code>
-            </pre>
+            <CodeBlock code={snippet.code} label="Embed code" language="html" />
             <p className="text-caption leading-relaxed text-product-text-secondary">
               {snippet.installNote}
             </p>

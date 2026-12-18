@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { absoluteUrl, breadcrumbNode } from "@/lib/seo-helpers";
 import { listTemplates } from "@/lib/templates/catalog.mjs";
 import { TEMPLATE_COUNTS, getGalleryMeta, isFormTemplateId } from "@/lib/templates/gallery.mjs";
+import { cn } from "@/lib/utils";
 
 export const metadata = {
   title: {
@@ -140,7 +141,7 @@ export default function TemplatesPage() {
       />
       <main id="main-content" className="scroll-mt-28">
         <section
-          className={`${containerClasses} pt-14 pb-10 md:pt-18`}
+          className={cn(containerClasses, `pt-14 pb-10 md:pt-18`)}
           aria-labelledby="templates-title"
         >
           <p className={eyebrowClasses}>
@@ -161,7 +162,7 @@ export default function TemplatesPage() {
             <SignupButton>Browse templates, then create free</SignupButton>
           </div>
         </section>
-        <section className={`${containerClasses} pb-18`} aria-label="Template gallery">
+        <section className={cn(containerClasses, `pb-18`)} aria-label="Template gallery">
           <TemplatesFilterShell
             totalCount={templates.length}
             waitlistCount={waitlistTemplates.length}
@@ -192,7 +193,7 @@ export default function TemplatesPage() {
             }
           />
         </section>
-        <div className={`${containerClasses} pb-18`}>
+        <div className={cn(containerClasses, `pb-18`)}>
           <FinalCta />
         </div>
       </main>

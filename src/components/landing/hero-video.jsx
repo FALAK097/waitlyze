@@ -4,6 +4,8 @@ import { PauseIcon, PlayIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { cn } from "@/lib/utils";
+
 /**
  * Interactive Hero Video Player
  *
@@ -90,7 +92,7 @@ export function HeroVideo({
   );
 
   return (
-    <figure className={`wl-launch-film relative ${className}`.trim()}>
+    <figure className={cn("wl-launch-film relative", className)}>
       <div className="relative w-full overflow-hidden rounded-xl">
         <video
           ref={videoRef}

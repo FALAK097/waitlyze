@@ -92,12 +92,14 @@ function Rail({ slides, index, onPick, onSkip, last }) {
           const passed = ci < at.ci;
           return (
             <li key={chapter.id}>
-              <button
+              <Button
+                variant="plain"
+                size="auto"
                 type="button"
                 onClick={() => onPick(start)}
                 aria-current={current ? "step" : undefined}
                 className={cn(
-                  "group w-full rounded-[9px] px-2 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-product-focus",
+                  "group w-full flex-col items-stretch rounded-[9px] px-2 py-2 text-left whitespace-normal transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-product-focus",
                   current
                     ? "bg-white shadow-[0_1px_3px_rgba(0,22,13,0.05)] ring-1 ring-product-border-subtle"
                     : "hover:bg-white/75",
@@ -147,7 +149,7 @@ function Rail({ slides, index, onPick, onSkip, last }) {
                     ))}
                   </span>
                 )}
-              </button>
+              </Button>
             </li>
           );
         })}
@@ -155,13 +157,15 @@ function Rail({ slides, index, onPick, onSkip, last }) {
 
       {!last && (
         <div className="mt-3 border-t border-product-border-subtle px-2 pt-3">
-          <button
+          <Button
+            variant="plain"
+            size="auto"
             type="button"
             onClick={onSkip}
             className="rounded text-[12px] font-medium text-product-text-muted underline-offset-2 transition-colors hover:text-product-text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-product-focus"
           >
             Skip tour
-          </button>
+          </Button>
         </div>
       )}
     </nav>
@@ -209,7 +213,9 @@ function ChapterStrip({ slides, index, onPick }) {
           const current = ci === at.ci;
           const passed = ci < at.ci;
           return (
-            <button
+            <Button
+              variant="plain"
+              size="auto"
               key={chapter.id}
               type="button"
               data-active={current ? "true" : undefined}
@@ -226,7 +232,7 @@ function ChapterStrip({ slides, index, onPick }) {
             >
               {passed && <HugeiconsIcon icon={Tick02Icon} className="size-3" aria-hidden="true" />}
               <span>{chapter.name}</span>
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -256,7 +262,9 @@ function SubSlideTabs({ slides, slide, onPick }) {
       {chapterSlides.map((item, si) => {
         const active = item.id === slide.id;
         return (
-          <button
+          <Button
+            variant="plain"
+            size="auto"
             key={item.id}
             type="button"
             role="tab"
@@ -270,7 +278,7 @@ function SubSlideTabs({ slides, slide, onPick }) {
             )}
           >
             {item.tabLabel}
-          </button>
+          </Button>
         );
       })}
     </div>
@@ -480,14 +488,16 @@ export function ProductTour({ entry, onClose, open, userName }) {
                   →
                 </kbd>
               </span>
-              <button
+              <Button
+                variant="plain"
+                size="auto"
                 type="button"
                 onClick={() => finish(lastStep ? "completed" : "skipped")}
                 aria-label={lastStep ? "Close product tour" : "Skip and close product tour"}
                 className="inline-flex size-8 items-center justify-center rounded-full text-product-text-secondary transition-colors hover:bg-product-bg-inset hover:text-product-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-product-focus"
               >
                 <HugeiconsIcon icon={Cancel01Icon} className="size-4" aria-hidden="true" />
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -495,7 +505,9 @@ export function ProductTour({ entry, onClose, open, userName }) {
           <div className="hidden h-12 shrink-0 items-center gap-2 border-b border-product-border-subtle bg-product-bg-inset/50 px-3 max-[920px]:flex [@media(max-height:620px)]:flex">
             <BrandMark className="mr-1 shrink-0" />
             <ChapterStrip slides={slides} index={stepIndex} onPick={goTo} />
-            <button
+            <Button
+              variant="plain"
+              size="auto"
               type="button"
               onClick={() => finish(lastStep ? "completed" : "skipped")}
               aria-label={lastStep ? "Close product tour" : "Skip product tour"}
@@ -503,7 +515,7 @@ export function ProductTour({ entry, onClose, open, userName }) {
             >
               <HugeiconsIcon icon={Cancel01Icon} className="size-3.5" aria-hidden="true" />
               <span>{lastStep ? "Close" : "Skip"}</span>
-            </button>
+            </Button>
           </div>
 
           {/* Animated slide stage + copy */}

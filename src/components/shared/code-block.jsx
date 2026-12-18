@@ -9,37 +9,86 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
-function JsonCode({ code }) {
-  if (!code.trimStart().startsWith("{") && !code.trimStart().startsWith("[")) return code;
-  return code
-    .split(/("(?:\\.|[^"\\])*"\s*:|"(?:\\.|[^"\\])*"|\b(?:true|false|null)\b|-?\b\d+(?:\.\d+)?\b)/g)
-    .map((part, index) => {
-      const tone = /^".*:\s*$/.test(part)
-        ? "text-blue-700"
-        : part.startsWith('"')
-          ? "text-emerald-700"
-          : /^(true|false|null)$/.test(part)
-            ? "text-violet-700"
-            : /^-?\d/.test(part)
-              ? "text-amber-800"
-              : undefined;
-      return (
-        <span key={index} className={tone}>
-          {part}
+const languages = {
+  json: "json",
+  html: "html",
+  javascript: "javascript",
+  js: "javascript",
+  jsx: "jsx",
+  typescript: "typescript",
+  ts: "typescript",
+  tsx: "tsx",
+  shell: "bash",
+  bash: "bash",
+  sh: "bash",
+  css: "css",
+  text: "text",
+};
+let highlighter;
+function loadHighlighter() {
+  highlighter ??= Promise.all([
+    import("shiki/core"),
+    import("shiki/engine/javascript"),
+    import("shiki/themes/github-light.mjs"),
+    import("shiki/langs/json.mjs"),
+    import("shiki/langs/html.mjs"),
+    import("shiki/langs/javascript.mjs"),
+    import("shiki/langs/jsx.mjs"),
+    import("shiki/langs/typescript.mjs"),
+    import("shiki/langs/tsx.mjs"),
+    import("shiki/langs/bash.mjs"),
+    import("shiki/langs/css.mjs"),
+  ]).then(([{ createHighlighterCore }, { createJavaScriptRegexEngine }, theme, ...grammars]) =>
+    createHighlighterCore({
+      themes: [theme.default],
+      langs: grammars.map((grammar) => grammar.default),
+      engine: createJavaScriptRegexEngine(),
+    }),
+  );
+  return highlighter;
+}
+function HighlightedCode({ code, language }) {
+  const [result, setResult] = useState(null);
+  useEffect(() => {
+    let active = true;
+    if (language !== "text") {
+      loadHighlighter()
+        .then((engine) => {
+          const { tokens } = engine.codeToTokens(code, { lang: language, theme: "github-light" });
+          if (active) setResult({ code, language, tokens });
+        })
+        .catch(() => {
+          /* Plain text stays selectable if highlighting cannot load. */
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [code, language]);
+  if (result?.code !== code || result?.language !== language) return code;
+  return result.tokens.map((line, index) => (
+    <span key={index}>
+      {line.map((token, tokenIndex) => (
+        <span key={tokenIndex} style={{ color: token.color }}>
+          {token.content}
         </span>
-      );
-    });
+      ))}
+      {index < result.tokens.length - 1 ? "\n" : ""}
+    </span>
+  ));
 }
 
 export function CodeBlock({
   code,
   label = "JSON",
+  language,
   onChange,
   disabled,
   onCopy,
   placeholder,
   className,
 }) {
+  const resolvedLanguage = languages[(language || label).toLowerCase()] || "text";
   const [copied, setCopied] = useState(false);
   const timer = useRef(null);
   useEffect(() => {
@@ -58,7 +107,7 @@ export function CodeBlock({
     }
   }
   const contentClass =
-    "m-0 block h-56 w-full min-w-0 resize-none [field-sizing:fixed] overflow-auto border-0 bg-transparent p-4 font-product-mono text-xs leading-6 whitespace-pre text-product-text-primary outline-none";
+    "m-0 block max-h-96 w-full min-w-0 resize-none [field-sizing:fixed] overflow-auto border-0 bg-transparent p-4 font-product-mono text-xs leading-6 whitespace-pre text-product-text-primary outline-none";
   return (
     <div
       className={cn(
@@ -84,6 +133,9 @@ export function CodeBlock({
             aria-hidden="true"
           />
         </Button>
+        <span role="status" className="sr-only">
+          {copied ? "Code copied to clipboard" : ""}
+        </span>
       </div>
       {onChange ? (
         <Textarea
@@ -91,7 +143,7 @@ export function CodeBlock({
           disabled={disabled}
           spellCheck={false}
           placeholder={placeholder}
-          className={contentClass}
+          className={cn(contentClass, "h-56")}
           value={code}
           onChange={(e) => onChange(e.target.value)}
           onBlur={() => {
@@ -103,9 +155,16 @@ export function CodeBlock({
           }}
         />
       ) : (
-        <pre className={contentClass}>
+        <pre
+          tabIndex={0}
+          aria-label={label}
+          className={cn(
+            contentClass,
+            "focus-visible:ring-2 focus-visible:ring-product-focus focus-visible:ring-inset",
+          )}
+        >
           <code className="font-inherit block border-0 bg-transparent p-0 text-inherit">
-            <JsonCode code={code} />
+            <HighlightedCode code={code} language={resolvedLanguage} />
           </code>
         </pre>
       )}

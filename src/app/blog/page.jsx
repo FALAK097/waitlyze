@@ -5,6 +5,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { getPosts, getReadingMinutes } from "@/lib/blog-source";
 import { absoluteUrl, breadcrumbNode } from "@/lib/seo-helpers";
 import { SITE_URL } from "@/lib/site-metadata";
+import { cn } from "@/lib/utils";
 
 export const revalidate = 3600;
 
@@ -70,7 +71,7 @@ export default async function BlogIndexPage() {
       />
       <main id="main-content" className="scroll-mt-28">
         <section
-          className={`${containerClasses} pt-14 pb-10 md:pt-18`}
+          className={cn(containerClasses, `pt-14 pb-10 md:pt-18`)}
           aria-labelledby="blog-title"
         >
           <p className={eyebrowClasses}>
@@ -88,7 +89,7 @@ export default async function BlogIndexPage() {
           </p>
         </section>
 
-        <section className={`${containerClasses} pb-18`} aria-label="Latest articles">
+        <section className={cn(containerClasses, `pb-18`)} aria-label="Latest articles">
           {featured && <PostCard post={featured} minutes={minutes.get(featured.url)} featured />}
           {rest.length > 0 && (
             <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -99,7 +100,7 @@ export default async function BlogIndexPage() {
           )}
         </section>
 
-        <section className={`${containerClasses} pb-18`}>
+        <section className={cn(containerClasses, `pb-18`)}>
           <BlogCta compact />
         </section>
       </main>

@@ -21,6 +21,7 @@ import { authClient } from "@/lib/auth-client";
 import { trackClientEvent } from "@/lib/posthog/client";
 import { POSTHOG_EVENTS } from "@/lib/posthog/events.mjs";
 import { publicFontClasses } from "@/lib/public-fonts";
+import { cn } from "@/lib/utils";
 
 function getSignupOriginProperties(trigger) {
   if (typeof window === "undefined") return {};
@@ -148,7 +149,10 @@ export function AuthModal({
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <div
-          className={`flex flex-col font-product-sans text-product-text-primary ${publicFontClasses}`}
+          className={cn(
+            "flex flex-col font-product-sans text-product-text-primary",
+            publicFontClasses,
+          )}
         >
           <div className="mb-9">
             <Wordmark />

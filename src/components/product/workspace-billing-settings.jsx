@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { createBillingPortal, transferProSubscription } from "@/app/actions/billing";
 import Pricing from "@/components/landing/pricing";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 // Intl formatters are expensive to build; hoist a single shared instance.
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
@@ -330,7 +331,10 @@ function Usage({ label, value, limit }) {
     <div className="min-w-0">
       <p className="text-xs text-product-text-secondary">{label}</p>
       <p
-        className={`mt-1 truncate text-sm font-semibold ${atLimit ? "text-product-danger-text" : "text-product-text-primary"}`}
+        className={cn(
+          "mt-1 truncate text-sm font-semibold",
+          atLimit ? "text-product-danger-text" : "text-product-text-primary",
+        )}
       >
         {numberFormat.format(value)}{" "}
         {limit === null ? (

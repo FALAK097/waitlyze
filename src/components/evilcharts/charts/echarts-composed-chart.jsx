@@ -36,6 +36,7 @@ import {
   tooltipRow,
   tooltipShell,
 } from "@/components/evilcharts/ui/echarts-tooltip";
+import { cn } from "@/lib/utils";
 
 // Modular registration keeps the bundle lean - only the pieces a composed chart
 // needs. A composed chart mixes `BarChart` and `LineChart` series in one grid.
@@ -1648,7 +1649,7 @@ export function EChartsComposedChart({
     <div
       ref={containerRef}
       data-chart={chartId}
-      className={`relative flex flex-col text-xs ${className ?? ""}`}
+      className={cn("relative flex flex-col text-xs", className ?? "")}
     >
       <style dangerouslySetInnerHTML={{ __html: css }} />
 

@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dialog";
 import { MCP_CLIENT_CONFIGS } from "@/lib/mcp/client-configs";
 import { trackClientEvent } from "@/lib/posthog/client";
+import { cn } from "@/lib/utils";
 
 const CONNECTION_PROMPT = `Help me connect this AI assistant to my Waitlyze account using the remote MCP server at https://waitlyze.com/mcp.
 
@@ -71,7 +72,7 @@ export function ConnectAiButton({ className = "" }) {
         size="auto"
         type="button"
         onClick={handleOpen}
-        className={`wl-secondary-button cursor-pointer ${className}`}
+        className={cn("wl-secondary-button cursor-pointer", className)}
         aria-label="Connect your AI agent to Waitlyze via Model Context Protocol"
       >
         <span aria-hidden="true" className="flex items-center gap-1.5 text-neutral-900">
@@ -276,11 +277,12 @@ export function ConnectAiButton({ className = "" }) {
                       key={client.id}
                       type="button"
                       onClick={() => setSelectedClient(client.id)}
-                      className={`flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg px-1.5 py-1.5 text-xs font-medium transition-all ${
+                      className={cn(
+                        "flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg px-1.5 py-1.5 text-xs font-medium transition-all",
                         isActive
                           ? "border border-neutral-200/80 bg-white font-semibold text-neutral-950 shadow-2xs"
-                          : "border border-transparent text-neutral-600 hover:bg-white/60 hover:text-neutral-900"
-                      }`}
+                          : "border border-transparent text-neutral-600 hover:bg-white/60 hover:text-neutral-900",
+                      )}
                     >
                       <img
                         src={client.iconSrc}
@@ -295,6 +297,7 @@ export function ConnectAiButton({ className = "" }) {
               </div>
 
               <CodeBlock
+                language={activeConfig.language === "json" ? "json" : "bash"}
                 code={copyRawText}
                 label={
                   activeConfig.language === "json" ? "Client configuration · JSON" : "Terminal"

@@ -4,15 +4,16 @@ import { Tabs } from "@base-ui/react/tabs";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
+import { CodeBlock } from "@/components/shared/code-block";
 import { Button } from "@/components/ui/button";
+import { ChoiceSelect } from "@/components/ui/choice-select";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 const snippet = `<div class="waitlyze-widget" data-key-id="YOUR_WAITLIST_ID"></div>
 <script src="https://waitlyze.com/js/embed.js" defer></script>`;
 const action =
   "w-full rounded-xl bg-product-accent-solid px-5 py-3 font-semibold text-product-accent-label hover:bg-product-accent-hover disabled:opacity-60";
-const codeStyle =
-  "mt-3 max-w-full rounded-xl bg-product-bg-page p-4 font-mono text-sm whitespace-pre-wrap wrap-anywhere";
 const sample = { waitlistId: "YOUR_WAITLIST_ID", email: "alex@example.com" };
 
 function Inspector() {
@@ -47,15 +48,17 @@ function Inspector() {
     <div className="min-w-0">
       <label className="font-semibold">
         Example operation
-        <select
-          className="mt-2 block w-full rounded-lg border p-3"
+        <ChoiceSelect
+          aria-label="Example operation"
+          className="mt-2 h-11 w-full"
           value={operation}
-          onChange={(e) => setOperation(e.target.value)}
-        >
-          <option value="signup">Create a signup</option>
-          <option value="points">Reward a verified signup</option>
-          <option value="mcp">List waitlists with MCP</option>
-        </select>
+          onValueChange={setOperation}
+          options={[
+            { value: "signup", label: "Create a signup" },
+            { value: "points", label: "Reward a verified signup" },
+            { value: "mcp", label: "List waitlists with MCP" },
+          ]}
+        />
       </label>
       <p className="mt-4 text-sm">
         Independent examples with shortened results. Real calls require server credentials.{" "}
@@ -66,27 +69,24 @@ function Inspector() {
           Read the docs
         </Link>
       </p>
-      <pre className={codeStyle}>
-        {endpoint}
-        {"\n"}
-        {JSON.stringify(request, null, 2)}
-      </pre>
+      <CodeBlock
+        className="mt-3"
+        label={endpoint}
+        language="json"
+        code={JSON.stringify(request, null, 2)}
+      />
       <h3 className="mt-4 font-semibold">Example result</h3>
-      <pre className={codeStyle}>{JSON.stringify(response, null, 2)}</pre>
+      <CodeBlock
+        className="mt-3"
+        label="Example response"
+        language="json"
+        code={JSON.stringify(response, null, 2)}
+      />
     </div>
   );
 }
 
 function EmbedCode() {
-  const [message, setMessage] = useState("");
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(snippet);
-      setMessage("Copied.");
-    } catch {
-      setMessage("Select and copy the two lines above.");
-    }
-  }
   return (
     <div className="mb-6 min-w-0">
       <p>
@@ -96,16 +96,7 @@ function EmbedCode() {
         </Link>
         . Try the local preview below.
       </p>
-      <pre className={codeStyle}>{snippet}</pre>
-      <Button
-        type="button"
-        variant="product-inline-link"
-        onClick={copy}
-        className="mt-2 min-h-11 px-0 font-semibold"
-      >
-        Copy embed code
-      </Button>{" "}
-      <span role="status">{message}</span>
+      <CodeBlock className="mt-3" label="HTML embed" language="html" code={snippet} />
     </div>
   );
 }
@@ -276,9 +267,14 @@ export default function WaitlistDemo({ initialPoints, referralPoints }) {
       ) : (
         <p className="mt-3">
           Email confirmed.{" "}
-          <button onClick={() => setMode("Referrals")} className="underline">
+          <Button
+            variant="plain"
+            size="auto"
+            onClick={() => setMode("Referrals")}
+            className="underline"
+          >
             View position
-          </button>
+          </Button>
         </p>
       )}
     </div>
@@ -298,7 +294,7 @@ export default function WaitlistDemo({ initialPoints, referralPoints }) {
           <Tabs.Tab
             key={item}
             value={item}
-            className="min-h-11 rounded-lg text-xs font-semibold data-active:bg-product-text-primary data-active:text-product-bg-surface sm:text-sm"
+            className="min-h-11 cursor-pointer rounded-lg text-xs font-semibold transition-colors hover:bg-product-bg-inset focus-visible:outline-2 focus-visible:outline-product-focus data-active:bg-product-text-primary data-active:text-product-bg-surface sm:text-sm"
           >
             {item}
           </Tabs.Tab>
@@ -354,13 +350,18 @@ export default function WaitlistDemo({ initialPoints, referralPoints }) {
                 Real rank depends on everyone’s referrals and signup order.
               </p>
               {referrals === 3 ? (
-                <Link href="/templates" className={action + " block text-center"}>
+                <Link href="/templates" className={cn(action, "block text-center")}>
                   Choose a waitlist template →
                 </Link>
               ) : (
-                <button className={action} onClick={() => setReferrals((n) => Math.min(3, n + 1))}>
+                <Button
+                  variant="plain"
+                  size="auto"
+                  className={action}
+                  onClick={() => setReferrals((n) => Math.min(3, n + 1))}
+                >
                   Simulate verified referral (+{referralPoints} pts)
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -371,9 +372,14 @@ export default function WaitlistDemo({ initialPoints, referralPoints }) {
       </Tabs.Panel>
       <div className="mt-4 flex items-center justify-between gap-2 text-xs text-product-text-secondary sm:text-sm">
         <span>Sample data only. No email is sent.</span>
-        <button className="min-h-11 shrink-0 px-2 underline" onClick={reset}>
+        <Button
+          variant="plain"
+          size="auto"
+          className="min-h-11 shrink-0 px-2 underline"
+          onClick={reset}
+        >
           Reset demo
-        </button>
+        </Button>
       </div>
     </Tabs.Root>
   );

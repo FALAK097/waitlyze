@@ -8,6 +8,7 @@ import { ChoiceSelect } from "@/components/ui/choice-select";
 import { Input } from "@/components/ui/input";
 import { getMcpClientConfigs, normalizeMcpEndpoint } from "@/lib/mcp/client-configs";
 import { trackClientEvent } from "@/lib/posthog/client";
+import { cn } from "@/lib/utils";
 
 export function McpClientSetup() {
   const [selectedClient, setSelectedClient] = useState("cursor");
@@ -91,11 +92,12 @@ export function McpClientSetup() {
             onClick={() => {
               setSelectedClient(client.id);
             }}
-            className={`flex h-9 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs transition-colors ${
+            className={cn(
+              "flex h-9 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs transition-colors",
               selectedClient === client.id
                 ? "bg-white font-semibold text-fd-foreground shadow-sm"
-                : "text-fd-muted-foreground hover:bg-white/70"
-            }`}
+                : "text-fd-muted-foreground hover:bg-white/70",
+            )}
           >
             <img src={client.iconSrc} alt="" className="size-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{client.name}</span>
@@ -103,7 +105,9 @@ export function McpClientSetup() {
         ))}
       </div>
       <div className="h-20">
-        <label className={`grid gap-2 text-sm ${activeConfig.type !== "json" ? "invisible" : ""}`}>
+        <label
+          className={cn("grid gap-2 text-sm", activeConfig.type !== "json" ? "invisible" : "")}
+        >
           Authentication
           <ChoiceSelect
             disabled={activeConfig.type !== "json"}
@@ -120,6 +124,7 @@ export function McpClientSetup() {
         {error}
       </p>
       <CodeBlock
+        language={activeConfig.type === "cli" ? "bash" : "json"}
         code={code}
         label={activeConfig.type === "cli" ? "Terminal" : "Client configuration · JSON"}
         onCopy={() =>

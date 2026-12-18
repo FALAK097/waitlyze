@@ -1,6 +1,8 @@
 import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
+import { cn } from "@/lib/utils";
+
 import SignupButton from "./signup-button";
 
 import "./final-cta.css";
@@ -9,7 +11,7 @@ export default function FinalCta({ className = "", compact = false }) {
   return (
     <section
       id="final-cta"
-      className={`wl-final-cta ${compact ? "wl-final-cta-compact" : ""} ${className}`}
+      className={cn("wl-final-cta", compact ? "wl-final-cta-compact" : "", className)}
       aria-labelledby="wl-final-cta-title"
     >
       <div className="wl-final-cta-content">

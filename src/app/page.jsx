@@ -20,9 +20,9 @@ import AskAi from "@/components/landing/ask-ai";
 import { ConnectAiButton } from "@/components/landing/connect-ai-button";
 import FAQAccordion from "@/components/landing/faq-accordion";
 import FinalCta from "@/components/landing/final-cta";
+import { FormsFeatures } from "@/components/landing/forms-features";
 
 import "@/components/landing/forms-features.css";
-import { FormsFeatures } from "@/components/landing/forms-features";
 import GitHubMark from "@/components/landing/github-mark";
 import { HeroVideo } from "@/components/landing/hero-video";
 import IntegrationsShowcase from "@/components/landing/integrations-showcase";
@@ -35,6 +35,7 @@ import { WAITLYZE_PRICING } from "@/lib/billing/pricing.mjs";
 import { getPosts, getReadingMinutes } from "@/lib/blog-source";
 import { SITE_DESCRIPTION, SITE_TITLE } from "@/lib/site-metadata";
 import { listTemplates } from "@/lib/templates/catalog.mjs";
+import { cn } from "@/lib/utils";
 
 import "./landing.css";
 
@@ -209,7 +210,9 @@ const ASSET_VER = "v=4";
 /** Renders a framed product screenshot. */
 function ProductFrame({ src, alt, tone = "mint", hero = false }) {
   return (
-    <div className={`wl-product-frame wl-frame-${tone} ${hero ? "wl-product-frame-hero" : ""}`}>
+    <div
+      className={cn("wl-product-frame", `wl-frame-${tone}`, hero ? "wl-product-frame-hero" : "")}
+    >
       <div className="wl-product-window">
         <Image
           src={src}
@@ -370,7 +373,7 @@ export default async function LandingPage() {
           <div className="wl-feature-grid">
             {featureCards.map((feature, index) => (
               <article
-                className={`wl-feature-card ${index < 2 ? "wl-feature-wide" : ""}`}
+                className={cn("wl-feature-card", index < 2 ? "wl-feature-wide" : "")}
                 key={feature.title}
               >
                 <ProductFrame src={feature.image} alt={feature.alt} tone={feature.tone} />
@@ -392,7 +395,7 @@ export default async function LandingPage() {
           <div className="wl-step-list">
             {steps.map((step, index) => (
               <article
-                className={`wl-step ${index % 2 ? "wl-step-reverse" : ""}`}
+                className={cn("wl-step", index % 2 ? "wl-step-reverse" : "")}
                 key={step.number}
               >
                 <div className="wl-step-copy">

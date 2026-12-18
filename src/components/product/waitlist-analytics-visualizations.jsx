@@ -4,6 +4,7 @@ import { useState } from "react";
 import { EvilBarRows } from "@/components/product/evil-bar-chart";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 import { number } from "./waitlist-analytics-formatters";
 
@@ -211,7 +212,7 @@ export function EmailDeliveryChart({ emails, formatDate }) {
             className="grid gap-0.5 px-4 py-3 first:border-0 [&+div]:border-s [&+div]:border-product-border-subtle"
           >
             <dt className="text-micro text-product-text-secondary">{item.label}</dt>
-            <dd className={`text-sm font-semibold tabular-nums ${item.tone}`}>
+            <dd className={cn("text-sm font-semibold tabular-nums", item.tone)}>
               {number.format(item.value)}
             </dd>
           </div>

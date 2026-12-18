@@ -15,6 +15,7 @@ import {
   isFormTemplateId,
   isTemplateId,
 } from "@/lib/templates/gallery.mjs";
+import { cn } from "@/lib/utils";
 
 export function generateStaticParams() {
   return TEMPLATE_IDS.map((id) => ({ id }));
@@ -163,7 +164,7 @@ export default async function TemplateDetailPage({ params }) {
       />
       <main id="main-content" className="scroll-mt-28">
         <section
-          className={`${containerClasses} pt-14 pb-10 md:pt-18`}
+          className={cn(containerClasses, `pt-14 pb-10 md:pt-18`)}
           aria-labelledby="template-title"
         >
           <nav aria-label="Breadcrumb">
@@ -175,7 +176,7 @@ export default async function TemplateDetailPage({ params }) {
               ← All templates
             </Link>
           </nav>
-          <p className={`${eyebrowClasses} mt-8`}>
+          <p className={cn(eyebrowClasses, `mt-8`)}>
             <span className="inline-block size-1.5 shrink-0 rounded-full bg-product-accent-solid" />{" "}
             {template.category} template
           </p>
@@ -204,7 +205,7 @@ export default async function TemplateDetailPage({ params }) {
           </div>
         </section>
 
-        <section className={`${containerClasses} pb-10`} aria-label="Template preview">
+        <section className={cn(containerClasses, `pb-10`)} aria-label="Template preview">
           <div className="overflow-hidden rounded-xl border border-product-border-subtle shadow-canvas">
             <WaitlistPageContent
               snapshot={template.snapshot}
@@ -236,7 +237,7 @@ export default async function TemplateDetailPage({ params }) {
         </section>
 
         <section
-          className={`${containerClasses} grid gap-10 pb-14 md:grid-cols-2`}
+          className={cn(containerClasses, `grid gap-10 pb-14 md:grid-cols-2`)}
           aria-label="Template details"
         >
           <div>
@@ -417,7 +418,7 @@ export default async function TemplateDetailPage({ params }) {
         </section>
 
         <section
-          className={`${containerClasses} pb-14`}
+          className={cn(containerClasses, `pb-14`)}
           aria-labelledby="related-templates-heading"
         >
           <h2
@@ -454,7 +455,10 @@ export default async function TemplateDetailPage({ params }) {
         </section>
 
         <section
-          className={`${containerClasses} flex items-center justify-between gap-8 py-14 pb-18 max-md:flex-col max-md:items-start`}
+          className={cn(
+            containerClasses,
+            `flex items-center justify-between gap-8 py-14 pb-18 max-md:flex-col max-md:items-start`,
+          )}
           aria-labelledby="template-cta-title"
         >
           <div>

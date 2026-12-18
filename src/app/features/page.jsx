@@ -7,6 +7,7 @@ import PublicShell from "@/components/landing/public-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { PRODUCT_IMAGES } from "@/lib/marketing-images.mjs";
 import { SITE_URL } from "@/lib/site-metadata";
+import { cn } from "@/lib/utils";
 
 import "../landing.css";
 
@@ -202,11 +203,21 @@ export default function FeaturesPage() {
             {featureGroups.map((group, index) => (
               <article
                 key={group.eyebrow}
-                className={`overflow-hidden rounded-2xl border border-product-border-subtle bg-product-bg-surface ${index === 0 || index === featureGroups.length - 1 ? "md:col-span-2 md:grid md:grid-cols-2" : ""}`}
+                className={cn(
+                  "overflow-hidden rounded-2xl border border-product-border-subtle bg-product-bg-surface",
+                  index === 0 || index === featureGroups.length - 1
+                    ? "md:col-span-2 md:grid md:grid-cols-2"
+                    : "",
+                )}
                 aria-labelledby={headingId(index)}
               >
                 <div
-                  className={`relative aspect-[1.65] overflow-hidden bg-product-bg-inset ${index === 0 || index === featureGroups.length - 1 ? "md:aspect-auto md:min-h-full" : ""}`}
+                  className={cn(
+                    "relative aspect-[1.65] overflow-hidden bg-product-bg-inset",
+                    index === 0 || index === featureGroups.length - 1
+                      ? "md:aspect-auto md:min-h-full"
+                      : "",
+                  )}
                 >
                   <Image
                     src={group.image}

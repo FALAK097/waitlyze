@@ -11,6 +11,7 @@ import { nameInitial } from "@/lib/name-initial.mjs";
 import { PostHogUserSync } from "@/lib/posthog/user-sync";
 import prisma from "@/lib/prisma";
 import { publicFontClasses } from "@/lib/public-fonts";
+import { cn } from "@/lib/utils";
 import { currentWorkspace } from "@/lib/workspaces/current";
 import { ReactQueryProvider } from "@/providers/query";
 
@@ -91,7 +92,7 @@ async function AppLayoutData({ children }) {
   });
 
   return (
-    <div className={`product-ui min-h-dvh bg-product-bg-page ${publicFontClasses}`}>
+    <div className={cn("product-ui min-h-dvh bg-product-bg-page", publicFontClasses)}>
       <OnboardingProvider initialOpen={onboarding?.isOnboarded === false} userName={user.name}>
         <ReactQueryProvider>
           <AppShell
@@ -119,7 +120,7 @@ async function AppLayoutData({ children }) {
 
 function AppLayoutFallback() {
   return (
-    <div className={`product-ui min-h-dvh bg-product-bg-page ${publicFontClasses}`}>
+    <div className={cn("product-ui min-h-dvh bg-product-bg-page", publicFontClasses)}>
       <main className="w-full min-w-0 px-5 py-8 md:px-8">
         <ProductContentSkeleton label="Loading your workspace" variant="table" rows={5} />
       </main>

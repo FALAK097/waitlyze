@@ -4,6 +4,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { ToolsHubDirectory } from "@/components/tools/tools-hub-directory";
 import { absoluteUrl, breadcrumbNode } from "@/lib/seo-helpers";
 import { listTools, TOOL_CATEGORIES } from "@/lib/tools/registry.mjs";
+import { cn } from "@/lib/utils";
 
 const toolCount = listTools().length;
 const toolsTitle = `${toolCount} Free Form & Waitlist Tools | Waitlyze`;
@@ -65,7 +66,7 @@ export default function LaunchLabHubPage() {
       />
 
       <main id="main-content" className="scroll-mt-24">
-        <section className={`${CONTAINER} pt-12 pb-8 md:pt-16`} aria-labelledby="tools-hub-title">
+        <section className={cn(CONTAINER, `pt-12 pb-8 md:pt-16`)} aria-labelledby="tools-hub-title">
           <div className="max-w-2xl">
             <h1
               id="tools-hub-title"
@@ -80,7 +81,7 @@ export default function LaunchLabHubPage() {
           </div>
         </section>
 
-        <div className={`${CONTAINER} pb-18`}>
+        <div className={cn(CONTAINER, `pb-18`)}>
           <ToolsHubDirectory
             categories={TOOL_CATEGORIES}
             tools={allTools.map((t) => ({
@@ -94,7 +95,7 @@ export default function LaunchLabHubPage() {
           />
         </div>
 
-        <div className={`${CONTAINER} pb-18`}>
+        <div className={cn(CONTAINER, `pb-18`)}>
           <FinalCta />
         </div>
       </main>

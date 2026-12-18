@@ -4,6 +4,7 @@ import { Loading02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useId, useState } from "react";
 
+import { CodeBlock } from "@/components/shared/code-block";
 import { ToolHandoffCta } from "@/components/tools/tool-handoff-cta";
 import {
   ToolCopyButton,
@@ -249,9 +250,12 @@ export function DnsDeliverabilityWidget({
                     </ToolStatusBadge>
                   </div>
                   <p className="mt-1 text-caption text-product-text-secondary">{chk.summary}</p>
-                  <pre className="mt-2.5 overflow-x-auto rounded-md bg-product-bg-inset/70 p-2.5 font-product-mono text-micro text-product-text-primary">
-                    <code>{chk.rawRecord}</code>
-                  </pre>
+                  <CodeBlock
+                    className="mt-2.5"
+                    code={chk.rawRecord}
+                    label="DNS record"
+                    language="text"
+                  />
                   <p className="mt-2 text-micro text-product-text-secondary">{chk.remediation}</p>
                 </div>
                 {chk.copyableFix ? (

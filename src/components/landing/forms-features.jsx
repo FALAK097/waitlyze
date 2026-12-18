@@ -18,6 +18,8 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 
+import { cn } from "@/lib/utils";
+
 const features = [
   {
     icon: WorkflowCircle01Icon,
@@ -125,7 +127,7 @@ const sharing = [
 function SharingIllustration({ mode }) {
   if (mode === "link" || mode === "domain") {
     return (
-      <div className={`wl-sharing-art wl-sharing-art-${mode}`} aria-hidden="true">
+      <div className={cn("wl-sharing-art", `wl-sharing-art-${mode}`)} aria-hidden="true">
         <HugeiconsIcon
           icon={mode === "link" ? Link01Icon : GlobeIcon}
           size={28}
@@ -143,7 +145,7 @@ function SharingIllustration({ mode }) {
   }
 
   return (
-    <div className={`wl-sharing-art wl-sharing-art-${mode}`} aria-hidden="true">
+    <div className={cn("wl-sharing-art", `wl-sharing-art-${mode}`)} aria-hidden="true">
       <div className="wl-sharing-browser">
         <div className="wl-sharing-browser-bar">
           <i />

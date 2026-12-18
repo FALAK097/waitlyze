@@ -58,7 +58,7 @@ export function LegendOverlay({
     align === "left" ? "justify-start" : align === "center" ? "justify-center" : "justify-end";
 
   return (
-    <div style={style} className={`flex items-center gap-4 select-none ${legendJustify}`}>
+    <div style={style} className={cn("flex items-center gap-4 select-none", legendJustify)}>
       {seriesKeys.map((key) => {
         const item = config[key];
         const colorsCount = item ? getColorsCount(item) : 1;
@@ -84,7 +84,10 @@ export function LegendOverlay({
           ) : (
             <div
               key={key}
-              className={`flex items-center gap-1.5 transition-opacity ${!isSelected ? "opacity-30" : ""}`}
+              className={cn(
+                "flex items-center gap-1.5 transition-opacity",
+                !isSelected ? "opacity-30" : "",
+              )}
             >
               <LegendIndicator variant={variant} dataKey={key} colorsCount={colorsCount} />
               {item?.label}

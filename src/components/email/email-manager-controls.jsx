@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export const emailManagerScope = "min-w-0 bg-white text-product-text-primary";
 export const emailManagerSplit =
@@ -30,7 +31,10 @@ export function EmailManagerRailButton({ current, children, ...props }) {
 export function EmailUnsavedNotice({ children, firstAction, secondAction, className = "" }) {
   return (
     <div
-      className={`mb-5.5 flex flex-wrap items-center gap-3 rounded-product-control bg-product-warning-bg px-4 py-3 text-caption ${className}`.trim()}
+      className={cn(
+        "mb-5.5 flex flex-wrap items-center gap-3 rounded-product-control bg-product-warning-bg px-4 py-3 text-caption",
+        className,
+      )}
       role="alert"
     >
       <span className="min-w-45 flex-1">{children}</span>

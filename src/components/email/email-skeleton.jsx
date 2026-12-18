@@ -2,6 +2,8 @@
 
 import { useParams } from "next/navigation";
 
+import { cn } from "@/lib/utils";
+
 import { EmailToolsNav } from "./email-tools-nav";
 
 const scope = "min-w-0 bg-white text-product-text-primary";
@@ -57,7 +59,7 @@ export function EmailSkeleton({ variant = "templates" }) {
           current={variant}
           action={
             variant === "broadcasts" ? (
-              <i className={`${pulse} h-10 w-32`} aria-hidden="true" />
+              <i className={cn(pulse, `h-10 w-32`)} aria-hidden="true" />
             ) : null
           }
         />
@@ -65,12 +67,12 @@ export function EmailSkeleton({ variant = "templates" }) {
           <div className="grid gap-4" aria-hidden="true">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="grid gap-1.5">
-                <i className={`${pulse} h-6 w-36`} />
-                <i className={`${pulse} h-4 w-72 max-w-full`} />
+                <i className={cn(pulse, `h-6 w-36`)} />
+                <i className={cn(pulse, `h-4 w-72 max-w-full`)} />
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {[0, 1, 2, 3].map((pill) => (
-                  <i key={pill} className={`${pulse} h-9 w-20`} />
+                  <i key={pill} className={cn(pulse, `h-9 w-20`)} />
                 ))}
               </div>
             </div>
@@ -78,10 +80,10 @@ export function EmailSkeleton({ variant = "templates" }) {
               {Array.from({ length: 8 }, (_, index) => (
                 <div key={index} className="flex items-center justify-between gap-4 py-3.5">
                   <div className="grid min-w-0 gap-1.5">
-                    <i className={`${pulse} h-4 w-48 max-w-full`} />
-                    <i className={`${pulse} h-3.5 w-64 max-w-full`} />
+                    <i className={cn(pulse, `h-4 w-48 max-w-full`)} />
+                    <i className={cn(pulse, `h-3.5 w-64 max-w-full`)} />
                   </div>
-                  <i className={`${pulse} h-6 w-20 rounded-full`} />
+                  <i className={cn(pulse, `h-6 w-20 rounded-full`)} />
                 </div>
               ))}
             </div>
@@ -96,18 +98,18 @@ export function EmailSkeleton({ variant = "templates" }) {
             <div className={skelPane}>
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="grid min-w-0 gap-1.5">
-                  <i className={`${pulse} h-6 w-48 max-w-full`} />
-                  <i className={`${pulse} h-4 w-72 max-w-full`} />
+                  <i className={cn(pulse, `h-6 w-48 max-w-full`)} />
+                  <i className={cn(pulse, `h-4 w-72 max-w-full`)} />
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <i className={`${pulse} h-10 w-24`} />
-                  {variant === "automations" ? <i className={`${pulse} h-10 w-20`} /> : null}
+                  <i className={cn(pulse, `h-10 w-24`)} />
+                  {variant === "automations" ? <i className={cn(pulse, `h-10 w-20`)} /> : null}
                 </div>
               </div>
               {config.hasTemplatePicker ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  <i className={`${pulse} h-10 w-56 max-w-full`} />
-                  <i className={`${pulse} h-10 w-28`} />
+                  <i className={cn(pulse, `h-10 w-56 max-w-full`)} />
+                  <i className={cn(pulse, `h-10 w-28`)} />
                 </div>
               ) : null}
               <div className={skelFields}>
@@ -116,31 +118,31 @@ export function EmailSkeleton({ variant = "templates" }) {
                 ))}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <i className={`${pulse} h-10 w-44`} />
-                <i className={`${pulse} h-10 w-28`} />
+                <i className={cn(pulse, `h-10 w-44`)} />
+                <i className={cn(pulse, `h-10 w-28`)} />
               </div>
               <i className={skelCanvas} />
               <div className="flex flex-wrap items-center justify-between gap-3.5">
                 <div className="flex flex-wrap gap-1.5">
                   {[0, 1, 2, 3].map((chip) => (
-                    <i key={chip} className={`${pulse} h-7 w-24`} />
+                    <i key={chip} className={cn(pulse, `h-7 w-24`)} />
                   ))}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <i className={`${pulse} h-10 w-44 max-w-full`} />
-                  <i className={`${pulse} h-10 w-24`} />
+                  <i className={cn(pulse, `h-10 w-44 max-w-full`)} />
+                  <i className={cn(pulse, `h-10 w-24`)} />
                 </div>
               </div>
               {config.hasRecipients ? (
                 <div className="grid gap-3 rounded-lg border border-product-border-subtle p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <i className={`${pulse} h-10 w-52 max-w-full`} />
-                      <i className={`${pulse} h-6 w-24 rounded-full`} />
+                      <i className={cn(pulse, `h-10 w-52 max-w-full`)} />
+                      <i className={cn(pulse, `h-6 w-24 rounded-full`)} />
                     </div>
-                    <i className={`${pulse} h-10 w-36`} />
+                    <i className={cn(pulse, `h-10 w-36`)} />
                   </div>
-                  <i className={`${pulse} h-4 w-80 max-w-full`} />
+                  <i className={cn(pulse, `h-4 w-80 max-w-full`)} />
                 </div>
               ) : null}
             </div>

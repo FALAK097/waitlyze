@@ -78,6 +78,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { EXPORT_COLUMNS, IMPORT_TEMPLATE_CSV } from "@/lib/audience-query.mjs";
 import { dashboardQueryKeys } from "@/lib/dashboard-query-keys";
 import { formatProductDate } from "@/lib/product-date.mjs";
+import { cn } from "@/lib/utils";
 
 import { ApplicationReview } from "./application-review";
 import { ResponseViews } from "./response-views";
@@ -963,7 +964,7 @@ export function AudienceTable({
               cell: ({ getValue }) => {
                 const verified = Boolean(getValue());
                 return (
-                  <span className={`product-status ${verified ? "product-status-success" : ""}`}>
+                  <span className={cn("product-status", verified ? "product-status-success" : "")}>
                     <span aria-hidden="true">{verified ? "●" : "○"}</span>
                     {verified ? "Verified" : "Needs confirmation"}
                   </span>
@@ -981,7 +982,10 @@ export function AudienceTable({
           const failed = label === "Failed";
           return (
             <span
-              className={`inline-flex items-center gap-1.5 text-xs ${failed ? "text-product-danger-text" : "text-product-text-secondary"}`}
+              className={cn(
+                "inline-flex items-center gap-1.5 text-xs",
+                failed ? "text-product-danger-text" : "text-product-text-secondary",
+              )}
               title={`Confirmation email: ${label}`}
             >
               <HugeiconsIcon icon={Mail01Icon} size={15} aria-hidden="true" />
@@ -1335,7 +1339,10 @@ export function AudienceTable({
                         <TableHead
                           key={header.id}
                           scope="col"
-                          className={`font-medium ${header.column.columnDef.meta?.className || ""}`}
+                          className={cn(
+                            "font-medium",
+                            header.column.columnDef.meta?.className || "",
+                          )}
                         >
                           {flexRender(header.column.columnDef.header, header.getContext())}
                         </TableHead>
@@ -1402,7 +1409,7 @@ export function AudienceTable({
                         <TableRow aria-hidden="true" key={row}>
                           {columns.map((column, colIdx) => (
                             <TableCell
-                              className={`h-14 ${column.meta?.className || ""}`}
+                              className={cn("h-14", column.meta?.className || "")}
                               key={column.id || colIdx}
                             >
                               <i

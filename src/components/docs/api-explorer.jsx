@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 
+import { CodeBlock } from "@/components/shared/code-block";
+import { Button } from "@/components/ui/button";
+
 export function ApiExplorer() {
   const [result, setResult] = useState("");
   const [pending, setPending] = useState(false);
@@ -27,25 +30,21 @@ export function ApiExplorer() {
 
   return (
     <div className="not-prose my-4 min-w-0">
-      <button
+      <Button
+        variant="plain"
+        size="auto"
         type="button"
         disabled={pending}
         onClick={inspectApi}
         className="rounded-lg bg-fd-primary px-4 py-2 text-sm font-medium text-fd-primary-foreground disabled:opacity-60"
       >
         {pending ? "Loading…" : "Run GET /openapi.json"}
-      </button>
+      </Button>
       <p role="status" className="sr-only">
         {result.split("\n")[0]}
       </p>
       {result && (
-        <pre
-          tabIndex={0}
-          aria-label="API operations"
-          className="mt-3 max-h-64 overflow-auto rounded-lg bg-fd-muted p-4 text-sm"
-        >
-          {result}
-        </pre>
+        <CodeBlock className="mt-3" code={result} label="API operations" language="text" />
       )}
     </div>
   );

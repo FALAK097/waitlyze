@@ -28,6 +28,7 @@ import {
 import { applySeedVars } from "@/lib/email/preview-vars.mjs";
 import { emailStatusLabel } from "@/lib/emails/status-label.mjs";
 import { formatProductDate } from "@/lib/product-date.mjs";
+import { cn } from "@/lib/utils";
 
 import { EmailCanvas } from "./email-canvas";
 import {
@@ -376,7 +377,7 @@ function DeliverySummary({ selected }) {
           srcDoc={selected.renderedHtml}
         />
       ) : (
-        <p className={`${hint} whitespace-pre-line`}>{selected.body}</p>
+        <p className={cn(hint, `whitespace-pre-line`)}>{selected.body}</p>
       )}
     </>
   );
