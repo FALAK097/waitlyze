@@ -5,7 +5,7 @@
   "description": "Cron worker: drains the email outbox and pending webhook deliveries via the app's internal route.",
   "type": "module",
   "dependencies": {
-    "wrangler": "^4.152.0"
+    "wrangler": "^4.173.1"
   },
   "packageManager": "pnpm@11.5.0"
 }
