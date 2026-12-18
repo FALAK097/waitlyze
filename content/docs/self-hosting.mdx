@@ -18,7 +18,9 @@ pnpm install --frozen-lockfile
 cp .env.example .env
 ```
 
-Set the local database path and site URL in `.env`. Generate fresh authentication and unsubscribe secrets. Configure sign-in and the required object storage variables using the comments in that file. Keep credentials private.
+Set the local database path and site URL in `.env`. Generate fresh authentication and unsubscribe secrets. Generate a stable base64-encoded 32-byte `WEBHOOK_SECRET_ENCRYPTION_KEY` with `openssl rand -base64 32`; replace the example value before configuring senders or integrations. Keep this key backed up because encrypted integration credentials depend on it.
+
+`OUTBOX_DISPATCH_SECRET` is empty by default. Leave it empty unless you configure and run the internal email-outbox scheduler or changelog broadcast route; an empty value disables those routes. If you enable them, set a fresh random secret and configure the scheduler with the same value before exposing the instance. Never use the example placeholder as a deployed credential. Configure sign-in and the required object storage variables using the comments in `.env.example`. Keep credentials private.
 
 ```sh
 pnpm db:bootstrap

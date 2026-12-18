@@ -24,7 +24,9 @@ curl --request POST "$WAITLYZE_URL/api/waitlist" \
 
 ## Response
 
-A successful response includes the signup's position, verification state, referral link, and reward summary. See the [API reference](/docs/api/reference) for all supported endpoints and authentication rules.
+A successful response can include the signup's position, verification state, referral link, and reward summary.
+
+Free workspaces also return a successful response after reaching the monthly visibility limit. The signup is collected, but its details are hidden. The response contains `data: { collected: true, hidden: true }` and omits position, verification, referral, and reward fields. Handle `hidden: true` explicitly. Don't assume those fields exist. See the [API reference](/docs/api/reference) for supported endpoints and authentication rules.
 
 ## Troubleshoot signup errors
 
