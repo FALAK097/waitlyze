@@ -233,13 +233,12 @@ export function FieldSettings({ field, update, isForm }) {
         <SelectField
           label="Scale range"
           value={`${scaleMin}-${scaleMax}`}
-          options={[
-            { id: "1-5", label: "1 to 5" },
-            { id: "1-7", label: "1 to 7" },
-            { id: "1-10", label: "1 to 10" },
-            { id: "0-5", label: "0 to 5" },
-            { id: "0-10", label: "0 to 10" },
-          ]}
+          options={Array.from({ length: 10 }, (_, min) =>
+            Array.from({ length: 10 - min }, (_, offset) => {
+              const max = min + offset + 1;
+              return { id: `${min}-${max}`, label: `${min} to ${max}` };
+            }),
+          ).flat()}
           onChange={(range) => {
             const [lo, hi] = range.split("-").map(Number);
             update({ min: lo, max: hi });
