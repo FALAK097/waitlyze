@@ -3,8 +3,9 @@ import Link from "next/link";
 import LegalDocument from "@/components/landing/legal-document";
 
 export const metadata = {
-  title: "Support",
-  description: "Get help with Waitlyze accounts, campaigns, billing, and integrations.",
+  title: { absolute: "Waitlyze Support: Account, Billing & Integration Help" },
+  description:
+    "Get help with Waitlyze accounts, waitlists, forms, billing, integrations, and AI clients. Contact support and learn what details help us investigate an issue.",
   alternates: {
     canonical: "/support",
     types: { "text/markdown": [{ url: "/support.md", title: "Waitlyze Support (Markdown)" }] },
@@ -12,8 +13,9 @@ export const metadata = {
   openGraph: {
     type: "website",
     url: "/support",
-    title: "Support | Waitlyze",
-    description: "Get help with Waitlyze accounts, campaigns, billing, and integrations.",
+    title: "Waitlyze Support: Account, Billing & Integration Help",
+    description:
+      "Get help with Waitlyze accounts, waitlists, forms, billing, integrations, and AI clients. Contact support and learn what details help us investigate an issue.",
     images: ["/opengraph-image"],
   },
 };

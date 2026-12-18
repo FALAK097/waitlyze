@@ -22,8 +22,8 @@ export async function generateMetadata({ params }) {
   const { tag: slug } = await params;
   const tag = findTag(slug);
   if (!tag) return { title: "Topic not found" };
-  const title = `${tag.name} guides | Waitlyze Blog`;
-  const description = `Waitlyze articles about ${tag.name.toLowerCase()}: practical waitlist and launch guidance you can apply today.`;
+  const title = `${tag.name} Waitlist & Launch Guides | Waitlyze Blog`;
+  const description = `Read Waitlyze ${tag.name.toLowerCase()} guides for launch planning, with practical advice on audience growth, conversion, and turning early interest into customers.`;
   return {
     title: { absolute: title },
     description,

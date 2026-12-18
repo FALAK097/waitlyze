@@ -11,7 +11,7 @@ const GITHUB_URL = "https://github.com/FALAK097/waitlyze";
 const FOUNDER_URL = "https://falakgala.dev";
 
 export const metadata = {
-  title: "About",
+  title: { absolute: "About Waitlyze: Open-Source Waitlist & Form Builder" },
   description:
     "Waitlyze is an open-source form builder and waitlist platform built by Falak Gala for founders and teams who want to collect responses and grow an audience.",
   alternates: {
@@ -22,13 +22,15 @@ export const metadata = {
     type: "website",
     url: "/about",
     title: "About Waitlyze",
-    description: "Why Waitlyze exists, who it is for, and how the open-source product is built.",
+    description:
+      "Meet Waitlyze, an open-source platform for building waitlists and forms, growing through referrals, and understanding launch audiences.",
     images: ["/opengraph-image"],
   },
   twitter: {
     card: "summary_large_image",
     title: "About Waitlyze",
-    description: "Why Waitlyze exists, who it is for, and how the open-source product is built.",
+    description:
+      "Meet Waitlyze, an open-source platform for building waitlists and forms, growing through referrals, and understanding launch audiences.",
     images: ["/opengraph-image"],
   },
 };

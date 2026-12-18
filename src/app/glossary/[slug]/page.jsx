@@ -21,9 +21,14 @@ export async function generateMetadata({ params }) {
   const item = getGlossaryTerm(slug);
   if (!item) return {};
   const path = `/glossary/${item.slug}`;
+  const description =
+    item.shortDefinition.length < 120
+      ? `${item.shortDefinition} ${item.details}`.slice(0, 160).replace(/\s+\S*$/, "")
+      : item.shortDefinition;
+  const title = `What Is ${item.term}? Definition and Examples | Waitlyze Glossary`;
   return {
-    title: { absolute: `What Is ${item.term}? | Waitlyze Glossary` },
-    description: item.shortDefinition,
+    title: { absolute: title },
+    description,
     alternates: {
       canonical: path,
       types: {
@@ -33,14 +38,14 @@ export async function generateMetadata({ params }) {
     openGraph: {
       type: "article",
       url: path,
-      title: `What Is ${item.term}? | Waitlyze Glossary`,
-      description: item.shortDefinition,
+      title,
+      description,
       images: ["/opengraph-image"],
     },
     twitter: {
       card: "summary_large_image",
-      title: `What Is ${item.term}? | Waitlyze Glossary`,
-      description: item.shortDefinition,
+      title,
+      description,
       images: ["/opengraph-image"],
     },
   };
