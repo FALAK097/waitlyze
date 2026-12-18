@@ -1,9 +1,9 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { after } from "next/server";
 
 import { reserveSignupVisibilitySlots } from "../billing/audience-visibility.mjs";
-import { isUniqueConstraintError } from "../db/sqlite-helpers.mjs";
+import { isUniqueConstraintError, runAtomicSqlBatch, toSqliteIso } from "../db/sqlite-helpers.mjs";
 import {
   CustomerSenderNotConnectedError,
   hasCustomerEmailSender,
@@ -79,7 +79,7 @@ function resolveEndingScreen(formConfig, endingId, status) {
   return ending || null;
 }
 
-function buildRedirectContext(rawEmail, phone, hiddenFields, answers) {
+function buildRedirectContext(rawEmail, phone, hiddenFields, answers, logic) {
   const ctx = {
     email: rawEmail || "",
     phone: phone || "",
@@ -88,6 +88,8 @@ function buildRedirectContext(rawEmail, phone, hiddenFields, answers) {
   for (const ans of answers || []) {
     if (ans?.id) ctx[ans.id] = ans.value;
   }
+  ctx.score = String(logic?.bonusPoints ?? 0);
+  ctx.tags = Array.isArray(logic?.tags) ? logic.tags.join(",") : "";
   return ctx;
 }
 
@@ -303,6 +305,7 @@ export async function createCampaignSignup(
 
   let signUp;
   let resolvedKind = "WAITLIST";
+  let resolvedPolicy = "unique_email";
   let formConfigRef = null;
   let reservedWorkspace;
   let flowHash;
@@ -351,6 +354,7 @@ export async function createCampaignSignup(
     const formConfig = publishedSnapshot.data.form;
     formConfigRef = formConfig;
     const policy = resolvedSubmissionPolicy(formConfig, waitlist);
+    resolvedPolicy = policy;
     const rawEmail = typeof input.email === "string" ? input.email.trim() : "";
     const emailOptional =
       policy === "anonymous" ||
@@ -368,7 +372,11 @@ export async function createCampaignSignup(
     }
 
     const activeSubmissions = await db.signUp.count({
-      where: { waitListId: input.waitListId, submissionStatus: { not: "PARTIAL" } },
+      where: {
+        waitListId: input.waitListId,
+        canceledAt: null,
+        submissionStatus: { not: "PARTIAL" },
+      },
     });
     const lifecycle = checkFormLifecycle(formConfig, activeSubmissions, now);
     if (!lifecycle.open) {
@@ -416,6 +424,7 @@ export async function createCampaignSignup(
       input.phone,
       hiddenFields,
       fieldsResult.answers,
+      logic,
     );
     const pipedRedirectUrl = interpolateRedirectUrl(formConfig, redirectContext);
 
@@ -684,24 +693,8 @@ export async function createCampaignSignup(
           analyticsEvents = verifiedResult.analyticsEvents;
         }
 
-        if (
-          formConfig.sendRespondentReceipt &&
-          rawEmail &&
-          !requiresVerification &&
-          (await hasCustomerEmailSender(db, { workspaceId, waitListId: input.waitListId }))
-        ) {
-          try {
-            await db.outboxEvent.create({
-              data: {
-                eventKey: `form.receipt:${createdSignup.id}`,
-                type: "FORM_SUBMISSION_RECEIPT_REQUESTED",
-                waitListId: input.waitListId,
-                payload: { signUpId: createdSignup.id, waitListId: input.waitListId },
-              },
-            });
-          } catch (error) {
-            if (!isUniqueConstraintError(error)) throw error;
-          }
+        if (formConfig.sendRespondentReceipt && rawEmail && !requiresVerification) {
+          await queueReceipt(db, createdSignup.id, input.waitListId, workspaceId);
         }
 
         const created = await db.signUp.findUnique({
@@ -734,25 +727,30 @@ export async function createCampaignSignup(
         },
         data: { monthlySignupUsageCount: { decrement: 1 }, signupUsageCount: { decrement: 1 } },
       });
-    if (
-      candidateAnswers &&
-      (await capacityConflict(error, db, input.waitListId, formConfigRef, candidateAnswers))
-    )
-      throw new Error("CHOICE_FULL");
+    const isCapError =
+      formConfigRef?.lifecycle?.maxSubmissions &&
+      (String(error).includes("FORM_CAP_REACHED") ||
+        error?.code === "P2003" ||
+        /constraint/i.test(String(error)));
+    const isUnique = isUniqueConstraintError(error);
     if (
       flowHash &&
-      isUniqueConstraintError(error) &&
+      isUnique &&
       (await db.signUp.findUnique({ where: { flowHash }, select: { id: true } }))
-    )
+    ) {
       throw new TypeError("This response was already submitted.");
-    if (!isUniqueConstraintError(error)) throw error;
+    }
     const committed =
-      typeof input.email === "string" && input.email.trim()
+      (isUnique ||
+        (resolvedPolicy === "unique_email" &&
+          (isCapError || String(error).includes("CHOICE_FULL")))) &&
+      typeof input.email === "string" &&
+      input.email.trim()
         ? await findSignupByEmail(db, input.waitListId, input.email, {
             referrals: { select: { id: true } },
           })
         : null;
-    if (committed?.uniqueUserId === input.uniqueUserId) {
+    if (committed && input.uniqueUserId && committed.uniqueUserId === input.uniqueUserId) {
       const cfg = formConfigRef || (await getPublishedFormConfig(db, input.waitListId));
       signUp = {
         ...committed,
@@ -760,8 +758,27 @@ export async function createCampaignSignup(
         redirectUrl: resolveSuccessRedirect(cfg),
         endingScreen: resolveEndingScreen(cfg, committed.endingId, committed.submissionStatus),
       };
-    } else if (committed) throw new DuplicateSignupError();
-    else throw error;
+    } else {
+      if (isCapError) {
+        const count = await db.signUp.count({
+          where: {
+            waitListId: input.waitListId,
+            canceledAt: null,
+            submissionStatus: { not: "PARTIAL" },
+          },
+        });
+        const lifecycle = checkFormLifecycle(formConfigRef, count, now);
+        if (!lifecycle.open) throw new FormClosedError(lifecycle);
+      }
+      if (
+        candidateAnswers &&
+        (await capacityConflict(error, db, input.waitListId, formConfigRef, candidateAnswers))
+      )
+        throw new Error("CHOICE_FULL");
+      if (!isUnique) throw error;
+      if (committed) throw new DuplicateSignupError();
+      throw error;
+    }
   }
 
   let rank;
@@ -796,35 +813,104 @@ export async function createCampaignSignup(
   return { ...publicSignUp, rank, rewardSummary };
 }
 
+async function queueReceipt(db, signUpId, waitListId, workspaceId) {
+  if (!(await hasCustomerEmailSender(db, { workspaceId, waitListId }))) return;
+  try {
+    await db.outboxEvent.create({
+      data: {
+        eventKey: `form.receipt:${signUpId}`,
+        type: "FORM_SUBMISSION_RECEIPT_REQUESTED",
+        waitListId,
+        payload: { signUpId, waitListId },
+      },
+    });
+  } catch (error) {
+    if (!isUniqueConstraintError(error)) throw error;
+  }
+}
+
 export async function verifyCampaignSignup(db, token, { now = new Date() } = {}) {
   if (typeof token !== "string" || token.length < 32 || token.length > 128) return false;
   const verification = await db.signUpVerification.findUnique({
     where: { tokenHash: tokenDigest(token) },
-    select: { id: true, signUpId: true, expiresAt: true, usedAt: true },
-  });
-  if (!verification || verification.usedAt || verification.expiresAt <= now) return false;
-
-  const claimed = await db.signUpVerification.updateMany({
-    where: { id: verification.id, usedAt: null, expiresAt: { gt: now } },
-    data: { usedAt: now },
-  });
-  if (claimed.count !== 1) return false;
-
-  await db.signUp.updateMany({
-    where: { id: verification.signUpId, verifiedAt: null },
-    data: { verifiedAt: now },
-  });
-  const signup = await db.signUp.findUnique({
-    where: { id: verification.signUpId },
     select: {
       id: true,
-      waitListId: true,
-      ipAddress: true,
-      emailNormalized: true,
-      qualificationScore: true,
+      signUpId: true,
+      expiresAt: true,
+      usedAt: true,
+      signUp: {
+        select: {
+          id: true,
+          waitListId: true,
+          ipAddress: true,
+          emailNormalized: true,
+          qualificationScore: true,
+          waitList: { select: { workspaceId: true, kind: true } },
+        },
+      },
     },
   });
-  if (!signup) return false;
+  if (
+    !verification ||
+    verification.usedAt ||
+    verification.expiresAt <= now ||
+    !verification.signUp
+  ) {
+    return false;
+  }
+
+  const signup = verification.signUp;
+  let shouldQueueReceipt = false;
+  if (signup.waitList?.kind === "FORM" && signup.emailNormalized) {
+    const config = await getPublishedFormConfig(db, signup.waitListId);
+    if (config?.sendRespondentReceipt) {
+      shouldQueueReceipt = await hasCustomerEmailSender(db, {
+        workspaceId: signup.waitList.workspaceId,
+        waitListId: signup.waitListId,
+      });
+    }
+  }
+
+  const nowIso = toSqliteIso(now);
+  const receiptKey = `form.receipt:${signup.id}`;
+  const statements = [
+    {
+      sql: `UPDATE "sign_up_verifications"
+            SET "usedAt" = ?
+            WHERE "id" = ? AND "usedAt" IS NULL AND julianday("expiresAt") > julianday(?)`,
+      params: [nowIso, verification.id, nowIso],
+    },
+    {
+      sql: `UPDATE "sign_ups"
+            SET "verifiedAt" = ?
+            WHERE "id" = ? AND "verifiedAt" IS NULL
+              AND EXISTS (SELECT 1 FROM "sign_up_verifications" WHERE "id" = ? AND "usedAt" = ?)`,
+      params: [nowIso, verification.signUpId, verification.id, nowIso],
+    },
+    ...(shouldQueueReceipt
+      ? [
+          {
+            sql: `INSERT INTO "outbox_events"
+                    ("id", "eventKey", "type", "payload", "status", "attempts", "availableAt", "createdAt", "waitListId")
+                  SELECT ?, ?, 'FORM_SUBMISSION_RECEIPT_REQUESTED', ?, 'PENDING', 0, ?, ?, ?
+                  WHERE EXISTS (SELECT 1 FROM "sign_up_verifications" WHERE "id" = ? AND "usedAt" = ?)
+                  ON CONFLICT("eventKey") DO NOTHING`,
+            params: [
+              randomUUID(),
+              receiptKey,
+              JSON.stringify({ signUpId: signup.id, waitListId: signup.waitListId }),
+              nowIso,
+              nowIso,
+              signup.waitListId,
+              verification.id,
+              nowIso,
+            ],
+          },
+        ]
+      : []),
+  ];
+  const [claimResult] = await runAtomicSqlBatch(db, statements);
+  if (claimResult.changes !== 1) return false;
 
   const { chatUnlocks, analyticsEvents } = await recordVerifiedSignup(db, signup, now);
   await queueVerifiedChatNotifications(db, {

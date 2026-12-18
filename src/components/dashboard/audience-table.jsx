@@ -249,9 +249,7 @@ export function AudienceTable({
   const loading = isFetching || (isPending && !error);
   const [sheet, setSheet] = useState(null);
   const [exporting, setExporting] = useState(false);
-  const [exportColumns, setExportColumns] = useState(() =>
-    projectColumns(waitlist.kind).map((column) => column.key),
-  );
+  const [selectedExportColumns, setExportColumns] = useState(null);
   const [visibleCustomIds, setVisibleCustomIds] = useState(() =>
     waitlist.kind === "FORM" && Array.isArray(waitlist.formFieldDefs)
       ? waitlist.formFieldDefs.slice(0, 2).map((def) => def.id)
@@ -296,6 +294,7 @@ export function AudienceTable({
     ],
     [formFieldDefs, waitlist.kind],
   );
+  const exportColumns = selectedExportColumns ?? allExportColumns.map((column) => column.key);
   const activeCustomFieldDefs = useMemo(
     () => visibleCustomIds.map((id) => formFieldDefs.find((f) => f.id === id)).filter(Boolean),
     [formFieldDefs, visibleCustomIds],
@@ -694,14 +693,16 @@ export function AudienceTable({
               )}
               {isForm && (
                 <span className="order-last grid w-full gap-1 px-1 text-xs text-product-text-secondary sm:hidden">
-                  {row.original.customFields
-                    ?.filter((e) => e.value && e.value.length !== 0)
-                    .slice(0, 2)
-                    .map((e) => (
-                      <span className="truncate" key={e.id}>
-                        {e.label || e.id} · {formatCellPreview(e.value)}
+                  {activeCustomFieldDefs.slice(0, 2).map((field) => {
+                    const answer = Array.isArray(row.original.customFields)
+                      ? row.original.customFields.find((entry) => entry.id === field.id)
+                      : null;
+                    return (
+                      <span className="truncate" key={field.id}>
+                        {field.label} · {formatCellPreview(answer?.value)}
                       </span>
-                    ))}
+                    );
+                  })}
                 </span>
               )}
               {email ? (
@@ -1697,7 +1698,11 @@ export function AudienceTable({
                         Revoke edit link
                       </Button>
                     )}
-                    <FormResponsesDrawerSection profile={profile} fieldDefs={formFieldDefs} />
+                    <FormResponsesDrawerSection
+                      projectName={waitlist.name}
+                      profile={profile}
+                      fieldDefs={formFieldDefs}
+                    />
                   </div>
                 </>
               )}
@@ -1739,10 +1744,11 @@ export function AudienceTable({
                           checked={exportColumns.includes(column.key)}
                           onCheckedChange={(checked) =>
                             setExportColumns((current) => {
+                              const selected = current ?? exportColumns;
                               const next = new Set(
                                 checked
-                                  ? [...current, column.key]
-                                  : current.filter((key) => key !== column.key),
+                                  ? [...selected, column.key]
+                                  : selected.filter((key) => key !== column.key),
                               );
                               return allExportColumns
                                 .map((item) => item.key)

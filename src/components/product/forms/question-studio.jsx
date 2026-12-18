@@ -173,30 +173,54 @@ export function EditableText({ label, value, onChange, onEnter, multiline = fals
   );
 }
 
-export function OptionList({ options, onChange }) {
+function CommittedOption({ value, onChange, onEnter, ...props }) {
+  const [draft, setDraft] = useState(value);
+  return (
+    <EditableText
+      {...props}
+      value={draft}
+      onChange={setDraft}
+      onBlur={() => onChange(draft.trim())}
+      onEnter={() => {
+        onEnter?.(draft.trim());
+      }}
+    />
+  );
+}
+
+export function OptionList({
+  options,
+  onChange,
+  minOptions = 1,
+  maxOptions = 40,
+  commitOnBlur = false,
+}) {
   const list = useRef(null);
-  function add(index) {
-    if (options.length >= 40) return;
-    onChange(options.toSpliced(index, 0, `Option ${options.length + 1}`));
+  const OptionInput = commitOnBlur ? CommittedOption : EditableText;
+  function add(index, base = options) {
+    if (base.length >= maxOptions) return;
+    let n = 1;
+    while (base.includes(`Option ${n}`)) n += 1;
+    onChange(base.toSpliced(index, 0, `Option ${n}`));
     requestAnimationFrame(() => list.current?.querySelectorAll("input")[index]?.select());
   }
   return (
     <div ref={list} className="grid gap-2">
       <span className="text-caption font-semibold">Choices</span>
       {options.map((option, index) => (
-        <div key={index} className="flex items-center gap-2">
-          <EditableText
+        <div key={commitOnBlur ? option : index} className="flex items-center gap-2">
+          <OptionInput
             label={`Option ${index + 1}`}
             value={option}
             maxLength={100}
             onChange={(value) => onChange(options.with(index, value))}
-            onEnter={() => add(index + 1)}
+            onEnter={(value) => add(index + 1, commitOnBlur ? options.with(index, value) : options)}
           />
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            disabled={options.length === 1}
+            disabled={options.length <= minOptions}
             aria-label={`Remove option ${index + 1}`}
             onClick={() => onChange(options.toSpliced(index, 1))}
           >
@@ -208,7 +232,7 @@ export function OptionList({ options, onChange }) {
         type="button"
         variant="outline"
         size="sm"
-        disabled={options.length >= 40}
+        disabled={options.length >= maxOptions}
         onClick={() => add(options.length)}
       >
         Add option

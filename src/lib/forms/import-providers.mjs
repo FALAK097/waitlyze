@@ -1,4 +1,4 @@
-import { ImportError, scaleField } from "./typeform-import.mjs";
+import { ImportError, linearScaleField, scaleField } from "./typeform-import.mjs";
 
 export const providers = {
   googleforms: {
@@ -97,11 +97,16 @@ const types = {
   date: "date",
   inputdate: "date",
   datepicker: "date",
+  time: "time",
+  inputtime: "time",
+  timepicker: "time",
   datetime: null,
   starrating: "rating",
   rating: "rating",
   opinionscale: "scale",
   linearscale: "scale",
+  ranking: "ranking",
+  rank: "ranking",
   fileupload: "file",
   inputfile: "file",
   multiline: "textarea",
@@ -288,13 +293,15 @@ export function convertProvider(format, raw) {
       !type ||
       type === "email" ||
       !label ||
-      (["select", "multiselect"].includes(type) && !options.length)
+      (["select", "multiselect"].includes(type) && !options.length) ||
+      (type === "ranking" &&
+        (options.length < 2 || options.length > 15 || new Set(options).size !== options.length))
     ) {
       unsupported.push(label || "Question " + (index + 1));
       continue;
     }
     const field = { id: "q" + (index + 1), step, type, label, required };
-    if (type === "select" || type === "multiselect") field.options = options;
+    if (type === "select" || type === "multiselect" || type === "ranking") field.options = options;
     const placeholder = plain(q.placeholder ?? q.properties?.placeholder);
     if (placeholder) field.placeholder = placeholder.slice(0, 120);
     if (type === "number") {
@@ -305,12 +312,19 @@ export function convertProvider(format, raw) {
       }
     }
     if (type === "yesno") Object.assign(field, { type: "select", options: ["Yes", "No"] });
-    if (type === "scale" || type === "rating")
+    if (type === "rating")
       Object.assign(
         field,
-        scaleField(
-          Number(q.min ?? (type === "rating" ? 1 : 0)),
-          Number(q.max ?? q.steps ?? q.maxRating ?? (type === "rating" ? 5 : 10)),
+        scaleField(Number(q.min ?? 1), Number(q.max ?? q.steps ?? q.maxRating ?? 5)),
+      );
+    if (type === "scale")
+      Object.assign(
+        field,
+        linearScaleField(
+          Number(q.min ?? 0),
+          Number(q.max ?? q.steps ?? q.maxRating ?? 10),
+          q.lowLabel ?? q.properties?.labels?.left,
+          q.highLabel ?? q.properties?.labels?.right,
         ),
       );
     questions.push(field);

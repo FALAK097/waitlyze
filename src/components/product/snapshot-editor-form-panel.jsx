@@ -11,8 +11,10 @@ import { CountryMultiSelect } from "@/components/reui/country-multi-select";
 import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Disclosure as DisclosurePanel } from "@/components/ui/disclosure";
+import { ruleConditions } from "@/lib/campaigns/logic-review.mjs";
 import { portableForm } from "@/lib/forms/portable.mjs";
 
+import { AnswerPicker } from "./forms/answer-picker";
 import { EndingsEditor } from "./forms/endings-editor";
 import { FieldSettings, defaultGroup } from "./forms/field-settings";
 import { LifecycleEditor } from "./forms/lifecycle-editor";
@@ -42,8 +44,11 @@ export const FIELD_TYPES = [
   { id: "checkbox", label: "Checkbox" },
   { id: "consent", label: "Legal consent checkbox" },
   { id: "rating", label: "Star rating" },
+  { id: "scale", label: "Opinion scale" },
   { id: "nps", label: "NPS scale (0–10)" },
+  { id: "ranking", label: "Ranking" },
   { id: "date", label: "Date" },
+  { id: "time", label: "Time" },
   { id: "daterange", label: "Date range" },
   { id: "address", label: "Address" },
   { id: "group", label: "Repeating group" },
@@ -104,6 +109,7 @@ function Disclosure({ title, count, defaultOpen = false, children }) {
  * Form builder inspector panel supporting waitlists, classic, multi-step, and conversational forms.
  */
 export function FormPanel({
+  projectId,
   form,
   update,
   kind = "WAITLIST",
@@ -207,6 +213,15 @@ export function FormPanel({
                 label="Show progress bar"
                 checked={form.showProgressBar !== false}
                 onChange={(showProgressBar) => update({ showProgressBar })}
+              />
+            )}
+
+            {presentationMode === "conversational" && (
+              <Toggle
+                label="Auto-advance on single choice"
+                checked={form.autoAdvance === true}
+                hint="Moves to the next question right after a respondent picks a choice, rating, scale, or NPS score."
+                onChange={(autoAdvance) => update({ autoAdvance })}
               />
             )}
 
@@ -429,7 +444,9 @@ export function FormPanel({
                       size="icon-sm"
                       aria-label={`Remove ${field.label || `field ${index + 1}`}`}
                       when={logicRules.some(
-                        (rule) => rule.fieldId === field.id || rule.targetId === field.id,
+                        (rule) =>
+                          rule.targetId === field.id ||
+                          ruleConditions(rule).some((c) => c.fieldId === field.id),
                       )}
                       title="Remove this question?"
                       description="Some rules use this question. Review those rules before publishing."
@@ -454,6 +471,15 @@ export function FormPanel({
                   onChange={(label) => updateField(field.id, { label })}
                 />
 
+                {kind === "FORM" && field.type !== "hidden" && (
+                  <AnswerPicker
+                    form={form}
+                    targetId={field.id}
+                    value={field.label}
+                    limit={140}
+                    onChange={(label) => updateField(field.id, { label })}
+                  />
+                )}
                 <SelectField
                   label="Type"
                   value={field.type}
@@ -463,6 +489,19 @@ export function FormPanel({
                       type: nextType,
                       capacities: ["select", "multiselect"].includes(nextType)
                         ? field.capacities
+                        : undefined,
+                      allowOther: ["select", "multiselect"].includes(nextType)
+                        ? field.allowOther
+                        : undefined,
+                      otherLabel: ["select", "multiselect"].includes(nextType)
+                        ? field.otherLabel
+                        : undefined,
+                      randomizeOptions: ["select", "multiselect", "ranking"].includes(nextType)
+                        ? field.randomizeOptions
+                        : undefined,
+                      lowLabel: ["scale", "rating"].includes(nextType) ? field.lowLabel : undefined,
+                      highLabel: ["scale", "rating"].includes(nextType)
+                        ? field.highLabel
                         : undefined,
                       validation: undefined,
                       maxLength: undefined,
@@ -474,9 +513,30 @@ export function FormPanel({
                     ) {
                       patch.options = ["Option 1", "Option 2"];
                     }
+                    if (nextType === "ranking") {
+                      patch.optionKeys = undefined;
+                      patch.options =
+                        Array.isArray(field.options) && field.options.length >= 2
+                          ? field.options.slice(0, 15)
+                          : ["Option 1", "Option 2", "Option 3"];
+                    }
                     if (nextType === "rating") {
                       patch.min = 1;
                       patch.max = field.max && field.max <= 10 ? field.max : 5;
+                    }
+                    if (nextType === "scale") {
+                      const nextMin =
+                        Number.isInteger(field.min) && field.min >= 0 && field.min < 10
+                          ? field.min
+                          : 1;
+                      const nextMax =
+                        Number.isInteger(field.max) && field.max > nextMin && field.max <= 10
+                          ? field.max
+                          : Math.max(5, nextMin + 1);
+                      patch.min = nextMin;
+                      patch.max = nextMax;
+                      patch.lowLabel = field.lowLabel ?? "Not at all";
+                      patch.highLabel = field.highLabel ?? "Extremely";
                     }
                     if (nextType === "nps") {
                       patch.min = 0;
@@ -721,6 +781,7 @@ export function FormPanel({
           {(kind === "FORM" || endingScreens.length > 0) && (
             <Disclosure title="Endings" count={endingScreens.length}>
               <EndingsEditor
+                form={form}
                 isForm={kind === "FORM"}
                 endings={endingScreens}
                 onChange={(nextEndings) => update({ endingScreens: nextEndings })}
@@ -853,6 +914,7 @@ export function FormPanel({
           )}
           <Disclosure title="Schedule & response cap">
             <LifecycleEditor
+              projectId={projectId}
               lifecycle={form.lifecycle}
               onChange={(lifecycle) => update({ lifecycle })}
             />

@@ -1,4 +1,9 @@
+"use client";
+
+import { toast } from "sonner";
+
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 const SAFE_DOWNLOAD_RE = /^(?:https:\/\/|\/(?!\/))/i;
 
@@ -95,12 +100,31 @@ function AnswerValue({ entry, def, responseId }) {
     );
   }
 
+  if (def?.type === "ranking" && Array.isArray(val)) {
+    if (val.length === 0) return <span className="text-product-text-secondary">-</span>;
+    return (
+      <ol className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+        {val.map((item, idx) => (
+          <li key={String(item)}>
+            <Badge variant="outline" className="h-auto max-w-full wrap-anywhere whitespace-normal">
+              {idx + 1}. {String(item)}
+            </Badge>
+          </li>
+        ))}
+      </ol>
+    );
+  }
+
   if (Array.isArray(val)) {
     if (val.length === 0) return <span className="text-product-text-secondary">-</span>;
     return (
       <div className="flex flex-wrap gap-1.5">
         {val.map((item) => (
-          <Badge key={String(item)} variant="outline">
+          <Badge
+            key={String(item)}
+            variant="outline"
+            className="h-auto max-w-full wrap-anywhere whitespace-normal"
+          >
             {String(item)}
           </Badge>
         ))}
@@ -108,8 +132,22 @@ function AnswerValue({ entry, def, responseId }) {
     );
   }
 
+  if (def?.type === "select")
+    return (
+      <Badge variant="tag" className="wrap-anywhere">
+        {String(val)}
+      </Badge>
+    );
+  if (def?.type === "number") return <span className="tabular-nums">{String(val)}</span>;
   if (def?.type === "rating") {
     return <Badge variant="secondary">{String(val)} stars</Badge>;
+  }
+  if (def?.type === "scale") {
+    return (
+      <Badge variant="secondary">
+        {String(val)} / {def?.max ?? 5}
+      </Badge>
+    );
   }
 
   if (def?.type === "nps") {
@@ -124,18 +162,162 @@ function AnswerValue({ entry, def, responseId }) {
   }
 
   if (typeof val === "boolean") {
-    return <span>{val ? "Yes" : "No"}</span>;
+    return <Badge variant="outline">{val ? "Yes" : "No"}</Badge>;
   }
 
   return <span className="break-words whitespace-pre-wrap">{String(val)}</span>;
+}
+
+function formatAnswerPlain(entry) {
+  const val = entry?.value;
+  if (val == null || val === "") return "-";
+  if (Array.isArray(val) && val[0]?.values) {
+    return val
+      .map((row, idx) => {
+        const parts = Object.entries(row.values || {}).map(
+          ([k, text]) => `${entry.columns?.find((c) => c.id === k)?.label || k}: ${String(text)}`,
+        );
+        return `Entry ${idx + 1} (${parts.join("; ")})`;
+      })
+      .join("\n");
+  }
+  if (entry?.type === "ranking" && Array.isArray(val)) {
+    return val.length ? val.map((item, idx) => `${idx + 1}. ${String(item)}`).join(", ") : "-";
+  }
+  if (entry?.type === "file" && typeof val === "object" && !Array.isArray(val)) {
+    const size = val.size ? ` (${formatBytes(val.size)})` : "";
+    return `${val.name || "Uploaded file"}${size}`;
+  }
+  return formatCellPreview(val);
+}
+
+/**
+ * Opens a sanitized print/PDF preview window for one response without internal notes or signed file URLs.
+ */
+export function printFormResponse({ projectName, profile, fieldDefs = [] }) {
+  if (typeof window === "undefined" || !profile || profile.freeAudienceLocked) return false;
+  const win = window.open("", "_blank");
+  if (!win) return false;
+  win.opener = null;
+  const doc = win.document;
+  const heading = projectName || "Form response";
+  doc.title = `${heading} — Response`;
+
+  const style = doc.createElement("style");
+  style.textContent =
+    "body{font-family:system-ui,-apple-system,sans-serif;color:#111827;margin:32px auto;max-width:720px;padding:0 16px;line-height:1.5}" +
+    "header{border-bottom:1px solid #e5e7eb;padding-bottom:16px;margin-bottom:24px}" +
+    "h1{font-size:20px;margin:0 0 6px}" +
+    ".meta{color:#4b5563;font-size:13px;margin:2px 0}" +
+    "dl{display:grid;gap:14px;margin:0}" +
+    ".row{border-bottom:1px solid #f3f4f6;padding-bottom:12px}" +
+    "dt{font-size:12px;font-weight:600;color:#4b5563;margin-bottom:4px}" +
+    "dd{margin:0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}" +
+    "h2{font-size:14px;margin:24px 0 12px;color:#374151}" +
+    "@media print{body{margin:16px}}";
+  doc.head.replaceChildren(style);
+
+  const header = doc.createElement("header");
+  const titleEl = doc.createElement("h1");
+  titleEl.textContent = heading;
+  header.appendChild(titleEl);
+
+  const respondentLine = doc.createElement("p");
+  respondentLine.className = "meta";
+  const parts = [
+    profile.email || "Anonymous respondent",
+    profile.submissionStatus || "COMPLETED",
+    profile.createdAt ? new Date(profile.createdAt).toLocaleString() : "",
+  ].filter(Boolean);
+  respondentLine.textContent = parts.join(" · ");
+  header.appendChild(respondentLine);
+
+  const tags = Array.isArray(profile.tags) ? profile.tags : [];
+  const metaExtras = [
+    typeof profile.qualificationScore === "number" && profile.qualificationScore !== 0
+      ? `Score: ${profile.qualificationScore} pts`
+      : "",
+    tags.length > 0 ? `Tags: ${tags.map((t) => `#${t}`).join(", ")}` : "",
+    profile.endingId ? `Ending: ${profile.endingId}` : "",
+  ].filter(Boolean);
+  if (metaExtras.length > 0) {
+    const scoreLine = doc.createElement("p");
+    scoreLine.className = "meta";
+    scoreLine.textContent = metaExtras.join(" · ");
+    header.appendChild(scoreLine);
+  }
+
+  const bodyNodes = [header];
+  const recorded = Array.isArray(profile.customFields) ? profile.customFields : [];
+  const answered = new Set(recorded.map((answer) => String(answer.id).toLowerCase()));
+  const answers = [
+    ...recorded,
+    ...fieldDefs
+      .filter(
+        (def) => !answered.has(def.id.toLowerCase()) && !["hidden", "statement"].includes(def.type),
+      )
+      .map((def) => ({ id: def.id, value: null })),
+  ];
+  const defMap = new Map(fieldDefs.map((def) => [def.id.toLowerCase(), def]));
+
+  if (answers.length > 0) {
+    const dl = doc.createElement("dl");
+    answers.forEach((entry, idx) => {
+      const def = entry?.id ? defMap.get(String(entry.id).toLowerCase()) : null;
+      const row = doc.createElement("div");
+      row.className = "row";
+      const dt = doc.createElement("dt");
+      dt.textContent = def?.label || entry?.label || entry?.id || `Question ${idx + 1}`;
+      const dd = doc.createElement("dd");
+      dd.textContent = formatAnswerPlain(entry);
+      row.append(dt, dd);
+      dl.appendChild(row);
+    });
+    bodyNodes.push(dl);
+  }
+
+  const hiddenEntries =
+    profile.hiddenFields && typeof profile.hiddenFields === "object"
+      ? Object.entries(profile.hiddenFields).filter(([, value]) => value != null && value !== "")
+      : [];
+  if (hiddenEntries.length > 0) {
+    const hiddenHeading = doc.createElement("h2");
+    hiddenHeading.textContent = "Hidden URL fields";
+    const hiddenList = doc.createElement("dl");
+    for (const [key, val] of hiddenEntries) {
+      const row = doc.createElement("div");
+      row.className = "row";
+      const dt = doc.createElement("dt");
+      dt.textContent = key;
+      const dd = doc.createElement("dd");
+      dd.textContent = String(val);
+      row.append(dt, dd);
+      hiddenList.appendChild(row);
+    }
+    bodyNodes.push(hiddenHeading, hiddenList);
+  }
+
+  doc.body.replaceChildren(...bodyNodes);
+  win.focus();
+  win.print();
+  return true;
 }
 
 /**
  * Displays structured form answers, tags, qualification score, and hidden URL fields
  * inside the respondent profile drawer.
  */
-export function FormResponsesDrawerSection({ profile, fieldDefs = [] }) {
-  const answers = Array.isArray(profile?.customFields) ? profile.customFields : [];
+export function FormResponsesDrawerSection({ projectName, profile, fieldDefs = [] }) {
+  const recorded = Array.isArray(profile?.customFields) ? profile.customFields : [];
+  const answered = new Set(recorded.map((answer) => String(answer.id).toLowerCase()));
+  const answers = [
+    ...recorded,
+    ...fieldDefs
+      .filter(
+        (def) => !answered.has(def.id.toLowerCase()) && !["hidden", "statement"].includes(def.type),
+      )
+      .map((def) => ({ id: def.id, value: null })),
+  ];
   const tags = Array.isArray(profile?.tags) ? profile.tags : [];
   const hiddenEntries =
     profile?.hiddenFields && typeof profile.hiddenFields === "object"
@@ -152,15 +334,35 @@ export function FormResponsesDrawerSection({ profile, fieldDefs = [] }) {
           profile?.endingId,
         );
 
-  if (answers.length === 0 && !hasMetadata) return null;
+  const canPrint = Boolean(profile && !profile.freeAudienceLocked);
+
+  if (answers.length === 0 && !hasMetadata && !canPrint) return null;
 
   return (
     <div className="mt-6 grid gap-4 border-t border-product-border-subtle pt-5">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="m-0 text-sm font-semibold text-product-text-primary">Answers</h3>
-        {profile?.submissionStatus ? (
-          <Badge variant="outline">{profile.submissionStatus}</Badge>
-        ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="m-0 text-sm font-semibold text-product-text-primary">
+          {answers.length > 0 || hasMetadata ? "Answers" : "Response"}
+        </h3>
+        <div className="flex items-center gap-2">
+          {profile?.submissionStatus ? (
+            <Badge variant="outline">{profile.submissionStatus}</Badge>
+          ) : null}
+          {canPrint && (
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              onClick={() => {
+                if (!printFormResponse({ projectName, profile, fieldDefs })) {
+                  toast.error("Allow pop-ups to print or save this response as PDF.");
+                }
+              }}
+            >
+              Print / Save PDF
+            </Button>
+          )}
+        </div>
       </div>
 
       {hasMetadata && (

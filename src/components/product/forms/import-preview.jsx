@@ -395,7 +395,10 @@ export function ImportPreview({ value, onChange, report, workspaceId }) {
                 select: "Single choice",
                 multiselect: "Multiple choices",
                 nps: "Net Promoter Score",
+                scale: "Opinion scale",
+                ranking: "Ranking",
                 url: "Website",
+                time: "Time",
                 daterange: "Date range",
               }[q.type] ?? q.type[0].toUpperCase() + q.type.slice(1)}
               {q.required ? " · Required" : ""}

@@ -1,17 +1,59 @@
+export const SCORE_SOURCE_ID = "$score";
+
 export const controlsVisibility = (rule) => ["show_field", "hide_field"].includes(rule.action);
 
+export function ruleConditions(rule) {
+  if (!rule || typeof rule !== "object") return [];
+  const primary = { fieldId: rule.fieldId, operator: rule.operator, value: rule.value ?? "" };
+  return Array.isArray(rule.conditions) && rule.conditions.length > 0
+    ? [primary, ...rule.conditions]
+    : [primary];
+}
+
+export const usesScoreSource = (rule) =>
+  ruleConditions(rule).some((c) => c.fieldId === SCORE_SOURCE_ID);
+
+function describeCondition(label, condition, fieldType) {
+  const operator =
+    fieldType === "ranking" &&
+    (condition.operator === "equals" || condition.operator === "not_equals")
+      ? condition.operator === "equals"
+        ? "top choice is"
+        : "top choice is not"
+      : {
+          equals: "is",
+          not_equals: "is not",
+          contains: "contains",
+          gte: "is at least",
+          lte: "is at most",
+          is_checked: "is checked",
+          is_not_empty: "has an answer",
+        }[condition.operator];
+  const value = ["is_checked", "is_not_empty"].includes(condition.operator)
+    ? ""
+    : ` “${condition.value}”`;
+  return `${label(condition.fieldId)} ${operator}${value}`;
+}
+
 export function describeRule(form, rule) {
-  const label = (id) => form.customFields?.find((field) => field.id === id)?.label || id;
-  const operator = {
-    equals: "is",
-    not_equals: "is not",
-    contains: "contains",
-    gte: "is at least",
-    lte: "is at most",
-    is_checked: "is checked",
-    is_not_empty: "has an answer",
-  }[rule.operator];
-  const value = ["is_checked", "is_not_empty"].includes(rule.operator) ? "" : ` “${rule.value}”`;
+  const label = (id) => {
+    if (id === SCORE_SOURCE_ID) return "Total score";
+    const custom = form.customFields?.find(
+      (field) => field.id === id || (field.type === "hidden" && field.paramName === id),
+    );
+    if (custom) {
+      return custom.type === "hidden"
+        ? custom.paramName || custom.label || custom.id
+        : custom.label || custom.id;
+    }
+    const hidden = form.hiddenFields?.find((field) => field.id === id || field.paramName === id);
+    return hidden ? hidden.paramName || hidden.id : id;
+  };
+  const typeOf = (id) => form.customFields?.find((field) => field.id === id)?.type;
+  const joiner = rule.match === "any" ? " or " : " and ";
+  const conditionText = ruleConditions(rule)
+    .map((condition) => describeCondition(label, condition, typeOf(condition.fieldId)))
+    .join(joiner);
   const ending = form.endingScreens?.find((item) => item.id === rule.targetId);
   const outcome = {
     show_field: `show ${label(rule.targetId)}`,
@@ -21,7 +63,7 @@ export function describeRule(form, rule) {
     route_ending: `finish at ${ending?.title || rule.targetId}`,
     disqualify: "disqualify",
   }[rule.action];
-  return `If ${label(rule.fieldId)} ${operator}${value}, ${outcome}.`;
+  return `If ${conditionText}, ${outcome}.`;
 }
 
 export function reviewLogic({
@@ -31,9 +73,35 @@ export function reviewLogic({
   endingScreens = [],
 } = {}) {
   const sources = new Set([
+    SCORE_SOURCE_ID,
     ...customFields.filter((f) => f.type !== "statement").map((f) => f.id),
+    ...customFields.filter((f) => f.type === "hidden").map((f) => f.paramName || f.id),
     ...hiddenFields.flatMap((f) => [f.paramName, f.id]),
   ]);
+  const scoringInputIds = new Set();
+  const scoreQueue = [];
+  for (const r of logicRules) {
+    if (r.action === "add_points" && !usesScoreSource(r)) {
+      for (const c of ruleConditions(r)) {
+        if (c.fieldId && !scoringInputIds.has(c.fieldId)) {
+          scoringInputIds.add(c.fieldId);
+          scoreQueue.push(c.fieldId);
+        }
+      }
+    }
+  }
+  while (scoreQueue.length > 0) {
+    const cur = scoreQueue.shift();
+    for (const r of logicRules) {
+      if (!controlsVisibility(r) || usesScoreSource(r) || r.targetId !== cur) continue;
+      for (const c of ruleConditions(r)) {
+        if (c.fieldId && !scoringInputIds.has(c.fieldId)) {
+          scoringInputIds.add(c.fieldId);
+          scoreQueue.push(c.fieldId);
+        }
+      }
+    }
+  }
   const issues = [];
   const routes = new Set();
   const conditions = new Map();
@@ -42,31 +110,70 @@ export function reviewLogic({
     if (visited.has(id)) return false;
     visited.add(id);
     return logicRules.some(
-      (r) => controlsVisibility(r) && r.targetId === id && dependsOn(r.fieldId, target, visited),
+      (r) =>
+        controlsVisibility(r) &&
+        r.targetId === id &&
+        ruleConditions(r).some((c) => dependsOn(c.fieldId, target, visited)),
     );
   }
   for (const rule of logicRules) {
     const report = (message, blocking = true) => issues.push({ id: rule.id, message, blocking });
-    if (!sources.has(rule.fieldId)) report("Select an existing question or URL parameter.");
+    const ruleConds = ruleConditions(rule);
+    if (ruleConds.some((c) => !sources.has(c.fieldId)))
+      report("Select an existing question or URL parameter.");
     const visibility = controlsVisibility(rule);
     const routing = rule.action === "route_ending";
+    if (usesScoreSource(rule)) {
+      if (rule.action === "add_points") {
+        report("Score rules cannot depend on total score.");
+      }
+      if (visibility && scoringInputIds.has(rule.targetId)) {
+        report("A score rule cannot hide or show a question that affects the score.");
+      }
+      if (
+        ruleConds.some(
+          (c) =>
+            c.fieldId === SCORE_SOURCE_ID &&
+            !["equals", "not_equals", "gte", "lte"].includes(c.operator),
+        )
+      ) {
+        report("Use a numeric comparison for total score.");
+      }
+      if (
+        ruleConds.some(
+          (c) =>
+            c.fieldId === SCORE_SOURCE_ID &&
+            (!String(c.value ?? "").trim() || !Number.isFinite(Number(c.value))),
+        )
+      ) {
+        report("Enter a number to compare with total score.");
+      }
+    }
     if (visibility) {
       if (!customFields.some((f) => f.id === rule.targetId))
         report("Select an existing target question.");
-      else if (rule.fieldId === rule.targetId)
+      else if (ruleConds.some((c) => c.fieldId === rule.targetId))
         report("A question cannot control its own visibility.");
-      else if (dependsOn(rule.fieldId, rule.targetId))
+      else if (ruleConds.some((c) => dependsOn(c.fieldId, rule.targetId)))
         report("These questions depend on each other. Break the loop.");
     }
     if (routing && !endingScreens.some((e) => e.id === rule.targetId))
       report("Select an existing ending.");
     if (!visibility && !routing) continue;
+    const serializedConds = ruleConds
+      .map((c) => [
+        c.fieldId,
+        c.operator,
+        ["is_checked", "is_not_empty"].includes(c.operator)
+          ? ""
+          : String(c.value ?? "")
+              .trim()
+              .toLowerCase(),
+      ])
+      .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
     const key = JSON.stringify([
-      rule.fieldId,
-      rule.operator,
-      ["is_checked", "is_not_empty"].includes(rule.operator)
-        ? ""
-        : rule.value?.trim().toLowerCase(),
+      ruleConds.length > 1 && rule.match === "any" ? "any" : "all",
+      serializedConds,
       routing ? null : rule.targetId,
     ]);
     const previous = conditions.get(key);

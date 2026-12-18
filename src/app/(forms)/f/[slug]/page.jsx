@@ -25,7 +25,9 @@ const publishedFormPage = cache(async function publishedFormPage(slug) {
       status: true,
       publishedRevision: true,
       showReferrals: true,
-      _count: { select: { signUps: { where: { submissionStatus: { not: "PARTIAL" } } } } },
+      _count: {
+        select: { signUps: { where: { canceledAt: null, submissionStatus: { not: "PARTIAL" } } } },
+      },
     },
   });
   return resolvePublishedWaitlistPage(waitList);
@@ -103,6 +105,7 @@ export default async function PublicHostedFormPage({ params }) {
     snapshot: formPageSnapshot(page.snapshot, page.waitList.name || ""),
   };
 
+  const optionSeed = crypto.randomUUID();
   return (
     <PublishedWaitlistPage
       page={resolvedPage}
@@ -115,6 +118,7 @@ export default async function PublicHostedFormPage({ params }) {
           kind={page.waitList.kind || "FORM"}
           showReferrals={page.waitList.showReferrals}
           revision={page.waitList.publishedRevision}
+          optionSeed={optionSeed}
           formConfig={{
             ...snapshot.form,
             enablePartialSubmissions: Boolean(

@@ -291,41 +291,59 @@ export function ResponseMapping({
   );
 }
 
-export function DeliveryLog({ workspaceId, actionId }) {
-  const [lastSuccess, setLastSuccess] = useState(null);
-  const [events, setEvents] = useState(null);
-  const [busy, setBusy] = useState(false);
+export function DeliveryLog({ workspaceId, actionId, defaultOpen = false, onRefresh }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const [retrying, setRetrying] = useState(false);
   const [retry, setRetry] = useState(null);
   const url = `${base}/actions/deliveries?${new URLSearchParams({ workspaceId, actionId })}`;
-  async function load(id) {
-    setBusy(true);
-    try {
-      if (id) {
-        const response = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id }),
-        });
-        if (!response.ok) throw new Error((await response.json()).error);
-        toast.success("Delivery queued.");
-      }
-      const response = await fetch(url, { cache: "no-store" });
+  const {
+    data,
+    error: queryError,
+    isFetching,
+    refetch,
+  } = useQuery({
+    queryKey: ["composio-deliveries", workspaceId, actionId],
+    enabled: open,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const response = await fetch(url, { cache: "no-store", signal });
       if (!response.ok) throw new Error("Could not load deliveries.");
-      const data = await response.json();
-      setEvents(data.events);
-      setLastSuccess(data.lastSuccess);
+      return response.json();
+    },
+  });
+  const busy = isFetching || retrying;
+  const events = data?.events;
+  const lastSuccess = data?.lastSuccess;
+  async function load(id) {
+    if (!id) {
+      const result = await refetch();
+      if (result.error) toast.error(result.error.message);
+      else onRefresh?.();
+      return;
+    }
+    setRetrying(true);
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (!response.ok) throw new Error((await response.json()).error);
+      toast.success("Delivery queued.");
+      await refetch();
+      onRefresh?.();
     } catch (error) {
       toast.error(error.message);
     } finally {
-      setBusy(false);
+      setRetrying(false);
     }
   }
   return (
     <Disclosure
-      onOpenChange={(open) => {
-        if (open) void load();
-      }}
-
+      defaultOpen={defaultOpen}
+      onOpenChange={(nextOpen) => setOpen(nextOpen)}
       title={<>Recent deliveries</>}
     >
       <div className="grid gap-2 pt-2" aria-busy={busy}>
@@ -337,6 +355,11 @@ export function DeliveryLog({ workspaceId, actionId }) {
             Refresh
           </Button>
         </div>
+        {queryError && (
+          <p role="alert" className={hint}>
+            {queryError.message}
+          </p>
+        )}
         {lastSuccess && (
           <p className={hint}>Last success · {new Date(lastSuccess).toLocaleString()}</p>
         )}

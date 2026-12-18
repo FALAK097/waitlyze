@@ -81,6 +81,13 @@
     round: "12px",
     pill: "9999px",
   };
+  const OVERFLOW_PROPS = [
+    "overflow",
+    "overflow-x",
+    "overflow-y",
+    "overflow-inline",
+    "overflow-block",
+  ];
 
   function buildIframeForContainer(container, queryParams) {
     const keyId = container.getAttribute("data-key-id");
@@ -116,7 +123,9 @@
     const textColor = /^#[0-9a-f]{6}$/i.test(container.getAttribute("data-button-text-color") || "")
       ? container.getAttribute("data-button-text-color")
       : "#00160d";
-    const radius = RADIUS_PX[container.getAttribute("data-radius") || "round"] || "12px";
+    const radius =
+      RADIUS_PX[container.getAttribute("data-radius") || (mode === "fab" ? "pill" : "round")] ||
+      "12px";
 
     const trigger = document.createElement("button");
     trigger.type = "button";
@@ -124,7 +133,7 @@
     trigger.setAttribute("data-waitlyze-trigger", mode);
     trigger.style.cssText =
       mode === "fab"
-        ? `position:fixed;right:20px;bottom:20px;z-index:2147483640;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;font:600 14px/1.2 system-ui,-apple-system,sans-serif;cursor:pointer;border:1px solid ${textColor};background:${accentColor};color:${textColor};border-radius:9999px;box-shadow:0 8px 24px rgba(0,0,0,0.16);`
+        ? `position:fixed;right:20px;bottom:20px;z-index:2147483640;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;font:600 14px/1.2 system-ui,-apple-system,sans-serif;cursor:pointer;border:1px solid ${textColor};background:${accentColor};color:${textColor};border-radius:${radius};box-shadow:0 8px 24px rgba(0,0,0,0.16);`
         : `display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 20px;font:600 14px/1.2 system-ui,-apple-system,sans-serif;cursor:pointer;border:1px solid ${textColor};background:${accentColor};color:${textColor};border-radius:${radius};`;
 
     const openOverlay = (event) => {
@@ -157,6 +166,57 @@
 
       const frame = buildIframeForContainer(container, queryParams);
       const previousInert = new Map();
+      const SCROLL_LOCK_CSS =
+        "overflow:hidden!important;overflow-x:hidden!important;overflow-y:hidden!important;overflow-inline:hidden!important;overflow-block:hidden!important;";
+      const lockStyle = document.createElement("style");
+      lockStyle.setAttribute("data-waitlyze-scroll-lock", "true");
+      lockStyle.textContent = `html[data-waitlyze-scroll-locked="true"],body[data-waitlyze-scroll-locked="true"]{${SCROLL_LOCK_CSS}}`;
+      (document.head || document.documentElement).appendChild(lockStyle);
+      const isScrollLocked = (val) => val === "hidden" || val === "clip";
+      const restoreScroll = [document.documentElement, document.body].map((element) => {
+        element.setAttribute("data-waitlyze-scroll-locked", "true");
+        const computed = window.getComputedStyle(element);
+        let usedFallback = false;
+        let prevAttr = null;
+        let lockedAttr = null;
+        let lockedStyle = null;
+        if (!isScrollLocked(computed.overflowX) || !isScrollLocked(computed.overflowY)) {
+          usedFallback = true;
+          prevAttr = element.getAttribute("style");
+          element.style.cssText = `${prevAttr ? `${prevAttr};` : ""}${SCROLL_LOCK_CSS}`;
+          lockedAttr = element.getAttribute("style");
+          lockedStyle = document.createElement("div").style;
+          lockedStyle.cssText = lockedAttr;
+
+        }
+        return () => {
+          element.removeAttribute("data-waitlyze-scroll-locked");
+          if (!usedFallback) return;
+          if (element.getAttribute("style") === lockedAttr) {
+            if (prevAttr === null) element.removeAttribute("style");
+            else element.setAttribute("style", prevAttr);
+            return;
+          }
+          const current = element.style;
+          const changed = [];
+          const props = new Set([...Array.from(current), ...Array.from(lockedStyle), ...OVERFLOW_PROPS.slice(1)]);
+          props.delete("overflow");
+          for (const prop of props) {
+            const value = current.getPropertyValue(prop);
+            const priority = current.getPropertyPriority(prop);
+            if (value !== lockedStyle.getPropertyValue(prop) || priority !== lockedStyle.getPropertyPriority(prop)) {
+              changed.push([prop, value, priority]);
+            }
+          }
+          // Restore raw host declarations first; apply only actual host changes afterward.
+          element.setAttribute("style", prevAttr || "");
+          for (const [prop, value, priority] of changed) {
+            if (value) element.style.setProperty(prop, value, priority);
+            else element.style.removeProperty(prop);
+          }
+
+        };
+      });
       let closed = false;
       const focusFrame = () => frame.focus();
       const closeOverlay = ({ restoreFocus = true } = {}) => {
@@ -165,6 +225,8 @@
         document.removeEventListener("keydown", onKeyDown);
         for (const [element, wasInert] of previousInert) element.inert = wasInert;
         backdrop.remove();
+        for (const restore of restoreScroll) restore();
+        lockStyle.remove();
         if (activeOverlayCleanup === cleanup) {
           activeOverlayCleanup = null;
           activeOverlayFrame = null;

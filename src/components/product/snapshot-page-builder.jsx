@@ -263,10 +263,10 @@ export function SnapshotPageBuilder({
   const isForm = waitList.kind === "FORM";
   const previewSnapshot = isForm ? formPageSnapshot(snapshot, waitList.name || "") : snapshot;
   const previewHeading = previewSnapshot.sections.find((s) => s.type === "form")?.heading || "";
-  const renderFormPreview = () => (
+  const formPreview = (showPreviewTrace) => (
     <SignupForm
       preview
-      showPreviewTrace={false}
+      showPreviewTrace={showPreviewTrace}
       kind="FORM"
       formConfig={snapshot.form}
       statusPage={snapshot.statusPage}
@@ -645,6 +645,7 @@ export function SnapshotPageBuilder({
   const updateRoot = (rootKey, value) =>
     applySnapshot({ ...snapshot, [rootKey]: { ...snapshot[rootKey], ...value } });
   const formProps = {
+    projectId: waitList.id,
     form: snapshot.form,
     kind: waitList.kind,
     canPartialSubmissions: Boolean(waitList.canPartialSubmissions),
@@ -666,14 +667,24 @@ export function SnapshotPageBuilder({
           description: "",
           placeholder: "",
           step: fields.at(-1)?.step || 1,
-          options: ["select", "multiselect"].includes(type) ? ["Option 1", "Option 2"] : [],
+          options: ["select", "multiselect"].includes(type)
+            ? ["Option 1", "Option 2"]
+            : type === "ranking"
+              ? ["Option 1", "Option 2", "Option 3"]
+              : [],
           allowedMimeTypes: [],
           maxFileSizeMb: Math.min(10, formProps.maxUploadMb),
           paramName: type === "hidden" ? id : "",
           consentUrl: "",
           consentLinkLabel: "",
           ...(type === "group" ? { group: defaultGroup() } : {}),
-          ...(type === "rating" ? { min: 1, max: 5 } : type === "nps" ? { min: 0, max: 10 } : {}),
+          ...(type === "rating"
+            ? { min: 1, max: 5 }
+            : type === "scale"
+              ? { min: 1, max: 5, lowLabel: "Not at all", highLabel: "Extremely" }
+              : type === "nps"
+                ? { min: 0, max: 10 }
+                : {}),
         };
         updateRoot("form", { customFields: [...fields, field] });
         selectQuestion(id);
@@ -1359,7 +1370,7 @@ export function SnapshotPageBuilder({
                         previewViewport={previewViewport}
                         hideCounts
                         forcePoweredBy={!waitList.canRemoveBranding}
-                        renderSignupForm={renderFormPreview}
+                        renderSignupForm={() => formPreview(true)}
                       />
                     </DialogContent>
                   </Dialog>
@@ -1462,7 +1473,7 @@ export function SnapshotPageBuilder({
                     forcePoweredBy={!waitList.canRemoveBranding}
                     renderSignupForm={
                       isForm
-                        ? renderFormPreview
+                        ? () => formPreview(false)
                         : () => <WaitlistSignupPreview form={snapshot.form} />
                     }
                     interactive={!isForm || snapshot.form.presentationMode === "landing"}
@@ -1792,7 +1803,9 @@ export function SnapshotPageBuilder({
               hideCounts={snapshot.rewards?.hideCounts === true}
               forcePoweredBy={!waitList.canRemoveBranding}
               renderSignupForm={
-                isForm ? renderFormPreview : () => <WaitlistSignupPreview form={snapshot.form} />
+                isForm
+                  ? () => formPreview(false)
+                  : () => <WaitlistSignupPreview form={snapshot.form} />
               }
             />
           </div>

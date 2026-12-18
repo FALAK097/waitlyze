@@ -27,6 +27,11 @@ export function DateControl({
   ...props
 }) {
   const [open, setOpen] = useState(false);
+  const {
+    "aria-invalid": ariaInvalid,
+    "aria-describedby": ariaDescribedBy,
+    ...triggerProps
+  } = props;
   const [date, time = "00:00"] = value.split("T");
   const [hour, minute] = time.split(":");
   const selected = date ? new Date(date + "T12:00:00") : undefined;
@@ -34,7 +39,9 @@ export function DateControl({
     <div className="grid min-w-0 gap-2">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
-          {...props}
+          {...triggerProps}
+          aria-invalid={ariaInvalid}
+          aria-describedby={ariaDescribedBy}
           render={
             <Button
               type="button"
@@ -81,6 +88,8 @@ export function DateControl({
         <div className="flex items-center gap-2">
           <ChoiceSelect
             aria-label={"Hour (" + timeZoneLabel + ")"}
+            aria-invalid={ariaInvalid}
+            aria-describedby={ariaDescribedBy}
             options={hours}
             value={hour}
             onValueChange={(h) => onValueChange(date + "T" + h + ":" + minute)}
@@ -88,6 +97,8 @@ export function DateControl({
           :
           <ChoiceSelect
             aria-label={"Minute (" + timeZoneLabel + ")"}
+            aria-invalid={ariaInvalid}
+            aria-describedby={ariaDescribedBy}
             options={minutes}
             value={minute}
             onValueChange={(m) => onValueChange(date + "T" + hour + ":" + m)}

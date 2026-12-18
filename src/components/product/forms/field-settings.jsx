@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 
-import { Field, ListField, SelectField } from "../snapshot-editor-fields";
+import { Field, ListField, SelectField, Toggle } from "../snapshot-editor-fields";
 import { OptionList } from "./question-studio";
 
 const uid = () => crypto.randomUUID().slice(0, 12);
@@ -84,6 +84,32 @@ function Choices({ field, update, isForm }) {
         </Disclosure>
       )}
       <OptionList options={field.options} onChange={save} />
+      <Toggle
+        label='Allow "Other" option'
+        checked={field.allowOther === true}
+        hint="Lets respondents type a custom choice when none of the preset options fit."
+        onChange={(allowOther) =>
+          update({
+            allowOther: allowOther || undefined,
+            otherLabel: allowOther ? field.otherLabel : undefined,
+          })
+        }
+      />
+      {field.allowOther === true && (
+        <Field
+          label='"Other" option label'
+          maxLength={40}
+          placeholder="Other"
+          value={field.otherLabel ?? ""}
+          onChange={(otherLabel) => update({ otherLabel })}
+        />
+      )}
+      <Toggle
+        label="Randomize choice order"
+        checked={field.randomizeOptions === true}
+        hint='Shuffles choices per visitor. "Other" stays last.'
+        onChange={(randomizeOptions) => update({ randomizeOptions: randomizeOptions || undefined })}
+      />
       <Disclosure title={<>Paste choices or CSV</>}>
         <div className="mt-2 grid gap-2">
           <Field
@@ -179,6 +205,62 @@ export function FieldSettings({ field, update, isForm }) {
   }
   if (["select", "multiselect"].includes(field.type))
     return <Choices isForm={isForm} field={field} update={update} />;
+  if (field.type === "ranking")
+    return (
+      <div className="grid gap-3">
+        <OptionList
+          options={field.options}
+          commitOnBlur
+          minOptions={2}
+          maxOptions={15}
+          onChange={(options) => update({ options, optionKeys: undefined })}
+        />
+        <Toggle
+          label="Randomize initial order"
+          checked={field.randomizeOptions === true}
+          hint="Shuffles choices before visitors rank them."
+          onChange={(randomizeOptions) =>
+            update({ randomizeOptions: randomizeOptions || undefined })
+          }
+        />
+      </div>
+    );
+  if (field.type === "scale") {
+    const scaleMin = Number.isInteger(field.min) ? field.min : 1;
+    const scaleMax = Number.isInteger(field.max) ? field.max : 5;
+    return (
+      <div className="grid gap-3">
+        <SelectField
+          label="Scale range"
+          value={`${scaleMin}-${scaleMax}`}
+          options={Array.from({ length: 10 }, (_, min) =>
+            Array.from({ length: 10 - min }, (_, offset) => {
+              const max = min + offset + 1;
+              return { id: `${min}-${max}`, label: `${min} to ${max}` };
+            }),
+          ).flat()}
+          onChange={(range) => {
+            const [lo, hi] = range.split("-").map(Number);
+            update({ min: lo, max: hi });
+          }}
+        />
+        <Field
+          label="Low endpoint label"
+          maxLength={60}
+          placeholder="Not at all"
+          value={field.lowLabel ?? ""}
+          onChange={(lowLabel) => update({ lowLabel: lowLabel || undefined })}
+        />
+        <Field
+          label="High endpoint label"
+          maxLength={60}
+          placeholder="Extremely"
+          value={field.highLabel ?? ""}
+          onChange={(highLabel) => update({ highLabel: highLabel || undefined })}
+        />
+      </div>
+    );
+  }
   if (field.type === "address")
     return (
       <CountryMultiSelect

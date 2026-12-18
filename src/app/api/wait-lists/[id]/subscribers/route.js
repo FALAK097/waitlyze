@@ -89,7 +89,14 @@ async function getAccess(request, id) {
       : [];
     for (const f of fields) {
       if (f.type !== "statement" && f.type !== "hidden" && !defsMap.has(f.id)) {
-        defsMap.set(f.id, { id: f.id, label: f.label, type: f.type, options: f.options });
+        defsMap.set(f.id, {
+          id: f.id,
+          label: f.label,
+          type: f.type,
+          options: f.options,
+          min: f.min,
+          max: f.max,
+        });
       }
     }
   }
@@ -524,7 +531,7 @@ function responseFilter(params, access, filters) {
       );
     if (get("min") || get("max")) {
       test.push(
-        Prisma.sql`json_extract(a.value,'$.value')!='' AND json_extract(a.value,'$.type') IN ('number','nps','rating')`,
+        Prisma.sql`json_extract(a.value,'$.value')!='' AND json_extract(a.value,'$.type') IN ('number','nps','rating','scale')`,
       );
       if (get("min"))
         test.push(Prisma.sql`CAST(json_extract(a.value,'$.value') AS REAL)>=${Number(get("min"))}`);

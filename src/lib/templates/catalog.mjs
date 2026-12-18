@@ -299,7 +299,10 @@ const customFieldSchema = z.strictObject({
     "consent",
     "rating",
     "nps",
+    "scale",
+    "ranking",
     "date",
+    "time",
     "daterange",
     "group",
     "address",
@@ -312,9 +315,14 @@ const customFieldSchema = z.strictObject({
   required: z.boolean().default(false),
   placeholder: text(140).default(""),
   options: z.array(text(100)).max(40).default([]),
+  allowOther: z.boolean().optional(),
+  otherLabel: text(40).optional(),
+  randomizeOptions: z.boolean().optional(),
   step: z.number().int().min(1).max(30).default(1),
   min: z.number().int().min(0).max(100).optional(),
   max: z.number().int().min(1).max(100).optional(),
+  lowLabel: text(60).optional(),
+  highLabel: text(60).optional(),
   maxLength: z.number().int().min(1).max(10000).optional(),
   privateUpload: z.boolean().optional(),
   allowedMimeTypes: z.array(z.string().max(80)).max(12).default([]),
@@ -382,19 +390,29 @@ const hiddenFieldSchema = z.strictObject({
   defaultValue: text(200).default(""),
 });
 
+const logicOperatorEnum = z.enum([
+  "equals",
+  "not_equals",
+  "contains",
+  "gte",
+  "lte",
+  "is_checked",
+  "is_not_empty",
+]);
+
+const logicConditionSchema = z.strictObject({
+  fieldId: z.string().min(1).max(40),
+  operator: logicOperatorEnum,
+  value: z.string().max(200).default(""),
+});
+
 const logicRuleSchema = z.strictObject({
   id: z.string().min(1).max(40),
   fieldId: z.string().min(1).max(40),
-  operator: z.enum([
-    "equals",
-    "not_equals",
-    "contains",
-    "gte",
-    "lte",
-    "is_checked",
-    "is_not_empty",
-  ]),
+  operator: logicOperatorEnum,
   value: z.string().max(200).default(""),
+  match: z.enum(["all", "any"]).default("all"),
+  conditions: z.array(logicConditionSchema).max(5).optional(),
   action: z.enum([
     "show_field",
     "hide_field",
@@ -484,6 +502,7 @@ export const templateFormSchema = z
     editableIds: z.array(z.string().max(40)).max(60).optional(),
     enablePartialSubmissions: z.boolean().default(false),
     showProgressBar: z.boolean().default(true),
+    autoAdvance: z.boolean().default(false),
     welcomeTitle: text(140).default(""),
     welcomeBody: text(500).default(""),
     welcomeButtonText: text(40).default("Start"),
@@ -588,6 +607,39 @@ export const templateFormSchema = z
           message: `“${field.label}” needs at least one option.`,
           path: ["customFields", index, "options"],
         });
+      if (field.type === "ranking") {
+        if (
+          field.options.some((option) => !option.trim()) ||
+          field.options.some((option) => option !== option.trim()) ||
+          field.options.length < 2 ||
+          field.options.length > 15 ||
+          new Set(field.options).size !== field.options.length
+        ) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Ranking questions need 2 to 15 unique choices.",
+            path: ["customFields", index, "options"],
+          });
+        }
+        if (field.allowOther || field.capacities) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'Ranking questions do not support "Other" or per-choice limits.',
+            path: ["customFields", index],
+          });
+        }
+      }
+      if (field.type === "scale") {
+        const min = Number.isInteger(field.min) ? field.min : 1;
+        const max = Number.isInteger(field.max) ? field.max : 5;
+        if (min < 0 || max > 10 || min >= max) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Scale range must stay between 0 and 10.",
+            path: ["customFields", index],
+          });
+        }
+      }
     });
     // Country allow/block lists normalize (and silently drop) anything that
     // isn't a two-letter code - surface that here so a founder typing "USA"

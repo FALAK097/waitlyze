@@ -874,15 +874,26 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
       if (["select", "multiselect", "checkbox", "consent"].includes(field.type)) {
         const optionCounts = new Map();
         for (const opt of field.options || []) optionCounts.set(opt, 0);
+        const allowOther =
+          ["select", "multiselect"].includes(field.type) && field.allowOther === true;
+        const presetSet = new Set(field.options || []);
+        const rawOtherLabel = field.otherLabel?.trim() || "Other";
+        let otherBucketLabel = rawOtherLabel;
+        while (presetSet.has(otherBucketLabel)) otherBucketLabel += " (custom)";
+        if (allowOther) optionCounts.set(otherBucketLabel, 0);
         for (const a of answers) {
           const vals = Array.isArray(a.value) ? a.value : [String(a.value)];
           for (const v of vals) {
-            if (
-              !optionCounts.has(v) &&
-              !(["checkbox", "consent"].includes(field.type) && /^(yes|no|true|false)$/i.test(v))
-            )
-              continue;
-            optionCounts.set(v, (optionCounts.get(v) || 0) + 1);
+            if (optionCounts.has(v)) {
+              optionCounts.set(v, (optionCounts.get(v) || 0) + 1);
+            } else if (
+              ["checkbox", "consent"].includes(field.type) &&
+              /^(yes|no|true|false)$/i.test(v)
+            ) {
+              optionCounts.set(v, (optionCounts.get(v) || 0) + 1);
+            } else if (allowOther && String(v ?? "").trim() !== "") {
+              optionCounts.set(otherBucketLabel, (optionCounts.get(otherBucketLabel) || 0) + 1);
+            }
           }
         }
         const totalMentions = answers.length;
@@ -899,13 +910,13 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
         };
       }
 
-      if (field.type === "rating" || field.type === "nps") {
+      if (field.type === "rating" || field.type === "nps" || field.type === "scale") {
         const nums = answers.map((a) => Number(a.value)).filter((n) => Number.isFinite(n));
         const avg =
           nums.length > 0
             ? Math.round((nums.reduce((sum, n) => sum + n, 0) / nums.length) * 100) / 100
             : null;
-        const min = field.type === "nps" ? 0 : (field.min ?? 1);
+        const min = field.type === "nps" ? 0 : Number.isInteger(field.min) ? field.min : 1;
         const max = field.type === "nps" ? 10 : (field.max ?? 5);
         const buckets = [];
         for (let score = min; score <= max; score += 1) {
@@ -936,6 +947,48 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
           average: avg,
           buckets,
           nps,
+          ...(field.lowLabel ? { lowLabel: field.lowLabel } : {}),
+          ...(field.highLabel ? { highLabel: field.highLabel } : {}),
+        };
+      }
+
+      if (field.type === "ranking") {
+        const stats = new Map();
+        for (const opt of field.options || []) {
+          stats.set(opt, { label: opt, rankSum: 0, count: 0, firstPlace: 0 });
+        }
+        let validRows = 0;
+        for (const a of answers) {
+          const list = Array.isArray(a.value) ? a.value.filter((v) => stats.has(v)) : [];
+          if (list.length === 0) continue;
+          validRows += 1;
+          list.forEach((opt, idx) => {
+            const entry = stats.get(opt);
+            entry.rankSum += idx + 1;
+            entry.count += 1;
+            if (idx === 0) entry.firstPlace += 1;
+          });
+        }
+        const rankings = Array.from(stats.values())
+          .map((s) => ({
+            label: s.label,
+            avgRank: s.count > 0 ? Math.round((s.rankSum / s.count) * 100) / 100 : null,
+            firstPlaceCount: s.firstPlace,
+            percentFirst: validRows > 0 ? Math.round((s.firstPlace / validRows) * 1000) / 10 : 0,
+            count: s.count,
+          }))
+          .sort((a, b) => {
+            if (a.avgRank == null && b.avgRank == null) return 0;
+            if (a.avgRank == null) return 1;
+            if (b.avgRank == null) return -1;
+            return a.avgRank - b.avgRank;
+          });
+        return {
+          id: field.id,
+          label: field.label,
+          type: field.type,
+          responseCount: validRows,
+          rankings,
         };
       }
 

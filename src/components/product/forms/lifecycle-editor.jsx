@@ -1,8 +1,11 @@
-import { useId } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useId, useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { DateControl } from "@/components/ui/date-control";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { parseUtcTimestamp } from "@/lib/campaigns/form-rules.mjs";
 
 import { Field, SelectField } from "../snapshot-editor-fields";
 
@@ -22,10 +25,11 @@ function toDatetimeLocalValue(isoString) {
 /**
  * Inspector editor for response limits, open/close schedule windows, and overflow copy.
  */
-export function LifecycleEditor({ lifecycle = {}, onChange }) {
+export function LifecycleEditor({ projectId, lifecycle = {}, onChange }) {
   const capId = useId();
   const opensId = useId();
   const closesId = useId();
+  const windowErrorId = useId();
 
   const current = {
     maxSubmissions: null,
@@ -37,6 +41,33 @@ export function LifecycleEditor({ lifecycle = {}, onChange }) {
     ...lifecycle,
   };
 
+  const capacity = useQuery({
+    queryKey: ["form-capacity", projectId],
+    enabled: Boolean(projectId && current.maxSubmissions),
+    refetchInterval: 30000,
+    retry: 1,
+    queryFn: async ({ signal }) => {
+      const response = await fetch(`/api/wait-lists/${encodeURIComponent(projectId)}/capacity`, {
+        signal,
+      });
+      if (!response.ok) throw new Error("Could not load responses");
+      return response.json();
+    },
+  });
+  const count = capacity.data?.count;
+  const [now, setNow] = useState(() => Date.now());
+  const hasSchedule = Boolean(current.opensAt || current.closesAt);
+  useEffect(() => {
+    if (!hasSchedule) return;
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, [hasSchedule]);
+  const opensAtMs = parseUtcTimestamp(current.opensAt);
+  const closesAtMs = parseUtcTimestamp(current.closesAt);
+  const invalidWindow =
+    Number.isFinite(opensAtMs) && Number.isFinite(closesAtMs) && closesAtMs <= opensAtMs;
+  const closedBySchedule = !invalidWindow && Number.isFinite(closesAtMs) && now > closesAtMs;
+  const scheduledToOpen = !invalidWindow && Number.isFinite(opensAtMs) && now < opensAtMs;
   const patch = (next) => onChange({ ...current, ...next });
 
   return (
@@ -64,12 +95,59 @@ export function LifecycleEditor({ lifecycle = {}, onChange }) {
         />
       </div>
 
+      {projectId && current.maxSubmissions && (
+        <div className="grid gap-2 rounded-lg bg-product-bg-inset p-3 text-caption">
+          {capacity.isError ? (
+            <Button type="button" variant="outline" size="sm" onClick={() => capacity.refetch()}>
+              Retry response count
+            </Button>
+          ) : count == null ? (
+            <span>Loading response count…</span>
+          ) : (
+            <>
+              <div className="flex flex-wrap justify-between gap-1">
+                <strong>
+                  {count.toLocaleString()} of {current.maxSubmissions.toLocaleString()} responses
+                </strong>
+                <span>
+                  {count >= current.maxSubmissions
+                    ? "Limit reached"
+                    : `${(current.maxSubmissions - count).toLocaleString()} left`}
+                </span>
+              </div>
+              <progress
+                className="h-1.5 w-full accent-current"
+                aria-label="Responses against limit"
+                max={current.maxSubmissions}
+                value={Math.min(count, current.maxSubmissions)}
+              />
+              {count >= current.maxSubmissions && (
+                <p>
+                  {current.overflowMode === "waitlist"
+                    ? "Additional responses go to the waitlist."
+                    : "Raise or remove the limit and publish to accept more responses."}
+                </p>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => patch({ maxSubmissions: null })}
+              >
+                Remove limit
+              </Button>
+            </>
+          )}
+        </div>
+      )}
       <div className="grid gap-1.5">
         <Label htmlFor={opensId}>Opens at (optional schedule)</Label>
         <DateControl
           withTime
           id={opensId}
           value={toDatetimeLocalValue(current.opensAt)}
+          aria-invalid={invalidWindow || undefined}
+          aria-describedby={invalidWindow ? windowErrorId : undefined}
           onValueChange={(opensAt) => patch({ opensAt })}
         />
       </div>
@@ -80,9 +158,39 @@ export function LifecycleEditor({ lifecycle = {}, onChange }) {
           withTime
           id={closesId}
           value={toDatetimeLocalValue(current.closesAt)}
+          aria-invalid={invalidWindow || undefined}
+          aria-describedby={invalidWindow ? windowErrorId : undefined}
           onValueChange={(closesAt) => patch({ closesAt })}
         />
       </div>
+
+      {invalidWindow && (
+        <p id={windowErrorId} role="alert" className="m-0 text-caption text-destructive">
+          Close time must be later than open time.
+        </p>
+      )}
+      {closedBySchedule && (
+        <div className="grid gap-2 rounded-lg bg-product-bg-inset p-3 text-caption">
+          <strong>Closed by schedule</strong>
+          <p className="m-0">
+            {current.overflowMode === "waitlist"
+              ? "The close time has passed. Additional responses go to the waitlist."
+              : "The close time has passed. Clear or extend it and publish to reopen."}
+          </p>
+          <Button type="button" size="sm" variant="outline" onClick={() => patch({ closesAt: "" })}>
+            Clear close time
+          </Button>
+        </div>
+      )}
+      {scheduledToOpen && (
+        <div className="grid gap-2 rounded-lg bg-product-bg-inset p-3 text-caption">
+          <strong>Scheduled to open</strong>
+          <p className="m-0">Responses stay closed until {new Date(opensAtMs).toLocaleString()}.</p>
+          <Button type="button" size="sm" variant="outline" onClick={() => patch({ opensAt: "" })}>
+            Open immediately
+          </Button>
+        </div>
+      )}
 
       <SelectField
         label="When cap reached or window closes"

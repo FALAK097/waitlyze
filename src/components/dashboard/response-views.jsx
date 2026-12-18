@@ -29,7 +29,12 @@ export function ResponseViews({ reviewsEnabled, id, fields, config, onApply }) {
   async function request(method, view = "") {
     const response = await fetch(url + view, {
       method,
-      ...(method === "POST" ? { body: JSON.stringify({ name, config: draft }) } : {}),
+      ...(method === "POST"
+        ? {
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, config: draft }),
+          }
+        : {}),
     });
     if (!response.ok) throw new Error("Could not update views.");
     return response.json();
@@ -135,7 +140,7 @@ export function ResponseViews({ reviewsEnabled, id, fields, config, onApply }) {
               }
             />
             {current &&
-              (current.options?.length ? (
+              (["select", "multiselect"].includes(current.type) && current.options?.length ? (
                 <SelectField
                   label="Choice"
                   value={draft.extra.answer || ""}
@@ -145,7 +150,7 @@ export function ResponseViews({ reviewsEnabled, id, fields, config, onApply }) {
                   ]}
                   onChange={(v) => set("answer", v)}
                 />
-              ) : ["number", "nps", "rating"].includes(current.type) ? (
+              ) : ["number", "nps", "rating", "scale"].includes(current.type) ? (
                 <div className="grid grid-cols-2 gap-2">
                   {input("min")}
                   {input("max")}

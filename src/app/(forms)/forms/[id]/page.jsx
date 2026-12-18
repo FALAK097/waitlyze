@@ -96,7 +96,9 @@ export default async function WaitListsPreviewPage(props) {
       status: true,
       showReferrals: true,
       publishedRevision: true,
-      _count: { select: { signUps: { where: { submissionStatus: { not: "PARTIAL" } } } } },
+      _count: {
+        select: { signUps: { where: { canceledAt: null, submissionStatus: { not: "PARTIAL" } } } },
+      },
     },
   });
   if (structured?.status === "PAUSED")
@@ -136,6 +138,7 @@ export default async function WaitListsPreviewPage(props) {
           },
         ],
       };
+      const optionSeed = crypto.randomUUID();
       return (
         <>
           <EmbedResizeBridge />
@@ -152,6 +155,7 @@ export default async function WaitListsPreviewPage(props) {
                 kind={structured.kind || "WAITLIST"}
                 showReferrals={structured.showReferrals}
                 revision={structured.publishedRevision}
+                optionSeed={optionSeed}
                 formConfig={{
                   ...snapshot.form,
                   enablePartialSubmissions: Boolean(

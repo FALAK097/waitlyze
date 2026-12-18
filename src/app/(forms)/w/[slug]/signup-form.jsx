@@ -29,7 +29,9 @@ import {
   sanitizeCustomFieldAnswers,
 } from "@/lib/campaigns/form-rules.mjs";
 import { describeRule } from "@/lib/campaigns/logic-review.mjs";
+import { recallText } from "@/lib/forms/answer-recall.mjs";
 import { focusField } from "@/lib/forms/focus-field.js";
+import { orderFieldOptions } from "@/lib/forms/option-order.mjs";
 import { cn } from "@/lib/utils";
 import { collectAttribution } from "@/utils/attribution";
 
@@ -49,9 +51,11 @@ function safeCtaHref(raw) {
 function hasAnswerValue(field, value) {
   if (field.type === "statement" || field.type === "hidden") return true;
   if (field.type === "checkbox" || field.type === "consent") return value === true;
-  if (field.type === "multiselect") return Array.isArray(value) && value.length > 0;
+  if (field.type === "multiselect" || field.type === "ranking")
+    return Array.isArray(value) && value.length > 0;
   if (field.type === "rating") return typeof value === "number" && value >= 1;
-  if (field.type === "nps") return value !== "" && value != null && Number.isFinite(Number(value));
+  if (field.type === "nps" || field.type === "scale")
+    return value !== "" && value != null && Number.isFinite(Number(value));
   if (field.type === "file") return Boolean(value && typeof value === "object" && value.key);
   if (field.type === "address")
     return Boolean(value && typeof value === "object" && (value.line1 || value.city));
@@ -430,6 +434,7 @@ function SignupFormInner({
   lifecycle = null,
   preview = false,
   showPreviewTrace = true,
+  optionSeed = "",
 }) {
   const [full, setFull] = useState({});
   const refreshChoices = useCallback(
@@ -565,14 +570,23 @@ function SignupFormInner({
       if (rawParam == null || rawParam === "") continue;
       if (field.type === "checkbox" || field.type === "consent") {
         restoredAnswers[field.id] = ["1", "true", "yes", "on"].includes(rawParam.toLowerCase());
-      } else if (field.type === "multiselect") {
+      } else if (field.type === "multiselect" || field.type === "ranking") {
         const allowed = new Set(Array.isArray(field.options) ? field.options : []);
-        const picked = rawParam
-          .split(",")
-          .map((item) => item.trim())
-          .filter((item) => item && allowed.has(item));
+        let supplied = rawParam.split(",");
+        try {
+          const parsed = JSON.parse(rawParam);
+          if (Array.isArray(parsed) && parsed.every((v) => typeof v === "string"))
+            supplied = parsed;
+        } catch {
+          /* Legacy comma-separated link. */
+        }
+        const picked = [
+          ...new Set(
+            supplied.map((item) => item.trim()).filter((item) => item && allowed.has(item)),
+          ),
+        ];
         if (picked.length > 0) restoredAnswers[field.id] = picked;
-      } else if (field.type === "rating" || field.type === "nps") {
+      } else if (field.type === "rating" || field.type === "nps" || field.type === "scale") {
         const num = Number.parseInt(rawParam, 10);
         if (Number.isFinite(num)) restoredAnswers[field.id] = num;
       } else {
@@ -598,6 +612,25 @@ function SignupFormInner({
       ),
     [customFields, logic.hiddenFieldIds],
   );
+
+  const displayText = (text, targetId, systemOverride) =>
+    recallText(
+      text,
+      formConfig,
+      answers,
+      hiddenFieldsMap,
+      logic.hiddenFieldIds,
+      targetId,
+      systemOverride ?? { score: logic.bonusPoints },
+    );
+  const displayFields = visibleCustomFields.map((field) => {
+    const ordered = orderFieldOptions(field, preview ? "" : optionSeed);
+    return {
+      ...ordered,
+      label: displayText(ordered.label, ordered.id) || "Question",
+      description: ordered.description ? displayText(ordered.description, ordered.id) : "",
+    };
+  });
 
   // Restore before writing, including on step-by-step forms.
   const sessionRef = useRef(null);
@@ -742,15 +775,22 @@ function SignupFormInner({
       return;
     }
     setEmailError("");
-    for (const field of visibleCustomFields) {
+    for (const field of displayFields) {
       if (field.required && !hasAnswerValue(field, answers[field.id])) {
         setFieldError({ id: field.id, message: `Please complete “${field.label}”.` });
         focusField(field.id);
         return;
       }
     }
+    const labelById = new Map(displayFields.map((field) => [field.id, field.label]));
+    const validationFormConfig = {
+      ...formConfig,
+      customFields: customFields.map((field) =>
+        labelById.has(field.id) ? { ...field, label: labelById.get(field.id) } : field,
+      ),
+    };
     const checked = sanitizeCustomFieldAnswers(
-      formConfig,
+      validationFormConfig,
       visibleCustomFields.map((field) => ({ id: field.id, value: answers[field.id] })),
       { hiddenFields: hiddenFieldsMap },
     );
@@ -764,8 +804,8 @@ function SignupFormInner({
     if (preview) {
       const ending = formConfig.endingScreens?.find((item) => item.id === logic.endingId);
       setResult({
-        heading: ending?.title || statusPage.heading,
-        body: ending?.body ?? statusPage.body,
+        heading: displayText(ending?.title) || displayText(statusPage.heading),
+        body: displayText(ending?.body) ?? displayText(statusPage.body),
         notice: "Preview complete. No response was saved.",
       });
       return;
@@ -863,21 +903,27 @@ function SignupFormInner({
       const returning = data.signUp?.outcome === "returning";
       const summary = data.signUp ?? {};
       const matchedEnding = summary.endingScreen || null;
+      const submittedScore = {
+        score:
+          typeof summary.qualificationScore === "number"
+            ? summary.qualificationScore
+            : logic.bonusPoints,
+      };
 
       setResult({
         editToken: data.editToken,
         editUntil: data.editUntil,
         redirectUrl: data.signUp?.redirectUrl,
         heading: matchedEnding
-          ? matchedEnding.title
+          ? displayText(matchedEnding.title, undefined, submittedScore)
           : verified
-            ? statusPage.heading
-            : statusPage.pendingHeading,
+            ? displayText(statusPage.heading, undefined, submittedScore)
+            : displayText(statusPage.pendingHeading, undefined, submittedScore),
         body: matchedEnding
-          ? matchedEnding.body
+          ? displayText(matchedEnding.body, undefined, submittedScore)
           : verified
-            ? statusPage.body
-            : statusPage.pendingBody,
+            ? displayText(statusPage.body, undefined, submittedScore)
+            : displayText(statusPage.pendingBody, undefined, submittedScore),
         buttonLabel: matchedEnding?.buttonLabel || "",
         buttonUrl: matchedEnding?.buttonUrl || "",
         endingShowReferralCard:
@@ -962,13 +1008,13 @@ function SignupFormInner({
         <ol className="my-3 list-decimal space-y-1 pl-5">
           {(isStepFlow
             ? makeFormSteps({
-                customFields: visibleCustomFields,
+                customFields: displayFields,
                 presentationMode,
                 collectEmail,
                 collectPhone,
                 requireConsent: formConfig.requireConsent,
               })
-            : [{ id: "form", fields: visibleCustomFields }]
+            : [{ id: "form", fields: displayFields }]
           ).map((step) => (
             <li key={step.id}>
               {step.fields.map((field) => field.label).join(" · ") || "Contact details"}
@@ -983,8 +1029,9 @@ function SignupFormInner({
         <p>Tags · {logic.tags.join(", ") || "None"}</p>
         <p>
           Ending ·{" "}
-          {formConfig.endingScreens?.find((item) => item.id === logic.endingId)?.title ||
-            statusPage.heading}
+          {displayText(
+            formConfig.endingScreens?.find((item) => item.id === logic.endingId)?.title,
+          ) || displayText(statusPage.heading)}
           {logic.disqualified ? " · Disqualified" : ""}
         </p>
       </Disclosure>
@@ -1115,6 +1162,7 @@ function SignupFormInner({
           key={resetKey + ":" + hydratedDraft}
           waitListId={waitListId}
           formConfig={formConfig}
+          displayFields={displayFields}
           brand={brand}
           answers={answers}
           onAnswerChange={setAnswer}
@@ -1224,7 +1272,7 @@ function SignupFormInner({
 
       {!compact && visibleCustomFields.length > 0 ? (
         <div className="mt-4 grid gap-4">
-          {visibleCustomFields.map((field) => (
+          {displayFields.map((field) => (
             <RichFieldInput
               key={`${field.id}:${resetKey}`}
               field={field}

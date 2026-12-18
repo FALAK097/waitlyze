@@ -86,6 +86,14 @@ function formatTrigger(trigger) {
   return TRIGGERS.find(([value]) => value === trigger)?.[1] || trigger;
 }
 
+function isFailedAction(action) {
+  return Boolean(
+    action?.enabled &&
+    action?.lastErrorCode &&
+    action.lastErrorCode !== "SKIPPED_NO_MARKETING_CONSENT",
+  );
+}
+
 function prettyTool(toolSlug) {
   return toolSlug.split("_").slice(1).join(" ").toLowerCase();
 }
@@ -228,11 +236,36 @@ export function ComposioIntegrationsPanel({
   const actionsByConnectionId = useMemo(() => {
     const map = new Map();
     for (const action of actions) {
+      if (projectId && action.waitListId && action.waitListId !== projectId) continue;
       if (!map.has(action.connectionId)) map.set(action.connectionId, []);
       map.get(action.connectionId).push(action);
     }
     return map;
-  }, [actions]);
+  }, [actions, projectId]);
+
+  const failingAutomations = useMemo(() => {
+    const connectionToolkit = new Map();
+    for (const toolkit of toolkits) {
+      for (const connection of toolkit.connections || []) {
+        if (connection?.id && toolkit.slug) connectionToolkit.set(connection.id, toolkit.slug);
+      }
+    }
+    if (connectionsWorkspaceId === workspaceId) {
+      for (const connection of workspaceConnections) {
+        if (connection?.id && connection.toolkitSlug) {
+          connectionToolkit.set(connection.id, connection.toolkitSlug);
+        }
+      }
+    }
+    const failing = [];
+    for (const action of actions) {
+      if (projectId && action.waitListId && action.waitListId !== projectId) continue;
+      if (!isFailedAction(action)) continue;
+      const toolkitSlug = connectionToolkit.get(action.connectionId);
+      if (toolkitSlug) failing.push({ action, toolkitSlug });
+    }
+    return failing;
+  }, [actions, connectionsWorkspaceId, projectId, toolkits, workspaceConnections, workspaceId]);
 
   const argumentsValidation = useMemo(() => validateArgumentsJson(argumentsText), [argumentsText]);
 
@@ -1037,6 +1070,28 @@ export function ComposioIntegrationsPanel({
         </Alert>
       ) : null}
 
+      {failingAutomations.length > 0 && !openToolkit ? (
+        <Alert variant="destructive" className="col-span-full">
+          <AlertTitle>
+            {failingAutomations.length}{" "}
+            {failingAutomations.length === 1 ? "destination needs" : "destinations need"} attention
+          </AlertTitle>
+          <AlertDescription>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>{deliveryAdvice(failingAutomations[0].action.lastErrorCode)}</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => openToolkitDrawer(failingAutomations[0].toolkitSlug)}
+              >
+                Review deliveries
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
       {visibleToolkits.map((toolkit) => {
         const connections =
           connectionsWorkspaceId === workspaceId
@@ -1046,34 +1101,46 @@ export function ComposioIntegrationsPanel({
         const connected = connectedCount > 0;
         const isPendingVerification =
           !connected && pendingRetryReturn?.toolkitSlug === toolkit.slug;
-        const automationCount = connections.reduce(
-          (sum, connection) => sum + (actionsByConnectionId.get(connection.id)?.length || 0),
-          0,
+        const automations = connections.flatMap(
+          (connection) => actionsByConnectionId.get(connection.id) || [],
         );
+        const automationCount = automations.length;
+        const failed = automations.filter(isFailedAction);
+        const needsAttention = failed.length > 0;
         return (
           <IntegrationGridCard
             key={toolkit.slug}
             name={toolkit.name}
             logo={toolkit.logo}
             description={
-              connected
-                ? `${connectedCount} account${connectedCount === 1 ? "" : "s"} connected · ${toolkit.description || "Automate project events."}`
-                : toolkit.description || "Connect this app to automate project events."
+              needsAttention
+                ? deliveryAdvice(failed[0].lastErrorCode)
+                : connected
+                  ? `${connectedCount} account${connectedCount === 1 ? "" : "s"} connected · ${toolkit.description || "Automate project events."}`
+                  : toolkit.description || "Connect this app to automate project events."
             }
             status={
-              isPendingVerification
-                ? "Verification pending"
-                : automationCount > 0
-                  ? `${automationCount} automation${automationCount === 1 ? "" : "s"}`
-                  : connected
-                    ? "Connected"
-                    : null
+              needsAttention
+                ? `${failed.length} failed automation${failed.length === 1 ? "" : "s"}`
+                : isPendingVerification
+                  ? "Verification pending"
+                  : automationCount > 0
+                    ? `${automationCount} automation${automationCount === 1 ? "" : "s"}`
+                    : connected
+                      ? "Connected"
+                      : null
             }
-            statusTone={isPendingVerification ? "danger" : connected ? "connected" : "neutral"}
+            statusTone={
+              needsAttention || isPendingVerification
+                ? "danger"
+                : connected
+                  ? "connected"
+                  : "neutral"
+            }
             action={
               connected ? (
                 <Button variant="outline" size="sm" onClick={() => openToolkitDrawer(toolkit.slug)}>
-                  Manage
+                  {needsAttention ? "Review deliveries" : "Manage"}
                 </Button>
               ) : isPendingVerification ? (
                 <Button variant="outline" size="sm" onClick={() => openToolkitDrawer(toolkit.slug)}>
@@ -1281,7 +1348,12 @@ export function ComposioIntegrationsPanel({
                           {canManage && (
                             <>
                               <SheetDestination action={action} />
-                              <DeliveryLog workspaceId={workspaceId} actionId={action.id} />
+                              <DeliveryLog
+                                workspaceId={workspaceId}
+                                actionId={action.id}
+                                defaultOpen={isFailedAction(action)}
+                                onRefresh={() => void loadActions({ silent: false })}
+                              />
                             </>
                           )}
                           {canManage ? (
