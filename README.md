@@ -18,6 +18,8 @@ Expect `Waitlyze Public REST API`. See the [JavaScript and Python examples](http
 
 ## Features
 
+[Waitlyze](https://waitlyze.com) · [Live demo](https://waitlyze.com/demo) · [Docs](https://waitlyze.com/docs) · [MCP](https://waitlyze.com/docs/api/mcp) · [Templates](https://waitlyze.com/templates) · [Free tools](https://waitlyze.com/tools)
+
 - Form and waitlist builders with templates, private drafts and live previews
 - Classic, multi-step and conversational forms with 18 question types and conditional logic
 - Imports from Google Forms, Typeform, Tally, Jotform, Youform and Fillout

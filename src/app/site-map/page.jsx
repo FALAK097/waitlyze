@@ -23,6 +23,7 @@ export const metadata = {
 
 const mainPages = [
   ["Home", "/"],
+  ["Waitlist demo", "/demo"],
   ["Features", "/features"],
   ["Pricing", "/pricing"],
   ["About", "/about"],

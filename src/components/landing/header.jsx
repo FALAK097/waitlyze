@@ -27,7 +27,7 @@ export default function Header() {
   }, [open]);
   const links = [
     ["Features", "/#features"],
-    ["How it works", "/#steps"],
+    ["Demo", "/demo"],
     ["Compare", "/compare"],
     ["Templates", "/templates"],
     ["Tools", "/tools"],

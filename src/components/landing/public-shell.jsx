@@ -49,6 +49,9 @@ export default function PublicShell({ children }) {
               <span className="mb-2 flex items-center gap-2 text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
                 Explore
               </span>
+              <Link href="/demo" className="hover:underline">
+                Try the demo
+              </Link>
               <Link
                 href="/features"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
