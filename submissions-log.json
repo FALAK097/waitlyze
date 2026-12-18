@@ -4774,5 +4774,25 @@
     "submittedAt": "2026-11-28T00:00:00Z",
     "updatedAt": "2026-12-11T10:51:01.561174+00:00",
     "notes": "Completed ownership confirmation using support@waitlyze.com on 2026-12-11. Official claim page confirms Verified and listing belongs to the account. Public page https://thelaunchdirectory.com/launch/waitlyze shows VERIFIED OWNER and outbound links to https://waitlyze.com/ and https://waitlyze.com/pricing, both currently rel=\"nofollow noopener\". Owner editor confirms canonical website is https://waitlyze.com/. Account lists the entry as Live and says a relaunch is already booked. No payment, upgrade, newsletter opt-in, or votes."
+  },
+  {
+    "name": "Web Review",
+    "url": "https://web-review.com",
+    "submissionUrl": "https://web-review.com/submit",
+    "wave": "December evergreen directories",
+    "status": "submitted_pending_review",
+    "liveOrPrUrl": null,
+    "submittedAt": "2026-12-18T19:02:04Z",
+    "notes": "Free dofollow tier. The directory verified the production badge and confirmed it received the listing for review. The backlink can be checked after publication."
+  },
+  {
+    "name": "DodoDirectory",
+    "url": "https://dododirectory.com",
+    "submissionUrl": "https://dododirectory.com/submit",
+    "wave": "December evergreen directories",
+    "status": "submitted_pending_review",
+    "liveOrPrUrl": null,
+    "submittedAt": "2026-12-18T19:02:04Z",
+    "notes": "Free tier. The directory verified the production badge and confirmed it received the listing for review. Link attributes can be checked after publication."
   }
 ]
