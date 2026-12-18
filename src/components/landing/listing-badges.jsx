@@ -481,6 +481,22 @@ const BADGES = [
     rel: "noopener",
     dataToastlaunch: "waitlyze",
   },
+  {
+    href: "https://aidreamhub.com",
+    src: "https://aidreamhub.com/api/badge",
+    alt: "Featured on AI Dreamhub",
+    width: 200,
+    height: 54,
+    rel: "noopener",
+  },
+  {
+    href: "https://sumodir.com",
+    src: "https://sumodir.com/badge.png",
+    alt: "Featured on SumoDir",
+    width: 200,
+    height: 54,
+    rel: "dofollow noopener",
+  },
 ];
 
 function BadgeGroup({ clone = false }) {
