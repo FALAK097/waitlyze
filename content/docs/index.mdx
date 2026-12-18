@@ -10,6 +10,40 @@ Waitlyze brings forms and waitlists into one workspace.
 
 Both start in **Projects**. Free includes one waitlist, three forms and 500 visible responses per UTC calendar month. Collection continues beyond that limit. Pro unlocks all saved responses, including older overflow.
 
+## Developer quickstart (about 2 minutes)
+
+Inspect the [public API description](/openapi.json) without signing in. This read-only request lists operations and never creates a project or reads responses.
+
+<ApiExplorer />
+
+Run the same request in a terminal with Node.js 18 or later.
+
+```sh
+node -e "fetch('https://waitlyze.com/openapi.json').then(r => r.json()).then(s => console.log(s.info.title))"
+```
+
+Expect `Waitlyze Public REST API`. If you get a connection error, open the JSON link above to check access.
+
+For the official [CLI](/docs/api/cli), choose one package manager.
+
+```sh title="npm"
+npm install -g waitlyze
+```
+
+```sh title="pnpm"
+pnpm add -g waitlyze
+```
+
+```sh title="Yarn Classic"
+yarn global add waitlyze
+```
+
+```sh title="Bun"
+bun add -g waitlyze
+```
+
+Run `waitlyze --help` to see the signup, status and points commands. For a real project, create a [scoped key](/docs/api-keys) and follow the [server examples](/docs/api/reference). Keep keys out of browser code.
+
 ## Publish your first project
 
 <Steps>
@@ -44,6 +78,8 @@ Saving updates your private draft. Publish again when you want visitors to see t
 </Callout>
 
 ## Choose a guide
+
+For control over storage and deployment, review the [self-hosting checklist](/docs/self-hosting).
 
 <Cards>
 <Card title="Projects" href="/docs/overview" description="Find your projects and understand the form and waitlist navigation." />

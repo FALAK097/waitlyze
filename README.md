@@ -4,6 +4,18 @@
 
 Waitlyze is an open-source form builder and waitlist platform. Create surveys, applications and feedback forms, or launch a waitlist with referrals. Build, publish and review responses in one workspace.
 
+## Quickstart
+
+[Try the API in your browser](https://waitlyze.com/docs) or run this read-only example with Node.js 18+. No account or API key is required.
+
+```sh
+node -e "fetch('https://waitlyze.com/openapi.json').then(r => r.json()).then(s => console.log(s.info.title))"
+```
+
+Expect `Waitlyze Public REST API`. See the [JavaScript and Python examples](https://waitlyze.com/docs/api/reference), [CLI setup](#cli) or [local setup](#getting-started).
+
+[Contribute](CONTRIBUTING.md) · [Community guidelines](CODE_OF_CONDUCT.md) · [Support](SUPPORT.md) · [Report a vulnerability](SECURITY.md)
+
 ## Features
 
 - Form and waitlist builders with templates, private drafts and live previews
@@ -34,7 +46,7 @@ Next.js (App Router) · Cloudflare D1 (SQLite) + Prisma · Better Auth · Resend
 ### Clone and install
 
 ```bash
-git clone git@github.com:FALAK097/waitlyze.git
+git clone https://github.com/FALAK097/waitlyze.git
 cd waitlyze
 pnpm install
 ```

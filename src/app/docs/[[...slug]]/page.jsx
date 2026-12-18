@@ -124,6 +124,12 @@ export default async function Page({ params }) {
       <DocsBody>
         <MDX components={getMDXComponents({ a: createRelativeLink(source, page) })} />
       </DocsBody>
+      <a
+        className="mt-6 text-sm underline underline-offset-4"
+        href={`https://github.com/${gitConfig.user}/${gitConfig.repo}/edit/${gitConfig.branch}/content/docs/${page.path}`}
+      >
+        Suggest an edit on GitHub
+      </a>
     </DocsPage>
   );
 }

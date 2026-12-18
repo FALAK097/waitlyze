@@ -1,0 +1,15 @@
+---
+title: Security and responsible disclosure
+description: Keep signup keys private, limit access to responses and report security issues to Waitlyze.
+---
+
+## Before you publish
+
+- Use a [hosted form or embed](/docs/embed) in the browser. Keep [API keys](/docs/api-keys) on your server and grant only the scopes each integration needs.
+- Use a separate key for each integration. Revoke exposed keys and update the affected service before sending more requests.
+- Verify [webhook signatures](/docs/webhooks) before acting on a delivery. Keep signing secrets out of logs and repositories.
+- Review the [privacy policy](/privacy) before collecting personal data. Contact support about any compliance requirements before collecting regulated data.
+
+## Report a vulnerability
+
+Email [Waitlyze support](mailto:support@waitlyze.com) privately with the affected page, steps to reproduce using your own test data and potential impact. Omit passwords, keys, cookies and respondent information. Please keep sensitive details out of public issues.

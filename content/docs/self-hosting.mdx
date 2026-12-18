@@ -1,0 +1,41 @@
+---
+title: Self-hosting a form or referral waitlist
+description: Evaluate the open-source Waitlyze stack, run a local project and check data ownership before deployment.
+---
+
+Waitlyze is an [MIT-licensed project](https://github.com/FALAK097/waitlyze/blob/main/LICENSE). You can run the form builder and referral queue on your own infrastructure. You manage storage, backups, authentication and email delivery. Hosting and third-party services can cost money.
+
+If you only need a signup page without writing code, [publish a hosted waitlist](/docs/waitlists). To use your own website with a managed backend, [embed the form](/docs/embed).
+
+## Evaluate locally
+
+Use Node.js 24 and pnpm. Clone the [repository](https://github.com/FALAK097/waitlyze) into a fresh directory.
+
+```sh
+git clone https://github.com/FALAK097/waitlyze.git
+cd waitlyze
+pnpm install --frozen-lockfile
+cp .env.example .env
+```
+
+Set the local database path and site URL in `.env`. Generate fresh authentication and unsubscribe secrets. Configure sign-in and the required object storage variables using the comments in that file. Keep credentials private.
+
+```sh
+pnpm db:bootstrap
+pnpm dev
+```
+
+Visit `http://localhost:3000/openapi.json` and look for `Waitlyze Public REST API`. Then open the local homepage and sign in. The local setup uses SQLite. The hosted deployment uses Cloudflare Workers, D1 and R2. A running development server alone does not establish production readiness.
+
+## Check the entire signup path
+
+1. Create a private waitlist draft with a required field. Preview it and check that an empty answer blocks submission.
+2. Configure your own sender for confirmation emails. Publish to a controlled test environment and sign up with an address you own.
+3. Open the personal referral URL in a separate browser session. Use a second address you control. Verify both addresses, then check [referral eligibility](/docs/referrals) and the queue position.
+4. Export a sample CSV, confirm who can access it and practice restoring a database backup. Check file storage separately. A CSV does not preserve project settings or uploaded files.
+
+## Before production
+
+Review the database and storage bindings, background jobs, OAuth callback URLs, domain settings and secrets for your own deployment. Use HTTPS. Verify where email, webhook and integration data goes. Hosting the application yourself does not keep data inside your infrastructure when you connect external services.
+
+Point the [CLI](/docs/api/cli) and [MCP client](/docs/api/mcp) at your instance. Review [security guidance](/docs/security) before accepting real responses.
