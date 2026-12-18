@@ -25,7 +25,18 @@ function describeCondition(label, condition) {
 }
 
 export function describeRule(form, rule) {
-  const label = (id) => form.customFields?.find((field) => field.id === id)?.label || id;
+  const label = (id) => {
+    const custom = form.customFields?.find(
+      (field) => field.id === id || (field.type === "hidden" && field.paramName === id),
+    );
+    if (custom) {
+      return custom.type === "hidden"
+        ? custom.paramName || custom.label || custom.id
+        : custom.label || custom.id;
+    }
+    const hidden = form.hiddenFields?.find((field) => field.id === id || field.paramName === id);
+    return hidden ? hidden.paramName || hidden.id : id;
+  };
   const joiner = rule.match === "any" ? " or " : " and ";
   const conditionText = ruleConditions(rule)
     .map((condition) => describeCondition(label, condition))

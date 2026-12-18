@@ -16,7 +16,7 @@ export function recallSources(form, targetId) {
   ]) {
     const paramName = item?.paramName || (item?.type === "hidden" ? item.id : "");
     if (!paramName) continue;
-    const key = paramName.toLowerCase();
+    const key = paramName;
     if (seenParams.has(key)) continue;
     seenParams.add(key);
     sources.push({ id: "url." + paramName, label: "URL · " + paramName });

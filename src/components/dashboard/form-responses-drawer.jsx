@@ -309,17 +309,21 @@ export function FormResponsesDrawerSection({ projectName, profile, fieldDefs = [
           profile?.endingId,
         );
 
-  if (answers.length === 0 && !hasMetadata) return null;
+  const canPrint = Boolean(profile && !profile.freeAudienceLocked);
+
+  if (answers.length === 0 && !hasMetadata && !canPrint) return null;
 
   return (
     <div className="mt-6 grid gap-4 border-t border-product-border-subtle pt-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="m-0 text-sm font-semibold text-product-text-primary">Answers</h3>
+        <h3 className="m-0 text-sm font-semibold text-product-text-primary">
+          {answers.length > 0 || hasMetadata ? "Answers" : "Response"}
+        </h3>
         <div className="flex items-center gap-2">
           {profile?.submissionStatus ? (
             <Badge variant="outline">{profile.submissionStatus}</Badge>
           ) : null}
-          {!profile?.freeAudienceLocked && (
+          {canPrint && (
             <Button
               type="button"
               size="xs"

@@ -1352,7 +1352,7 @@ export function ComposioIntegrationsPanel({
                                 workspaceId={workspaceId}
                                 actionId={action.id}
                                 defaultOpen={isFailedAction(action)}
-                                onRefresh={() => void loadActions({ silent: true })}
+                                onRefresh={() => void loadActions({ silent: false })}
                               />
                             </>
                           )}

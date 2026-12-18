@@ -1,9 +1,9 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { after } from "next/server";
 
 import { reserveSignupVisibilitySlots } from "../billing/audience-visibility.mjs";
-import { isUniqueConstraintError } from "../db/sqlite-helpers.mjs";
+import { isUniqueConstraintError, runAtomicSqlBatch, toSqliteIso } from "../db/sqlite-helpers.mjs";
 import {
   CustomerSenderNotConnectedError,
   hasCustomerEmailSender,
@@ -868,36 +868,46 @@ export async function verifyCampaignSignup(db, token, { now = new Date() } = {})
     }
   }
 
+  const nowIso = toSqliteIso(now);
   const receiptKey = `form.receipt:${signup.id}`;
-  try {
-    await db.$transaction([
-      db.signUpVerification.update({
-        where: { id: verification.id, usedAt: null, expiresAt: { gt: now } },
-        data: { usedAt: now },
-      }),
-      db.signUp.updateMany({
-        where: { id: verification.signUpId, verifiedAt: null },
-        data: { verifiedAt: now },
-      }),
-      ...(shouldQueueReceipt
-        ? [
-            db.outboxEvent.upsert({
-              where: { eventKey: receiptKey },
-              create: {
-                eventKey: receiptKey,
-                type: "FORM_SUBMISSION_RECEIPT_REQUESTED",
-                waitListId: signup.waitListId,
-                payload: { signUpId: signup.id, waitListId: signup.waitListId },
-              },
-              update: {},
-            }),
-          ]
-        : []),
-    ]);
-  } catch (error) {
-    if (error?.code === "P2025") return false;
-    throw error;
-  }
+  const statements = [
+    {
+      sql: `UPDATE "sign_up_verifications"
+            SET "usedAt" = ?
+            WHERE "id" = ? AND "usedAt" IS NULL AND julianday("expiresAt") > julianday(?)`,
+      params: [nowIso, verification.id, nowIso],
+    },
+    {
+      sql: `UPDATE "sign_ups"
+            SET "verifiedAt" = ?
+            WHERE "id" = ? AND "verifiedAt" IS NULL
+              AND EXISTS (SELECT 1 FROM "sign_up_verifications" WHERE "id" = ? AND "usedAt" = ?)`,
+      params: [nowIso, verification.signUpId, verification.id, nowIso],
+    },
+    ...(shouldQueueReceipt
+      ? [
+          {
+            sql: `INSERT INTO "outbox_events"
+                    ("id", "eventKey", "type", "payload", "status", "attempts", "availableAt", "createdAt", "waitListId")
+                  SELECT ?, ?, 'FORM_SUBMISSION_RECEIPT_REQUESTED', ?, 'PENDING', 0, ?, ?, ?
+                  WHERE EXISTS (SELECT 1 FROM "sign_up_verifications" WHERE "id" = ? AND "usedAt" = ?)
+                  ON CONFLICT("eventKey") DO NOTHING`,
+            params: [
+              randomUUID(),
+              receiptKey,
+              JSON.stringify({ signUpId: signup.id, waitListId: signup.waitListId }),
+              nowIso,
+              nowIso,
+              signup.waitListId,
+              verification.id,
+              nowIso,
+            ],
+          },
+        ]
+      : []),
+  ];
+  const [claimResult] = await runAtomicSqlBatch(db, statements);
+  if (claimResult.changes !== 1) return false;
 
   const { chatUnlocks, analyticsEvents } = await recordVerifiedSignup(db, signup, now);
   await queueVerifiedChatNotifications(db, {

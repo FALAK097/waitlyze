@@ -437,8 +437,6 @@ export function RichFieldInput(props) {
   );
 }
 
-const OTHER_SENTINEL = "__waitlyze_other__";
-
 function SelectWithOther({
   id,
   field,
@@ -455,10 +453,12 @@ function SelectWithOther({
   error,
   errorId,
 }) {
-  const [pickingOther, setPickingOther] = useState(false);
+  const [otherState, setOtherState] = useState({ active: false, text: "", syncedValue: "" });
   const allOptions = Array.isArray(field.options) ? field.options : [];
-  const isCustom = typeof value === "string" && value !== "" && !allOptions.includes(value);
-  const otherActive = Boolean(field.allowOther && (isCustom || pickingOther));
+  const isCustomProp = typeof value === "string" && value !== "" && !allOptions.includes(value);
+  const activeFromDraft = otherState.active && value === otherState.syncedValue;
+  const otherActive = Boolean(field.allowOther && (isCustomProp || activeFromDraft));
+  const otherInputValue = activeFromDraft ? otherState.text : isCustomProp ? value : "";
   const otherLabel = field.otherLabel || "Other";
   const otherInput = otherActive ? (
     <Input
@@ -468,10 +468,11 @@ function SelectWithOther({
       maxLength={200}
       aria-invalid={error ? true : undefined}
       aria-describedby={errorId}
-      value={isCustom ? value : ""}
+      value={otherInputValue}
       onChange={(event) => {
-        setPickingOther(true);
-        onChange(event.target.value);
+        const nextText = event.target.value;
+        setOtherState({ active: true, text: nextText, syncedValue: nextText });
+        onChange(nextText);
       }}
       className={cn(inputClass, "h-12 min-h-12")}
     />
@@ -504,7 +505,7 @@ function SelectWithOther({
                 onKeyDown={moveRadio}
                 aria-checked={selected}
                 onClick={() => {
-                  setPickingOther(false);
+                  setOtherState({ active: false, text: "", syncedValue: "" });
                   onChange(option);
                 }}
                 className={cn(
@@ -548,8 +549,9 @@ function SelectWithOther({
               onKeyDown={moveRadio}
               aria-checked={otherActive}
               onClick={() => {
-                setPickingOther(true);
-                if (!isCustom) onChange("");
+                const nextText = otherInputValue;
+                setOtherState({ active: true, text: nextText, syncedValue: nextText });
+                if (!isCustomProp && !activeFromDraft) onChange("");
               }}
               className={cn(
                 "flex items-center justify-between gap-3 rounded-wl border px-4 py-3 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",
@@ -573,6 +575,11 @@ function SelectWithOther({
   const options = allOptions.filter(
     (option) => option === value || option.toLowerCase().includes(search.toLowerCase()),
   );
+  const selectValue = otherActive
+    ? "o"
+    : typeof value === "string" && allOptions.includes(value)
+      ? "p:" + value
+      : "";
   return (
     <div className="grid gap-1.5">
       {labelEl}
@@ -584,25 +591,29 @@ function SelectWithOther({
           aria-describedby={errorId}
           aria-label={field.label}
           required={field.required === true}
-          value={otherActive ? OTHER_SENTINEL : typeof value === "string" ? value : ""}
+          value={selectValue}
           onValueChange={(next) => {
-            if (next === OTHER_SENTINEL) {
-              setPickingOther(true);
-              if (!isCustom) onChange("");
+            if (field.allowOther && next === "o") {
+              const nextText = otherInputValue;
+              setOtherState({ active: true, text: nextText, syncedValue: nextText });
+              if (!isCustomProp && !activeFromDraft) onChange("");
+            } else if (next.startsWith("p:")) {
+              setOtherState({ active: false, text: "", syncedValue: "" });
+              onChange(next.slice(2));
             } else {
-              setPickingOther(false);
-              onChange(next);
+              setOtherState({ active: false, text: "", syncedValue: "" });
+              onChange("");
             }
           }}
           className={cn(inputClass, "min-h-12")}
           options={[
             { value: "", label: field.placeholder || "Choose an option" },
             ...options.map((option) => ({
-              value: option,
+              value: "p:" + option,
               disabled: full(option),
               label: full(option) ? option + " · Full" : option,
             })),
-            ...(field.allowOther ? [{ value: OTHER_SENTINEL, label: otherLabel }] : []),
+            ...(field.allowOther ? [{ value: "o", label: otherLabel }] : []),
           ]}
         />
       </div>
@@ -625,24 +636,56 @@ function MultiselectField({
   error,
   errorId,
 }) {
-  const [otherDraft, setOtherDraft] = useState(false);
+  const [otherDraft, setOtherDraft] = useState({
+    active: false,
+    text: "",
+    syncedText: "",
+    injected: null,
+  });
   const allOptions = Array.isArray(field.options) ? field.options : [];
   const selectedValues = Array.isArray(value) ? value : [];
-  const customValue = field.allowOther
+  const activeInjected =
+    otherDraft.active && otherDraft.injected && selectedValues.includes(otherDraft.injected)
+      ? otherDraft.injected
+      : null;
+  const selectedPresets = selectedValues.filter(
+    (item) => allOptions.includes(item) && item !== activeInjected,
+  );
+  const externalCustom = field.allowOther
     ? (selectedValues.find((item) => !allOptions.includes(item)) ?? "")
     : "";
-  const otherActive = Boolean(field.allowOther && (customValue !== "" || otherDraft));
+  const draftStillSynced =
+    otherDraft.active &&
+    (otherDraft.syncedText === "" || selectedValues.includes(otherDraft.syncedText));
+  const otherActive = Boolean(field.allowOther && (externalCustom !== "" || draftStillSynced));
+  const otherInputValue = draftStillSynced ? otherDraft.text : externalCustom;
   const otherLabel = field.otherLabel || "Other";
   const options = allOptions.filter(
     (option) =>
-      selectedValues.includes(option) || option.toLowerCase().includes(search.toLowerCase()),
+      selectedPresets.includes(option) || option.toLowerCase().includes(search.toLowerCase()),
   );
+  const emit = (nextPresets, nextOtherActive, nextText) => {
+    const customText = nextOtherActive ? nextText : "";
+    const matchesUnselectedPreset =
+      customText !== "" && allOptions.includes(customText) && !nextPresets.includes(customText);
+    const nextInjected = matchesUnselectedPreset ? customText : null;
+    const emitted =
+      customText !== "" && !nextPresets.includes(customText)
+        ? [...nextPresets, customText]
+        : nextPresets;
+    setOtherDraft({
+      active: nextOtherActive,
+      text: customText,
+      syncedText: customText,
+      injected: nextInjected,
+    });
+    onChange(emitted);
+  };
   const toggle = (option) => {
-    if (selectedValues.includes(option)) {
-      onChange(selectedValues.filter((item) => item !== option));
-    } else {
-      onChange([...selectedValues, option]);
-    }
+    const nextPresets = selectedPresets.includes(option)
+      ? selectedPresets.filter((item) => item !== option)
+      : [...selectedPresets, option];
+    emit(nextPresets, otherActive, otherInputValue);
   };
   return (
     <div className="grid gap-2">
@@ -650,7 +693,7 @@ function MultiselectField({
       {searchBox}
       <div className="grid gap-2 sm:grid-cols-2">
         {options.map((option, idx) => {
-          const active = selectedValues.includes(option);
+          const active = selectedPresets.includes(option);
           return (
             <Button
               variant="ghost"
@@ -699,12 +742,9 @@ function MultiselectField({
             aria-pressed={otherActive}
             onClick={() => {
               if (otherActive) {
-                setOtherDraft(false);
-                if (customValue !== "") {
-                  onChange(selectedValues.filter((item) => item !== customValue));
-                }
+                emit(selectedPresets, false, "");
               } else {
-                setOtherDraft(true);
+                emit(selectedPresets, true, externalCustom);
               }
             }}
             className={cn(
@@ -729,13 +769,8 @@ function MultiselectField({
           maxLength={200}
           aria-invalid={error ? true : undefined}
           aria-describedby={errorId}
-          value={customValue}
-          onChange={(event) => {
-            const nextText = event.target.value;
-            setOtherDraft(true);
-            const presetsOnly = selectedValues.filter((item) => allOptions.includes(item));
-            onChange(nextText.length > 0 ? [...presetsOnly, nextText] : presetsOnly);
-          }}
+          value={otherInputValue}
+          onChange={(event) => emit(selectedPresets, true, event.target.value)}
           className={cn(inputClass, "h-12 min-h-12")}
         />
       ) : null}

@@ -1004,8 +1004,9 @@ function SignupFormInner({
         <p>Tags · {logic.tags.join(", ") || "None"}</p>
         <p>
           Ending ·{" "}
-          {formConfig.endingScreens?.find((item) => item.id === logic.endingId)?.title ||
-            statusPage.heading}
+          {displayText(
+            formConfig.endingScreens?.find((item) => item.id === logic.endingId)?.title,
+          ) || displayText(statusPage.heading)}
           {logic.disqualified ? " · Disqualified" : ""}
         </p>
       </Disclosure>

@@ -157,22 +157,30 @@
 
       const frame = buildIframeForContainer(container, queryParams);
       const previousInert = new Map();
-      const restoreScroll = [document.documentElement, document.body].map(({ style }) => {
-        const savedOverflow = [
-          style.getPropertyValue("overflow"),
-          style.getPropertyPriority("overflow"),
-        ];
-        const axes = ["overflow-x", "overflow-y"].map((property) => [
-          property,
-          style.getPropertyValue(property),
-          style.getPropertyPriority(property),
-        ]);
-        style.setProperty("overflow", "hidden", "important");
+      const SCROLL_LOCK_CSS =
+        "overflow:hidden!important;overflow-x:hidden!important;overflow-y:hidden!important;overflow-inline:hidden!important;overflow-block:hidden!important;";
+      const lockStyle = document.createElement("style");
+      lockStyle.setAttribute("data-waitlyze-scroll-lock", "true");
+      lockStyle.textContent = `html[data-waitlyze-scroll-locked="true"],body[data-waitlyze-scroll-locked="true"]{${SCROLL_LOCK_CSS}}`;
+      (document.head || document.documentElement).appendChild(lockStyle);
+      const isScrollLocked = (val) => val === "hidden" || val === "clip";
+      const restoreScroll = [document.documentElement, document.body].map((element) => {
+        element.setAttribute("data-waitlyze-scroll-locked", "true");
+        const computed = window.getComputedStyle(element);
+        let usedFallback = false;
+        let prevAttr = null;
+        let lockedAttr = null;
+        if (!isScrollLocked(computed.overflowX) || !isScrollLocked(computed.overflowY)) {
+          usedFallback = true;
+          prevAttr = element.getAttribute("style");
+          element.style.cssText = `${prevAttr ? `${prevAttr};` : ""}${SCROLL_LOCK_CSS}`;
+          lockedAttr = element.getAttribute("style");
+        }
         return () => {
-          style.removeProperty("overflow");
-          if (savedOverflow[0]) style.setProperty("overflow", savedOverflow[0], savedOverflow[1]);
-          for (const [property, value, priority] of axes) {
-            if (value) style.setProperty(property, value, priority);
+          element.removeAttribute("data-waitlyze-scroll-locked");
+          if (usedFallback && element.getAttribute("style") === lockedAttr) {
+            if (prevAttr === null) element.removeAttribute("style");
+            else element.style.cssText = prevAttr;
           }
         };
       });
@@ -185,6 +193,7 @@
         for (const [element, wasInert] of previousInert) element.inert = wasInert;
         backdrop.remove();
         for (const restore of restoreScroll) restore();
+        lockStyle.remove();
         if (activeOverlayCleanup === cleanup) {
           activeOverlayCleanup = null;
           activeOverlayFrame = null;

@@ -241,8 +241,11 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
     values.set(def.id.toLowerCase(), value);
   }
   for (const field of form?.customFields || []) {
-    if (field.type === "hidden")
-      values.set(field.id.toLowerCase(), hiddenFieldsMap?.[field.paramName || field.id]);
+    if (field.type === "hidden") {
+      const value = hiddenFieldsMap?.[field.paramName || field.id] ?? hiddenFieldsMap?.[field.id];
+      values.set(field.id.toLowerCase(), value);
+      if (field.paramName) values.set(field.paramName.toLowerCase(), value);
+    }
   }
   // Resolve dependencies before applying effects in their original priority order.
   const incoming = new Map();
@@ -356,7 +359,7 @@ function normalizeMultiSelectValue(rawValue) {
           .map((item) => item.trim())
           .filter(Boolean),
       ),
-    ].slice(0, 40);
+    ].slice(0, 41);
   }
   if (typeof rawValue === "string") {
     const trimmed = rawValue.trim();
@@ -376,7 +379,7 @@ function normalizeMultiSelectValue(rawValue) {
           .map((item) => item.trim())
           .filter(Boolean),
       ),
-    ].slice(0, 40);
+    ].slice(0, 41);
   }
   return [];
 }
@@ -634,8 +637,8 @@ export function pickCustomFields(body) {
         id,
         value: val
           .filter((item) => typeof item === "string")
-          .slice(0, 40)
-          .map((item) => item.slice(0, 120)),
+          .slice(0, 41)
+          .map((item) => item.slice(0, 201)),
       };
     }
     if (val && typeof val === "object") {

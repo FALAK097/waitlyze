@@ -140,14 +140,36 @@ export function LogicRulesEditor({
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState(null);
   const questions = fields.filter((f) => !["hidden", "statement"].includes(f.type));
-  const hiddenSources = [
-    ...hiddenFields.map((f) => f.paramName || f.id),
-    ...fields.filter((f) => f.type === "hidden").map((f) => f.paramName || f.id),
-  ].filter(Boolean);
+  const hiddenById = new Map();
+  for (const item of [
+    ...hiddenFields.map((f) => ({
+      id: f.id,
+      paramName: f.paramName,
+      label: `URL: ${f.paramName || f.id}`,
+    })),
+    ...fields
+      .filter((f) => f.type === "hidden")
+      .map((f) => ({
+        id: f.id,
+        paramName: f.paramName,
+        label: `URL: ${f.paramName || f.label || f.id}`,
+      })),
+  ]) {
+    if (item.id && !hiddenById.has(item.id)) hiddenById.set(item.id, item);
+  }
   const sources = [
     ...questions.map((f) => ({ id: f.id, label: f.label || "Untitled question" })),
-    ...[...new Set(hiddenSources)].map((id) => ({ id, label: `URL: ${id}` })),
+    ...Array.from(hiddenById.values(), ({ id, label }) => ({ id, label })),
   ];
+  for (const rule of rules) {
+    for (const cond of ruleConditions(rule)) {
+      if (!cond.fieldId || sources.some((s) => s.id === cond.fieldId)) continue;
+      const legacyHidden = Array.from(hiddenById.values()).find(
+        (h) => h.paramName === cond.fieldId,
+      );
+      if (legacyHidden) sources.push({ id: cond.fieldId, label: legacyHidden.label });
+    }
+  }
   const form = { customFields: fields, logicRules: rules, hiddenFields, endingScreens };
   const issues = reviewLogic(form);
   const search = query.trim().toLowerCase();
