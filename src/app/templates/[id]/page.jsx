@@ -55,6 +55,8 @@ const eyebrowClasses =
   "flex items-center gap-2 text-micro font-semibold tracking-widest text-product-text-secondary uppercase";
 
 const templateGuides = {
+  "form-research-survey": ["pre-launch-survey-questions", "Choose a question for your next launch"],
+  "form-launch-quiz": ["validate-startup-idea-with-waitlist", "Plan a validation experiment"],
   "form-beta-application": ["choose-beta-testers", "Choose testers from your waitlist"],
   "form-beta-feedback": [
     "beta-tester-feedback-questions",
@@ -68,6 +70,20 @@ const templateGuides = {
 };
 
 const templateGuidance = {
+  "form-launch-quiz": {
+    heading: "How to customize the score",
+    body: "A Yes adds one point. Not yet adds zero. Preview each outcome before publishing. When you rename an answer, update its matching rule too.",
+    items: [
+      { label: "0 or 1 point", detail: "Send early teams to a discovery conversation." },
+      { label: "2 points", detail: "Recommend a rehearsal to close the remaining gap." },
+      {
+        label: "3 points",
+        detail: "Suggest a small pilot. This example measures preparation, not commercial demand.",
+        href: "/docs/form-logic",
+        linkLabel: "Edit scoring rules and endings",
+      },
+    ],
+  },
   "form-customer-feedback": {
     heading: "General feedback vs bug report vs feature request",
     body: "Use this form for broad sentiment after onboarding, support, or a purchase. Route actionable defects and product ideas into dedicated intake forms so your team gets reproducible steps instead of one-line comments.",

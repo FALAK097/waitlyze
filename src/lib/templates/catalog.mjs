@@ -2446,6 +2446,8 @@ definitions.push(
       verification: false,
       doubleOptIn: false,
       customFields: item.questions,
+      logicRules: item.logicRules ?? [],
+      endingScreens: item.endingScreens ?? [],
     },
     statusPage: {
       heading: "Thank you",
