@@ -27,17 +27,17 @@ const languages = {
 let highlighter;
 function loadHighlighter() {
   highlighter ??= Promise.all([
-    import("shiki/core"),
-    import("shiki/engine/javascript"),
-    import("shiki/themes/github-light.mjs"),
-    import("shiki/langs/json.mjs"),
-    import("shiki/langs/html.mjs"),
-    import("shiki/langs/javascript.mjs"),
-    import("shiki/langs/jsx.mjs"),
-    import("shiki/langs/typescript.mjs"),
-    import("shiki/langs/tsx.mjs"),
-    import("shiki/langs/bash.mjs"),
-    import("shiki/langs/css.mjs"),
+    import("@shikijs/core"),
+    import("@shikijs/engine-javascript"),
+    import("@shikijs/themes/github-light"),
+    import("@shikijs/langs/json"),
+    import("@shikijs/langs/html"),
+    import("@shikijs/langs/javascript"),
+    import("@shikijs/langs/jsx"),
+    import("@shikijs/langs/typescript"),
+    import("@shikijs/langs/tsx"),
+    import("@shikijs/langs/bash"),
+    import("@shikijs/langs/css"),
   ]).then(([{ createHighlighterCore }, { createJavaScriptRegexEngine }, theme, ...grammars]) =>
     createHighlighterCore({
       themes: [theme.default],
