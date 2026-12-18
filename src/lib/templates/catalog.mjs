@@ -2469,21 +2469,22 @@ function deepFreeze(value) {
 }
 // Form starters use distinct, accessible visual identities as well as different questions.
 const formStyles = {
-  "form-blank": ["#ffffff", "#ffffff", "#1f2937", "#64748b", "#4f46e5", "soft"],
+  "form-blank": ["#f7f8f2", "#ffffff", "#182018", "#59635b", "#c6fe1e", "soft"],
   "form-beta-application": ["#edf5ff", "#ffffff", "#16324f", "#52667b", "#175cd3", "soft"],
   "form-contact": ["#f2f7f3", "#ffffff", "#193d2d", "#536c5d", "#256346", "rounded"],
-  "form-lead-qualification": ["#f5f0fb", "#ffffff", "#35264f", "#746583", "#6941c6", "soft"],
+  "form-lead-qualification": ["#f2f7f3", "#ffffff", "#193d2d", "#536c5d", "#256346", "soft"],
   "form-nps-feedback": ["#fff8ee", "#ffffff", "#51391e", "#7b6a55", "#a94d0c", "rounded"],
   "form-event-registration": ["#f0f8fa", "#ffffff", "#173f49", "#557780", "#08758b", "soft"],
   "form-job-application": ["#f2f4f8", "#ffffff", "#273650", "#637087", "#345487", "soft"],
 };
 Object.assign(formStyles, {
   "form-customer-feedback": ["#f4f8ed", "#ffffff", "#2c3c20", "#637155", "#557323", "soft"],
-  "form-feature-request": ["#f7f3ff", "#ffffff", "#3b2756", "#756584", "#7f3db6", "soft"],
+  "form-feature-request": ["#f7f8f2", "#ffffff", "#182018", "#59635b", "#c6fe1e", "soft"],
   "form-bug-report": ["#fff3f3", "#ffffff", "#572525", "#866262", "#b42318", "soft"],
   "form-client-intake": ["#f2f7ff", "#ffffff", "#263c5a", "#5d7089", "#2452a1", "soft"],
   "form-volunteer-application": ["#faf6e9", "#ffffff", "#493d24", "#796d52", "#805b13", "soft"],
   "form-research-survey": ["#eff8f8", "#ffffff", "#234342", "#5f7775", "#0c6b68", "soft"],
+  "form-launch-quiz": ["#f7f8f2", "#ffffff", "#182018", "#59635b", "#c6fe1e", "soft"],
 });
 const formPalette = Object.values(formStyles);
 let formStyleIndex = 0;
@@ -2498,7 +2499,7 @@ for (const template of definitions) {
     textColor: text,
     mutedColor: muted,
     accentColor: accent,
-    buttonColor: accent,
+    buttonColor: text,
     buttonTextColor: "#ffffff",
     inputBackground: surface,
     inputTextColor: text,
