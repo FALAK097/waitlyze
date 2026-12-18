@@ -15,9 +15,9 @@ import { USE_CASES } from "@/lib/use-cases-data";
 import "../landing.css";
 
 export const metadata = {
-  title: "Site map",
+  title: { absolute: "Waitlyze Site Map: Product, Tools, Guides & Docs" },
   description:
-    "Browse Waitlyze product pages, free tools, templates, comparisons, guides, and documentation from one directory.",
+    "Browse Waitlyze product pages, free tools, templates, comparisons, launch guides, and developer docs. Find features and setup help in this directory.",
   alternates: { canonical: "/site-map" },
 };
 

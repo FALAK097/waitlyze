@@ -168,8 +168,9 @@ const gallery = {
     presentationMode: "Classic",
     useCase: "Start with your own questions.",
     bestFor: ["Custom forms"],
-    seoTitle: "Blank form template",
-    seoDescription: "Create a custom form from scratch.",
+    seoTitle: "Free Blank Form Template for Custom Surveys",
+    seoDescription:
+      "Start with a free blank form template and add custom questions. Choose classic, multi-step, or conversational layouts, then preview and publish with Waitlyze.",
   },
   "form-beta-application": {
     kind: "FORM",

@@ -25,9 +25,38 @@ export async function generateMetadata({ params }) {
   const { slug = [] } = await params;
   const page = source.getPage(slug);
   if (!page) return {};
+  const isIntegration = page.slugs[0] === "integrations";
+  const isEmbedGuide = page.data.title.startsWith("Add Waitlyze to ");
+  const seoTitle = isIntegration
+    ? isEmbedGuide
+      ? `${page.data.title}: Waitlist Form Embed Guide | Waitlyze Docs`
+      : `${page.data.title} Integration for Waitlist Workflows | Waitlyze Docs`
+    : `${page.data.title}: Waitlyze ${page.slugs[0] === "api" ? "API" : "Product"} Guide | Docs`;
+  const descriptionTail = isIntegration
+    ? isEmbedGuide
+      ? " Follow the platform-specific steps to add the form, publish your page, and confirm the signup flow works."
+      : " Review setup requirements, configure the event or field mapping, and test the connection before launch."
+    : page.slugs[0] === "api"
+      ? " Review authentication, request fields, and response behavior before connecting your app to a Waitlyze waitlist."
+      : " Follow the steps, review the available settings, and use the examples to manage this feature in your Waitlyze workspace.";
+  const shortDescriptionTail = isIntegration
+    ? " See setup, mapping, and testing steps."
+    : page.slugs[0] === "api"
+      ? page.data.description.length <= 106
+        ? " Includes API endpoint, request, and response examples."
+        : " See API setup examples."
+      : " Includes setup steps and examples.";
+  const selectedDescriptionTail =
+    page.data.description.length + descriptionTail.length <= 160
+      ? descriptionTail
+      : shortDescriptionTail;
+  const seoDescription =
+    page.data.description.length < 120
+      ? `${page.data.description}${selectedDescriptionTail}`
+      : page.data.description;
   return {
-    title: { absolute: `${page.data.title} | Waitlyze Docs` },
-    description: page.data.description,
+    title: { absolute: seoTitle },
+    description: seoDescription,
     alternates: {
       canonical: `${SITE_URL}${docsRoute}${page.slugs.length ? `/${page.slugs.join("/")}` : ""}`,
       types: {
@@ -42,14 +71,14 @@ export async function generateMetadata({ params }) {
     openGraph: {
       type: "article",
       url: `${docsRoute}${page.slugs.length ? `/${page.slugs.join("/")}` : ""}`,
-      title: `${page.data.title} | Waitlyze Docs`,
-      description: page.data.description,
+      title: seoTitle,
+      description: seoDescription,
       images: [{ url: getPageImageUrl(page).url, width: 1200, height: 630 }],
     },
     twitter: {
       card: "summary_large_image",
-      title: `${page.data.title} | Waitlyze Docs`,
-      description: page.data.description,
+      title: seoTitle,
+      description: seoDescription,
       images: [getPageImageUrl(page).url],
     },
   };

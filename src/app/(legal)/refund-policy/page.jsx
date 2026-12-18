@@ -3,8 +3,9 @@ import Link from "next/link";
 import LegalDocument from "@/components/landing/legal-document";
 
 export const metadata = {
-  title: "Refund Policy",
-  description: "Refunds, cancellations, and renewals for Waitlyze subscriptions.",
+  title: { absolute: "Waitlyze Refund Policy: Cancellations & Billing" },
+  description:
+    "Review Waitlyze subscription refunds, cancellations, renewal timing, and billing issues. Learn how to cancel or contact support about an incorrect charge.",
   alternates: {
     canonical: "/refund-policy",
     types: {
@@ -14,8 +15,9 @@ export const metadata = {
   openGraph: {
     type: "website",
     url: "/refund-policy",
-    title: "Refund Policy | Waitlyze",
-    description: "Refunds, cancellations, and renewals for Waitlyze subscriptions.",
+    title: "Waitlyze Refund Policy: Cancellations & Billing",
+    description:
+      "Review Waitlyze subscription refunds, cancellations, renewal timing, and billing issues. Learn how to cancel or contact support about an incorrect charge.",
     images: ["/opengraph-image"],
   },
 };

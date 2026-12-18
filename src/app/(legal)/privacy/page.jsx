@@ -3,8 +3,9 @@ import Link from "next/link";
 import LegalDocument from "@/components/landing/legal-document";
 
 export const metadata = {
-  title: "Privacy Policy",
-  description: "How Waitlyze collects, uses, shares, and protects information.",
+  title: { absolute: "Waitlyze Privacy Policy: Data Collection & Your Choices" },
+  description:
+    "Learn what information Waitlyze collects, how we use, share, and retain it. See your options to access, export, correct, or delete account data.",
   alternates: {
     canonical: "/privacy",
     types: { "text/markdown": [{ url: "/privacy.md", title: "Privacy Policy (Markdown)" }] },
@@ -12,8 +13,9 @@ export const metadata = {
   openGraph: {
     type: "website",
     url: "/privacy",
-    title: "Privacy Policy | Waitlyze",
-    description: "How Waitlyze collects, uses, shares, and protects information.",
+    title: "Waitlyze Privacy Policy: Data Collection & Your Choices",
+    description:
+      "Learn what information Waitlyze collects, how we use, share, and retain it. See your options to access, export, correct, or delete account data.",
     images: ["/opengraph-image"],
   },
 };
