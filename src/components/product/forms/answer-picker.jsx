@@ -6,7 +6,15 @@ import { recallSources } from "@/lib/forms/answer-recall.mjs";
 
 import { Field, SelectField } from "../snapshot-editor-fields";
 
-export function AnswerPicker({ form, targetId, value = "", limit, onChange }) {
+export function AnswerPicker({
+  form,
+  targetId,
+  value = "",
+  limit,
+  title = "Insert answer",
+  targetLabel,
+  onChange,
+}) {
   const [selected, setSelected] = useState("");
   const [fallback, setFallback] = useState("");
   const options = recallSources(form, targetId);
@@ -15,8 +23,9 @@ export function AnswerPicker({ form, targetId, value = "", limit, onChange }) {
   const token = "{{" + source.id + (fallback ? "|" + fallback : "") + "}}";
   const next = value + (value && !/\s$/.test(value) ? " " : "") + token;
   const tooLong = next.length > limit;
+  const destination = targetLabel || (targetId ? "question" : "message");
   return (
-    <Disclosure title="Insert answer">
+    <Disclosure title={title}>
       <div className="grid gap-3 pt-2">
         <SelectField
           label="Answer or URL parameter"
@@ -43,7 +52,7 @@ export function AnswerPicker({ form, targetId, value = "", limit, onChange }) {
           disabled={tooLong}
           onClick={() => onChange(next)}
         >
-          Append to {targetId ? "question" : "message"}
+          Append to {destination}
         </Button>
       </div>
     </Disclosure>

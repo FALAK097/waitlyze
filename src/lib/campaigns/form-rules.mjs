@@ -15,7 +15,7 @@ import {
   validatePreset,
 } from "../forms/field-validation.mjs";
 import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "../templates/catalog.mjs";
-import { controlsVisibility } from "./logic-review.mjs";
+import { controlsVisibility, ruleConditions } from "./logic-review.mjs";
 
 const MAX_CUSTOM_FIELDS = 60;
 const MAX_CUSTOM_VALUE = 10000;
@@ -154,9 +154,17 @@ function matchesRule(rawVal, operator, expectedRaw) {
     return String(rawVal ?? "").trim() !== "";
   }
   if (operator === "gte" || operator === "lte") {
+    const rawStr = String(rawVal ?? "").trim();
+    if (!rawStr || !expected) return false;
+    if (
+      (/^\d{2}:\d{2}$/.test(rawStr) && /^\d{2}:\d{2}$/.test(expected)) ||
+      (/^\d{4}-\d{2}-\d{2}$/.test(rawStr) && /^\d{4}-\d{2}-\d{2}$/.test(expected))
+    ) {
+      return operator === "gte" ? rawStr >= expected : rawStr <= expected;
+    }
     const left = Number(rawVal);
     const right = Number(expected);
-    if (!Number.isFinite(left) || !Number.isFinite(right) || String(rawVal ?? "").trim() === "") {
+    if (!Number.isFinite(left) || !Number.isFinite(right)) {
       return false;
     }
     return operator === "gte" ? left >= right : left <= right;
@@ -245,11 +253,21 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
   const hiddenFieldIds = new Set();
   const visited = new Set();
   const visiting = new Set();
-  function matches(rule) {
+  function matchesCondition(condition) {
     return (
-      visible(rule.fieldId) &&
-      matchesRule(values.get(rule.fieldId.toLowerCase()), rule.operator, rule.value)
+      visible(condition.fieldId) &&
+      matchesRule(
+        values.get(String(condition.fieldId).toLowerCase()),
+        condition.operator,
+        condition.value,
+      )
     );
+  }
+  function matches(rule) {
+    const conditions = ruleConditions(rule);
+    return rule.match === "any"
+      ? conditions.some(matchesCondition)
+      : conditions.every(matchesCondition);
   }
   function visible(id) {
     if (visited.has(id)) return !hiddenFieldIds.has(id);
@@ -476,24 +494,35 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
             ? String(value)
             : "";
     }
+    let choiceKeys;
+    if (field.type === "multiselect" && Array.isArray(value)) {
+      const predefined = [];
+      const custom = [];
+      for (const item of value) {
+        if (field.options.includes(item)) predefined.push(item);
+        else custom.push(item);
+      }
+      value = [...predefined, ...custom];
+      const rawKeys = predefined.map((v) => {
+        const idx = field.options.indexOf(v);
+        return field.optionKeys?.[idx] || `${field.id}-${idx}`;
+      });
+      if (rawKeys.length) choiceKeys = rawKeys;
+    } else if (
+      field.type === "select" &&
+      typeof value === "string" &&
+      field.options.includes(value)
+    ) {
+      const idx = field.options.indexOf(value);
+      choiceKeys = [field.optionKeys?.[idx] || `${field.id}-${idx}`];
+    }
     answers.push({
       id: field.id,
       label: field.label,
       type: field.type,
       value,
       ...(parts ? { parts } : {}),
-      ...(["select", "multiselect"].includes(field.type)
-        ? {
-            choiceKeys: [value]
-              .flat()
-              .filter(Boolean)
-              .map(
-                (v) =>
-                  field.optionKeys?.[field.options.indexOf(v)] ||
-                  field.id + "-" + field.options.indexOf(v),
-              ),
-          }
-        : {}),
+      ...(choiceKeys ? { choiceKeys } : {}),
     });
   }
 
@@ -514,13 +543,18 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
     if (empty) continue;
 
     if (field.type === "select" && !field.options.includes(answer.value)) {
-      return reject(field, `Choose a valid option for “${field.label}”.`);
+      if (!field.allowOther) return reject(field, `Choose a valid option for “${field.label}”.`);
+      if (answer.value.length > 200)
+        return reject(field, `Use at most 200 characters for “${field.label}”.`);
     }
-    if (
-      field.type === "multiselect" &&
-      answer.value.some((choice) => !field.options.includes(choice))
-    ) {
-      return reject(field, `Choose valid options for “${field.label}”.`);
+    if (field.type === "multiselect") {
+      const extraChoices = answer.value.filter((choice) => !field.options.includes(choice));
+      if (
+        extraChoices.length > 0 &&
+        (!field.allowOther || extraChoices.length > 1 || extraChoices[0].length > 200)
+      ) {
+        return reject(field, `Choose valid options for “${field.label}”.`);
+      }
     }
     if (field.type === "number" && !/^-?\d+(\.\d+)?$/.test(answer.value)) {
       return reject(field, `“${field.label}” must be a number.`);
@@ -542,6 +576,9 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
     if (field.type === "date") {
       const error = validateDate(field, answer.value, options.now);
       if (error) return reject(field, error);
+    }
+    if (field.type === "time" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(answer.value)) {
+      return reject(field, `Choose a valid time for “${field.label}”.`);
     }
     if (field.type === "daterange") {
       const result = validateDateRange(field, answer.parts || {}, options.now);
@@ -636,6 +673,16 @@ export function pickHiddenFields(body, form) {
   return result;
 }
 
+export function parseUtcTimestamp(raw) {
+  if (typeof raw !== "string") return Number.NaN;
+  const trimmed = raw.trim();
+  if (!trimmed) return Number.NaN;
+  const normalized = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(trimmed)
+    ? `${trimmed}Z`
+    : trimmed;
+  return Date.parse(normalized);
+}
+
 export function checkFormLifecycle(form, currentCount, now = new Date()) {
   const lifecycle = form?.lifecycle;
   if (!lifecycle || typeof lifecycle !== "object") {
@@ -643,7 +690,7 @@ export function checkFormLifecycle(form, currentCount, now = new Date()) {
   }
   const timestamp = now instanceof Date ? now.getTime() : new Date(now).getTime();
   if (lifecycle.opensAt) {
-    const opensAtMs = Date.parse(lifecycle.opensAt);
+    const opensAtMs = parseUtcTimestamp(lifecycle.opensAt);
     if (Number.isFinite(opensAtMs) && timestamp < opensAtMs) {
       return {
         open: false,
@@ -655,7 +702,7 @@ export function checkFormLifecycle(form, currentCount, now = new Date()) {
     }
   }
   if (lifecycle.closesAt) {
-    const closesAtMs = Date.parse(lifecycle.closesAt);
+    const closesAtMs = parseUtcTimestamp(lifecycle.closesAt);
     if (Number.isFinite(closesAtMs) && timestamp > closesAtMs) {
       return {
         open: lifecycle.overflowMode === "waitlist",

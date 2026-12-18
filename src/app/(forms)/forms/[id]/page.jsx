@@ -138,6 +138,7 @@ export default async function WaitListsPreviewPage(props) {
           },
         ],
       };
+      const optionSeed = crypto.randomUUID();
       return (
         <>
           <EmbedResizeBridge />
@@ -154,6 +155,7 @@ export default async function WaitListsPreviewPage(props) {
                 kind={structured.kind || "WAITLIST"}
                 showReferrals={structured.showReferrals}
                 revision={structured.publishedRevision}
+                optionSeed={optionSeed}
                 formConfig={{
                   ...snapshot.form,
                   enablePartialSubmissions: Boolean(

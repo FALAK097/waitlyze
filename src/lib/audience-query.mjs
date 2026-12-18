@@ -180,7 +180,7 @@ export function parseExportColumns(value, extraFieldIds = []) {
   const valid = [...new Set(keys)].filter(
     (key) => EXPORT_COLUMNS.some((column) => column.key === key) || extraSet.has(key),
   );
-  return valid.length ? valid.slice(0, EXPORT_COLUMNS.length + 60) : null;
+  return valid.length ? valid.slice(0, EXPORT_COLUMNS.length + 120) : null;
 }
 
 export function exportHeaderRow(columns, customFieldMap = new Map()) {
@@ -206,7 +206,7 @@ export function buildExportRow(subscriber, columns, extra = {}) {
           : entry.choiceKeys?.length
             ? [entry.value]
                 .flat()
-                .map((v, i) => v + " [" + entry.choiceKeys[i] + "]")
+                .map((v, i) => (entry.choiceKeys[i] ? v + " [" + entry.choiceKeys[i] + "]" : v))
                 .join(", ")
             : entry.value,
       ]),

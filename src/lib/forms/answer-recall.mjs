@@ -9,9 +9,17 @@ export function recallSources(form, targetId) {
       continue;
     sources.push({ id: "answer." + field.id, label: field.label || field.id });
   }
-  for (const item of form.hiddenFields || []) {
-    if (item.paramName)
-      sources.push({ id: "url." + item.paramName, label: "URL · " + item.paramName });
+  const seenParams = new Set();
+  for (const item of [
+    ...(form.hiddenFields || []),
+    ...(form.customFields || []).filter((f) => f.type === "hidden"),
+  ]) {
+    const paramName = item?.paramName || (item?.type === "hidden" ? item.id : "");
+    if (!paramName) continue;
+    const key = paramName.toLowerCase();
+    if (seenParams.has(key)) continue;
+    seenParams.add(key);
+    sources.push({ id: "url." + paramName, label: "URL · " + paramName });
   }
   return sources.filter(({ id }) => /^(answer|url)\.[\w.-]+$/.test(id));
 }

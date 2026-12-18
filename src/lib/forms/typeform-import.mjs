@@ -56,13 +56,21 @@ function convertField(field, id) {
     case "yes_no":
       return { ...base, type: "select", options: ["Yes", "No"] };
     case "dropdown":
-      return { ...base, type: "select", options: choices(field) };
+      return {
+        ...base,
+        type: "select",
+        options: choices(field),
+        ...(field.properties?.allow_other_choice ? { allowOther: true } : {}),
+        ...(field.properties?.randomize ? { randomizeOptions: true } : {}),
+      };
     case "multiple_choice":
     case "picture_choice":
       return {
         ...base,
         type: field.properties?.allow_multiple_selection ? "multiselect" : "select",
         options: choices(field),
+        ...(field.properties?.allow_other_choice ? { allowOther: true } : {}),
+        ...(field.properties?.randomize ? { randomizeOptions: true } : {}),
       };
     case "rating": {
       const steps = Number(field.properties?.steps) || 5;

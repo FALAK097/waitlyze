@@ -158,6 +158,10 @@
       const frame = buildIframeForContainer(container, queryParams);
       const previousInert = new Map();
       const restoreScroll = [document.documentElement, document.body].map(({ style }) => {
+        const savedOverflow = [
+          style.getPropertyValue("overflow"),
+          style.getPropertyPriority("overflow"),
+        ];
         const axes = ["overflow-x", "overflow-y"].map((property) => [
           property,
           style.getPropertyValue(property),
@@ -166,6 +170,7 @@
         style.setProperty("overflow", "hidden", "important");
         return () => {
           style.removeProperty("overflow");
+          if (savedOverflow[0]) style.setProperty("overflow", savedOverflow[0], savedOverflow[1]);
           for (const [property, value, priority] of axes) {
             if (value) style.setProperty(property, value, priority);
           }

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DateControl } from "@/components/ui/date-control";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { parseUtcTimestamp } from "@/lib/campaigns/form-rules.mjs";
 
 import { Field, SelectField } from "../snapshot-editor-fields";
 
@@ -28,6 +29,7 @@ export function LifecycleEditor({ projectId, lifecycle = {}, onChange }) {
   const capId = useId();
   const opensId = useId();
   const closesId = useId();
+  const windowErrorId = useId();
 
   const current = {
     maxSubmissions: null,
@@ -60,8 +62,8 @@ export function LifecycleEditor({ projectId, lifecycle = {}, onChange }) {
     const timer = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(timer);
   }, [hasSchedule]);
-  const opensAtMs = current.opensAt ? Date.parse(current.opensAt) : Number.NaN;
-  const closesAtMs = current.closesAt ? Date.parse(current.closesAt) : Number.NaN;
+  const opensAtMs = parseUtcTimestamp(current.opensAt);
+  const closesAtMs = parseUtcTimestamp(current.closesAt);
   const invalidWindow =
     Number.isFinite(opensAtMs) && Number.isFinite(closesAtMs) && closesAtMs <= opensAtMs;
   const closedBySchedule = !invalidWindow && Number.isFinite(closesAtMs) && now > closesAtMs;
@@ -144,6 +146,8 @@ export function LifecycleEditor({ projectId, lifecycle = {}, onChange }) {
           withTime
           id={opensId}
           value={toDatetimeLocalValue(current.opensAt)}
+          aria-invalid={invalidWindow || undefined}
+          aria-describedby={invalidWindow ? windowErrorId : undefined}
           onValueChange={(opensAt) => patch({ opensAt })}
         />
       </div>
@@ -154,12 +158,14 @@ export function LifecycleEditor({ projectId, lifecycle = {}, onChange }) {
           withTime
           id={closesId}
           value={toDatetimeLocalValue(current.closesAt)}
+          aria-invalid={invalidWindow || undefined}
+          aria-describedby={invalidWindow ? windowErrorId : undefined}
           onValueChange={(closesAt) => patch({ closesAt })}
         />
       </div>
 
       {invalidWindow && (
-        <p role="alert" className="m-0 text-caption text-destructive">
+        <p id={windowErrorId} role="alert" className="m-0 text-caption text-destructive">
           Close time must be later than open time.
         </p>
       )}

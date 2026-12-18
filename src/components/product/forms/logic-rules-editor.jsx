@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
-import { reviewLogic, describeRule } from "@/lib/campaigns/logic-review.mjs";
+import { describeRule, reviewLogic, ruleConditions } from "@/lib/campaigns/logic-review.mjs";
 
 import { Field, PointsField, SelectField } from "../snapshot-editor-fields";
 
@@ -29,6 +29,106 @@ const advancedActions = [
   { id: "disqualify", label: "Mark as not qualified" },
 ];
 
+function operatorChoicesFor(source, currentOperator) {
+  const values = source?.options || [];
+  const ordered = ["rating", "nps", "number", "date", "time"].includes(source?.type);
+  const choices = operators.filter((o) =>
+    ordered
+      ? ["equals", "not_equals", "gte", "lte", "is_not_empty"].includes(o.id)
+      : values.length
+        ? ["equals", "not_equals", "contains", "is_not_empty"].includes(o.id)
+        : source?.type === "consent"
+          ? ["is_checked", "equals", "is_not_empty"].includes(o.id)
+          : !["gte", "lte", "is_checked"].includes(o.id),
+  );
+  if (currentOperator && !choices.some((o) => o.id === currentOperator)) {
+    choices.push(
+      operators.find((o) => o.id === currentOperator) || {
+        id: currentOperator,
+        label: currentOperator,
+      },
+    );
+  }
+  return choices;
+}
+
+function defaultCondition(source) {
+  return {
+    fieldId: source.id,
+    operator:
+      source.type === "consent" ? "is_checked" : source.options?.length ? "equals" : "is_not_empty",
+    value: source.options?.[0] || "",
+  };
+}
+
+function ConditionFields({ labelPrefix, condition, fields, sources, onChange }) {
+  const source = fields.find((f) => f.id === condition.fieldId);
+  const values = source?.options || [];
+  const choices = operatorChoicesFor(source, condition.operator);
+  const placeholder =
+    source?.type === "time"
+      ? "For example, 14:30"
+      : source?.type === "date"
+        ? "YYYY-MM-DD"
+        : ["rating", "nps", "number"].includes(source?.type)
+          ? "For example, 5"
+          : "Type an answer";
+
+  return (
+    <div className="grid gap-3">
+      <SelectField
+        label={labelPrefix}
+        value={condition.fieldId}
+        options={sources}
+        onChange={(fieldId) => {
+          const f = fields.find((q) => q.id === fieldId);
+          onChange({
+            fieldId,
+            value: f?.options?.[0] || "",
+            operator:
+              f?.type === "consent" ? "is_checked" : f?.options?.length ? "equals" : "is_not_empty",
+          });
+        }}
+      />
+      <SelectField
+        label="Their answer"
+        value={condition.operator}
+        options={choices}
+        onChange={(operator) => onChange({ operator })}
+      />
+      {!["is_checked", "is_not_empty"].includes(condition.operator) &&
+        (values.length ? (
+          <SelectField
+            label="Choose an answer"
+            value={String(condition.value ?? "")}
+            options={[
+              ...new Set([
+                ...values,
+                ...(condition.value && !values.includes(condition.value) ? [condition.value] : []),
+              ]),
+            ].map((v) => ({ id: v, label: v }))}
+            onChange={(value) => onChange({ value })}
+          />
+        ) : (
+          <Field
+            label={
+              source?.type === "time"
+                ? "Time (HH:MM)"
+                : source?.type === "date"
+                  ? "Date (YYYY-MM-DD)"
+                  : ["rating", "nps", "number"].includes(source?.type)
+                    ? "Number"
+                    : "Answer to match"
+            }
+            value={condition.value ?? ""}
+            placeholder={placeholder}
+            onChange={(value) => onChange({ value })}
+          />
+        ))}
+    </div>
+  );
+}
+
 export function LogicRulesEditor({
   rules = [],
   fields = [],
@@ -40,18 +140,30 @@ export function LogicRulesEditor({
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState(null);
   const questions = fields.filter((f) => !["hidden", "statement"].includes(f.type));
+  const hiddenSources = [
+    ...hiddenFields.map((f) => f.paramName || f.id),
+    ...fields.filter((f) => f.type === "hidden").map((f) => f.paramName || f.id),
+  ].filter(Boolean);
   const sources = [
     ...questions.map((f) => ({ id: f.id, label: f.label || "Untitled question" })),
-    ...hiddenFields.map((f) => ({ id: f.paramName || f.id, label: `URL: ${f.paramName || f.id}` })),
+    ...[...new Set(hiddenSources)].map((id) => ({ id, label: `URL: ${id}` })),
   ];
   const form = { customFields: fields, logicRules: rules, hiddenFields, endingScreens };
   const issues = reviewLogic(form);
   const search = query.trim().toLowerCase();
-  const matches = rules.filter((rule) =>
-    [describeRule(form, rule), rule.id, rule.fieldId, rule.targetId, rule.action]
-      .join(" ")
-      .toLowerCase()
-      .includes(search),
+  const matches = rules.filter(
+    (rule) =>
+      rule.id === editing ||
+      [
+        describeRule(form, rule),
+        rule.id,
+        ...ruleConditions(rule).map((c) => c.fieldId),
+        rule.targetId,
+        rule.action,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(search),
   );
   const unusedEndings = issues.filter((issue) =>
     endingScreens.some((ending) => ending.id === issue.id),
@@ -75,14 +187,8 @@ export function LogicRulesEditor({
       ...rules,
       {
         id,
-        fieldId: source.id,
-        operator:
-          source.type === "consent"
-            ? "is_checked"
-            : source.options?.length
-              ? "equals"
-              : "is_not_empty",
-        value: source.options?.[0] || "",
+        ...defaultCondition(source),
+        match: "all",
         action,
         targetId: target || "",
         points: action === "add_points" ? 10 : 0,
@@ -160,11 +266,13 @@ export function LogicRulesEditor({
           </p>
         )}
       </div>
-      {unusedEndings.map((issue) => (
-        <p key={issue.id} className="text-caption text-product-text-secondary">
-          Warning · {issue.message}
-        </p>
-      ))}
+      <div aria-live="polite" aria-atomic="true" className="grid gap-1">
+        {unusedEndings.map((issue) => (
+          <p key={issue.id} className="m-0 text-caption text-product-text-secondary">
+            Warning · {issue.message}
+          </p>
+        ))}
+      </div>
       {rules.length > 0 && (
         <div className="grid gap-1.5">
           <Input
@@ -186,24 +294,7 @@ export function LogicRulesEditor({
         const source = fields.find((f) => f.id === rule.fieldId);
         const advanced = advancedActions.some((a) => a.id === rule.action);
         const open = editing === rule.id;
-        const values = source?.options || [];
-        const numeric = ["rating", "nps", "number"].includes(source?.type);
-        const choices = operators.filter((o) =>
-          numeric
-            ? ["equals", "not_equals", "gte", "lte", "is_not_empty"].includes(o.id)
-            : values.length
-              ? ["equals", "not_equals", "contains", "is_not_empty"].includes(o.id)
-              : source?.type === "consent"
-                ? ["is_checked", "equals", "is_not_empty"].includes(o.id)
-                : !["gte", "lte", "is_checked"].includes(o.id),
-        );
-        if (!choices.some((o) => o.id === rule.operator))
-          choices.push(
-            operators.find((o) => o.id === rule.operator) || {
-              id: rule.operator,
-              label: rule.operator,
-            },
-          );
+        const extraConditions = Array.isArray(rule.conditions) ? rule.conditions : [];
         const problems = issues.filter((i) => i.id === rule.id);
         return (
           <section
@@ -256,50 +347,85 @@ export function LogicRulesEditor({
             )}
             {open && (
               <div className="grid gap-3 border-t border-product-border-subtle pt-3">
-                <SelectField
-                  label="When someone answers"
-                  value={rule.fieldId}
-                  options={sources}
-                  onChange={(fieldId) => {
-                    const f = fields.find((q) => q.id === fieldId);
+                <ConditionFields
+                  labelPrefix="When someone answers"
+                  condition={rule}
+                  fields={fields}
+                  sources={sources}
+                  onChange={(update) =>
                     patch(rule.id, {
-                      fieldId,
-                      value: f?.options?.[0] || "",
-                      operator: f?.options?.length ? "equals" : "is_not_empty",
-                      targetId:
-                        rule.targetId === fieldId
-                          ? questions.find((q) => q.id !== fieldId)?.id || ""
-                          : rule.targetId,
-                    });
-                  }}
+                      ...update,
+                      ...(update.fieldId && rule.targetId === update.fieldId
+                        ? { targetId: questions.find((q) => q.id !== update.fieldId)?.id || "" }
+                        : {}),
+                    })
+                  }
                 />
-                <SelectField
-                  label="Their answer"
-                  value={rule.operator}
-                  options={choices}
-                  onChange={(operator) => patch(rule.id, { operator })}
-                />
-                {!["is_checked", "is_not_empty"].includes(rule.operator) &&
-                  (values.length ? (
-                    <SelectField
-                      label="Choose an answer"
-                      value={String(rule.value ?? "")}
-                      options={[
-                        ...new Set([
-                          ...values,
-                          ...(rule.value && !values.includes(rule.value) ? [rule.value] : []),
-                        ]),
-                      ].map((v) => ({ id: v, label: v }))}
-                      onChange={(value) => patch(rule.id, { value })}
+                {extraConditions.length > 0 && (
+                  <SelectField
+                    label="Match"
+                    value={rule.match === "any" ? "any" : "all"}
+                    options={[
+                      { id: "all", label: "All conditions (AND)" },
+                      { id: "any", label: "Any condition (OR)" },
+                    ]}
+                    onChange={(match) => patch(rule.id, { match })}
+                  />
+                )}
+                {extraConditions.map((condition, condIdx) => (
+                  <div
+                    key={`${rule.id}-cond-${condIdx}`}
+                    className="grid gap-3 rounded-lg bg-product-bg-inset/50 p-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-micro font-semibold text-product-text-secondary">
+                        {rule.match === "any" ? "Or" : "And"} · Condition {condIdx + 2}
+                      </span>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => {
+                          const next = extraConditions.toSpliced(condIdx, 1);
+                          patch(rule.id, { conditions: next.length ? next : undefined });
+                        }}
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                    <ConditionFields
+                      labelPrefix="Question or URL param"
+                      condition={condition}
+                      fields={fields}
+                      sources={sources}
+                      onChange={(update) =>
+                        patch(rule.id, {
+                          conditions: extraConditions.with(condIdx, { ...condition, ...update }),
+                        })
+                      }
                     />
-                  ) : (
-                    <Field
-                      label={numeric ? "Number" : "Answer to match"}
-                      value={rule.value ?? ""}
-                      placeholder={numeric ? "For example, 5" : "Type an answer"}
-                      onChange={(value) => patch(rule.id, { value })}
-                    />
-                  ))}
+                  </div>
+                ))}
+                {extraConditions.length < 5 && sources.length > 0 && (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() => {
+                      const fallbackSource = fields.find(
+                        (f) => f.id === (sources[1]?.id || sources[0]?.id),
+                      ) ||
+                        questions[0] || { id: sources[0].id };
+                      patch(rule.id, {
+                        match: rule.match || "all",
+                        conditions: [...extraConditions, defaultCondition(fallbackSource)],
+                      });
+                    }}
+                  >
+                    <HugeiconsIcon icon={Add01Icon} className="size-3.5" />
+                    Add condition
+                  </Button>
+                )}
                 {!advanced && (
                   <SelectField
                     label="Then"
@@ -355,8 +481,12 @@ export function LogicRulesEditor({
                       <dd>{rule.id}</dd>
                     </div>
                     <div>
-                      <dt>Source</dt>
-                      <dd>{rule.fieldId}</dd>
+                      <dt>{extraConditions.length ? "Sources" : "Source"}</dt>
+                      <dd>
+                        {ruleConditions(rule)
+                          .map((c) => c.fieldId)
+                          .join(", ")}
+                      </dd>
                     </div>
                     {rule.targetId && (
                       <div>

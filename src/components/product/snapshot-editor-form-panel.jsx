@@ -11,6 +11,7 @@ import { CountryMultiSelect } from "@/components/reui/country-multi-select";
 import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Disclosure as DisclosurePanel } from "@/components/ui/disclosure";
+import { ruleConditions } from "@/lib/campaigns/logic-review.mjs";
 import { portableForm } from "@/lib/forms/portable.mjs";
 
 import { AnswerPicker } from "./forms/answer-picker";
@@ -45,6 +46,7 @@ export const FIELD_TYPES = [
   { id: "rating", label: "Star rating" },
   { id: "nps", label: "NPS scale (0–10)" },
   { id: "date", label: "Date" },
+  { id: "time", label: "Time" },
   { id: "daterange", label: "Date range" },
   { id: "address", label: "Address" },
   { id: "group", label: "Repeating group" },
@@ -431,7 +433,9 @@ export function FormPanel({
                       size="icon-sm"
                       aria-label={`Remove ${field.label || `field ${index + 1}`}`}
                       when={logicRules.some(
-                        (rule) => rule.fieldId === field.id || rule.targetId === field.id,
+                        (rule) =>
+                          rule.targetId === field.id ||
+                          ruleConditions(rule).some((c) => c.fieldId === field.id),
                       )}
                       title="Remove this question?"
                       description="Some rules use this question. Review those rules before publishing."
@@ -474,6 +478,15 @@ export function FormPanel({
                       type: nextType,
                       capacities: ["select", "multiselect"].includes(nextType)
                         ? field.capacities
+                        : undefined,
+                      allowOther: ["select", "multiselect"].includes(nextType)
+                        ? field.allowOther
+                        : undefined,
+                      otherLabel: ["select", "multiselect"].includes(nextType)
+                        ? field.otherLabel
+                        : undefined,
+                      randomizeOptions: ["select", "multiselect"].includes(nextType)
+                        ? field.randomizeOptions
                         : undefined,
                       validation: undefined,
                       maxLength: undefined,

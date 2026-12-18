@@ -291,7 +291,7 @@ export function ResponseMapping({
   );
 }
 
-export function DeliveryLog({ workspaceId, actionId, defaultOpen = false }) {
+export function DeliveryLog({ workspaceId, actionId, defaultOpen = false, onRefresh }) {
   const [open, setOpen] = useState(defaultOpen);
   const [retrying, setRetrying] = useState(false);
   const [retry, setRetry] = useState(null);
@@ -304,6 +304,7 @@ export function DeliveryLog({ workspaceId, actionId, defaultOpen = false }) {
   } = useQuery({
     queryKey: ["composio-deliveries", workspaceId, actionId],
     enabled: open,
+    staleTime: 0,
     gcTime: 0,
     retry: false,
     queryFn: async ({ signal }) => {
@@ -319,6 +320,7 @@ export function DeliveryLog({ workspaceId, actionId, defaultOpen = false }) {
     if (!id) {
       const result = await refetch();
       if (result.error) toast.error(result.error.message);
+      else onRefresh?.();
       return;
     }
     setRetrying(true);
@@ -331,6 +333,7 @@ export function DeliveryLog({ workspaceId, actionId, defaultOpen = false }) {
       if (!response.ok) throw new Error((await response.json()).error);
       toast.success("Delivery queued.");
       await refetch();
+      onRefresh?.();
     } catch (error) {
       toast.error(error.message);
     } finally {

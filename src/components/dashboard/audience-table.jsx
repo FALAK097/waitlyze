@@ -1698,7 +1698,11 @@ export function AudienceTable({
                         Revoke edit link
                       </Button>
                     )}
-                    <FormResponsesDrawerSection profile={profile} fieldDefs={formFieldDefs} />
+                    <FormResponsesDrawerSection
+                      projectName={waitlist.name}
+                      profile={profile}
+                      fieldDefs={formFieldDefs}
+                    />
                   </div>
                 </>
               )}

@@ -27,5 +27,5 @@ export async function capacityConflict(error, db, id, form, answers) {
   if (error?.code !== "P2003" && !/constraint/i.test(String(error))) return false;
   if (!form?.customFields.some((f) => Object.keys(f.capacities || {}).length)) return false;
   const full = await fullChoices(db, id, form);
-  return answers.some((a) => a.choiceKeys?.some((k) => full[a.id]?.includes(k)));
+  return answers.some((a) => a.choiceKeys?.some((k) => k && full[a.id]?.includes(k)));
 }

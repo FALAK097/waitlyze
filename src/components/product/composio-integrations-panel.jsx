@@ -86,6 +86,14 @@ function formatTrigger(trigger) {
   return TRIGGERS.find(([value]) => value === trigger)?.[1] || trigger;
 }
 
+function isFailedAction(action) {
+  return Boolean(
+    action?.enabled &&
+    action?.lastErrorCode &&
+    action.lastErrorCode !== "SKIPPED_NO_MARKETING_CONSENT",
+  );
+}
+
 function prettyTool(toolSlug) {
   return toolSlug.split("_").slice(1).join(" ").toLowerCase();
 }
@@ -234,6 +242,30 @@ export function ComposioIntegrationsPanel({
     }
     return map;
   }, [actions, projectId]);
+
+  const failingAutomations = useMemo(() => {
+    const connectionToolkit = new Map();
+    for (const toolkit of toolkits) {
+      for (const connection of toolkit.connections || []) {
+        if (connection?.id && toolkit.slug) connectionToolkit.set(connection.id, toolkit.slug);
+      }
+    }
+    if (connectionsWorkspaceId === workspaceId) {
+      for (const connection of workspaceConnections) {
+        if (connection?.id && connection.toolkitSlug) {
+          connectionToolkit.set(connection.id, connection.toolkitSlug);
+        }
+      }
+    }
+    const failing = [];
+    for (const action of actions) {
+      if (projectId && action.waitListId && action.waitListId !== projectId) continue;
+      if (!isFailedAction(action)) continue;
+      const toolkitSlug = connectionToolkit.get(action.connectionId);
+      if (toolkitSlug) failing.push({ action, toolkitSlug });
+    }
+    return failing;
+  }, [actions, connectionsWorkspaceId, projectId, toolkits, workspaceConnections, workspaceId]);
 
   const argumentsValidation = useMemo(() => validateArgumentsJson(argumentsText), [argumentsText]);
 
@@ -1038,6 +1070,28 @@ export function ComposioIntegrationsPanel({
         </Alert>
       ) : null}
 
+      {failingAutomations.length > 0 && !openToolkit ? (
+        <Alert variant="destructive" className="col-span-full">
+          <AlertTitle>
+            {failingAutomations.length}{" "}
+            {failingAutomations.length === 1 ? "destination needs" : "destinations need"} attention
+          </AlertTitle>
+          <AlertDescription>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>{deliveryAdvice(failingAutomations[0].action.lastErrorCode)}</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => openToolkitDrawer(failingAutomations[0].toolkitSlug)}
+              >
+                Review deliveries
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
       {visibleToolkits.map((toolkit) => {
         const connections =
           connectionsWorkspaceId === workspaceId
@@ -1051,12 +1105,7 @@ export function ComposioIntegrationsPanel({
           (connection) => actionsByConnectionId.get(connection.id) || [],
         );
         const automationCount = automations.length;
-        const failed = automations.filter(
-          (action) =>
-            action.enabled &&
-            action.lastErrorCode &&
-            action.lastErrorCode !== "SKIPPED_NO_MARKETING_CONSENT",
-        );
+        const failed = automations.filter(isFailedAction);
         const needsAttention = failed.length > 0;
         return (
           <IntegrationGridCard
@@ -1302,11 +1351,8 @@ export function ComposioIntegrationsPanel({
                               <DeliveryLog
                                 workspaceId={workspaceId}
                                 actionId={action.id}
-                                defaultOpen={Boolean(
-                                  action.enabled &&
-                                  action.lastErrorCode &&
-                                  action.lastErrorCode !== "SKIPPED_NO_MARKETING_CONSENT",
-                                )}
+                                defaultOpen={isFailedAction(action)}
+                                onRefresh={() => void loadActions({ silent: true })}
                               />
                             </>
                           )}

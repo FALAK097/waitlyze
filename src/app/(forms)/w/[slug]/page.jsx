@@ -80,6 +80,7 @@ export default async function PublicWaitlistPage({ params }) {
   // A paused list has no resolved snapshot, and the shared component owns its paused UI.
   if (page.paused) return <PublishedWaitlistPage page={page} />;
   const lifecycle = checkFormLifecycle(page.snapshot.form, page.waitList._count?.signUps ?? 0);
+  const optionSeed = crypto.randomUUID();
   return (
     <PublishedWaitlistPage
       page={page}
@@ -92,6 +93,7 @@ export default async function PublicWaitlistPage({ params }) {
           revision={page.waitList.publishedRevision}
           kind={page.waitList.kind || "WAITLIST"}
           showReferrals={page.waitList.showReferrals}
+          optionSeed={optionSeed}
           formConfig={{
             ...snapshot.form,
             enablePartialSubmissions: Boolean(

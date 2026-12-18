@@ -105,6 +105,7 @@ export default async function PublicHostedFormPage({ params }) {
     snapshot: formPageSnapshot(page.snapshot, page.waitList.name || ""),
   };
 
+  const optionSeed = crypto.randomUUID();
   return (
     <PublishedWaitlistPage
       page={resolvedPage}
@@ -117,6 +118,7 @@ export default async function PublicHostedFormPage({ params }) {
           kind={page.waitList.kind || "FORM"}
           showReferrals={page.waitList.showReferrals}
           revision={page.waitList.publishedRevision}
+          optionSeed={optionSeed}
           formConfig={{
             ...snapshot.form,
             enablePartialSubmissions: Boolean(

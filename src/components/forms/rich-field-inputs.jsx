@@ -437,6 +437,312 @@ export function RichFieldInput(props) {
   );
 }
 
+const OTHER_SENTINEL = "__waitlyze_other__";
+
+function SelectWithOther({
+  id,
+  field,
+  labelEl,
+  searchBox,
+  search,
+  choiceVariant,
+  searchable,
+  showShortcuts,
+  value,
+  onChange,
+  full,
+  inputClass,
+  error,
+  errorId,
+}) {
+  const [pickingOther, setPickingOther] = useState(false);
+  const allOptions = Array.isArray(field.options) ? field.options : [];
+  const isCustom = typeof value === "string" && value !== "" && !allOptions.includes(value);
+  const otherActive = Boolean(field.allowOther && (isCustom || pickingOther));
+  const otherLabel = field.otherLabel || "Other";
+  const otherInput = otherActive ? (
+    <Input
+      type="text"
+      aria-label={otherLabel}
+      placeholder="Please specify…"
+      maxLength={200}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={errorId}
+      value={isCustom ? value : ""}
+      onChange={(event) => {
+        setPickingOther(true);
+        onChange(event.target.value);
+      }}
+      className={cn(inputClass, "h-12 min-h-12")}
+    />
+  ) : null;
+
+  if (choiceVariant === "cards" && !searchable) {
+    return (
+      <div className="grid gap-2">
+        {labelEl}
+        <div role="radiogroup" aria-label={field.label} className="grid gap-2">
+          {allOptions.map((option, idx) => {
+            const selected = !otherActive && value === option;
+            return (
+              <Button
+                variant="ghost"
+                size="auto"
+                key={option}
+                type="button"
+                role="radio"
+                disabled={full(option)}
+                tabIndex={
+                  (
+                    !otherActive && allOptions.includes(value) && !full(value)
+                      ? selected
+                      : !otherActive && idx === allOptions.findIndex((o) => !full(o))
+                  )
+                    ? 0
+                    : -1
+                }
+                onKeyDown={moveRadio}
+                aria-checked={selected}
+                onClick={() => {
+                  setPickingOther(false);
+                  onChange(option);
+                }}
+                className={cn(
+                  "flex items-center justify-between gap-3 rounded-wl border px-4 py-3 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent disabled:cursor-not-allowed disabled:opacity-60",
+                  selected
+                    ? "border-wl-button bg-wl-button text-wl-button-text"
+                    : "border-wl-input-border bg-wl-input text-wl-input-text hover:border-wl-button",
+                )}
+              >
+                <span className="flex items-center gap-3">
+                  {showShortcuts && idx < 9 ? (
+                    <span
+                      className={cn(
+                        "inline-flex size-6 shrink-0 items-center justify-center rounded border text-xs font-bold",
+                        selected
+                          ? "border-wl-button-text/30 bg-wl-button-text/15"
+                          : "border-wl-input-border text-wl-muted",
+                      )}
+                    >
+                      {idx + 1}
+                    </span>
+                  ) : null}
+                  <span>
+                    {option}
+                    {full(option) ? " (Full)" : ""}
+                  </span>
+                </span>
+                {selected ? (
+                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} aria-hidden="true" />
+                ) : null}
+              </Button>
+            );
+          })}
+          {field.allowOther ? (
+            <Button
+              variant="ghost"
+              size="auto"
+              type="button"
+              role="radio"
+              tabIndex={otherActive || allOptions.every(full) ? 0 : -1}
+              onKeyDown={moveRadio}
+              aria-checked={otherActive}
+              onClick={() => {
+                setPickingOther(true);
+                if (!isCustom) onChange("");
+              }}
+              className={cn(
+                "flex items-center justify-between gap-3 rounded-wl border px-4 py-3 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",
+                otherActive
+                  ? "border-wl-button bg-wl-button text-wl-button-text"
+                  : "border-wl-input-border bg-wl-input text-wl-input-text hover:border-wl-button",
+              )}
+            >
+              <span>{otherLabel}</span>
+              {otherActive ? (
+                <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} aria-hidden="true" />
+              ) : null}
+            </Button>
+          ) : null}
+        </div>
+        {otherInput}
+      </div>
+    );
+  }
+
+  const options = allOptions.filter(
+    (option) => option === value || option.toLowerCase().includes(search.toLowerCase()),
+  );
+  return (
+    <div className="grid gap-1.5">
+      {labelEl}
+      {searchBox}
+      <div className="relative">
+        <ChoiceSelect
+          id={id}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={errorId}
+          aria-label={field.label}
+          required={field.required === true}
+          value={otherActive ? OTHER_SENTINEL : typeof value === "string" ? value : ""}
+          onValueChange={(next) => {
+            if (next === OTHER_SENTINEL) {
+              setPickingOther(true);
+              if (!isCustom) onChange("");
+            } else {
+              setPickingOther(false);
+              onChange(next);
+            }
+          }}
+          className={cn(inputClass, "min-h-12")}
+          options={[
+            { value: "", label: field.placeholder || "Choose an option" },
+            ...options.map((option) => ({
+              value: option,
+              disabled: full(option),
+              label: full(option) ? option + " · Full" : option,
+            })),
+            ...(field.allowOther ? [{ value: OTHER_SENTINEL, label: otherLabel }] : []),
+          ]}
+        />
+      </div>
+      {otherInput}
+    </div>
+  );
+}
+
+function MultiselectField({
+  field,
+  labelEl,
+  searchBox,
+  search,
+  searchable,
+  showShortcuts,
+  value,
+  onChange,
+  full,
+  inputClass,
+  error,
+  errorId,
+}) {
+  const [otherDraft, setOtherDraft] = useState(false);
+  const allOptions = Array.isArray(field.options) ? field.options : [];
+  const selectedValues = Array.isArray(value) ? value : [];
+  const customValue = field.allowOther
+    ? (selectedValues.find((item) => !allOptions.includes(item)) ?? "")
+    : "";
+  const otherActive = Boolean(field.allowOther && (customValue !== "" || otherDraft));
+  const otherLabel = field.otherLabel || "Other";
+  const options = allOptions.filter(
+    (option) =>
+      selectedValues.includes(option) || option.toLowerCase().includes(search.toLowerCase()),
+  );
+  const toggle = (option) => {
+    if (selectedValues.includes(option)) {
+      onChange(selectedValues.filter((item) => item !== option));
+    } else {
+      onChange([...selectedValues, option]);
+    }
+  };
+  return (
+    <div className="grid gap-2">
+      {labelEl}
+      {searchBox}
+      <div className="grid gap-2 sm:grid-cols-2">
+        {options.map((option, idx) => {
+          const active = selectedValues.includes(option);
+          return (
+            <Button
+              variant="ghost"
+              size="auto"
+              key={option}
+              type="button"
+              disabled={!active && full(option)}
+              aria-pressed={active}
+              onClick={() => toggle(option)}
+              className={cn(
+                "flex min-h-11 items-center justify-between gap-2 rounded-wl border px-3.5 py-2.5 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",
+                active
+                  ? "border-wl-button bg-wl-button text-wl-button-text"
+                  : "border-wl-input-border bg-wl-input text-wl-input-text hover:border-wl-button",
+              )}
+            >
+              <span className="flex items-center gap-2.5">
+                {showShortcuts && !searchable && idx < 9 ? (
+                  <span
+                    className={cn(
+                      "inline-flex size-6 shrink-0 items-center justify-center rounded border text-xs font-bold",
+                      active
+                        ? "border-wl-button-text/30 bg-wl-button-text/15"
+                        : "border-wl-input-border text-wl-muted",
+                    )}
+                  >
+                    {idx + 1}
+                  </span>
+                ) : null}
+                <span>
+                  {option}
+                  {full(option) ? " · Full" : ""}
+                </span>
+              </span>
+              {active ? (
+                <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} aria-hidden="true" />
+              ) : null}
+            </Button>
+          );
+        })}
+        {field.allowOther ? (
+          <Button
+            variant="ghost"
+            size="auto"
+            type="button"
+            aria-pressed={otherActive}
+            onClick={() => {
+              if (otherActive) {
+                setOtherDraft(false);
+                if (customValue !== "") {
+                  onChange(selectedValues.filter((item) => item !== customValue));
+                }
+              } else {
+                setOtherDraft(true);
+              }
+            }}
+            className={cn(
+              "flex min-h-11 items-center justify-between gap-2 rounded-wl border px-3.5 py-2.5 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",
+              otherActive
+                ? "border-wl-button bg-wl-button text-wl-button-text"
+                : "border-wl-input-border bg-wl-input text-wl-input-text hover:border-wl-button",
+            )}
+          >
+            <span>{otherLabel}</span>
+            {otherActive ? (
+              <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} aria-hidden="true" />
+            ) : null}
+          </Button>
+        ) : null}
+      </div>
+      {otherActive ? (
+        <Input
+          type="text"
+          aria-label={otherLabel}
+          placeholder="Please specify…"
+          maxLength={200}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={errorId}
+          value={customValue}
+          onChange={(event) => {
+            const nextText = event.target.value;
+            setOtherDraft(true);
+            const presetsOnly = selectedValues.filter((item) => allOptions.includes(item));
+            onChange(nextText.length > 0 ? [...presetsOnly, nextText] : presetsOnly);
+          }}
+          className={cn(inputClass, "h-12 min-h-12")}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function FieldBody({
   field,
   value,
@@ -568,164 +874,43 @@ function FieldBody({
       onChange={(e) => setSearch(e.target.value)}
     />
   ) : null;
-  if (field.type === "select" && choiceVariant === "cards" && !searchable) {
-    const options = Array.isArray(field.options) ? field.options : [];
-    return (
-      <div className="grid gap-2">
-        {labelEl}
-        <div role="radiogroup" aria-label={field.label} className="grid gap-2">
-          {options.map((option, idx) => {
-            const selected = value === option;
-            return (
-              <Button
-                variant="ghost"
-                size="auto"
-                key={option}
-                type="button"
-                role="radio"
-                disabled={full(option)}
-                tabIndex={
-                  (
-                    options.includes(value) && !full(value)
-                      ? selected
-                      : idx === options.findIndex((o) => !full(o))
-                  )
-                    ? 0
-                    : -1
-                }
-                onKeyDown={moveRadio}
-                aria-checked={selected}
-                onClick={() => onChange(option)}
-                className={cn(
-                  "flex items-center justify-between gap-3 rounded-wl border px-4 py-3 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent disabled:cursor-not-allowed disabled:opacity-60",
-                  selected
-                    ? "border-wl-button bg-wl-button text-wl-button-text"
-                    : "border-wl-input-border bg-wl-input text-wl-input-text hover:border-wl-button",
-                )}
-              >
-                <span className="flex items-center gap-3">
-                  {showShortcuts && idx < 9 ? (
-                    <span
-                      className={cn(
-                        "inline-flex size-6 shrink-0 items-center justify-center rounded border text-xs font-bold",
-                        selected
-                          ? "border-wl-button-text/30 bg-wl-button-text/15"
-                          : "border-wl-input-border text-wl-muted",
-                      )}
-                    >
-                      {idx + 1}
-                    </span>
-                  ) : null}
-                  <span>
-                    {option}
-                    {full(option) ? " (Full)" : ""}
-                  </span>
-                </span>
-                {selected ? (
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} aria-hidden="true" />
-                ) : null}
-              </Button>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-
   if (field.type === "select") {
-    const options = (field.options || []).filter(
-      (option) => option === value || option.toLowerCase().includes(search.toLowerCase()),
-    );
     return (
-      <div className="grid gap-1.5">
-        {labelEl}
-        {searchBox}
-        <div className="relative">
-          <ChoiceSelect
-            id={baseId}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={errorId}
-            aria-label={field.label}
-            required={field.required === true}
-            value={typeof value === "string" ? value : ""}
-            onValueChange={onChange}
-            className={cn(inputClass, "min-h-12")}
-            options={[
-              { value: "", label: field.placeholder || "Choose an option" },
-              ...options.map((option) => ({
-                value: option,
-                disabled: full(option),
-                label: full(option) ? option + " · Full" : option,
-              })),
-            ]}
-          />
-        </div>
-      </div>
+      <SelectWithOther
+        id={baseId}
+        field={field}
+        labelEl={labelEl}
+        searchBox={searchBox}
+        search={search}
+        choiceVariant={choiceVariant}
+        searchable={searchable}
+        showShortcuts={showShortcuts}
+        value={value}
+        onChange={onChange}
+        full={full}
+        inputClass={inputClass}
+        error={error}
+        errorId={errorId}
+      />
     );
   }
 
   if (field.type === "multiselect") {
-    const selectedValues = Array.isArray(value) ? value : [];
-    const options = (field.options || []).filter(
-      (option) =>
-        selectedValues.includes(option) || option.toLowerCase().includes(search.toLowerCase()),
-    );
-    const toggle = (option) => {
-      if (selectedValues.includes(option)) {
-        onChange(selectedValues.filter((item) => item !== option));
-      } else {
-        onChange([...selectedValues, option]);
-      }
-    };
     return (
-      <div className="grid gap-2">
-        {labelEl}
-        {searchBox}
-        <div className="grid gap-2 sm:grid-cols-2">
-          {options.map((option, idx) => {
-            const active = selectedValues.includes(option);
-            return (
-              <Button
-                variant="ghost"
-                size="auto"
-                key={option}
-                type="button"
-                disabled={!active && full(option)}
-                aria-pressed={active}
-                onClick={() => toggle(option)}
-                className={cn(
-                  "flex min-h-11 items-center justify-between gap-2 rounded-wl border px-3.5 py-2.5 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",
-                  active
-                    ? "border-wl-button bg-wl-button text-wl-button-text"
-                    : "border-wl-input-border bg-wl-input text-wl-input-text hover:border-wl-button",
-                )}
-              >
-                <span className="flex items-center gap-2.5">
-                  {showShortcuts && !searchable && idx < 9 ? (
-                    <span
-                      className={cn(
-                        "inline-flex size-6 shrink-0 items-center justify-center rounded border text-xs font-bold",
-                        active
-                          ? "border-wl-button-text/30 bg-wl-button-text/15"
-                          : "border-wl-input-border text-wl-muted",
-                      )}
-                    >
-                      {idx + 1}
-                    </span>
-                  ) : null}
-                  <span>
-                    {option}
-                    {full(option) ? " · Full" : ""}
-                  </span>
-                </span>
-                {active ? (
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} aria-hidden="true" />
-                ) : null}
-              </Button>
-            );
-          })}
-        </div>
-      </div>
+      <MultiselectField
+        field={field}
+        labelEl={labelEl}
+        searchBox={searchBox}
+        search={search}
+        searchable={searchable}
+        showShortcuts={showShortcuts}
+        value={value}
+        onChange={onChange}
+        full={full}
+        inputClass={inputClass}
+        error={error}
+        errorId={errorId}
+      />
     );
   }
 
@@ -811,6 +996,23 @@ function FieldBody({
           aria-describedby={errorId}
           className={cn(inputClass, "min-h-12")}
           onValueChange={onChange}
+        />
+      </div>
+    );
+  if (field.type === "time")
+    return (
+      <div className="grid gap-1.5">
+        {labelEl}
+        <Input
+          id={baseId}
+          type="time"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={errorId}
+          autoFocus={autoFocus}
+          required={field.required === true}
+          value={typeof value === "string" ? value : ""}
+          onChange={(event) => onChange(event.target.value)}
+          className={cn(inputClass, "h-12 min-h-12")}
         />
       </div>
     );

@@ -24,11 +24,15 @@ export function convertGoogleForm(definition) {
         field.description = "";
       }
     } else if (q?.textQuestion) field.type = q.textQuestion.paragraph ? "textarea" : "text";
-    else if (q?.choiceQuestion && !q.choiceQuestion.options?.some((o) => o.isOther)) {
+    else if (q?.choiceQuestion) {
+      const options = Array.isArray(q.choiceQuestion.options) ? q.choiceQuestion.options : [];
       field.type = q.choiceQuestion.type === "CHECKBOX" ? "multiselect" : "select";
-      field.options = q.choiceQuestion.options.map((o) => o.value);
+      field.options = options.filter((o) => !o?.isOther && o?.value).map((o) => o.value);
+      if (options.some((o) => o?.isOther)) field.allowOther = true;
+      if (q.choiceQuestion.shuffle === true) field.randomizeOptions = true;
     } else if (q?.dateQuestion && !q.dateQuestion.includeTime && q.dateQuestion.includeYear)
       field.type = "date";
+    else if (q?.timeQuestion && !q.timeQuestion.duration) field.type = "time";
     else if (q?.ratingQuestion || q?.scaleQuestion) {
       Object.assign(
         field,

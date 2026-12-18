@@ -47,6 +47,28 @@ function escapeHtml(value) {
   );
 }
 
+function formatReceiptAnswer(item) {
+  const val = item?.value;
+  if (Array.isArray(val)) {
+    if (val.length === 0) return "-";
+    if (item?.type === "group" || (val[0] && typeof val[0] === "object" && "values" in val[0])) {
+      return val
+        .map((row, idx) => {
+          const parts = Object.entries(row?.values || {}).map(
+            ([k, text]) => `${item?.columns?.find((c) => c.id === k)?.label || k}: ${String(text)}`,
+          );
+          return `Entry ${idx + 1} (${parts.join("; ")})`;
+        })
+        .join("; ");
+    }
+    return val.join(", ");
+  }
+  if (val && typeof val === "object") {
+    return val.name || val.url || "Attachment";
+  }
+  return val == null || val === "" ? "-" : String(val);
+}
+
 function broadcastHtml({ campaignName, previewText, body, unsubscribeUrl }) {
   const paragraphs = escapeHtml(body)
     .split(/\n{2,}/)
@@ -741,7 +763,11 @@ export async function dispatchPendingOutboxEvents(
           checkFormLifecycle(
             form,
             await db.signUp.count({
-              where: { waitListId: event.waitListId, submissionStatus: { not: "PARTIAL" } },
+              where: {
+                waitListId: event.waitListId,
+                canceledAt: null,
+                submissionStatus: { not: "PARTIAL" },
+              },
             }),
             now,
           ).open
@@ -1015,24 +1041,13 @@ export async function dispatchPendingOutboxEvents(
       try {
         const answers = Array.isArray(signup.customFields) ? signup.customFields : [];
         const listHtml = answers
-          .map((item) => {
-            const val = Array.isArray(item.value)
-              ? item.value.join(", ")
-              : item.value && typeof item.value === "object"
-                ? item.value.name || item.value.url || "Attachment"
-                : String(item.value ?? "-");
-            return `<tr><td style="padding:8px 12px 8px 0;font-weight:600;border-bottom:1px solid #eceee9">${escapeHtml(item.label || item.id)}</td><td style="padding:8px 0;border-bottom:1px solid #eceee9">${escapeHtml(val)}</td></tr>`;
-          })
+          .map(
+            (item) =>
+              `<tr><td style="padding:8px 12px 8px 0;font-weight:600;border-bottom:1px solid #eceee9">${escapeHtml(item.label || item.id)}</td><td style="padding:8px 0;border-bottom:1px solid #eceee9">${escapeHtml(formatReceiptAnswer(item))}</td></tr>`,
+          )
           .join("");
         const listText = answers
-          .map((item) => {
-            const val = Array.isArray(item.value)
-              ? item.value.join(", ")
-              : item.value && typeof item.value === "object"
-                ? item.value.name || item.value.url || "Attachment"
-                : String(item.value ?? "-");
-            return `${item.label || item.id}: ${val}`;
-          })
+          .map((item) => `${item.label || item.id}: ${formatReceiptAnswer(item)}`)
           .join("\n");
         const title = waitList.name || "Form submission";
         const html = `<!doctype html><html lang="en"><meta charset="utf-8"><body style="margin:0;background:#f7f8f2;color:#182018;font:15px/1.6 Arial,sans-serif"><main style="max-width:560px;margin:28px auto;padding:28px;background:#fff;border:1px solid #e5e7eb;border-radius:14px"><h1 style="margin:0 0 8px;font-size:20px">Thanks for submitting ${escapeHtml(title)}</h1><p style="margin:0 0 18px;color:#5a655a">Here is a copy of your responses for your records.</p>${listHtml ? `<table style="width:100%;border-collapse:collapse">${listHtml}</table>` : ""}</main></body></html>`;
@@ -1061,8 +1076,11 @@ export async function dispatchPendingOutboxEvents(
         });
         result.accepted++;
       } catch (error) {
-        const canRetry = attempt < MAX_ATTEMPTS && transient(error);
-        const delay = Math.min(RETRY_BASE_MS * 2 ** Math.min(attempt - 1, 6), 60 * 60 * 1000);
+        const senderDisconnected = error instanceof CustomerSenderNotConnectedError;
+        const canRetry = attempt < MAX_ATTEMPTS && (senderDisconnected || transient(error));
+        const delay = senderDisconnected
+          ? 15 * 60 * 1000
+          : Math.min(RETRY_BASE_MS * 2 ** Math.min(attempt - 1, 6), 60 * 60 * 1000);
         await db.outboxEvent.update({
           where: { id: event.id },
           data: {

@@ -31,6 +31,7 @@ import {
 import { describeRule } from "@/lib/campaigns/logic-review.mjs";
 import { recallText } from "@/lib/forms/answer-recall.mjs";
 import { focusField } from "@/lib/forms/focus-field.js";
+import { orderFieldOptions } from "@/lib/forms/option-order.mjs";
 import { cn } from "@/lib/utils";
 import { collectAttribution } from "@/utils/attribution";
 
@@ -431,6 +432,7 @@ function SignupFormInner({
   lifecycle = null,
   preview = false,
   showPreviewTrace = true,
+  optionSeed = "",
 }) {
   const [full, setFull] = useState({});
   const refreshChoices = useCallback(
@@ -602,10 +604,14 @@ function SignupFormInner({
 
   const displayText = (text, targetId) =>
     recallText(text, formConfig, answers, hiddenFieldsMap, logic.hiddenFieldIds, targetId);
-  const displayFields = visibleCustomFields.map((field) => ({
-    ...field,
-    label: displayText(field.label, field.id) || "Question",
-  }));
+  const displayFields = visibleCustomFields.map((field) => {
+    const ordered = orderFieldOptions(field, preview ? "" : optionSeed);
+    return {
+      ...ordered,
+      label: displayText(ordered.label, ordered.id) || "Question",
+      description: ordered.description ? displayText(ordered.description, ordered.id) : "",
+    };
+  });
 
   // Restore before writing, including on step-by-step forms.
   const sessionRef = useRef(null);
@@ -757,8 +763,15 @@ function SignupFormInner({
         return;
       }
     }
+    const labelById = new Map(displayFields.map((field) => [field.id, field.label]));
+    const validationFormConfig = {
+      ...formConfig,
+      customFields: customFields.map((field) =>
+        labelById.has(field.id) ? { ...field, label: labelById.get(field.id) } : field,
+      ),
+    };
     const checked = sanitizeCustomFieldAnswers(
-      formConfig,
+      validationFormConfig,
       visibleCustomFields.map((field) => ({ id: field.id, value: answers[field.id] })),
       { hiddenFields: hiddenFieldsMap },
     );

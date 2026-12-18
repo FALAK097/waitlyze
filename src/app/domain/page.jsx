@@ -106,6 +106,7 @@ export default async function CustomDomainPage() {
   const lifecycle = page.paused
     ? null
     : checkFormLifecycle(page.snapshot.form, page.waitList._count?.signUps ?? 0);
+  const optionSeed = crypto.randomUUID();
   return (
     <PublishedWaitlistPage
       page={page}
@@ -115,6 +116,7 @@ export default async function CustomDomainPage() {
           waitListId={page.waitList.id}
           kind={page.waitList.kind || "WAITLIST"}
           showReferrals={page.waitList.showReferrals}
+          optionSeed={optionSeed}
           formConfig={{
             ...snapshot.form,
             enablePartialSubmissions: Boolean(

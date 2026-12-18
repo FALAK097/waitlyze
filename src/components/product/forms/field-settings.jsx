@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 
-import { Field, ListField, SelectField } from "../snapshot-editor-fields";
+import { Field, ListField, SelectField, Toggle } from "../snapshot-editor-fields";
 import { OptionList } from "./question-studio";
 
 const uid = () => crypto.randomUUID().slice(0, 12);
@@ -84,6 +84,32 @@ function Choices({ field, update, isForm }) {
         </Disclosure>
       )}
       <OptionList options={field.options} onChange={save} />
+      <Toggle
+        label='Allow "Other" option'
+        checked={field.allowOther === true}
+        hint="Lets respondents type a custom choice when none of the preset options fit."
+        onChange={(allowOther) =>
+          update({
+            allowOther: allowOther || undefined,
+            otherLabel: allowOther ? field.otherLabel : undefined,
+          })
+        }
+      />
+      {field.allowOther === true && (
+        <Field
+          label='"Other" option label'
+          maxLength={40}
+          placeholder="Other"
+          value={field.otherLabel ?? ""}
+          onChange={(otherLabel) => update({ otherLabel })}
+        />
+      )}
+      <Toggle
+        label="Randomize choice order"
+        checked={field.randomizeOptions === true}
+        hint='Shuffles choices per visitor. "Other" stays last.'
+        onChange={(randomizeOptions) => update({ randomizeOptions: randomizeOptions || undefined })}
+      />
       <Disclosure title={<>Paste choices or CSV</>}>
         <div className="mt-2 grid gap-2">
           <Field

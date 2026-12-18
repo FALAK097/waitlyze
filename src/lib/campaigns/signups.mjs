@@ -303,6 +303,7 @@ export async function createCampaignSignup(
 
   let signUp;
   let resolvedKind = "WAITLIST";
+  let resolvedPolicy = "unique_email";
   let formConfigRef = null;
   let reservedWorkspace;
   let flowHash;
@@ -351,6 +352,7 @@ export async function createCampaignSignup(
     const formConfig = publishedSnapshot.data.form;
     formConfigRef = formConfig;
     const policy = resolvedSubmissionPolicy(formConfig, waitlist);
+    resolvedPolicy = policy;
     const rawEmail = typeof input.email === "string" ? input.email.trim() : "";
     const emailOptional =
       policy === "anonymous" ||
@@ -722,41 +724,30 @@ export async function createCampaignSignup(
         },
         data: { monthlySignupUsageCount: { decrement: 1 }, signupUsageCount: { decrement: 1 } },
       });
-    if (
+    const isCapError =
       formConfigRef?.lifecycle?.maxSubmissions &&
       (String(error).includes("FORM_CAP_REACHED") ||
         error?.code === "P2003" ||
-        /constraint/i.test(String(error)))
-    ) {
-      const count = await db.signUp.count({
-        where: {
-          waitListId: input.waitListId,
-          canceledAt: null,
-          submissionStatus: { not: "PARTIAL" },
-        },
-      });
-      const lifecycle = checkFormLifecycle(formConfigRef, count, now);
-      if (!lifecycle.open) throw new FormClosedError(lifecycle);
-    }
-    if (
-      candidateAnswers &&
-      (await capacityConflict(error, db, input.waitListId, formConfigRef, candidateAnswers))
-    )
-      throw new Error("CHOICE_FULL");
+        /constraint/i.test(String(error)));
+    const isUnique = isUniqueConstraintError(error);
     if (
       flowHash &&
-      isUniqueConstraintError(error) &&
+      isUnique &&
       (await db.signUp.findUnique({ where: { flowHash }, select: { id: true } }))
-    )
+    ) {
       throw new TypeError("This response was already submitted.");
-    if (!isUniqueConstraintError(error)) throw error;
+    }
     const committed =
-      typeof input.email === "string" && input.email.trim()
+      (isUnique ||
+        (resolvedPolicy === "unique_email" &&
+          (isCapError || String(error).includes("CHOICE_FULL")))) &&
+      typeof input.email === "string" &&
+      input.email.trim()
         ? await findSignupByEmail(db, input.waitListId, input.email, {
             referrals: { select: { id: true } },
           })
         : null;
-    if (committed?.uniqueUserId === input.uniqueUserId) {
+    if (committed && input.uniqueUserId && committed.uniqueUserId === input.uniqueUserId) {
       const cfg = formConfigRef || (await getPublishedFormConfig(db, input.waitListId));
       signUp = {
         ...committed,
@@ -764,8 +755,27 @@ export async function createCampaignSignup(
         redirectUrl: resolveSuccessRedirect(cfg),
         endingScreen: resolveEndingScreen(cfg, committed.endingId, committed.submissionStatus),
       };
-    } else if (committed) throw new DuplicateSignupError();
-    else throw error;
+    } else {
+      if (isCapError) {
+        const count = await db.signUp.count({
+          where: {
+            waitListId: input.waitListId,
+            canceledAt: null,
+            submissionStatus: { not: "PARTIAL" },
+          },
+        });
+        const lifecycle = checkFormLifecycle(formConfigRef, count, now);
+        if (!lifecycle.open) throw new FormClosedError(lifecycle);
+      }
+      if (
+        candidateAnswers &&
+        (await capacityConflict(error, db, input.waitListId, formConfigRef, candidateAnswers))
+      )
+        throw new Error("CHOICE_FULL");
+      if (!isUnique) throw error;
+      if (committed) throw new DuplicateSignupError();
+      throw error;
+    }
   }
 
   let rank;
@@ -820,32 +830,74 @@ export async function verifyCampaignSignup(db, token, { now = new Date() } = {})
   if (typeof token !== "string" || token.length < 32 || token.length > 128) return false;
   const verification = await db.signUpVerification.findUnique({
     where: { tokenHash: tokenDigest(token) },
-    select: { id: true, signUpId: true, expiresAt: true, usedAt: true },
-  });
-  if (!verification || verification.usedAt || verification.expiresAt <= now) return false;
-
-  const claimed = await db.signUpVerification.updateMany({
-    where: { id: verification.id, usedAt: null, expiresAt: { gt: now } },
-    data: { usedAt: now },
-  });
-  if (claimed.count !== 1) return false;
-
-  await db.signUp.updateMany({
-    where: { id: verification.signUpId, verifiedAt: null },
-    data: { verifiedAt: now },
-  });
-  const signup = await db.signUp.findUnique({
-    where: { id: verification.signUpId },
     select: {
       id: true,
-      waitListId: true,
-      ipAddress: true,
-      emailNormalized: true,
-      waitList: { select: { workspaceId: true, kind: true } },
-      qualificationScore: true,
+      signUpId: true,
+      expiresAt: true,
+      usedAt: true,
+      signUp: {
+        select: {
+          id: true,
+          waitListId: true,
+          ipAddress: true,
+          emailNormalized: true,
+          qualificationScore: true,
+          waitList: { select: { workspaceId: true, kind: true } },
+        },
+      },
     },
   });
-  if (!signup) return false;
+  if (
+    !verification ||
+    verification.usedAt ||
+    verification.expiresAt <= now ||
+    !verification.signUp
+  ) {
+    return false;
+  }
+
+  const signup = verification.signUp;
+  let shouldQueueReceipt = false;
+  if (signup.waitList?.kind === "FORM" && signup.emailNormalized) {
+    const config = await getPublishedFormConfig(db, signup.waitListId);
+    if (config?.sendRespondentReceipt) {
+      shouldQueueReceipt = await hasCustomerEmailSender(db, {
+        workspaceId: signup.waitList.workspaceId,
+        waitListId: signup.waitListId,
+      });
+    }
+  }
+
+  const receiptKey = `form.receipt:${signup.id}`;
+  try {
+    await db.$transaction([
+      db.signUpVerification.update({
+        where: { id: verification.id, usedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now },
+      }),
+      db.signUp.updateMany({
+        where: { id: verification.signUpId, verifiedAt: null },
+        data: { verifiedAt: now },
+      }),
+      ...(shouldQueueReceipt
+        ? [
+            db.outboxEvent.upsert({
+              where: { eventKey: receiptKey },
+              create: {
+                eventKey: receiptKey,
+                type: "FORM_SUBMISSION_RECEIPT_REQUESTED",
+                waitListId: signup.waitListId,
+                payload: { signUpId: signup.id, waitListId: signup.waitListId },
+              },
+              update: {},
+            }),
+          ]
+        : []),
+    ]);
+  } catch (error) {
+    if (error?.code === "P2025") return false;
+    throw error;
+  }
 
   const { chatUnlocks, analyticsEvents } = await recordVerifiedSignup(db, signup, now);
   await queueVerifiedChatNotifications(db, {
@@ -855,15 +907,6 @@ export async function verifyCampaignSignup(db, token, { now = new Date() } = {})
   });
   for (const event of analyticsEvents || []) {
     trackServerEvent(event).catch(() => {});
-  }
-  if (signup.waitList?.kind === "FORM" && signup.emailNormalized) {
-    try {
-      const config = await getPublishedFormConfig(db, signup.waitListId);
-      if (config?.sendRespondentReceipt)
-        await queueReceipt(db, signup.id, signup.waitListId, signup.waitList.workspaceId);
-    } catch (error) {
-      console.error("Could not enqueue verified form receipt", error.name);
-    }
   }
   return true;
 }

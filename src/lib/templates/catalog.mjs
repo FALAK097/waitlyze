@@ -300,6 +300,7 @@ const customFieldSchema = z.strictObject({
     "rating",
     "nps",
     "date",
+    "time",
     "daterange",
     "group",
     "address",
@@ -312,6 +313,9 @@ const customFieldSchema = z.strictObject({
   required: z.boolean().default(false),
   placeholder: text(140).default(""),
   options: z.array(text(100)).max(40).default([]),
+  allowOther: z.boolean().optional(),
+  otherLabel: text(40).optional(),
+  randomizeOptions: z.boolean().optional(),
   step: z.number().int().min(1).max(30).default(1),
   min: z.number().int().min(0).max(100).optional(),
   max: z.number().int().min(1).max(100).optional(),
@@ -382,19 +386,29 @@ const hiddenFieldSchema = z.strictObject({
   defaultValue: text(200).default(""),
 });
 
+const logicOperatorEnum = z.enum([
+  "equals",
+  "not_equals",
+  "contains",
+  "gte",
+  "lte",
+  "is_checked",
+  "is_not_empty",
+]);
+
+const logicConditionSchema = z.strictObject({
+  fieldId: z.string().min(1).max(40),
+  operator: logicOperatorEnum,
+  value: z.string().max(200).default(""),
+});
+
 const logicRuleSchema = z.strictObject({
   id: z.string().min(1).max(40),
   fieldId: z.string().min(1).max(40),
-  operator: z.enum([
-    "equals",
-    "not_equals",
-    "contains",
-    "gte",
-    "lte",
-    "is_checked",
-    "is_not_empty",
-  ]),
+  operator: logicOperatorEnum,
   value: z.string().max(200).default(""),
+  match: z.enum(["all", "any"]).default("all"),
+  conditions: z.array(logicConditionSchema).max(5).optional(),
   action: z.enum([
     "show_field",
     "hide_field",

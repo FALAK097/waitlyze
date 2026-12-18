@@ -84,6 +84,17 @@ export function EndingsEditor({ form, endings = [], onChange, isForm }) {
             onChange={(title) => updateEnding(ending.id, { title })}
           />
 
+          {isForm && form && (
+            <AnswerPicker
+              form={form}
+              title="Insert answer into heading"
+              targetLabel="heading"
+              value={ending.title ?? ""}
+              limit={140}
+              onChange={(title) => updateEnding(ending.id, { title })}
+            />
+          )}
+
           <Field
             label="Message"
             multiline
@@ -95,6 +106,8 @@ export function EndingsEditor({ form, endings = [], onChange, isForm }) {
           {isForm && form && (
             <AnswerPicker
               form={form}
+              title="Insert answer into message"
+              targetLabel="message"
               value={ending.body}
               limit={600}
               onChange={(body) => updateEnding(ending.id, { body })}
