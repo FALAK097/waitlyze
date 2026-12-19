@@ -95,6 +95,15 @@ const nextConfig = {
       },
     ],
   },
+  turbopack: {
+    ignoreIssue: [
+      {
+        // Prisma's generated WASM loader resolves dynamically; the warning is
+        // expected and only adds noise to production builds.
+        path: /[\\/]loadWasm\.ts$/,
+      },
+    ],
+  },
   serverExternalPackages: [
     "@prisma/client",
     ".prisma/client",
@@ -174,10 +183,11 @@ export default process.env.POSTHOG_API_KEY
       personalApiKey: process.env.POSTHOG_API_KEY,
       projectId: "517033",
       host: "https://us.posthog.com",
+      logLevel: "warn",
       sourcemaps: { enabled: true, deleteAfterUpload: true, releaseName: "waitlyze" },
     })
   : configured;
 
-if (process.env.DISABLE_OPENNEXT_CF_DEV !== "1") {
+if (process.env.NODE_ENV === "development" && process.env.DISABLE_OPENNEXT_CF_DEV !== "1") {
   initOpenNextCloudflareForDev();
 }
