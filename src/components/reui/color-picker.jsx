@@ -2067,7 +2067,7 @@ export function ColorPickerSwatches({
 const SWATCH_ITEM_SQUARE = "rounded-md";
 
 const SWATCH_ITEM_CLASS =
-  "forced-color-adjust-none relative flex size-(--color-picker-swatch-size) shrink-0 cursor-default items-center justify-center outline-offset-2 transition-[scale] duration-150 after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring after:inset-ring-foreground/10 not-aria-disabled:hover:scale-110 aria-disabled:opacity-40 motion-reduce:transition-none group-focus-visible/color-picker-swatches:data-active:outline-2 group-focus-visible/color-picker-swatches:data-active:outline-ring [&_svg]:size-3.5";
+  "forced-color-adjust-none relative flex size-(--color-picker-swatch-size) shrink-0 cursor-pointer aria-disabled:cursor-not-allowed items-center justify-center outline-offset-2 transition-[scale] duration-150 after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring after:inset-ring-foreground/10 not-aria-disabled:hover:scale-110 aria-disabled:opacity-40 motion-reduce:transition-none group-focus-visible/color-picker-swatches:data-active:outline-2 group-focus-visible/color-picker-swatches:data-active:outline-ring [&_svg]:size-3.5";
 
 /** One preset. Selected while the picker's value is this color. */
 export function ColorPickerSwatchItem({
