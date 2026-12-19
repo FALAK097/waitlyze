@@ -490,7 +490,7 @@ const BADGES = [
     rel: "noopener",
   },
   {
-    href: "https://sumodir.com",
+    href: "https://sumodir.com/item/waitlyze-waitlyzecom",
     src: "https://sumodir.com/badge.png",
     alt: "Featured on SumoDir",
     width: 200,
