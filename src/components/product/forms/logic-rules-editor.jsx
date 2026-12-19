@@ -155,6 +155,7 @@ function ConditionFields({ labelPrefix, condition, fields, sources, onChange }) 
                       const next = e.target.checked
                         ? [...selected, value]
                         : selected.filter((v) => v !== value);
+                      if (!next.length) return;
                       onChange({ value: next[0] || "", anyOf: next.length > 1 ? next : undefined });
                     }}
                   />

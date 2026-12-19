@@ -121,9 +121,14 @@ export function normalizeDateRange(raw) {
   return { start: clean(value.start), end: clean(value.end) };
 }
 
-export function validateDate(field, value, now) {
+export function validateDate(field, value, now, context = "question") {
   if (!isValidDateOnly(value)) return `Enter a valid date for “${field.label}”.`;
-  return checkDateLimit(value, field.dateLimit ?? (field.id ? "future" : "any"), field.label, now);
+  return checkDateLimit(
+    value,
+    field.dateLimit ?? (context === "group-column" ? "any" : "future"),
+    field.label,
+    now,
+  );
 }
 
 export function validateDateRange(field, parts, now) {

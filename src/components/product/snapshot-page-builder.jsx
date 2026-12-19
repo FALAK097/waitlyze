@@ -660,10 +660,12 @@ export function SnapshotPageBuilder({
     <QuestionPicker
       types={[
         { id: "email", label: "Email address" },
-        { id: "yesno", label: "Yes / No" },
-        ...FIELD_TYPES,
+        { id: "yesno", label: "Yes / No", disabled: fields.length >= 60 },
+        ...FIELD_TYPES.map((type) => ({
+          ...type,
+          disabled: fields.length >= 60 && type.id !== "phone",
+        })),
       ]}
-      disabled={fields.length >= 60}
       onAdd={(choice) => {
         if (choice === "email" || choice === "phone") {
           updateRoot(
@@ -690,6 +692,7 @@ export function SnapshotPageBuilder({
           });
           return;
         }
+        if (fields.length >= 60) return;
         const type = choice === "yesno" ? "select" : choice;
         const id = makeFieldId("q");
         const field = {

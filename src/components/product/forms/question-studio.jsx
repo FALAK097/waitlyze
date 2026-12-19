@@ -63,6 +63,7 @@ export function QuestionPicker({ types, onAdd, disabled }) {
     type.label.toLowerCase().includes(query.trim().replace(/^\//, "").toLowerCase()),
   );
   function choose(type) {
+    if (types.find((item) => item.id === type)?.disabled) return;
     setOpen(false);
     onAdd(type);
   }
@@ -97,6 +98,7 @@ export function QuestionPicker({ types, onAdd, disabled }) {
               className="justify-start"
               type="button"
               variant="outline"
+              disabled={type.disabled}
               key={type.id}
               onClick={() => choose(type.id)}
             >
@@ -126,7 +128,9 @@ export function QuestionOutline({ form, active, select, children, update }) {
     const position = next.findIndex((f) => f.id === "$contact");
     update({
       customFields: next.filter((f) => f.id !== "$contact"),
-      ...(position >= 0 ? { contactBefore: next[position + 1]?.id ?? "" } : {}),
+      ...(position >= 0
+        ? { contactBefore: next.slice(position + 1).find((f) => f.type !== "hidden")?.id ?? "" }
+        : {}),
     });
   }
   const email = form.collectEmail !== false && form.submissionPolicy !== "anonymous";

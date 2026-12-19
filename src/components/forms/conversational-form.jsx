@@ -454,6 +454,7 @@ export function ConversationalForm({
                   onChange={(event) => {
                     onEmailChange(event.target.value);
                     setStepError("");
+                    setStepErrorField(null);
                   }}
                   className={cn(
                     "h-12 min-h-12 w-full rounded-wl border border-wl-input-border bg-wl-input px-4 text-base text-wl-input-text placeholder:text-wl-muted",

@@ -38,6 +38,8 @@ export async function cloneProject(id) {
       publicSlug: true,
       templateSnapshot: true,
       showReferrals: true,
+      sendEmailsToSubscribers: true,
+      fraudMode: true,
     },
   });
   const parsed = templateSnapshotSchema.safeParse(source?.templateSnapshot);
@@ -57,7 +59,12 @@ export async function cloneProject(id) {
       publicSlug: slug + "-copy-" + creationKey.slice(0, 8),
       creationKey,
     },
-    { snapshot, workspaceId: workspace.id },
+    {
+      snapshot,
+      workspaceId: workspace.id,
+      fraudMode: source.fraudMode,
+      sendEmailsToSubscribers: source.sendEmailsToSubscribers,
+    },
   );
 }
 
@@ -220,6 +227,7 @@ async function saveNewDraft(
         ...(kind ? { kind } : {}),
         ...(!imported && presentationMode ? { presentationMode } : {}),
         creationKey,
+        ...(copy ? { sendEmailsToSubscribers: copy.sendEmailsToSubscribers } : {}),
         ...(claimedWaitListId && !existingDraft ? { id: claimedWaitListId } : {}),
         ...(typeof effectiveShowReferrals === "boolean"
           ? { showReferrals: effectiveShowReferrals }
@@ -228,6 +236,7 @@ async function saveNewDraft(
       {
         blueprint,
         copy: copy?.snapshot,
+        copyFraudMode: copy?.fraudMode,
         importedForm: imported?.form,
         useImportedThanks: importSource?.format === "typeform",
       },

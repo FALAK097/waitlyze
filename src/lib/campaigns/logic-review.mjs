@@ -169,8 +169,11 @@ export function reviewLogic({
       .map((c) => [
         c.fieldId,
         c.operator,
-        c.anyOf,
-        ["is_checked", "is_not_empty"].includes(c.operator)
+        c.operator === "equals" && c.anyOf?.length
+          ? [...new Set(c.anyOf.map((v) => String(v).trim().toLowerCase()))].sort()
+          : undefined,
+        ["is_checked", "is_not_empty"].includes(c.operator) ||
+        (c.operator === "equals" && c.anyOf?.length)
           ? ""
           : String(c.value ?? "")
               .trim()

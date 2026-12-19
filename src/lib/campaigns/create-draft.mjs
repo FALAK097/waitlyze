@@ -140,7 +140,10 @@ export async function createDraft(db, actorId, workspaceId, rawInput, options = 
     };
   }
 
-  const fraudMode = blueprintPayload?.fraudMode === "STRICT" ? "STRICT" : "STANDARD";
+  const fraudMode =
+    (options.copy ? options.copyFraudMode : blueprintPayload?.fraudMode) === "STRICT"
+      ? "STRICT"
+      : "STANDARD";
   const showReferrals =
     typeof blueprintPayload?.showReferrals === "boolean"
       ? blueprintPayload.showReferrals

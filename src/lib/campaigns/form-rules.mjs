@@ -560,7 +560,7 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
             !v.trim() ||
             v.length > 240 ||
             (col.type === "number" && !/^-?\d+(?:\.\d+)?$/.test(v)) ||
-            (col.type === "date" && validateDate(col, v))
+            (col.type === "date" && validateDate(col, v, options.now, "group-column"))
           )
             return reject(field, `Entry ${i + 1} · Check ${col.label}.`);
           values[col.id] = v.trim();
@@ -725,12 +725,22 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
         return reject(field, `Rank all choices for “${field.label}”.`);
       }
     }
+    const unchangedTemporal =
+      options.previousAnswers &&
+      Object.hasOwn(options.previousAnswers, field.id) &&
+      JSON.stringify(options.previousAnswers[field.id]) ===
+        JSON.stringify(answer.parts ?? answer.value);
     if (field.type === "date") {
-      const error = validateDate(field, answer.value, options.now);
+      const error = validateDate(
+        unchangedTemporal ? { ...field, dateLimit: "any" } : field,
+        answer.value,
+        options.now,
+      );
       if (error) return reject(field, error);
     }
     if (
       field.type === "time" &&
+      !unchangedTemporal &&
       (field.dateLimit ?? "future") === "future" &&
       answer.value < (options.now ?? new Date()).toISOString().slice(11, 16)
     )
@@ -739,7 +749,11 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
       return reject(field, `Choose a valid time for “${field.label}”.`);
     }
     if (field.type === "daterange") {
-      const result = validateDateRange(field, answer.parts || {}, options.now);
+      const result = validateDateRange(
+        unchangedTemporal ? { ...field, dateLimit: "any" } : field,
+        answer.parts || {},
+        options.now,
+      );
       if (result.error) return reject(field, result.error);
       answer.value = result.value;
     }

@@ -1509,7 +1509,9 @@ function FieldBody({
             "flex h-12 items-center gap-2 focus-within:ring-2 focus-within:ring-wl-button/20",
           )}
         >
-          <span className="shrink-0 text-wl-muted select-none">https://</span>
+          <span className="shrink-0 text-wl-muted select-none">
+            {String(value ?? "").match(/^https?:\/\//i)?.[0] || "https://"}
+          </span>
           <input
             id={baseId}
             type="text"
@@ -1525,8 +1527,13 @@ function FieldBody({
             maxLength={Math.max(1, (field.maxLength || 320) - 8)}
             value={String(value ?? "").replace(/^https?:\/\//i, "")}
             onChange={(e) => {
-              const next = e.target.value.trim().replace(/^https?:\/\//i, "");
-              onChange(next ? "https://" + next : "");
+              const raw = e.target.value.trim();
+              const scheme =
+                raw.match(/^https?:\/\//i)?.[0] ||
+                String(value ?? "").match(/^https?:\/\//i)?.[0] ||
+                "https://";
+              const next = raw.replace(/^https?:\/\//i, "");
+              onChange(next ? scheme + next : "");
             }}
           />
         </div>

@@ -653,19 +653,21 @@ function SignupFormInner({
 
   // Restore before writing, including on step-by-step forms.
   const sessionRef = useRef(null);
+  const completedDraftRef = useRef(false);
   const session = useCallback(() => {
     if (sessionRef.current) return sessionRef.current;
     const tokenKey = `waitlyze:draft:${waitListId}:token`;
     let hypeSession = crypto.randomUUID();
-    let visitId = initialDraft?.visitId || crypto.randomUUID();
-    let resumeToken = initialDraft?.token || crypto.randomUUID();
+    const draft = completedDraftRef.current ? null : initialDraft;
+    let visitId = draft?.visitId || crypto.randomUUID();
+    let resumeToken = draft?.token || crypto.randomUUID();
     try {
       hypeSession = localStorage.getItem("hypeSession") || hypeSession;
-      resumeToken = initialDraft?.token || localStorage.getItem(tokenKey) || resumeToken;
+      resumeToken = draft?.token || localStorage.getItem(tokenKey) || resumeToken;
       localStorage.setItem("hypeSession", hypeSession);
       localStorage.setItem(tokenKey, resumeToken);
       if (kind === "FORM") {
-        visitId = initialDraft?.visitId || localStorage.getItem(tokenKey + ":visit") || visitId;
+        visitId = draft?.visitId || localStorage.getItem(tokenKey + ":visit") || visitId;
         localStorage.setItem(tokenKey + ":visit", visitId);
       }
     } catch {
@@ -897,8 +899,10 @@ function SignupFormInner({
         throw new Error(data.message || "Couldn't submit your response. Try again.");
       }
 
+      completedDraftRef.current = true;
+      sessionRef.current = null;
+      reach.reset();
       try {
-        sessionRef.current = null;
         localStorage.removeItem(draftKey);
         localStorage.removeItem(`${draftKey}:token`);
         localStorage.removeItem(draftKey + ":token:visit");

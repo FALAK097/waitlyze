@@ -1,18 +1,23 @@
-## Unreleased
+## v1.6.0 · Dec 19, 2026
 
-- Keep answer charts aligned across display modes and exclude saved drafts from response activity.
+### Better forms, clearer insights
 
-- Explore form insights through Audience, Results and Completion, with answer donut charts and a visual step completion view.
+Understand your audience, refine your questions and reuse the projects you have already built.
 
-- See median completion time and unfinished visits, jump to drop-off from the overview, and sort steps by exits or exit rate.
+#### Features
 
-- Explore form activity, completion, traffic, answer charts and question drop-off in dedicated insights views, with a calmer chart palette for forms and waitlists.
-- Switch answer charts to tables and see satisfaction scores for five-star ratings.
-- Reorder form questions across layouts, configure contact questions from the outline, and customize submission messages and confirmation details.
-- Collect multiple file uploads, use Yes / No questions and flexible scales, and create follow-up rules from several answer choices.
-- Duplicate existing projects as drafts and start from an expanded client intake template.
-- Find more complete use-case guides through the navigation.
-- Get clearer URL validation, date limits and form progress indicators.
+- **Three focused insight views.** Explore Audience, Results and Completion, with calmer chart colors across forms and waitlists, answer charts and tables, satisfaction scores, median completion time and step exits.
+- **A more flexible question editor.** Reorder questions across layouts, manage contact questions from the outline, add optional step titles and descriptions, and customize confirmation details or submission toasts.
+- **Richer answers and follow-ups.** Collect multiple files, add Yes / No questions, choose flexible rating scales and show follow-up questions for several matching answers.
+- **Start from your existing work.** Clone a project into a private draft, or use the expanded client intake template.
+- **More useful use-case guides.** Browse practical examples, setup steps and measurement ideas from the navigation.
+
+#### Fixes
+
+- **More reliable form entry.** Clear corrected email errors, preserve supplied website URL schemes, improve date limits and progress indicators, and allow historical dates in repeating groups.
+- **Smoother repeat responses.** Start a fresh response after submitting a resumed draft, with visit tracking reset for the next submission. Correct unrelated answers without rejecting an unchanged saved time.
+- **Consistent questions and copies.** Keep contact placement aligned with visible questions, allow contact questions at the question limit, flag conflicting follow-up rules and preserve cloned email and fraud settings.
+- **Clearer response charts.** Keep chart grids aligned across display modes and exclude saved drafts from response activity.
 
 ## v1.5.0 · Dec 13, 2026
 
