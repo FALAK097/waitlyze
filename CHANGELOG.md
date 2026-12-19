@@ -1,5 +1,7 @@
 ## Unreleased
 
+- See median completion time and unfinished visits, jump to drop-off from the overview, and sort steps by exits or exit rate.
+
 - Explore form activity, completion, traffic, answer charts and question drop-off in dedicated insights views, with a calmer chart palette for forms and waitlists.
 - Switch answer charts to tables and see satisfaction scores for five-star ratings.
 - Reorder form questions across layouts, configure contact questions from the outline, and customize submission messages and confirmation details.

@@ -188,6 +188,7 @@ model WaitListPublicationRevision {
 }
 
 model SignUp {
+  submittedAt             DateTime?
   flowHash                String?                 @unique
   canceledAt              DateTime?
   seats                   ChoiceSeat[]

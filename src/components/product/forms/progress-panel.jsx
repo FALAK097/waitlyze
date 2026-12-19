@@ -14,17 +14,34 @@ import {
 
 export function ProgressPanel({ progress, timeZone, showSummary = true }) {
   const [selected, setSelected] = useState("");
+  const [sort, setSort] = useState("order");
   if (!progress) return null;
   const { versions, waitListId } = progress;
   const current = versions.find((v) => String(v.revision) === selected) || versions[0];
   const largest = current?.pages
     .filter((page) => page.exits > 0)
     .sort((a, b) => b.exits - a.exits)[0];
+  const pages = [...(current?.pages || [])];
+  if (sort === "exits") pages.sort((a, b) => b.exits - a.exits);
+  if (sort === "rate")
+    pages.sort(
+      (a, b) => (b.reached ? b.exits / b.reached : 0) - (a.reached ? a.exits / a.reached : 0),
+    );
   return (
     <section className="grid min-w-0 gap-4 rounded-xl border border-product-border-subtle bg-product-bg-surface p-4 text-sm">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">Step completion</h3>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <ChoiceSelect
+            aria-label="Sort steps"
+            value={sort}
+            onValueChange={setSort}
+            options={[
+              { value: "order", label: "Form order" },
+              { value: "exits", label: "Most exits" },
+              { value: "rate", label: "Highest exit rate" },
+            ]}
+          />
           {versions.length > 1 && (
             <ChoiceSelect
               aria-label="Published version"
@@ -56,8 +73,7 @@ export function ProgressPanel({ progress, timeZone, showSummary = true }) {
               <h4 className="font-semibold">Most exits · {largest.label}</h4>
               <p className="my-2">
                 {largest.exits} of {largest.reached} visits stopped here (
-                {Math.round((largest.exits * 100) / largest.reached)}%). Check the wording and
-                required fields on this step.
+                {Math.round((largest.exits * 100) / largest.reached)}%).
               </p>
               {largest.field && (
                 <Link
@@ -83,7 +99,7 @@ export function ProgressPanel({ progress, timeZone, showSummary = true }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {current.pages.map((p) => (
+              {pages.map((p) => (
                 <TableRow key={p.id}>
                   <TableHead scope="row" className="text-left wrap-anywhere whitespace-normal">
                     {p.field ? (
@@ -103,7 +119,7 @@ export function ProgressPanel({ progress, timeZone, showSummary = true }) {
                     {p.reached.toLocaleString()}
                     <div className="mt-1 h-1.5 rounded-full bg-product-bg-inset">
                       <div
-                        className="h-full w-(--bar-w) rounded-full bg-product-success-text"
+                        className="h-full w-(--bar-w) rounded-full bg-analytics-blue"
                         style={{ "--bar-w": (100 * p.reached) / Math.max(1, current.starts) + "%" }}
                       />
                     </div>
@@ -119,13 +135,13 @@ export function ProgressPanel({ progress, timeZone, showSummary = true }) {
               ))}
             </TableBody>
           </Table>
-          <Disclosure title={<>How counts work</>}>
+          <Disclosure title={<>About these numbers</>}>
             <p className="mt-2">
               Starts count the first interaction per visit in {timeZone}. Resuming counts once.
               Reached counts visits to each page or question, excluding skipped steps. Finished
               counts those visits that led to a submission. Exits are visits last seen here at least
-              30 minutes ago without a draft or submission, divided by visits that reached this
-              step.
+              30 minutes ago without a completed submission. Saved drafts are included. Exit rate
+              divides exits by visits that reached this step.
             </p>
             <p>
               Tracking can miss blocked requests and older visits.{" "}

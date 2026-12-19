@@ -7,9 +7,17 @@ import { EChartsComposedChart } from "@/components/evilcharts/charts/echarts-com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ChoiceSelect } from "@/components/ui/choice-select";
+import { Disclosure } from "@/components/ui/disclosure";
 
 import { ProgressPanel } from "./forms/progress-panel";
 import { EvilAreaChart } from "./waitlist-analytics-visualizations";
+
+function formatDuration(seconds) {
+  const rounded = Math.round(seconds);
+  if (rounded < 60) return rounded + "s";
+  if (rounded < 3600) return Math.floor(rounded / 60) + "m " + (rounded % 60) + "s";
+  return Math.floor(rounded / 3600) + "h " + Math.floor((rounded % 3600) / 60) + "m";
+}
 
 function AnswerChart({ question }) {
   const [display, setDisplay] = useState("chart");
@@ -97,10 +105,12 @@ function QuestionBreakdownCard({ question, waitListId }) {
         ) : (
           <p className="text-sm">No answers yet.</p>
         )}
-        <p className="text-xs text-product-text-secondary">
-          Percentages use respondents who answered this question. Multiple selections can total more
-          than 100%.
-        </p>
+        <Disclosure title="About percentages">
+          <p className="mt-2 text-sm text-product-text-secondary">
+            Percentages use respondents who answered this question. Multiple selections can total
+            more than 100%.
+          </p>
+        </Disclosure>
       </article>
     );
   }
@@ -241,13 +251,17 @@ export function FormInsightsPanel({
   formatDate,
   waitListId,
   timeZone,
+  onViewChange,
 }) {
   const [question, setQuestion] = useState("all");
   if (!insights) return <p role="status">No responses in this period.</p>;
   const { funnel = {}, progress, tags = [], questions = [] } = insights;
   const versions = progress?.versions || [];
-  const starts = versions.reduce((total, version) => total + version.starts, 0);
-  const trackedCompleted = versions.reduce((total, version) => total + version.completed, 0);
+  const starts =
+    progress?.summary?.starts ?? versions.reduce((total, version) => total + version.starts, 0);
+  const trackedCompleted =
+    progress?.summary?.completed ??
+    versions.reduce((total, version) => total + version.completed, 0);
 
   const completion = starts ? Math.round((100 * trackedCompleted) / starts) : null;
   const metrics = [
@@ -278,7 +292,7 @@ export function FormInsightsPanel({
             aria-label="Form performance"
           >
             <dl className="grid grid-cols-2 gap-px border-b border-product-border-subtle bg-product-border-subtle @2xl:grid-cols-4">
-              {metrics.map(([label, value, detail]) => (
+              {metrics.map(([label, value]) => (
                 <div
                   key={label}
                   className="grid min-w-0 content-start gap-2 bg-product-bg-surface p-5"
@@ -287,7 +301,6 @@ export function FormInsightsPanel({
                   <dd className="text-xl font-medium tracking-tight tabular-nums sm:text-2xl">
                     {typeof value === "number" ? value.toLocaleString() : value}
                   </dd>
-                  <dd className="text-xs text-product-text-secondary">{detail}</dd>
                 </div>
               ))}
             </dl>
@@ -316,14 +329,56 @@ export function FormInsightsPanel({
               </div>
             )}
           </section>
+          <section
+            className="grid min-w-0 gap-5 rounded-xl border border-product-border-subtle bg-product-bg-surface p-5"
+            aria-label="Completion details"
+          >
+            <header className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="font-semibold">Completion details</h3>
+              {onViewChange && (
+                <Button variant="secondary" size="sm" onClick={() => onViewChange("Drop-off")}>
+                  Explore drop-off
+                </Button>
+              )}
+            </header>
+            <dl className="grid gap-6 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <dt className="text-sm text-product-text-secondary">Median completion time</dt>
+                <dd className="text-2xl font-medium tabular-nums">
+                  {progress?.timing?.medianSeconds == null
+                    ? "—"
+                    : formatDuration(progress.timing.medianSeconds)}
+                </dd>
+                <dd className="text-xs text-product-text-secondary">
+                  {(progress?.timing?.samples || 0).toLocaleString()} timed responses
+                </dd>
+              </div>
+              <div className="grid gap-2">
+                <dt className="text-sm text-product-text-secondary">Not submitted yet</dt>
+                <dd className="text-2xl font-medium tabular-nums">
+                  {starts ? Math.max(0, starts - trackedCompleted).toLocaleString() : "—"}
+                </dd>
+              </div>
+            </dl>
+            <Disclosure title="About these numbers">
+              <p className="mt-2 text-sm text-product-text-secondary">
+                Completion uses visits started in the selected period across all published versions.
+                Unsubmitted visits include active visits and saved drafts.
+              </p>
+              <p className="mt-2 text-sm text-product-text-secondary">
+                Median time runs from first interaction to submission, including time away. Only new
+                submissions with timing are included. Older responses are excluded.
+              </p>
+            </Disclosure>
+          </section>
           <div className="grid min-w-0 items-start gap-6 xl:grid-cols-2">
             <section className="grid gap-4 rounded-xl border border-product-border-subtle p-5">
               <h3 className="font-semibold">Tracked visits</h3>
               {starts ? (
                 <>
                   {[
-                    ["Started", starts],
-                    ["Submitted", trackedCompleted],
+                    ["Started", versions.reduce((n, v) => n + v.starts, 0)],
+                    ["Submitted", versions.reduce((n, v) => n + v.completed, 0)],
                     ["Saved drafts", versions.reduce((n, v) => n + v.drafts, 0)],
                   ].map(([label, count]) => (
                     <div key={label}>
@@ -334,16 +389,24 @@ export function FormInsightsPanel({
                       <div className="h-2 rounded-full bg-product-bg-inset">
                         <div
                           className="h-full w-(--bar-w) rounded-full bg-analytics-blue"
-                          style={{ "--bar-w": Math.min(100, (100 * count) / starts) + "%" }}
+                          style={{
+                            "--bar-w":
+                              Math.min(
+                                100,
+                                (100 * count) /
+                                  Math.max(
+                                    1,
+                                    versions.reduce((n, v) => n + v.starts, 0),
+                                  ),
+                              ) + "%",
+                          }}
                         />
                       </div>
                     </div>
                   ))}
-                  <p className="text-xs text-product-text-secondary">
-                    Visits that started in this period across {versions.length} published{" "}
-                    {versions.length === 1 ? "version" : "versions"}.{" "}
-                    {progress.more ? "Showing the latest ten versions." : ""}
-                  </p>
+                  {progress.more && (
+                    <p className="text-xs text-product-text-secondary">Latest 10 versions</p>
+                  )}
                 </>
               ) : (
                 <p className="text-sm text-product-text-secondary">
@@ -357,12 +420,12 @@ export function FormInsightsPanel({
               aria-label="Response quality"
             >
               <h3 className="font-semibold">Response review</h3>
-              <p className="text-xs text-product-text-secondary">
-                Visible submissions · {progress?.visible ?? funnel.completed} · Saved drafts ·{" "}
-                {funnel.partial}
-                <br />
-                Review counts use up to 2,500 visible records.
-              </p>
+              <Disclosure title="About response review">
+                <p className="mt-2 text-sm text-product-text-secondary">
+                  Based on up to 2,500 visible records. {progress?.visible ?? funnel.completed}{" "}
+                  visible submissions and {funnel.partial} saved drafts in this period.
+                </p>
+              </Disclosure>
               <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="grid gap-1">
                   <dt className="text-caption text-product-text-secondary">Qualified</dt>
@@ -388,11 +451,7 @@ export function FormInsightsPanel({
                     </Badge>
                   ))}
                 </div>
-              ) : (
-                <p className="text-caption text-product-text-secondary">
-                  Use logic rules to score or tag answers when you need to qualify responses.
-                </p>
-              )}
+              ) : null}
               <Link
                 href={`/projects/${waitListId}/subscribers`}
                 className="w-fit text-sm underline underline-offset-4"

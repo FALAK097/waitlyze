@@ -781,6 +781,7 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
             <>
               <FormInsightsPanel
                 view={activeView}
+                onViewChange={setView}
                 insights={currentAnalytics.formInsights}
                 series={series}
                 formatDate={formatDate}
