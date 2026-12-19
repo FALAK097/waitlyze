@@ -312,7 +312,7 @@ const steps = [
  * Renders the public Waitlyze marketing landing page.
  */
 export default async function LandingPage() {
-  const heroPosterUrl = `${LAUNCH_ASSET_BASE}/waitlyze-launch-cbda091bb109.webp`;
+  const heroPosterUrl = `${LAUNCH_ASSET_BASE}/waitlyze-launch-f5d91441c7fe.webp`;
   // The poster and showcase assets are fetched as regular no-cors images, so the
   // preconnect must not request CORS credentials mode — a crossorigin preconnect
   // opens a connection that image fetches cannot reuse, costing an extra
@@ -354,9 +354,9 @@ export default async function LandingPage() {
           </div>
           <div>
             <HeroVideo
-              ariaLabel="Waitlist launch walkthrough"
-              poster={`${LAUNCH_ASSET_BASE}/waitlyze-launch-cbda091bb109.webp`}
-              src={`${LAUNCH_ASSET_BASE}/waitlyze-launch-20c3621c1a04.mp4`}
+              ariaLabel="Waitlyze waitlists and forms walkthrough"
+              poster={heroPosterUrl}
+              src={`${LAUNCH_ASSET_BASE}/waitlyze-launch-cea8f3620539.mp4`}
               captionsSrc="/videos/waitlyze-launch.en.vtt"
             />
           </div>
