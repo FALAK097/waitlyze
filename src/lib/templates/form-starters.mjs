@@ -53,25 +53,92 @@ export const FORM_STARTERS = [
     id: "form-client-intake",
     name: "Client intake",
     category: "Forms · Services",
-    description: "Gather the essentials before your first client conversation.",
+    description: "Tell us about your business, the work you need and your ideal start date.",
     mode: "multistep",
     anonymous: false,
     bestFor: ["Agencies", "Consultants", "Project briefs"],
+    stepHeaders: {
+      "step-1": {
+        title: "Your business",
+        description: "If you have a website, share it so we can review it before we speak.",
+      },
+      "step-2": {
+        title: "Project scope",
+        description: "A rough budget and a preferred date are enough for now.",
+      },
+      "step-3": {
+        title: "The brief",
+        description: "Tell us what success would look like for your customers.",
+      },
+      contact: {
+        title: "Where can we reach you?",
+        description: "We’ll use this email to follow up on your inquiry.",
+      },
+    },
     questions: [
-      field("name", "Your name", "text", { required: true, step: 1 }),
-      field("company", "Company or project", "text", { step: 1 }),
-      field("goals", "What would you like help with?", "textarea", { required: true, step: 2 }),
-      field("budget", "Do you have a budget in mind?", "select", {
+      field("name", "Full name", "text", { required: true }),
+      field("company", "Business name", "text", { required: true }),
+      field("website", "Current website", "url"),
+      field("service", "What can we help you with?", "select", {
+        required: true,
         step: 2,
         options: [
-          "Under $1,000",
-          "$1,000–$5,000",
-          "$5,000–$10,000",
-          "Over $10,000",
-          "Let's discuss",
+          "A new website",
+          "Website redesign",
+          "Custom software",
+          "AI and automation",
+          "Website maintenance",
+        ],
+        allowOther: true,
+      }),
+      field("pages", "Which pages do you need?", "multiselect", {
+        step: 2,
+        options: ["Home", "Features", "Services", "Pricing", "About", "Contact", "Blog", "Shop"],
+        allowOther: true,
+      }),
+      field("budget", "Estimated budget (USD)", "select", {
+        step: 2,
+        required: true,
+        options: [
+          "Under $500",
+          "$500–$999",
+          "$1,000–$2,499",
+          "$2,500–$4,999",
+          "$5,000 or more",
+          "Let’s discuss",
         ],
       }),
-      field("start", "Preferred start date", "date", { step: 2, dateLimit: "future" }),
+      field("start", "When would you like to get started?", "date", {
+        step: 2,
+        dateLimit: "future",
+        required: true,
+      }),
+      field("goals", "Tell us about your project", "textarea", {
+        step: 3,
+        required: true,
+        placeholder: "Who is it for, what needs to change and why now?",
+      }),
+      field("assets", "Reference images or project brief", "file", {
+        step: 3,
+        maxFiles: 5,
+        allowedMimeTypes: ["image/jpeg", "image/png", "image/webp", "application/pdf"],
+      }),
+      field("source", "How did you hear about us?", "select", {
+        step: 3,
+        options: ["X / Twitter", "Instagram", "LinkedIn", "Word of mouth", "Cold email", "Search"],
+        allowOther: true,
+      }),
+    ],
+    logicRules: [
+      {
+        id: "website-pages",
+        fieldId: "service",
+        operator: "equals",
+        value: "A new website",
+        anyOf: ["A new website", "Website redesign", "Website maintenance"],
+        action: "show_field",
+        targetId: "pages",
+      },
     ],
   },
   {

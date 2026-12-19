@@ -29,7 +29,7 @@ export default function Header() {
     ["Features", "/#features"],
     ["Compare", "/compare"],
     ["Templates", "/templates"],
-    ["Tools", "/tools"],
+    ["Use cases", "/use-cases"],
     ["Pricing", "/#pricing"],
     ["Blog", "/blog"],
     ["Docs", "/docs"],

@@ -20,5 +20,8 @@ export function useFormVisit({ waitListId, revision, session, enabled, step }) {
   useEffect(() => {
     if (last.current) reach();
   }, [reach]);
+  reach.reset = () => {
+    last.current = null;
+  };
   return reach;
 }

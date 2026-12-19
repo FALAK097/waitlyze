@@ -114,7 +114,7 @@ export function FunnelChart({ data, showValues = true, showPercentage = true, sh
                 <path
                   key={`ring-${layerScale}`}
                   d={funnelSegmentPath(normStart, normEnd, segmentWidth, layerScale)}
-                  fill="var(--product-green-700)"
+                  fill="#5379a5"
                   opacity={layerOpacities[layerIndex]}
                 />
               ))}
@@ -160,7 +160,7 @@ export function FunnelChart({ data, showValues = true, showPercentage = true, sh
                 ) : null}
                 {showPercentage ? (
                   <span className="grid place-items-center">
-                    <span className="ring-product-green-700/10 rounded-full bg-product-accent-solid px-2.5 py-1 text-micro leading-none font-semibold text-product-accent-label tabular-nums shadow-sm ring-1 group-focus-visible:ring-2 group-focus-visible:ring-product-focus group-focus-visible:ring-offset-2">
+                    <span className="rounded-full bg-analytics-blue-soft px-2.5 py-1 text-micro leading-none font-semibold text-analytics-blue-ink tabular-nums shadow-sm ring-1 ring-analytics-blue/10 group-focus-visible:ring-2 group-focus-visible:ring-product-focus group-focus-visible:ring-offset-2">
                       {percentage}
                     </span>
                   </span>
@@ -224,7 +224,7 @@ export function EmailDeliveryChart({ emails, formatDate }) {
           <h4 className="text-xs font-semibold text-product-text-primary">Delivery by broadcast</h4>
           <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 text-micro text-product-text-secondary">
             <li className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-2 rounded-full bg-product-success-text" />
+              <span aria-hidden="true" className="size-2 rounded-full bg-analytics-blue" />
               Delivered
             </li>
             <li className="inline-flex items-center gap-1.5">
@@ -267,7 +267,7 @@ export function EmailDeliveryChart({ emails, formatDate }) {
                   className="flex h-3 overflow-hidden rounded-full bg-product-bg-inset"
                 >
                   <span
-                    className="analytics-email-bar__segment h-full bg-product-success-text"
+                    className="analytics-email-bar__segment h-full bg-analytics-blue"
                     style={{ "--email-bar-width": `${(delivered / barTotal) * 100}%` }}
                   />
                   <span

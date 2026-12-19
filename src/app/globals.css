@@ -1213,3 +1213,9 @@ body {
     }
   }
 }
+
+@theme {
+  --color-analytics-blue: #5379a5;
+  --color-analytics-blue-soft: #e2eaf3;
+  --color-analytics-blue-ink: #35577d;
+}

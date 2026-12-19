@@ -361,6 +361,7 @@ const customFieldSchema = z.strictObject({
     .max(100)
     .optional(),
   // Date and date range: limit picks to today or earlier / later.
+  maxFiles: z.number().int().min(1).max(10).optional(),
   dateLimit: z.enum(["any", "past", "future"]).optional(),
   // Plain-language presets for length, range, format and allowed values.
   validation: z
@@ -404,6 +405,7 @@ const logicConditionSchema = z.strictObject({
   fieldId: z.string().min(1).max(40),
   operator: logicOperatorEnum,
   value: z.string().max(200).default(""),
+  anyOf: z.array(z.string().max(200)).max(60).optional(),
 });
 
 const logicRuleSchema = z.strictObject({
@@ -411,6 +413,7 @@ const logicRuleSchema = z.strictObject({
   fieldId: z.string().min(1).max(40),
   operator: logicOperatorEnum,
   value: z.string().max(200).default(""),
+  anyOf: z.array(z.string().max(200)).max(60).optional(),
   match: z.enum(["all", "any"]).default("all"),
   conditions: z.array(logicConditionSchema).max(5).optional(),
   action: z.enum([
@@ -501,6 +504,13 @@ export const templateFormSchema = z
     editHours: z.number().int().min(1).max(720).optional(),
     editableIds: z.array(z.string().max(40)).max(60).optional(),
     enablePartialSubmissions: z.boolean().default(false),
+    contactBefore: z.string().max(40).optional(),
+    stepHeaders: z
+      .record(
+        z.string(),
+        z.object({ title: z.string().max(100), description: z.string().max(500) }),
+      )
+      .optional(),
     showProgressBar: z.boolean().default(true),
     autoAdvance: z.boolean().default(false),
     welcomeTitle: text(140).default(""),
@@ -688,6 +698,9 @@ const statusPageSchema = z.strictObject({
   body: text(500),
   pendingHeading: text(120),
   pendingBody: text(500),
+  toastMessage: z.string().max(200).optional(),
+  showScore: z.boolean().optional(),
+  scoreLabel: z.string().max(60).optional(),
   postSignupBehavior: z.enum(["confirmation", "no-change"]).default("confirmation"),
   showPosition: z.boolean(),
   showReferralLink: z.boolean(),
@@ -2445,6 +2458,7 @@ definitions.push(
       requireEmail: !item.anonymous,
       verification: false,
       doubleOptIn: false,
+      stepHeaders: item.stepHeaders,
       customFields: item.questions,
       logicRules: item.logicRules ?? [],
       endingScreens: item.endingScreens ?? [],

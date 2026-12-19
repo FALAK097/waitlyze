@@ -40,7 +40,7 @@ export const FIELD_TYPES = [
   { id: "textarea", label: "Long text" },
   { id: "number", label: "Number" },
   { id: "select", label: "Dropdown choice" },
-  { id: "multiselect", label: "Multi-select choices" },
+  { id: "multiselect", label: "Checkboxes (multiple choices)" },
   { id: "checkbox", label: "Checkbox" },
   { id: "consent", label: "Legal consent checkbox" },
   { id: "rating", label: "Star rating" },
@@ -179,35 +179,6 @@ export function FormPanel({
               </>
             )}
 
-            {kind === "FORM" && submissionPolicy !== "anonymous" && (
-              <div className="grid gap-2">
-                <Toggle
-                  label="Collect email address"
-                  checked={collectEmail}
-                  onChange={(checked) =>
-                    update(
-                      checked
-                        ? { collectEmail: true }
-                        : {
-                            collectEmail: false,
-                            requireEmail: false,
-                            doubleOptIn: false,
-                            verification: false,
-                            sendRespondentReceipt: false,
-                          },
-                    )
-                  }
-                />
-                {collectEmail && (
-                  <Toggle
-                    label="Require email address"
-                    checked={form.requireEmail !== false}
-                    onChange={(requireEmail) => update({ requireEmail })}
-                  />
-                )}
-              </div>
-            )}
-
             {isStepFlow && (
               <Toggle
                 label="Show progress bar"
@@ -234,7 +205,7 @@ export function FormPanel({
                 }
                 checked={Boolean(form.enablePartialSubmissions)}
                 disabled={!canPartialSubmissions}
-                hint="See drafts for seven days and let people resume with a private link."
+                hint="All plans restore answers in the same browser for seven days. Pro also saves drafts to Responses and supports private resume links."
                 onChange={(enablePartialSubmissions) => update({ enablePartialSubmissions })}
               />
             )}
@@ -272,7 +243,7 @@ export function FormPanel({
               />
             </Disclosure>
           )}
-          {collectEmail && (
+          {collectEmail && kind !== "FORM" && (
             <div className="grid gap-3 border-t border-product-border-subtle pt-4">
               <Field
                 label="Email field label"
@@ -302,7 +273,7 @@ export function FormPanel({
               )}
             </div>
           )}
-          {!collectEmail && (
+          {(!collectEmail || kind === "FORM") && (
             <div className="grid gap-3 border-t border-product-border-subtle pt-4">
               <Field
                 label="Submit button"
@@ -487,6 +458,9 @@ export function FormPanel({
                   onChange={(nextType) => {
                     const patch = {
                       type: nextType,
+                      dateLimit: ["date", "time", "daterange"].includes(nextType)
+                        ? "future"
+                        : undefined,
                       capacities: ["select", "multiselect"].includes(nextType)
                         ? field.capacities
                         : undefined,
@@ -591,6 +565,37 @@ export function FormPanel({
                   />
                 )}
 
+                {["scale", "nps"].includes(field.type) && (
+                  <SelectField
+                    label="Score range"
+                    value={
+                      (field.min ?? (field.type === "nps" ? 0 : 1)) +
+                      "-" +
+                      (field.max ?? (field.type === "nps" ? 10 : 5))
+                    }
+                    options={[3, 4, 5, 6, 7, 8, 9, 10].flatMap((max) =>
+                      [0, 1].map((min) => ({
+                        id: min + "-" + max,
+                        label: min + "–" + max + (min === 0 && max === 10 ? " (NPS)" : ""),
+                      })),
+                    )}
+                    onChange={(range) => {
+                      const [min, max] = range.split("-").map(Number);
+                      updateField(field.id, { min, max, type: range === "0-10" ? "nps" : "scale" });
+                    }}
+                  />
+                )}
+                {field.type === "file" && (
+                  <SelectField
+                    label="Maximum files"
+                    value={String(field.maxFiles || 1)}
+                    options={Array.from({ length: 10 }, (_, i) => ({
+                      id: String(i + 1),
+                      label: String(i + 1),
+                    }))}
+                    onChange={(value) => updateField(field.id, { maxFiles: Number(value) })}
+                  />
+                )}
                 <FieldSettings
                   isForm={kind === "FORM"}
                   key={field.id}
@@ -966,19 +971,23 @@ export function FormPanel({
               value={form.blockedCountries}
               onChange={(blockedCountries) => update({ blockedCountries })}
             />
-            <Toggle
-              label="Collect phone number field"
-              checked={form.collectPhone === true || form.requirePhone === true}
-              onChange={(collectPhone) =>
-                update(collectPhone ? { collectPhone } : { collectPhone, requirePhone: false })
-              }
-            />
-            {(form.collectPhone || form.requirePhone) && (
-              <Toggle
-                label="Require phone number"
-                checked={form.requirePhone === true}
-                onChange={(requirePhone) => update({ requirePhone })}
-              />
+            {kind !== "FORM" && (
+              <>
+                <Toggle
+                  label="Collect phone number field"
+                  checked={form.collectPhone === true || form.requirePhone === true}
+                  onChange={(collectPhone) =>
+                    update(collectPhone ? { collectPhone } : { collectPhone, requirePhone: false })
+                  }
+                />
+                {(form.collectPhone || form.requirePhone) && (
+                  <Toggle
+                    label="Require phone number"
+                    checked={form.requirePhone === true}
+                    onChange={(requirePhone) => update({ requirePhone })}
+                  />
+                )}
+              </>
             )}
             <Toggle
               label="Bot protection (Cloudflare Turnstile)"

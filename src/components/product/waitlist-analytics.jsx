@@ -39,21 +39,7 @@ import {
 
 const COMPARISON =
   "flex min-w-0 items-center gap-1 pt-0.75 text-micro font-medium leading-snug text-product-text-secondary";
-const METRIC = [
-  "relative grid min-h-27.5 min-w-0 content-start gap-0.5",
-  "border-s border-product-border-subtle px-4 pt-4.25 pb-3.5",
-  "nth-[4]:border-s-0 nth-[7]:border-s-0 nth-[n+4]:border-t",
-  "max-[600px]:min-h-25.5 max-[600px]:px-2.75 max-[600px]:pt-3.5 max-[600px]:pb-3",
-  "@min-[33rem]:nth-[4]:border-s @min-[33rem]:nth-[4]:border-t-0",
-  "@min-[33rem]:nth-[5]:border-s-0 @min-[33rem]:nth-[7]:border-s",
-  "@min-[41.25rem]:nth-[5]:border-s @min-[41.25rem]:nth-[5]:border-t-0",
-  "@min-[41.25rem]:nth-[6]:border-s-0",
-  "@min-[49.5rem]:nth-[6]:border-s @min-[49.5rem]:nth-[6]:border-t-0",
-  "@min-[49.5rem]:nth-[7]:border-s-0",
-  "@min-[57.75rem]:nth-[7]:border-s @min-[57.75rem]:nth-[7]:border-t-0",
-].join(" ");
-const BENCHMARK =
-  "mt-1.25 inline-flex w-fit rounded-full bg-product-bg-inset px-2 py-0.5 text-micro font-semibold leading-normal tracking-wider text-product-text-secondary uppercase";
+const METRIC = "grid content-start gap-2 bg-product-bg-surface p-4 sm:p-5";
 const DIMENSIONS =
   "inline-flex max-w-full items-center gap-0.5 overflow-x-auto px-3 pb-2.5 no-scrollbar";
 const ANALYTICS_CHART =
@@ -95,11 +81,6 @@ const rangePresets = [
   { label: "Last 90 days", days: "90" },
 ];
 const MAX_RANGE_DAYS = 90;
-// Rough in-product medians for orientation only. These are illustrative
-// constants, not measured benchmarks - keep them round and never present
-// them with fake precision.
-const CONVERSION_MEDIAN_PCT = 11;
-const VERIFICATION_MEDIAN_PCT = 55;
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
 const rangeQueryOptions = {
   range: parseAsStringLiteral(["1", "7", "30", "90", "custom"]).withDefault("30"),
@@ -151,7 +132,7 @@ function Comparison({ value }) {
   );
 }
 
-function Metric({ label, value, change, detail, badge, hint }) {
+function Metric({ label, value, change, detail, hint }) {
   return (
     <div className={METRIC}>
       <dt className="flex items-center gap-1 truncate text-xs text-product-text-secondary">
@@ -187,27 +168,7 @@ function Metric({ label, value, change, detail, badge, hint }) {
       ) : (
         <small className={COMPARISON}>{detail}</small>
       )}
-      {badge}
     </div>
-  );
-}
-
-function BenchmarkBadge({ rate, benchmark, note }) {
-  const verdict = rate >= benchmark ? "above" : "below";
-  return (
-    <small
-      className={cn(
-        BENCHMARK,
-        `${
-          verdict === "above"
-            ? "bg-product-success-text/14 text-product-success-text"
-            : "bg-product-danger-text/10 text-product-danger-text"
-        }`,
-      )}
-      title={note}
-    >
-      {verdict === "above" ? "Above" : "Below"} ~{benchmark}%
-    </small>
   );
 }
 
@@ -230,9 +191,9 @@ function DimensionPicker({ label, options, value, onChange }) {
   );
 }
 
-function PanelMetricSwitch({ metric, onChange }) {
+function PanelMetricSwitch({ metric, onChange, isForm }) {
   const next = metric === "visitors" ? "signups" : "visitors";
-  const label = metric === "visitors" ? "Visitors" : "Signups";
+  const label = metric === "visitors" ? "Visitors" : isForm ? "Responses" : "Signups";
   return (
     <Button
       type="button"
@@ -428,6 +389,7 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
   const [{ range, from, to }, setRangeState] = useQueryStates(rangeQueryOptions, {
     history: "push",
   });
+  const [view, setView] = useState("Overview");
   const [mode, setMode] = useState("chart");
   const [acquisitionMetric, setAcquisitionMetric] = useState("visitors");
   const [audienceMetric, setAudienceMetric] = useState("visitors");
@@ -561,10 +523,16 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
     referrals?.top.map((row) => ({ label: row.label, visitors: 0, signups: row.signups })) ?? [];
   const referralShareLabel =
     referrals?.share == null ? "No signups yet" : `${referrals.share}% of signups`;
-  const summarySentence =
-    !isForm && currentAnalytics && !noActivity && summary?.conversionRate != null
-      ? `${number.format(summary.signups)} signups from ${number.format(summary.visitors)} visitors - ${summary.conversionRate}% conversion vs a ~${CONVERSION_MEDIAN_PCT}% typical median.`
-      : null;
+  const views = isForm
+    ? ["Audience", "Results", "Completion"]
+    : [
+        "Overview",
+        "Traffic",
+        ...(referrals ? ["Referrals"] : []),
+        ...(emailsEnabled ? ["Email"] : []),
+      ];
+  const activeView = views.includes(view) ? view : views[0];
+  const topSource = currentAnalytics?.sources.channels.toSorted((a, b) => b.signups - a.signups)[0];
   const funnelSteps = summary
     ? [
         {
@@ -594,18 +562,6 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
       <header className="flex items-end justify-between gap-5 pb-1 max-[600px]:flex-col max-[600px]:items-stretch">
         <div>
           <h2 id="waitlist-analytics-title">{isForm ? "Insights" : "Analytics"}</h2>
-          <p className="pt-1.25 text-caption text-product-text-secondary">
-            {isForm
-              ? "Review responses, question breakdowns, and form completion."
-              : "Understand how people discover, join, and share this waitlist."}
-          </p>
-          {summarySentence ? (
-            <p className="pt-1 text-caption font-medium text-product-text-primary">
-              <a href="#waitlist-funnel" className="underline-offset-4 hover:underline">
-                {summarySentence}
-              </a>
-            </p>
-          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2 max-[600px]:justify-between">
           <RangePicker
@@ -654,221 +610,65 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
               Updating analytics…
             </p>
           ) : null}
-          {isForm ? (
-            <>
-              <FormInsightsPanel
-                insights={currentAnalytics.formInsights}
-                series={series}
-                formatDate={formatDate}
-                waitListId={waitListId}
-                timeZone={timeZone}
-              />
-            </>
-          ) : (
-            <>
-              <section
-                className="@container min-w-0 overflow-hidden rounded-xl border border-product-border-subtle bg-product-bg-surface shadow-xs"
-                aria-labelledby="waitlist-trend-title"
+          <div
+            role="group"
+            aria-label="Analytics views"
+            className="flex flex-wrap gap-x-6 gap-y-1 border-b border-product-border-subtle"
+          >
+            {views.map((label) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={activeView === label}
+                onClick={() => setView(label)}
+                className="cursor-pointer border-b-2 border-transparent py-3 text-sm font-medium text-product-text-secondary aria-pressed:border-product-text-primary aria-pressed:text-product-text-primary"
               >
-                <dl className="m-0 grid grid-cols-3 border-b border-product-border-subtle @min-[33rem]:grid-cols-4 @min-[41.25rem]:grid-cols-5 @min-[49.5rem]:grid-cols-6 @min-[57.75rem]:grid-cols-7">
-                  <Metric
-                    label="Visitors"
-                    value={number.format(summary.visitors)}
-                    change={summary.change?.visitors}
-                    detail="Distinct stored browsers"
-                    hint="Distinct browsers seen in this period. One person on two devices counts twice."
-                  />
-                  <Metric
-                    label="Signups"
-                    value={number.format(summary.signups)}
-                    change={summary.change?.signups}
-                    detail="People who joined"
-                    hint="People who joined in this period, confirmed or not."
-                  />
-                  <Metric
-                    label="Conversion"
-                    value={conversion}
-                    change={summary.change?.conversionRate}
-                    detail="Visitors who signed up"
-                    hint="Signups divided by visitors. The industry median for waitlists is about 11%."
-                    badge={
-                      summary.conversionRate == null ? null : (
-                        <BenchmarkBadge
-                          rate={summary.conversionRate}
-                          benchmark={CONVERSION_MEDIAN_PCT}
-                          note={`Industry median conversion ≈ ${CONVERSION_MEDIAN_PCT}%`}
-                        />
-                      )
-                    }
-                  />
-                  <Metric
-                    label="Verification"
-                    value={verification}
-                    change={summary.change?.verificationRate}
-                    detail={`${number.format(summary.verifiedSignups)} verified`}
-                    hint="Share of signups who confirmed their email. The industry median is about 55%."
-                    badge={
-                      summary.verificationRate == null ? null : (
-                        <BenchmarkBadge
-                          rate={summary.verificationRate}
-                          benchmark={VERIFICATION_MEDIAN_PCT}
-                          note={`Industry median verification ≈ ${VERIFICATION_MEDIAN_PCT}%`}
-                        />
-                      )
-                    }
-                  />
-                  <Metric
-                    label="Referrals"
-                    value={number.format(referrals?.referred ?? 0)}
-                    detail={referralShareLabel}
-                    hint="Verified signups who joined through someone's referral link. Counts only while the referral is marked clear or approved."
-                  />
-                  <Metric
-                    label="K-factor"
-                    value={kFactorValue}
-                    detail={kFactorDetail}
-                    hint="Viral coefficient: average new signups generated per signup - invites sent times the share-to-join rate. Above 1.0 means self-sustaining growth."
-                  />
-                  <Metric
-                    label="Points awarded"
-                    value={number.format(summary.pointsTotal)}
-                    detail={`${number.format(summary.pointsSignup)} join · ${number.format(summary.pointsReferral)} referral`}
-                    hint={`Total points issued in this period. A verified signup earns ${SIGNUP_POINTS} points and each verified referral earns the referrer ${REFERRAL_POINTS}.`}
-                  />
-                </dl>
-
-                <div className="flex items-center justify-between gap-4 px-4.5 pt-4.25 pb-0.5 max-[600px]:flex-col max-[600px]:items-start">
-                  <div>
-                    <h3 id="waitlist-trend-title" className="text-sm font-semibold">
-                      Activity
-                    </h3>
-                    <p className="pt-0.5 text-micro text-product-text-secondary">
-                      {formatDate(currentAnalytics.range.startDate)} –{" "}
-                      {formatDate(currentAnalytics.range.endDate, {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })}{" "}
-                      · {timeZone}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 max-[600px]:self-stretch">
-                    <div
-                      className="inline-flex items-center gap-0.5 rounded-lg border border-product-border-subtle bg-product-bg-surface p-0.75 max-[600px]:flex-1 [&_button]:inline-flex [&_button]:min-h-9 [&_button]:cursor-pointer [&_button]:items-center [&_button]:gap-1.5 [&_button]:rounded-lg [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-2.5 [&_button]:py-1.5 [&_button]:text-xs [&_button]:font-medium [&_button]:text-product-text-secondary [&_button:hover]:bg-transparent [&_button[aria-pressed=true]]:bg-product-bg-inset [&_button[aria-pressed=true]]:text-product-text-primary"
-                      role="group"
-                      aria-label="Activity display"
-                    >
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        aria-pressed={mode === "chart"}
-                        onClick={() => setMode("chart")}
-                      >
-                        <HugeiconsIcon icon={ChartLineData01Icon} aria-hidden="true" />
-                        Chart
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        aria-pressed={mode === "table"}
-                        onClick={() => setMode("table")}
-                      >
-                        Table
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-
-                {mode === "table" ? (
-                  <div className={ANALYTICS_TABLE_WRAP}>
-                    <Table>
-                      <caption className="sr-only">
-                        Daily visitors and signups from{" "}
-                        {formatDate(currentAnalytics.range.startDate)} to{" "}
-                        {formatDate(currentAnalytics.range.endDate, {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
-                      </caption>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead scope="col">Date</TableHead>
-                          <TableHead scope="col">Visitors</TableHead>
-                          <TableHead scope="col">Signups</TableHead>
-                          <TableHead scope="col">Verified</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {[...series].reverse().map((day) => (
-                          <TableRow key={day.date}>
-                            <TableHead scope="row">
-                              {formatDate(day.date, {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              })}
-                            </TableHead>
-                            <TableCell>{number.format(day.visitors)}</TableCell>
-                            <TableCell>{number.format(day.signups)}</TableCell>
-                            <TableCell>{number.format(day.verifiedSignups)}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                ) : noActivity ? (
-                  <div className="grid justify-items-center gap-2 px-5 py-16 text-center text-product-text-secondary">
-                    <p className="pb-1.25 font-medium text-product-text-primary">No activity yet</p>
-                    <span className="block text-sm">
-                      Share your page to start learning about your audience.
-                    </span>
-                    <Link
-                      prefetch={false}
-                      href={`/projects/${waitListId}`}
-                      className="mt-3 inline-block font-medium text-product-text-primary underline-offset-4"
-                    >
-                      Open your page
-                    </Link>
-                  </div>
-                ) : (
-                  <>
-                    <div className={ANALYTICS_CHART}>
-                      <EvilAreaChart series={series} formatDate={formatDate} />
-                    </div>
-                  </>
-                )}
-              </section>
-
-              <section
-                id="waitlist-funnel"
-                className={DATA_PANEL}
-                aria-labelledby="waitlist-funnel-title"
-              >
-                <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
-                  <h3 id="waitlist-funnel-title" className="text-sm font-semibold">
-                    Funnel
+                {label}
+              </button>
+            ))}
+          </div>
+          {activeView === "Traffic" || activeView === "Audience" ? (
+            <>
+              {isForm && (
+                <FormInsightsPanel
+                  view="Audience"
+                  insights={currentAnalytics.formInsights}
+                  series={series}
+                  formatDate={formatDate}
+                  waitListId={waitListId}
+                  timeZone={timeZone}
+                />
+              )}
+              {!isForm && (
+                <header className="rounded-xl bg-product-bg-inset p-5">
+                  <h3 className="font-medium">
+                    {topSource?.signups
+                      ? topSource.label + " brought the most " + (isForm ? "responses" : "signups")
+                      : "Traffic sources"}
                   </h3>
-                </header>
-                {noActivity ? (
-                  <p className="grid h-61.5 place-items-center border-t border-product-border-subtle p-6 text-center text-xs text-product-text-secondary">
-                    No funnel data yet. Joins and verifications will appear here once visitors
-                    arrive.
+                  <p className="mt-1 text-sm text-product-text-secondary">
+                    {topSource?.signups
+                      ? number.format(topSource.signups) +
+                        " " +
+                        (isForm ? "responses" : "signups") +
+                        " · " +
+                        number.format(topSource.visitors) +
+                        " visitors from this channel"
+                      : "Share a link with UTM tags to compare campaigns here."}
                   </p>
-                ) : (
-                  <div className="border-t border-product-border-subtle">
-                    <FunnelChart data={funnelSteps} showLabels showPercentage showValues />
-                  </div>
-                )}
-              </section>
-
+                </header>
+              )}
               <div className="grid grid-cols-2 gap-4 max-[840px]:grid-cols-1">
                 <section className={DATA_PANEL} aria-labelledby="waitlist-sources-title">
                   <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
                     <h3 id="waitlist-sources-title" className="text-sm font-semibold">
                       Acquisition
                     </h3>
-                    <PanelMetricSwitch metric={acquisitionMetric} onChange={setAcquisitionMetric} />
+                    <PanelMetricSwitch
+                      isForm={isForm}
+                      metric={acquisitionMetric}
+                      onChange={setAcquisitionMetric}
+                    />
                   </header>
                   <DimensionPicker
                     label="Acquisition dimension"
@@ -903,7 +703,11 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
                     <h3 id="waitlist-technology-title" className="text-sm font-semibold">
                       Technology
                     </h3>
-                    <PanelMetricSwitch metric={technologyMetric} onChange={setTechnologyMetric} />
+                    <PanelMetricSwitch
+                      isForm={isForm}
+                      metric={technologyMetric}
+                      onChange={setTechnologyMetric}
+                    />
                   </header>
                   <DimensionPicker
                     label="Technology dimension"
@@ -933,7 +737,11 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
                     <h3 id="waitlist-audience-title" className="text-sm font-semibold">
                       Audience
                     </h3>
-                    <PanelMetricSwitch metric={audienceMetric} onChange={setAudienceMetric} />
+                    <PanelMetricSwitch
+                      isForm={isForm}
+                      metric={audienceMetric}
+                      onChange={setAudienceMetric}
+                    />
                   </header>
                   <DimensionPicker
                     label="Audience dimension"
@@ -976,44 +784,245 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
                   </div>
                 </section>
               </div>
+            </>
+          ) : isForm ? (
+            <>
+              <FormInsightsPanel
+                view={activeView}
+                insights={currentAnalytics.formInsights}
+                series={series}
+                formatDate={formatDate}
+                waitListId={waitListId}
+                timeZone={timeZone}
+              />
+            </>
+          ) : (
+            <>
+              {activeView === "Overview" && (
+                <>
+                  {" "}
+                  <section
+                    className="@container min-w-0 overflow-hidden rounded-xl border border-product-border-subtle bg-product-bg-surface shadow-xs"
+                    aria-labelledby="waitlist-trend-title"
+                  >
+                    <dl className="grid grid-cols-2 gap-px border-b border-product-border-subtle bg-product-border-subtle md:grid-cols-4">
+                      <Metric
+                        label="Visitors"
+                        value={number.format(summary.visitors)}
+                        change={summary.change?.visitors}
+                        detail="Distinct stored browsers"
+                        hint="Distinct browsers seen in this period. One person on two devices counts twice."
+                      />
+                      <Metric
+                        label="Signups"
+                        value={number.format(summary.signups)}
+                        change={summary.change?.signups}
+                        detail="People who joined"
+                        hint="People who joined in this period, confirmed or not."
+                      />
+                      <Metric
+                        label="Conversion"
+                        value={conversion}
+                        change={summary.change?.conversionRate}
+                        detail="Visitors who signed up"
+                        hint="Visitors linked to a signup divided by distinct visitors."
+                      />
+                      <Metric
+                        label="Verification"
+                        value={verification}
+                        change={summary.change?.verificationRate}
+                        detail={`${number.format(summary.verifiedSignups)} verified`}
+                        hint="Share of signups who confirmed their email."
+                      />
+                    </dl>
 
-              {referrals ? (
-                <section
-                  className={cn(DATA_PANEL, `pb-4`)}
-                  aria-labelledby="waitlist-referrals-title"
-                >
-                  <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
-                    <h3 id="waitlist-referrals-title" className="text-sm font-semibold">
-                      Referrals
-                    </h3>
-                    <span className="text-micro font-medium text-product-text-secondary">
-                      {referralShareLabel}
-                    </span>
-                  </header>
-                  <div className={cn(PANEL_BODY, `h-auto max-h-85 min-h-35`)}>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 [&>div+div]:border-s [&>div+div]:border-product-border-subtle max-[600px]:[&>div+div]:border-s-0 max-[600px]:[&>div+div]:border-t max-[600px]:[&>div+div]:border-product-border-subtle">
+                    <div className="flex items-center justify-between gap-4 px-4.5 pt-4.25 pb-0.5 max-[600px]:flex-col max-[600px]:items-start">
                       <div>
-                        <p className={REFERRAL_COL_TITLE}>Organic vs referred</p>
-                        {referralSplit.some((row) => row.signups > 0) ? (
-                          <EvilBarRows rows={referralSplit} kind="acquisition" metric="signups" />
-                        ) : (
-                          <p className={REFERRAL_EMPTY}>No signups in this period.</p>
-                        )}
+                        <h3 id="waitlist-trend-title" className="text-sm font-semibold">
+                          Activity
+                        </h3>
+                        <p className="pt-0.5 text-micro text-product-text-secondary">
+                          {formatDate(currentAnalytics.range.startDate)} –{" "}
+                          {formatDate(currentAnalytics.range.endDate, {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })}{" "}
+                          · {timeZone}
+                        </p>
                       </div>
-                      <div>
-                        <p className={REFERRAL_COL_TITLE}>Top referrers</p>
-                        {referralTop.length ? (
-                          <EvilBarRows rows={referralTop} kind="acquisition" metric="signups" />
-                        ) : (
-                          <p className={REFERRAL_EMPTY}>No referral signups in this period.</p>
-                        )}
+                      <div className="flex flex-wrap items-center gap-2 max-[600px]:self-stretch">
+                        <div
+                          className="inline-flex items-center gap-0.5 rounded-lg border border-product-border-subtle bg-product-bg-surface p-0.75 max-[600px]:flex-1 [&_button]:inline-flex [&_button]:min-h-9 [&_button]:cursor-pointer [&_button]:items-center [&_button]:gap-1.5 [&_button]:rounded-lg [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-2.5 [&_button]:py-1.5 [&_button]:text-xs [&_button]:font-medium [&_button]:text-product-text-secondary [&_button:hover]:bg-transparent [&_button[aria-pressed=true]]:bg-product-bg-inset [&_button[aria-pressed=true]]:text-product-text-primary"
+                          role="group"
+                          aria-label="Activity display"
+                        >
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            aria-pressed={mode === "chart"}
+                            onClick={() => setMode("chart")}
+                          >
+                            <HugeiconsIcon icon={ChartLineData01Icon} aria-hidden="true" />
+                            Chart
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            aria-pressed={mode === "table"}
+                            onClick={() => setMode("table")}
+                          >
+                            Table
+                          </Button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </section>
+
+                    {mode === "table" ? (
+                      <div className={ANALYTICS_TABLE_WRAP}>
+                        <Table>
+                          <caption className="sr-only">
+                            Daily visitors and signups from{" "}
+                            {formatDate(currentAnalytics.range.startDate)} to{" "}
+                            {formatDate(currentAnalytics.range.endDate, {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            })}
+                          </caption>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead scope="col">Date</TableHead>
+                              <TableHead scope="col">Visitors</TableHead>
+                              <TableHead scope="col">Signups</TableHead>
+                              <TableHead scope="col">Verified</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {[...series].reverse().map((day) => (
+                              <TableRow key={day.date}>
+                                <TableHead scope="row">
+                                  {formatDate(day.date, {
+                                    month: "short",
+                                    day: "numeric",
+                                    year: "numeric",
+                                  })}
+                                </TableHead>
+                                <TableCell>{number.format(day.visitors)}</TableCell>
+                                <TableCell>{number.format(day.signups)}</TableCell>
+                                <TableCell>{number.format(day.verifiedSignups)}</TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+                    ) : noActivity ? (
+                      <div className="grid justify-items-center gap-2 px-5 py-16 text-center text-product-text-secondary">
+                        <p className="pb-1.25 font-medium text-product-text-primary">
+                          No activity yet
+                        </p>
+                        <span className="block text-sm">
+                          Share your page to start learning about your audience.
+                        </span>
+                        <Link
+                          prefetch={false}
+                          href={`/projects/${waitListId}`}
+                          className="mt-3 inline-block font-medium text-product-text-primary underline-offset-4"
+                        >
+                          Open your page
+                        </Link>
+                      </div>
+                    ) : (
+                      <>
+                        <div className={ANALYTICS_CHART}>
+                          <EvilAreaChart series={series} formatDate={formatDate} />
+                        </div>
+                      </>
+                    )}
+                  </section>
+                  <section
+                    id="waitlist-funnel"
+                    className={DATA_PANEL}
+                    aria-labelledby="waitlist-funnel-title"
+                  >
+                    <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
+                      <h3 id="waitlist-funnel-title" className="text-sm font-semibold">
+                        Funnel
+                      </h3>
+                    </header>
+                    {noActivity ? (
+                      <p className="grid h-61.5 place-items-center border-t border-product-border-subtle p-6 text-center text-xs text-product-text-secondary">
+                        No funnel data yet. Joins and verifications will appear here once visitors
+                        arrive.
+                      </p>
+                    ) : (
+                      <div className="border-t border-product-border-subtle">
+                        <FunnelChart data={funnelSteps} showLabels showPercentage showValues />
+                      </div>
+                    )}
+                  </section>
+                </>
+              )}
+              {activeView === "Referrals" && referrals ? (
+                <>
+                  <dl className="grid gap-px overflow-hidden rounded-xl border border-product-border-subtle bg-product-border-subtle sm:grid-cols-3">
+                    {" "}
+                    <Metric
+                      label="Referrals"
+                      value={number.format(referrals?.referred ?? 0)}
+                      detail={referralShareLabel}
+                      hint="Verified signups who joined through someone's referral link. Counts only while the referral is marked clear or approved."
+                    />
+                    <Metric
+                      label="K-factor"
+                      value={kFactorValue}
+                      detail={kFactorDetail}
+                      hint="Viral coefficient: average new signups generated per signup - invites sent times the share-to-join rate. Above 1.0 means self-sustaining growth."
+                    />
+                    <Metric
+                      label="Points awarded"
+                      value={number.format(summary.pointsTotal)}
+                      detail={`${number.format(summary.pointsSignup)} join · ${number.format(summary.pointsReferral)} referral`}
+                      hint={`Total points issued in this period. A verified signup earns ${SIGNUP_POINTS} points and each verified referral earns the referrer ${REFERRAL_POINTS}.`}
+                    />
+                  </dl>
+                  <section
+                    className={cn(DATA_PANEL, `pb-4`)}
+                    aria-labelledby="waitlist-referrals-title"
+                  >
+                    <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
+                      <h3 id="waitlist-referrals-title" className="text-sm font-semibold">
+                        Referrals
+                      </h3>
+                      <span className="text-micro font-medium text-product-text-secondary">
+                        {referralShareLabel}
+                      </span>
+                    </header>
+                    <div className={cn(PANEL_BODY, `h-auto max-h-85 min-h-35`)}>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 [&>div+div]:border-s [&>div+div]:border-product-border-subtle max-[600px]:[&>div+div]:border-s-0 max-[600px]:[&>div+div]:border-t max-[600px]:[&>div+div]:border-product-border-subtle">
+                        <div>
+                          <p className={REFERRAL_COL_TITLE}>Organic vs referred</p>
+                          {referralSplit.some((row) => row.signups > 0) ? (
+                            <EvilBarRows rows={referralSplit} kind="acquisition" metric="signups" />
+                          ) : (
+                            <p className={REFERRAL_EMPTY}>No signups in this period.</p>
+                          )}
+                        </div>
+                        <div>
+                          <p className={REFERRAL_COL_TITLE}>Top referrers</p>
+                          {referralTop.length ? (
+                            <EvilBarRows rows={referralTop} kind="acquisition" metric="signups" />
+                          ) : (
+                            <p className={REFERRAL_EMPTY}>No referral signups in this period.</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                </>
               ) : null}
 
-              {emailsEnabled ? (
+              {activeView === "Email" && emailsEnabled ? (
                 <section className={cn(DATA_PANEL, `pb-4`)} aria-labelledby="waitlist-emails-title">
                   <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
                     <h3 id="waitlist-emails-title" className="text-sm font-semibold">

@@ -27,7 +27,7 @@ const waitlistTableWrap = [
   "[&_tbody_td:nth-child(2)]:text-product-text-primary",
   "[&_tbody_tr:hover]:bg-neutral-50",
   "[&_th:first-child]:w-7/25 [&_th:nth-child(2)]:w-11/100 [&_th:nth-child(3)]:w-9/50",
-  "[&_th:nth-child(4)]:w-7/50 [&_th:nth-child(5)]:w-4/25 [&_th:nth-child(6)]:w-16",
+  "[&_th:nth-child(4)]:w-7/50 [&_th:nth-child(5)]:w-4/25 [&_th:nth-child(6)]:w-36",
 ].join(" ");
 
 const waitlistRowLink = [
@@ -57,7 +57,7 @@ export function ProjectsTable({ waitlists, query, status, kind, sort }) {
             />
             <TableHead scope="col">Conversion</TableHead>
             <TableHead scope="col">Updated</TableHead>
-            <TableHead scope="col">
+            <TableHead scope="col" className="w-36">
               <span className="sr-only">Actions</span>
             </TableHead>
           </TableRow>

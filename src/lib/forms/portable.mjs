@@ -21,6 +21,8 @@ const settings = [
   "welcomeButtonText",
   "buttonText",
   "showProgressBar",
+  "contactBefore",
+  "stepHeaders",
   "autoAdvance",
   "hiddenFields",
   "label",

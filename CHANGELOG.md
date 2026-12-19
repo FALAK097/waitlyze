@@ -1,3 +1,24 @@
+## v1.6.0 · Dec 19, 2026
+
+### Better forms, clearer insights
+
+Understand your audience, refine your questions and reuse the projects you have already built.
+
+#### Features
+
+- **Three focused insight views.** Explore Audience, Results and Completion, with calmer chart colors across forms and waitlists, answer charts and tables, satisfaction scores, median completion time and step exits.
+- **A more flexible question editor.** Reorder questions across layouts, manage contact questions from the outline, add optional step titles and descriptions, and customize confirmation details or submission toasts.
+- **Richer answers and follow-ups.** Collect multiple files, add Yes / No questions, choose flexible rating scales and show follow-up questions for several matching answers.
+- **Start from your existing work.** Clone a project into a private draft, or use the expanded client intake template.
+- **More useful use-case guides.** Browse practical examples, setup steps and measurement ideas from the navigation.
+
+#### Fixes
+
+- **More reliable form entry.** Clear corrected email errors, preserve supplied website URL schemes, improve date limits and progress indicators, and allow historical dates in repeating groups.
+- **Smoother repeat responses.** Start a fresh response after submitting a resumed draft, with visit tracking reset for the next submission. Correct unrelated answers without rejecting an unchanged saved time.
+- **Consistent questions and copies.** Keep contact placement aligned with visible questions, allow contact questions at the question limit, flag conflicting follow-up rules and preserve cloned email and fraud settings.
+- **Clearer response charts.** Keep chart grids aligned across display modes and exclude saved drafts from response activity.
+
 ## v1.5.0 · Dec 13, 2026
 
 - **Consistent layouts and actions.** Public pages align with the navigation. Workspace pages use the available desktop width, with clearer tablet navigation and brand-colored action buttons.

@@ -251,7 +251,7 @@ export async function deliverChatNotification(db, event) {
         const preview = answers
           .map((a) => {
             const raw = Array.isArray(a?.value)
-              ? a.value.join(", ")
+              ? a.value.map((v) => v?.name ?? v).join(", ")
               : a?.value && typeof a.value === "object"
                 ? a.value.name || "File"
                 : String(a?.value ?? "");

@@ -100,7 +100,7 @@ export async function createDraft(db, actorId, workspaceId, rawInput, options = 
   const input = draftInputSchema.parse(rawInput);
   const blueprintPayload = options?.blueprint?.payload || null;
   const resolvedKind = input.kind || templateKind(input.templateId);
-  const baseSnapshot = snapshotTemplate(input.templateId);
+  const baseSnapshot = options.copy ?? snapshotTemplate(input.templateId);
   let snapshot = blueprintPayload
     ? applyBlueprintToSnapshot(baseSnapshot, blueprintPayload)
     : baseSnapshot;
@@ -126,7 +126,7 @@ export async function createDraft(db, actorId, workspaceId, rawInput, options = 
   const submissionPolicy =
     input.submissionPolicy || POLICY_MAP[snapshot.form?.submissionPolicy] || "UNIQUE_EMAIL";
 
-  if (resolvedKind === "FORM") {
+  if (resolvedKind === "FORM" && !options.copy) {
     const formPresentation = DB_TO_FORM_PRESENTATION[presentationMode] || "conversational";
     snapshot = {
       ...snapshot,
@@ -140,7 +140,10 @@ export async function createDraft(db, actorId, workspaceId, rawInput, options = 
     };
   }
 
-  const fraudMode = blueprintPayload?.fraudMode === "STRICT" ? "STRICT" : "STANDARD";
+  const fraudMode =
+    (options.copy ? options.copyFraudMode : blueprintPayload?.fraudMode) === "STRICT"
+      ? "STRICT"
+      : "STANDARD";
   const showReferrals =
     typeof blueprintPayload?.showReferrals === "boolean"
       ? blueprintPayload.showReferrals

@@ -4,7 +4,12 @@ export const controlsVisibility = (rule) => ["show_field", "hide_field"].include
 
 export function ruleConditions(rule) {
   if (!rule || typeof rule !== "object") return [];
-  const primary = { fieldId: rule.fieldId, operator: rule.operator, value: rule.value ?? "" };
+  const primary = {
+    anyOf: rule.anyOf,
+    fieldId: rule.fieldId,
+    operator: rule.operator,
+    value: rule.value ?? "",
+  };
   return Array.isArray(rule.conditions) && rule.conditions.length > 0
     ? [primary, ...rule.conditions]
     : [primary];
@@ -31,7 +36,7 @@ function describeCondition(label, condition, fieldType) {
         }[condition.operator];
   const value = ["is_checked", "is_not_empty"].includes(condition.operator)
     ? ""
-    : ` “${condition.value}”`;
+    : ` “${condition.anyOf?.join("” or “") || condition.value}”`;
   return `${label(condition.fieldId)} ${operator}${value}`;
 }
 
@@ -164,7 +169,11 @@ export function reviewLogic({
       .map((c) => [
         c.fieldId,
         c.operator,
-        ["is_checked", "is_not_empty"].includes(c.operator)
+        c.operator === "equals" && c.anyOf?.length
+          ? [...new Set(c.anyOf.map((v) => String(v).trim().toLowerCase()))].sort()
+          : undefined,
+        ["is_checked", "is_not_empty"].includes(c.operator) ||
+        (c.operator === "equals" && c.anyOf?.length)
           ? ""
           : String(c.value ?? "")
               .trim()

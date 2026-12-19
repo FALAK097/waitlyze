@@ -121,12 +121,13 @@ function ConditionFields({ labelPrefix, condition, fields, sources, onChange }) 
         options={sources}
         onChange={(fieldId) => {
           if (fieldId === SCORE_SOURCE_ID) {
-            onChange({ fieldId, operator: "gte", value: "10" });
+            onChange({ fieldId, operator: "gte", value: "10", anyOf: undefined });
             return;
           }
           const f = fields.find((q) => q.id === fieldId);
           onChange({
             fieldId,
+            anyOf: undefined,
             value: f?.options?.[0] || "",
             operator:
               f?.type === "consent" ? "is_checked" : f?.options?.length ? "equals" : "is_not_empty",
@@ -137,10 +138,33 @@ function ConditionFields({ labelPrefix, condition, fields, sources, onChange }) 
         label={isScore ? "Score check" : "Their answer"}
         value={condition.operator}
         options={choices}
-        onChange={(operator) => onChange({ operator })}
+        onChange={(operator) => onChange({ operator, anyOf: undefined })}
       />
       {!["is_checked", "is_not_empty"].includes(condition.operator) &&
-        (values.length ? (
+        (values.length && condition.operator === "equals" ? (
+          <fieldset className="grid gap-2">
+            <legend>Choose any matching answer</legend>
+            {values.map((value) => {
+              const selected = condition.anyOf ?? (condition.value ? [condition.value] : []);
+              return (
+                <label key={value} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(value)}
+                    onChange={(e) => {
+                      const next = e.target.checked
+                        ? [...selected, value]
+                        : selected.filter((v) => v !== value);
+                      if (!next.length) return;
+                      onChange({ value: next[0] || "", anyOf: next.length > 1 ? next : undefined });
+                    }}
+                  />
+                  {value}
+                </label>
+              );
+            })}
+          </fieldset>
+        ) : values.length ? (
           <SelectField
             label="Choose an answer"
             value={String(condition.value ?? "")}
@@ -553,28 +577,6 @@ export function LogicRulesEditor({
                     onChange={(targetId) => patch(rule.id, { targetId })}
                   />
                 )}
-                <Disclosure title="Rule IDs">
-                  <dl className="grid gap-1 text-caption wrap-anywhere">
-                    <div>
-                      <dt>Rule</dt>
-                      <dd>{rule.id}</dd>
-                    </div>
-                    <div>
-                      <dt>{extraConditions.length ? "Sources" : "Source"}</dt>
-                      <dd>
-                        {ruleConditions(rule)
-                          .map((c) => c.fieldId)
-                          .join(", ")}
-                      </dd>
-                    </div>
-                    {rule.targetId && (
-                      <div>
-                        <dt>Target</dt>
-                        <dd>{rule.targetId}</dd>
-                      </div>
-                    )}
-                  </dl>
-                </Disclosure>
                 <Disclosure title="Scoring and tags" defaultOpen={advanced}>
                   <div className="grid gap-3 pt-2">
                     <SelectField

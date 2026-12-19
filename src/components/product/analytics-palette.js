@@ -1,17 +1,17 @@
 export const SERIES_COLORS = {
-  visitors: "#1a6640",
-  signups: "#abdc18",
+  visitors: "#5379a5",
+  signups: "#b87960",
 };
 
 export const PIE_COLORS = [
-  "#1a6640",
-  "#abdc18",
-  "#2f7d4f",
-  "#d5f08a",
-  "#5aa877",
-  "#eef8d4",
+  "#5379a5",
+  "#b87960",
+  "#699b98",
+  "#b9a37b",
+  "#8c91aa",
+  "#bacbd9",
   "#9ca8b3",
   "#d3d9df",
 ];
 
-export const MAP_FILLS = ["#e6ebdd", "#e6f9cc", "#d3f3a1", "#bee96d", "#9fd62a", "#7fb806"];
+export const MAP_FILLS = ["#edf1f6", "#dce6ef", "#c1d2e2", "#9fb9d1", "#7698ba", "#5379a5"];

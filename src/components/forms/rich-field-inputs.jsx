@@ -26,7 +26,7 @@ import {
   Upload04Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useId, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { getCountries } from "react-phone-number-input";
 import countryLabels from "react-phone-number-input/locale/en.json";
 
@@ -36,6 +36,7 @@ import { ChoiceSelect } from "@/components/ui/choice-select";
 import { DateControl } from "@/components/ui/date-control";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { sanitizeCustomFieldAnswers } from "@/lib/campaigns/form-rules.mjs";
 import { addressCountries } from "@/lib/forms/field-validation.mjs";
 import { acceptsUpload } from "@/lib/forms/upload-types.mjs";
 import { cn } from "@/lib/utils";
@@ -415,7 +416,16 @@ function RankingInput({ id, field, value, onChange, describedBy }) {
   );
 }
 
-function FileUploadField({ id, field, value, onChange, waitListId }) {
+function FileUploadField({
+  id,
+  field,
+  value,
+  onChange,
+  waitListId,
+  remaining = 1,
+  disabled = false,
+  onBusy,
+}) {
   const [progress, setProgress] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -425,8 +435,29 @@ function FileUploadField({ id, field, value, onChange, waitListId }) {
       ? field.allowedMimeTypes.join(",")
       : ".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.docx,.zip";
 
-  async function handleFileSelect(file) {
-    if (!file || uploading) return;
+  async function handleSelection(list) {
+    if (!list.length || uploading) return;
+    if (list.length > remaining) {
+      setUploadError("Choose up to " + remaining + " more files.");
+      return;
+    }
+    setUploading(true);
+    onBusy?.(true);
+    const uploaded = [];
+    try {
+      for (const file of list) {
+        const data = await upload(file);
+        if (!data) break;
+        uploaded.push(data);
+      }
+      if (uploaded.length) onChange(field.maxFiles > 1 ? uploaded : uploaded[0]);
+    } finally {
+      setUploading(false);
+      onBusy?.(false);
+    }
+  }
+
+  async function upload(file) {
     if (!file.size || !acceptsUpload(field, file.type.toLowerCase())) {
       setUploadError(
         !file.size ? "Choose a non-empty file." : "Choose an allowed file type: " + accept,
@@ -439,11 +470,9 @@ function FileUploadField({ id, field, value, onChange, waitListId }) {
       return;
     }
     if (!waitListId) {
-      onChange({ key: "form-uploads/preview", name: file.name, size: file.size, type: file.type });
-      return;
+      return { key: "form-uploads/preview", name: file.name, size: file.size, type: file.type };
     }
     setProgress(0);
-    setUploading(true);
     try {
       const fd = new FormData();
       fd.set("waitListId", waitListId);
@@ -466,17 +495,15 @@ function FileUploadField({ id, field, value, onChange, waitListId }) {
         setUploadError(data.error || "Upload failed.");
         return;
       }
-      onChange({
+      return {
         key: data.key,
         url: data.url,
         name: data.name || file.name,
         size: data.size || file.size,
         type: data.type || file.type,
-      });
+      };
     } catch {
       setUploadError("Could not upload file. Try again.");
-    } finally {
-      setUploading(false);
     }
   }
 
@@ -502,7 +529,8 @@ function FileUploadField({ id, field, value, onChange, waitListId }) {
           size="auto"
           type="button"
           onClick={() => onChange(null)}
-          aria-label="Remove uploaded file"
+          disabled={disabled}
+          aria-label={"Remove " + value.name}
           className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-wl-input-border text-wl-muted hover:text-wl-text"
         >
           <HugeiconsIcon icon={Cancel01Icon} size={14} aria-hidden="true" />
@@ -532,13 +560,15 @@ function FileUploadField({ id, field, value, onChange, waitListId }) {
         <Input
           id={id}
           type="file"
+          multiple={remaining > 1}
+          aria-busy={uploading}
           accept={accept}
           className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
           disabled={uploading}
           onChange={(event) => {
-            const file = event.target.files?.[0];
+            const files = Array.from(event.target.files || []);
             event.target.value = "";
-            if (file) void handleFileSelect(file);
+            void handleSelection(files);
           }}
         />
       </label>
@@ -645,12 +675,18 @@ function subscribeUtcDay(notify) {
   return () => clearTimeout(timer);
 }
 
+const utcTime = () => new Date().toISOString().slice(11, 16);
+function subscribeMinute(notify) {
+  const timer = setInterval(notify, 1000);
+  return () => clearInterval(timer);
+}
 const utcDay = () => new Date().toISOString().slice(0, 10);
 const noDay = () => undefined;
 const noSubscription = () => () => {};
 
 function useDateBounds(field) {
-  const limit = field.type === "date" || field.type === "daterange" ? field.dateLimit : undefined;
+  const limit =
+    field.type === "date" || field.type === "daterange" ? (field.dateLimit ?? "future") : undefined;
   const enabled = limit === "future" || limit === "past";
   // Leave time-dependent bounds unset until hydration. Validation uses UTC too.
   const today = useSyncExternalStore(
@@ -717,11 +753,37 @@ function DateRangeInput({
  * `error` is shown under the field and linked to its input.
  */
 export function RichFieldInput(props) {
-  const { field, error } = props;
+  const { field, value } = props;
+  const [invalid, setInvalid] = useState(null);
+  useEffect(() => {
+    if (
+      ![
+        "url",
+        "phone",
+        "text",
+        "textarea",
+        "number",
+        "time",
+        "date",
+        "daterange",
+        "address",
+      ].includes(field.type) ||
+      !value
+    )
+      return;
+    const timer = setTimeout(() => {
+      const { error } = sanitizeCustomFieldAnswers({ customFields: [field] }, [
+        { id: field.id, value },
+      ]);
+      setInvalid(error ? { value, error } : null);
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [field, value]);
+  const error = props.error || (invalid?.value === value && invalid?.error);
   const errorId = useId();
   return (
     <div data-field-id={field.id} className="contents">
-      <FieldBody {...props} errorId={error ? errorId : undefined} />
+      <FieldBody {...props} error={error} errorId={error ? errorId : undefined} />
       {error ? (
         <p id={errorId} role="alert" className="m-0 text-left text-sm font-medium text-red-600">
           {error}
@@ -998,7 +1060,8 @@ function MultiselectField({
               key={option}
               type="button"
               disabled={!active && full(option)}
-              aria-pressed={active}
+              role="checkbox"
+              aria-checked={active}
               data-preset-option=""
               onClick={() => toggle(option)}
               className={cn(
@@ -1090,8 +1153,15 @@ function FieldBody({
   errorId,
 }) {
   const baseId = useId();
+  const [uploadBusy, setUploadBusy] = useState(false);
   const [search, setSearch] = useState("");
   const { earliest, latest } = useDateBounds(field);
+  const futureTime = field.type === "time" && (field.dateLimit ?? "future") === "future";
+  const minimumTime = useSyncExternalStore(
+    futureTime ? subscribeMinute : noSubscription,
+    futureTime ? utcTime : noDay,
+    noDay,
+  );
   const inputClass =
     controlClass ||
     "w-full min-w-0 rounded-wl border border-wl-input-border bg-wl-input px-4 text-base text-wl-input-text transition outline-none placeholder:text-wl-muted focus-visible:border-wl-button focus-visible:ring-2 focus-visible:ring-wl-button/20";
@@ -1347,6 +1417,37 @@ function FieldBody({
   }
 
   if (field.type === "file") {
+    const files = Array.isArray(value) ? value : value ? [value] : [];
+    if (field.maxFiles > 1)
+      return (
+        <div className="grid gap-2">
+          {labelEl}
+          <span className="text-sm text-wl-muted">
+            {files.length} of {field.maxFiles} files
+          </span>
+          {files.map((file, i) => (
+            <FileUploadField
+              disabled={uploadBusy}
+              key={i + file.key}
+              id={baseId + i}
+              field={field}
+              value={file}
+              onChange={() => onChange(files.filter((_, index) => index !== i))}
+              waitListId={waitListId}
+            />
+          ))}
+          {files.length < field.maxFiles && (
+            <FileUploadField
+              id={baseId}
+              field={field}
+              remaining={field.maxFiles - files.length}
+              onBusy={setUploadBusy}
+              onChange={(added) => onChange([...files, ...added])}
+              waitListId={waitListId}
+            />
+          )}
+        </div>
+      );
     return (
       <div className="grid gap-2">
         {labelEl}
@@ -1381,9 +1482,13 @@ function FieldBody({
     return (
       <div className="grid gap-1.5">
         {labelEl}
+        {futureTime && (
+          <span className="text-sm text-wl-muted">Today, UTC · {minimumTime} or later</span>
+        )}
         <Input
           id={baseId}
           type="time"
+          min={minimumTime}
           aria-invalid={error ? true : undefined}
           aria-describedby={errorId}
           autoFocus={autoFocus}
@@ -1394,15 +1499,47 @@ function FieldBody({
         />
       </div>
     );
-  const htmlType =
-    field.type === "number"
-      ? "number"
-      : field.type === "url"
-        ? "url"
-        : field.type === "phone"
-          ? "tel"
-          : "text";
-
+  if (field.type === "url")
+    return (
+      <div className="grid gap-1.5">
+        {labelEl}
+        <div
+          className={cn(
+            inputClass,
+            "flex h-12 items-center gap-2 focus-within:ring-2 focus-within:ring-wl-button/20",
+          )}
+        >
+          <span className="shrink-0 text-wl-muted select-none">
+            {String(value ?? "").match(/^https?:\/\//i)?.[0] || "https://"}
+          </span>
+          <input
+            id={baseId}
+            type="text"
+            inputMode="url"
+            autoComplete="url"
+            autoCapitalize="off"
+            spellCheck={false}
+            className="h-full min-w-0 flex-1 bg-transparent outline-none"
+            placeholder={(field.placeholder || "example.com").replace(/^https?:\/\//i, "")}
+            aria-invalid={!!error}
+            aria-describedby={errorId}
+            required={field.required}
+            maxLength={Math.max(1, (field.maxLength || 320) - 8)}
+            value={String(value ?? "").replace(/^https?:\/\//i, "")}
+            onChange={(e) => {
+              const raw = e.target.value.trim();
+              const scheme =
+                raw.match(/^https?:\/\//i)?.[0] ||
+                String(value ?? "").match(/^https?:\/\//i)?.[0] ||
+                "https://";
+              const next = raw.replace(/^https?:\/\//i, "");
+              onChange(next ? scheme + next : "");
+            }}
+          />
+        </div>
+      </div>
+    );
+  const htmlType = field.type === "number" ? "number" : field.type === "phone" ? "tel" : "text";
   return (
     <div className="grid gap-1.5">
       {labelEl}
@@ -1418,14 +1555,7 @@ function FieldBody({
         min={field.type === "number" ? field.min : earliest}
         max={field.type === "number" ? field.max : latest}
         maxLength={field.maxLength || 320}
-        placeholder={
-          field.placeholder ||
-          (field.type === "url"
-            ? "https://example.com"
-            : field.type === "phone"
-              ? "+1 415 555 0100"
-              : "")
-        }
+        placeholder={field.placeholder || (field.type === "phone" ? "+1 415 555 0100" : "")}
         value={value == null ? "" : String(value)}
         onChange={(event) => onChange(event.target.value)}
         className={cn(inputClass, "h-12 min-h-12")}

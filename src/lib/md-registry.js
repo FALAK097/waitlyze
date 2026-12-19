@@ -856,7 +856,7 @@ ${tools.map((t) => `- [${t.title}](${canonical(t.path)}): ${t.targetJob}`).join(
         description: uc.summary,
         path: `/use-cases/${uc.slug}`,
         updated: "2026-12-11",
-        body: `${uc.summary}\n\n**Recommended mode:** ${uc.recommendedMode}\n\n${uc.bullets.map((b) => `- ${b}`).join("\n")}`,
+        body: `${uc.summary}\n\n${uc.example}\n\n${uc.bullets.map((b) => `- ${b}`).join("\n")}\n\n## What to measure\n\n${uc.measure}`,
         related: uc.relatedLinks.map((l) => ({
           title: l.label,
           path: l.href,

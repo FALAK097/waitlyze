@@ -21,7 +21,6 @@ import {
 } from "react";
 
 import { Button } from "@/components/ui/button";
-import { ChoiceSelect } from "@/components/ui/choice-select";
 import {
   InputGroup,
   InputGroupAddon,
@@ -195,37 +194,6 @@ export function StatusTabs({ query, status, kind, sort }) {
         </Button>
       ))}
     </fieldset>
-  );
-}
-
-export function MobileWaitlistSort({ query, status, kind, sort }) {
-  const [replace, isPending] = useReplaceParams();
-  const search = useSearch();
-  return (
-    <div className="flex items-center gap-2 text-caption text-product-text-secondary md:hidden">
-      <label htmlFor="waitlist-mobile-sort">Sort by</label>
-      <ChoiceSelect
-        id="waitlist-mobile-sort"
-        className="min-h-11 w-auto"
-        value={sort}
-        disabled={isPending}
-        onValueChange={(sort) =>
-          replace({ query: search?.currentQuery() ?? query, status, kind, sort })
-        }
-        options={[
-          { value: "name-asc", label: "Name A–Z" },
-          { value: "name-desc", label: "Name Z–A" },
-          {
-            value: "subscribers-desc",
-            label: kind === "WAITLIST" ? "Most signups" : "Most responses",
-          },
-          {
-            value: "subscribers-asc",
-            label: kind === "WAITLIST" ? "Fewest signups" : "Fewest responses",
-          },
-        ]}
-      />
-    </div>
   );
 }
 

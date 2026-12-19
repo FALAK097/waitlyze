@@ -140,7 +140,10 @@ export async function POST(request) {
           ? body.answers[id]
           : answers[id],
     }));
-  const result = sanitizeCustomFieldAnswers(form, merged, { hiddenFields: row.hiddenFields || {} });
+  const result = sanitizeCustomFieldAnswers(form, merged, {
+    hiddenFields: row.hiddenFields || {},
+    previousAnswers: answers,
+  });
   if (result.error) return json({ message: result.error, errorFieldId: result.errorFieldId }, 400);
   const next = answerMap(result.answers);
   const changes = form.customFields.filter(
