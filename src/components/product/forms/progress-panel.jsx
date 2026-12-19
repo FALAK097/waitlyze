@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { ChoiceSelect } from "@/components/ui/choice-select";
 import { Disclosure } from "@/components/ui/disclosure";
 import {
@@ -15,6 +16,7 @@ import {
 export function ProgressPanel({ progress, timeZone, showSummary = true }) {
   const [selected, setSelected] = useState("");
   const [sort, setSort] = useState("order");
+  const [display, setDisplay] = useState("flow");
   if (!progress) return null;
   const { versions, waitListId } = progress;
   const current = versions.find((v) => String(v.revision) === selected) || versions[0];
@@ -32,6 +34,17 @@ export function ProgressPanel({ progress, timeZone, showSummary = true }) {
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">Step completion</h3>
         <div className="flex flex-wrap items-center gap-2">
+          {["flow", "table"].map((mode) => (
+            <Button
+              key={mode}
+              size="sm"
+              variant={display === mode ? "secondary" : "ghost"}
+              aria-pressed={display === mode}
+              onClick={() => setDisplay(mode)}
+            >
+              {mode === "flow" ? "Steps" : "Table"}
+            </Button>
+          ))}
           <ChoiceSelect
             aria-label="Sort steps"
             value={sort}
@@ -87,54 +100,119 @@ export function ProgressPanel({ progress, timeZone, showSummary = true }) {
               )}
             </div>
           )}
-          <Table scrollLabel="Step completion" className="w-full min-w-120 table-fixed text-right">
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col" className="w-2/5 text-left">
-                  Step
-                </TableHead>
-                <TableHead scope="col">Reached</TableHead>
-                <TableHead scope="col">Completed</TableHead>
-                <TableHead scope="col">Left here</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {pages.map((p) => (
-                <TableRow key={p.id}>
-                  <TableHead scope="row" className="text-left wrap-anywhere whitespace-normal">
-                    {p.field ? (
-                      <Link
-                        className="underline underline-offset-4"
-                        href={
-                          "/projects/" + waitListId + "?question=" + encodeURIComponent(p.field)
-                        }
-                      >
-                        {p.label}
-                      </Link>
-                    ) : (
-                      p.label
-                    )}
-                  </TableHead>
-                  <TableCell>
-                    {p.reached.toLocaleString()}
-                    <div className="mt-1 h-1.5 rounded-full bg-product-bg-inset">
-                      <div
-                        className="h-full w-(--bar-w) rounded-full bg-analytics-blue"
-                        style={{ "--bar-w": (100 * p.reached) / Math.max(1, current.starts) + "%" }}
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell>{p.completed.toLocaleString()}</TableCell>
-                  <TableCell>
-                    {p.exits.toLocaleString()}
-                    <span className="block text-product-text-secondary">
-                      {p.reached ? Math.round((p.exits / p.reached) * 100) + "%" : "—"}
+          {display === "flow" ? (
+            <ol className="grid list-none gap-4 p-0">
+              {pages.map((page) => (
+                <li
+                  key={page.id}
+                  className="grid gap-4 rounded-xl border border-product-border-subtle p-4 sm:p-5"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <h4 className="min-w-0 font-medium wrap-anywhere">
+                      {page.field ? (
+                        <Link
+                          className="underline underline-offset-4"
+                          href={
+                            "/projects/" +
+                            waitListId +
+                            "?question=" +
+                            encodeURIComponent(page.field)
+                          }
+                        >
+                          {page.label}
+                        </Link>
+                      ) : (
+                        page.label
+                      )}
+                    </h4>
+                    <span className="text-product-text-secondary tabular-nums">
+                      {page.reached.toLocaleString()} reached
                     </span>
-                  </TableCell>
-                </TableRow>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-product-bg-inset">
+                    <div
+                      className="h-full w-(--bar-w) rounded-full bg-analytics-blue"
+                      style={{
+                        "--bar-w":
+                          Math.min(100, (100 * page.reached) / Math.max(1, current.starts)) + "%",
+                      }}
+                    />
+                  </div>
+                  <dl className="grid grid-cols-2 gap-4">
+                    <div>
+                      <dt className="text-xs text-product-text-secondary">Submitted later</dt>
+                      <dd className="mt-1 text-lg font-medium tabular-nums">
+                        {page.completed.toLocaleString()}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-product-text-secondary">Left here</dt>
+                      <dd className="mt-1 text-lg font-medium tabular-nums">
+                        {page.exits.toLocaleString()}{" "}
+                        <span className="text-xs font-normal text-product-text-secondary">
+                          {page.reached ? Math.round((100 * page.exits) / page.reached) + "%" : "—"}
+                        </span>
+                      </dd>
+                    </div>
+                  </dl>
+                </li>
               ))}
-            </TableBody>
-          </Table>
+            </ol>
+          ) : (
+            <Table
+              scrollLabel="Step completion"
+              className="w-full min-w-120 table-fixed text-right"
+            >
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col" className="w-2/5 text-left">
+                    Step
+                  </TableHead>
+                  <TableHead scope="col">Reached</TableHead>
+                  <TableHead scope="col">Completed</TableHead>
+                  <TableHead scope="col">Left here</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pages.map((p) => (
+                  <TableRow key={p.id}>
+                    <TableHead scope="row" className="text-left wrap-anywhere whitespace-normal">
+                      {p.field ? (
+                        <Link
+                          className="underline underline-offset-4"
+                          href={
+                            "/projects/" + waitListId + "?question=" + encodeURIComponent(p.field)
+                          }
+                        >
+                          {p.label}
+                        </Link>
+                      ) : (
+                        p.label
+                      )}
+                    </TableHead>
+                    <TableCell>
+                      {p.reached.toLocaleString()}
+                      <div className="mt-1 h-1.5 rounded-full bg-product-bg-inset">
+                        <div
+                          className="h-full w-(--bar-w) rounded-full bg-analytics-blue"
+                          style={{
+                            "--bar-w": (100 * p.reached) / Math.max(1, current.starts) + "%",
+                          }}
+                        />
+                      </div>
+                    </TableCell>
+                    <TableCell>{p.completed.toLocaleString()}</TableCell>
+                    <TableCell>
+                      {p.exits.toLocaleString()}
+                      <span className="block text-product-text-secondary">
+                        {p.reached ? Math.round((p.exits / p.reached) * 100) + "%" : "—"}
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
           <Disclosure title={<>About these numbers</>}>
             <p className="mt-2">
               Starts count the first interaction per visit in {timeZone}. Resuming counts once.

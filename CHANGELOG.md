@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Explore form insights through Audience, Results and Completion, with answer donut charts and a visual step completion view.
+
 - See median completion time and unfinished visits, jump to drop-off from the overview, and sort steps by exits or exit rate.
 
 - Explore form activity, completion, traffic, answer charts and question drop-off in dedicated insights views, with a calmer chart palette for forms and waitlists.

@@ -523,14 +523,15 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
     referrals?.top.map((row) => ({ label: row.label, visitors: 0, signups: row.signups })) ?? [];
   const referralShareLabel =
     referrals?.share == null ? "No signups yet" : `${referrals.share}% of signups`;
-  const views = [
-    "Overview",
-    ...(isForm ? ["Drop-off", "Answers"] : []),
-    "Traffic",
-    ...(!isForm && referrals ? ["Referrals"] : []),
-    ...(!isForm && emailsEnabled ? ["Email"] : []),
-  ];
-  const activeView = views.includes(view) ? view : "Overview";
+  const views = isForm
+    ? ["Audience", "Results", "Completion"]
+    : [
+        "Overview",
+        "Traffic",
+        ...(referrals ? ["Referrals"] : []),
+        ...(emailsEnabled ? ["Email"] : []),
+      ];
+  const activeView = views.includes(view) ? view : views[0];
   const topSource = currentAnalytics?.sources.channels.toSorted((a, b) => b.signups - a.signups)[0];
   const funnelSteps = summary
     ? [
@@ -631,25 +632,37 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
               </button>
             ))}
           </div>
-          {activeView === "Traffic" ? (
+          {activeView === "Traffic" || activeView === "Audience" ? (
             <>
-              <header className="rounded-xl bg-product-bg-inset p-5">
-                <h3 className="font-medium">
-                  {topSource?.signups
-                    ? topSource.label + " brought the most " + (isForm ? "responses" : "signups")
-                    : "Traffic sources"}
-                </h3>
-                <p className="mt-1 text-sm text-product-text-secondary">
-                  {topSource?.signups
-                    ? number.format(topSource.signups) +
-                      " " +
-                      (isForm ? "responses" : "signups") +
-                      " · " +
-                      number.format(topSource.visitors) +
-                      " visitors from this channel"
-                    : "Share a link with UTM tags to compare campaigns here."}
-                </p>
-              </header>
+              {isForm && (
+                <FormInsightsPanel
+                  view="Audience"
+                  insights={currentAnalytics.formInsights}
+                  series={series}
+                  formatDate={formatDate}
+                  waitListId={waitListId}
+                  timeZone={timeZone}
+                />
+              )}
+              {!isForm && (
+                <header className="rounded-xl bg-product-bg-inset p-5">
+                  <h3 className="font-medium">
+                    {topSource?.signups
+                      ? topSource.label + " brought the most " + (isForm ? "responses" : "signups")
+                      : "Traffic sources"}
+                  </h3>
+                  <p className="mt-1 text-sm text-product-text-secondary">
+                    {topSource?.signups
+                      ? number.format(topSource.signups) +
+                        " " +
+                        (isForm ? "responses" : "signups") +
+                        " · " +
+                        number.format(topSource.visitors) +
+                        " visitors from this channel"
+                      : "Share a link with UTM tags to compare campaigns here."}
+                  </p>
+                </header>
+              )}
               <div className="grid grid-cols-2 gap-4 max-[840px]:grid-cols-1">
                 <section className={DATA_PANEL} aria-labelledby="waitlist-sources-title">
                   <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
@@ -781,7 +794,6 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
             <>
               <FormInsightsPanel
                 view={activeView}
-                onViewChange={setView}
                 insights={currentAnalytics.formInsights}
                 series={series}
                 formatDate={formatDate}

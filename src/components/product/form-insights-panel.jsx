@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 
 import { EChartsComposedChart } from "@/components/evilcharts/charts/echarts-composed-chart";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ChoiceSelect } from "@/components/ui/choice-select";
 import { Disclosure } from "@/components/ui/disclosure";
 
+import { PIE_COLORS } from "./analytics-palette";
 import { ProgressPanel } from "./forms/progress-panel";
 import { EvilAreaChart } from "./waitlist-analytics-visualizations";
 
@@ -28,7 +29,7 @@ function AnswerChart({ question }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-product-text-secondary">Distribution of answers</span>
         <div className="flex gap-1">
-          {["chart", "table"].map((mode) => (
+          {["chart", "donut", "table"].map((mode) => (
             <Button
               key={mode}
               size="sm"
@@ -36,7 +37,7 @@ function AnswerChart({ question }) {
               aria-pressed={display === mode}
               onClick={() => setDisplay(mode)}
             >
-              {mode === "chart" ? "Chart" : "Table"}
+              {mode === "chart" ? "Bars" : mode === "donut" ? "Donut" : "Table"}
             </Button>
           ))}
         </div>
@@ -59,6 +60,47 @@ function AnswerChart({ question }) {
           <EChartsComposedChart.Tooltip />
           <EChartsComposedChart.Bar dataKey="count" radius={4} />
         </EChartsComposedChart>
+      ) : display === "donut" ? (
+        <div className="grid gap-3">
+          <div
+            className="h-60 w-full"
+            role="img"
+            aria-label={`Answer distribution for ${question.label}`}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={rows}
+                  dataKey="count"
+                  nameKey="label"
+                  innerRadius="55%"
+                  outerRadius="85%"
+                  paddingAngle={2}
+                  isAnimationActive={false}
+                >
+                  {rows.map((row, i) => (
+                    <Cell key={row.label} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <ul className="grid gap-2 text-xs">
+            {rows.map((row, i) => (
+              <li key={row.label} className="flex items-start justify-between gap-3">
+                <span className="min-w-0 wrap-anywhere">
+                  <span
+                    style={{ "--legend-color": PIE_COLORS[i % PIE_COLORS.length] }}
+                    className="mr-2 inline-block size-2 rounded-full bg-(--legend-color)"
+                  />
+                  {row.label}
+                </span>
+                <strong className="tabular-nums">{row.count}</strong>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -243,281 +285,150 @@ function QuestionBreakdownCard({ question, waitListId }) {
   );
 }
 
-/** A form dashboard: activity first, then completion and the answers behind it. */
+function Metrics({ items }) {
+  return (
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-product-border-subtle bg-product-border-subtle lg:grid-cols-4">
+      {items.map(([label, value]) => (
+        <div key={label} className="grid min-w-0 gap-2 bg-product-bg-surface p-5">
+          <dt className="text-sm text-product-text-secondary">{label}</dt>
+          <dd className="text-2xl font-medium tabular-nums">
+            {typeof value === "number" ? value.toLocaleString() : value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function FormInsightsPanel({
-  view = "Overview",
+  view = "Audience",
   insights,
   series = [],
   formatDate,
   waitListId,
   timeZone,
-  onViewChange,
 }) {
   const [question, setQuestion] = useState("all");
-  if (!insights) return <p role="status">No responses in this period.</p>;
-  const { funnel = {}, progress, tags = [], questions = [] } = insights;
+  if (!insights) return <p role="status">No data in this period.</p>;
+  const { funnel = {}, progress, questions = [] } = insights;
   const versions = progress?.versions || [];
-  const starts =
-    progress?.summary?.starts ?? versions.reduce((total, version) => total + version.starts, 0);
-  const trackedCompleted =
-    progress?.summary?.completed ??
-    versions.reduce((total, version) => total + version.completed, 0);
-
-  const completion = starts ? Math.round((100 * trackedCompleted) / starts) : null;
-  const metrics = [
-    ["Visitors", funnel.views || 0, "Distinct browsers"],
-    ["Tracked starts", starts || "—", "First interaction per visit"],
-    ["Responses", progress?.collected ?? funnel.completed ?? 0, "Submitted in this period"],
-    [
-      "Completion",
-      completion == null ? "—" : completion + "%",
-      starts ? trackedCompleted + " of " + starts + " tracked starts" : "No tracked starts",
-    ],
-  ];
+  const starts = progress?.summary?.starts ?? versions.reduce((n, v) => n + v.starts, 0);
+  const completed = progress?.summary?.completed ?? versions.reduce((n, v) => n + v.completed, 0);
   const selected = question === "all" ? questions : questions.filter((q) => q.id === question);
-  const choiceQuestions = selected.filter(
-    (q) => Array.isArray(q.options) || Array.isArray(q.buckets) || Array.isArray(q.rankings),
-  );
-  const textQuestions = selected.filter(
-    (q) => !Array.isArray(q.options) && !Array.isArray(q.buckets) && !Array.isArray(q.rankings),
-  );
-  if (view === "Drop-off") return <ProgressPanel progress={progress} timeZone={timeZone} />;
-  const active = series.some((day) => day.visitors || day.signups);
-  return (
-    <div className="grid min-w-0 gap-6">
-      {view === "Overview" ? (
-        <>
-          <section
-            className="@container min-w-0 overflow-hidden rounded-xl border border-product-border-subtle bg-product-bg-surface"
-            aria-label="Form performance"
-          >
-            <dl className="grid grid-cols-2 gap-px border-b border-product-border-subtle bg-product-border-subtle @2xl:grid-cols-4">
-              {metrics.map(([label, value]) => (
-                <div
-                  key={label}
-                  className="grid min-w-0 content-start gap-2 bg-product-bg-surface p-5"
-                >
-                  <dt className="text-caption text-product-text-secondary">{label}</dt>
-                  <dd className="text-xl font-medium tracking-tight tabular-nums sm:text-2xl">
-                    {typeof value === "number" ? value.toLocaleString() : value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
-              <h3 className="text-sm font-medium">Response activity</h3>
-            </header>
-            {!funnel.views && (starts > 0 || progress?.collected > 0) && (
-              <p className="px-5 pt-2 text-xs text-product-text-secondary">
-                No browser visits were recorded. A response can still be counted when visitor
-                tracking is blocked.
-              </p>
-            )}
-            {active ? (
-              <EvilAreaChart series={series} formatDate={formatDate} responseLabel="Responses" />
-            ) : (
-              <div className="grid min-h-56 place-content-center gap-3 px-5 text-center">
-                <p className="text-sm text-product-text-secondary">
-                  Share your form to see how people respond.
-                </p>
-                <Link
-                  href={`/projects/${waitListId}?tab=publish`}
-                  className="text-sm underline underline-offset-4"
-                >
-                  Open sharing options
-                </Link>
-              </div>
-            )}
-          </section>
-          <section
-            className="grid min-w-0 gap-5 rounded-xl border border-product-border-subtle bg-product-bg-surface p-5"
-            aria-label="Completion details"
-          >
-            <header className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="font-semibold">Completion details</h3>
-              {onViewChange && (
-                <Button variant="secondary" size="sm" onClick={() => onViewChange("Drop-off")}>
-                  Explore drop-off
-                </Button>
-              )}
-            </header>
-            <dl className="grid gap-6 sm:grid-cols-2">
-              <div className="grid gap-2">
-                <dt className="text-sm text-product-text-secondary">Median completion time</dt>
-                <dd className="text-2xl font-medium tabular-nums">
-                  {progress?.timing?.medianSeconds == null
-                    ? "—"
-                    : formatDuration(progress.timing.medianSeconds)}
-                </dd>
-                <dd className="text-xs text-product-text-secondary">
-                  {(progress?.timing?.samples || 0).toLocaleString()} timed responses
-                </dd>
-              </div>
-              <div className="grid gap-2">
-                <dt className="text-sm text-product-text-secondary">Not submitted yet</dt>
-                <dd className="text-2xl font-medium tabular-nums">
-                  {starts ? Math.max(0, starts - trackedCompleted).toLocaleString() : "—"}
-                </dd>
-              </div>
-            </dl>
-            <Disclosure title="About these numbers">
-              <p className="mt-2 text-sm text-product-text-secondary">
-                Completion uses visits started in the selected period across all published versions.
-                Unsubmitted visits include active visits and saved drafts.
-              </p>
-              <p className="mt-2 text-sm text-product-text-secondary">
-                Median time runs from first interaction to submission, including time away. Only new
-                submissions with timing are included. Older responses are excluded.
-              </p>
-            </Disclosure>
-          </section>
-          <div className="grid min-w-0 items-start gap-6 xl:grid-cols-2">
-            <section className="grid gap-4 rounded-xl border border-product-border-subtle p-5">
-              <h3 className="font-semibold">Tracked visits</h3>
-              {starts ? (
-                <>
-                  {[
-                    ["Started", versions.reduce((n, v) => n + v.starts, 0)],
-                    ["Submitted", versions.reduce((n, v) => n + v.completed, 0)],
-                    ["Saved drafts", versions.reduce((n, v) => n + v.drafts, 0)],
-                  ].map(([label, count]) => (
-                    <div key={label}>
-                      <div className="mb-2 flex justify-between text-sm">
-                        <span>{label}</span>
-                        <strong className="tabular-nums">{count.toLocaleString()}</strong>
-                      </div>
-                      <div className="h-2 rounded-full bg-product-bg-inset">
-                        <div
-                          className="h-full w-(--bar-w) rounded-full bg-analytics-blue"
-                          style={{
-                            "--bar-w":
-                              Math.min(
-                                100,
-                                (100 * count) /
-                                  Math.max(
-                                    1,
-                                    versions.reduce((n, v) => n + v.starts, 0),
-                                  ),
-                              ) + "%",
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                  {progress.more && (
-                    <p className="text-xs text-product-text-secondary">Latest 10 versions</p>
-                  )}
-                </>
-              ) : (
-                <p className="text-sm text-product-text-secondary">
-                  Start tracking when someone interacts with the published form. Previews are
-                  excluded.
-                </p>
-              )}
-            </section>
-            <section
-              className="grid gap-4 rounded-xl border border-product-border-subtle p-4"
-              aria-label="Response quality"
-            >
-              <h3 className="font-semibold">Response review</h3>
-              <Disclosure title="About response review">
-                <p className="mt-2 text-sm text-product-text-secondary">
-                  Based on up to 2,500 visible records. {progress?.visible ?? funnel.completed}{" "}
-                  visible submissions and {funnel.partial} saved drafts in this period.
-                </p>
-              </Disclosure>
-              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="grid gap-1">
-                  <dt className="text-caption text-product-text-secondary">Qualified</dt>
-                  <dd className="text-xl tabular-nums">
-                    {(funnel.qualified || 0).toLocaleString()}
-                  </dd>
-                </div>
-                <div className="grid gap-1">
-                  <dt className="text-caption text-product-text-secondary">Not qualified</dt>
-                  <dd className="text-xl tabular-nums">
-                    {(funnel.disqualified || 0).toLocaleString()}
-                  </dd>
-                </div>
-              </dl>
-              {tags.length ? (
-                <div className="flex flex-wrap gap-2">
-                  {tags.map((t) => (
-                    <Badge key={t.tag} variant="tag">
-                      <span className="min-w-0 wrap-anywhere">{t.tag}</span>
-                      <span className="shrink-0 text-product-text-secondary tabular-nums">
-                        {t.count.toLocaleString()}
-                      </span>
-                    </Badge>
-                  ))}
-                </div>
-              ) : null}
-              <Link
-                href={`/projects/${waitListId}/subscribers`}
-                className="w-fit text-sm underline underline-offset-4"
-              >
-                View responses
-              </Link>
-            </section>
-          </div>
-        </>
-      ) : (
-        <section className="grid min-w-0 gap-4" aria-labelledby="answer-breakdowns">
-          <header className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-            <div className="grid gap-1">
-              <h3 id="answer-breakdowns" className="text-sm font-medium">
-                Answer breakdowns
-              </h3>
-              <p className="text-caption text-product-text-secondary">
-                Based on up to 2,500 visible responses.
-              </p>
-            </div>
-            {questions.length > 1 && (
-              <ChoiceSelect
-                aria-label="Question results"
-                className="w-64 max-w-full"
-                value={questions.some((q) => q.id === question) ? question : "all"}
-                onValueChange={setQuestion}
-                options={[
-                  { value: "all", label: "All questions" },
-                  ...questions.map((q, i) => ({ value: q.id, label: `${i + 1}. ${q.label}` })),
-                ]}
-              />
-            )}
-          </header>
-          {!!choiceQuestions.length && (
-            <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
-              {choiceQuestions.map((q) => (
-                <QuestionBreakdownCard key={q.id} question={q} waitListId={waitListId} />
-              ))}
-            </div>
-          )}
-          {!!textQuestions.length && (
-            <div className="overflow-hidden rounded-xl border border-product-border-subtle">
-              {textQuestions.map((q) => (
-                <div
-                  key={q.id}
-                  className="flex min-w-0 flex-wrap items-center justify-between gap-4 border-b border-product-border-subtle p-4 last:border-0"
-                >
-                  <span className="min-w-0 text-sm wrap-anywhere">{q.label}</span>
-                  <Link
-                    href={`/projects/${waitListId}/subscribers?question=${encodeURIComponent(q.id)}`}
-                    className="shrink-0 text-caption underline underline-offset-4"
-                  >
-                    {q.responseCount.toLocaleString()}{" "}
-                    {q.responseCount === 1 ? "answer" : "answers"}
-                  </Link>
-                </div>
-              ))}
-            </div>
-          )}
-          {!questions.length && (
-            <p className="py-4 text-caption text-product-text-secondary">
-              Question results appear after the first response.
+  const choiceQuestions = selected.filter((q) => q.options || q.buckets || q.rankings);
+  const textQuestions = selected.filter((q) => !q.options && !q.buckets && !q.rankings);
+  if (view === "Completion")
+    return (
+      <div className="grid min-w-0 gap-6">
+        <Metrics
+          items={[
+            ["Started", starts],
+            ["Submitted", completed],
+            ["Completion rate", starts ? Math.round((100 * completed) / starts) + "%" : "—"],
+            [
+              "Median completion",
+              progress?.timing?.medianSeconds == null
+                ? "—"
+                : formatDuration(progress.timing.medianSeconds),
+            ],
+          ]}
+        />
+        <ProgressPanel progress={progress} timeZone={timeZone} />
+        <Disclosure title="About completion">
+          <p className="mt-2 text-sm text-product-text-secondary">
+            Visits started in the selected period across all versions. Median time includes time
+            away and uses only new timed submissions. Older responses are excluded.
+          </p>
+        </Disclosure>
+      </div>
+    );
+  if (view === "Audience")
+    return (
+      <div className="grid min-w-0 gap-6">
+        <Metrics
+          items={[
+            ["Visitors", funnel.views || 0],
+            ["Responses", progress?.collected ?? funnel.completed ?? 0],
+            ["Started", starts],
+            ["Saved drafts", progress?.summary?.drafts ?? funnel.partial ?? 0],
+          ]}
+        />
+        <section className="min-w-0 overflow-hidden rounded-xl border border-product-border-subtle bg-product-bg-surface">
+          <h3 className="px-5 pt-5 text-sm font-medium">Activity</h3>
+          {series.some((d) => d.visitors || d.signups) ? (
+            <EvilAreaChart series={series} formatDate={formatDate} responseLabel="Responses" />
+          ) : (
+            <p className="grid min-h-48 place-content-center text-sm text-product-text-secondary">
+              No activity in this period.
             </p>
           )}
         </section>
-      )}
+      </div>
+    );
+  return (
+    <div className="grid min-w-0 gap-6">
+      <Metrics
+        items={[
+          ["Visible responses", progress?.visible ?? funnel.completed ?? 0],
+          ["Questions", questions.length],
+          ["Qualified", funnel.qualified || 0],
+          ["Not qualified", funnel.disqualified || 0],
+        ]}
+      />
+      <section className="grid min-w-0 gap-4" aria-labelledby="answer-breakdowns">
+        <header className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+          <div className="grid gap-1">
+            <h3 id="answer-breakdowns" className="text-sm font-medium">
+              Answer breakdowns
+            </h3>
+            <p className="text-caption text-product-text-secondary">
+              Based on up to 2,500 visible responses.
+            </p>
+          </div>
+          {questions.length > 1 && (
+            <ChoiceSelect
+              aria-label="Question results"
+              className="w-64 max-w-full"
+              value={questions.some((q) => q.id === question) ? question : "all"}
+              onValueChange={setQuestion}
+              options={[
+                { value: "all", label: "All questions" },
+                ...questions.map((q, i) => ({ value: q.id, label: `${i + 1}. ${q.label}` })),
+              ]}
+            />
+          )}
+        </header>
+        {!!choiceQuestions.length && (
+          <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+            {choiceQuestions.map((q) => (
+              <QuestionBreakdownCard key={q.id} question={q} waitListId={waitListId} />
+            ))}
+          </div>
+        )}
+        {!!textQuestions.length && (
+          <div className="overflow-hidden rounded-xl border border-product-border-subtle">
+            {textQuestions.map((q) => (
+              <div
+                key={q.id}
+                className="flex min-w-0 flex-wrap items-center justify-between gap-4 border-b border-product-border-subtle p-4 last:border-0"
+              >
+                <span className="min-w-0 text-sm wrap-anywhere">{q.label}</span>
+                <Link
+                  href={`/projects/${waitListId}/subscribers?question=${encodeURIComponent(q.id)}`}
+                  className="shrink-0 text-caption underline underline-offset-4"
+                >
+                  {q.responseCount.toLocaleString()} {q.responseCount === 1 ? "answer" : "answers"}
+                </Link>
+              </div>
+            ))}
+          </div>
+        )}
+        {!questions.length && (
+          <p className="py-4 text-caption text-product-text-secondary">
+            Question results appear after the first response.
+          </p>
+        )}
+      </section>
     </div>
   );
 }
