@@ -16,7 +16,10 @@ export async function queueInactivityReminders(db, now = new Date()) {
       where: {
         ...(cursor ? { id: { gt: cursor } } : {}),
         status: { in: ["DRAFT", "PUBLISHED"] },
-        createdAt: { lte: new Date(now.getTime() - 3 * DAY) },
+        createdAt: {
+          lte: new Date(now.getTime() - 3 * DAY),
+          gte: new Date(now.getTime() - 14 * DAY),
+        },
         signUps: { none: {} },
       },
       orderBy: { id: "asc" },
@@ -30,7 +33,7 @@ export async function queueInactivityReminders(db, now = new Date()) {
         where: { eventKey: { startsWith: `founder-notice:${key}:` } },
         select: { id: true },
       });
-      if (existing) continue;
+      if (existing || !project.userId) continue;
       const creator = await db.user.findUnique({
         where: { id: project.userId },
         select: { email: true },
@@ -68,5 +71,7 @@ export async function inactivityReminderEligible(db, event, now) {
   if (!project || !["DRAFT", "PUBLISHED"].includes(project.status) || project._count.signUps > 0)
     return false;
   const age = now - project.createdAt;
-  return event.payload.kind === "inactivity-3" ? age >= 3 * DAY && age < 7 * DAY : age >= 7 * DAY;
+  return event.payload.kind === "inactivity-3"
+    ? age >= 3 * DAY && age < 7 * DAY
+    : age >= 7 * DAY && age < 14 * DAY;
 }

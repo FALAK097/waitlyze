@@ -141,6 +141,9 @@ export function EmailSenderSettings({
   const selectedToolkit = selectedConnection?.toolkitSlug || "";
   const isLoops = selectedToolkit === "loops_so";
   const isPostmark = selectedToolkit === "postmark";
+  const hasActiveSavedConnection = Boolean(
+    sender?.connectionId && eligibleConnections.some((item) => item.id === sender.connectionId),
+  );
 
   const hasUnsavedChanges = useMemo(() => {
     if (!sender) return Boolean(connectionId || fromEmail.trim());
@@ -481,16 +484,6 @@ export function EmailSenderSettings({
                     <Button type="submit" disabled={saving || testing || !connectionId}>
                       {saving ? "Saving…" : "Save sender"}
                     </Button>
-                    {sender ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        disabled={saving || testing || removing}
-                        onClick={() => setConfirmRemoveOpen(true)}
-                      >
-                        Remove sender
-                      </Button>
-                    ) : null}
                   </div>
                 ) : null}
               </form>
@@ -508,17 +501,31 @@ export function EmailSenderSettings({
                       value={testTo}
                       onChange={(event) => setTestTo(event.target.value)}
                       placeholder={accountEmail || "you@yourdomain.com"}
-                      disabled={testing || saving}
+                      disabled={testing || saving || !hasActiveSavedConnection}
                     />
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
                       variant="outline"
-                      disabled={testing || saving || hasUnsavedChanges}
+                      disabled={
+                        testing ||
+                        saving ||
+                        removing ||
+                        hasUnsavedChanges ||
+                        !hasActiveSavedConnection
+                      }
                       onClick={() => void handleTest()}
                     >
                       {testing ? "Sending test…" : "Send test email"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      disabled={saving || testing || removing}
+                      onClick={() => setConfirmRemoveOpen(true)}
+                    >
+                      Remove sender
                     </Button>
                     {sender.lastTestedAt ? (
                       <span className="text-xs text-product-text-secondary">
@@ -526,7 +533,11 @@ export function EmailSenderSettings({
                       </span>
                     ) : null}
                   </div>
-                  {hasUnsavedChanges ? (
+                  {!hasActiveSavedConnection ? (
+                    <p className="m-0 text-xs text-product-text-secondary">
+                      Reconnect the linked email provider to test, or remove this sender.
+                    </p>
+                  ) : hasUnsavedChanges ? (
                     <p className="m-0 text-xs text-product-text-secondary">
                       Save your changes before running a test email.
                     </p>

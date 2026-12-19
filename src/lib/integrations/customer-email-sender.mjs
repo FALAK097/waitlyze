@@ -53,6 +53,7 @@ export function customerEmailRequest(provider, message) {
   const { to, subject, html, text, headers = {} } = message;
   const replyTo = provider.replyTo || provider.fromEmail;
   const marketing = Boolean(headers["List-Unsubscribe"]);
+  const hasHeaders = Object.keys(headers).length > 0;
   const parameters = [{ in: "header", name: "Content-Type", value: "application/json" }];
   const toolkit = provider.toolkitSlug;
   if (toolkit === "resend")
@@ -66,10 +67,10 @@ export function customerEmailRequest(provider, message) {
         from: provider.fromEmail,
         to: [to],
         subject,
-        html,
+        ...(html ? { html } : {}),
         ...(text ? { text } : {}),
         reply_to: replyTo,
-        headers,
+        ...(hasHeaders ? { headers } : {}),
       },
     };
   if (toolkit === "postmark")
@@ -80,13 +81,15 @@ export function customerEmailRequest(provider, message) {
         From: provider.fromEmail,
         To: to,
         Subject: subject,
-        HtmlBody: html,
+        ...(html ? { HtmlBody: html } : {}),
         ...(text ? { TextBody: text } : {}),
         ReplyTo: replyTo,
         MessageStream: marketing
           ? provider.providerConfig?.broadcastStream || "broadcast"
           : provider.providerConfig?.transactionalStream || "outbound",
-        Headers: Object.entries(headers).map(([Name, Value]) => ({ Name, Value })),
+        ...(hasHeaders
+          ? { Headers: Object.entries(headers).map(([Name, Value]) => ({ Name, Value })) }
+          : {}),
       },
     };
   if (toolkit === "sendgrid")
@@ -100,9 +103,9 @@ export function customerEmailRequest(provider, message) {
         subject,
         content: [
           ...(text ? [{ type: "text/plain", value: text }] : []),
-          { type: "text/html", value: html },
+          ...(html ? [{ type: "text/html", value: html }] : []),
         ],
-        headers,
+        ...(hasHeaders ? { headers } : {}),
         tracking_settings: {
           click_tracking: { enable: false, enable_text: false },
           open_tracking: { enable: false },
@@ -117,7 +120,7 @@ export function customerEmailRequest(provider, message) {
         sender: { email: provider.fromEmail },
         to: [{ email: to }],
         subject,
-        htmlContent: html,
+        ...(html ? { htmlContent: html } : {}),
         ...(text ? { textContent: text } : {}),
         replyTo: { email: replyTo },
         headers: { ...headers, idempotencyKey: message.idempotencyKey },
@@ -229,15 +232,17 @@ export async function sendCustomerEmail(db, provider, message) {
     });
   }
   const headers = response.headers || {};
+  const messageIdHeader = Object.entries(headers).find(
+    ([headerName]) => headerName.toLowerCase() === "x-message-id",
+  )?.[1];
   const id = duplicate
     ? `loops-deduplicated:${key}`
     : data?.id ||
       data?.emailId ||
       data?.MessageID ||
       data?.messageId ||
-      headers["x-message-id"] ||
-      headers["X-Message-Id"] ||
-      headers["X-Message-ID"];
+      messageIdHeader ||
+      (provider.toolkitSlug === "sendgrid" && status === 202 ? `sendgrid-accepted:${key}` : null);
   if (!id) throw uncertain();
   await db.outboxEvent.update({
     where: { eventKey },
