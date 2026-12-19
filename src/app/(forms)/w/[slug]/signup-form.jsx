@@ -23,6 +23,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 import {
+  contactIndex,
+  validatePhoneNumber,
   evaluateFormLogic,
   makeFormSteps,
   pickHiddenFields,
@@ -56,7 +58,10 @@ function hasAnswerValue(field, value) {
   if (field.type === "rating") return typeof value === "number" && value >= 1;
   if (field.type === "nps" || field.type === "scale")
     return value !== "" && value != null && Number.isFinite(Number(value));
-  if (field.type === "file") return Boolean(value && typeof value === "object" && value.key);
+  if (field.type === "file")
+    return Array.isArray(value)
+      ? value.length > 0
+      : Boolean(value && typeof value === "object" && value.key);
   if (field.type === "address")
     return Boolean(value && typeof value === "object" && (value.line1 || value.city));
   if (field.type === "daterange")
@@ -211,7 +216,11 @@ function PhoneField({ idBase, formConfig, phone, onPhoneChange }) {
           "max-w-32 flex-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wl-accent",
         )}
       />
-      <p className="mt-1 text-micro leading-relaxed text-wl-muted">We only use this for updates.</p>
+      {phone && validatePhoneNumber(phone, formConfig) && (
+        <p role="alert" className="mt-1 text-sm text-red-600">
+          {validatePhoneNumber(phone, formConfig)}
+        </p>
+      )}
     </div>
   );
 }
@@ -371,7 +380,13 @@ function SignupResult({
       result.position != null ? (
         <ResultStat label="Your position" value={`#${result.position}`} />
       ) : null}
-      {showWaitlistStats && result.verified && !result.hideCounts && result.showPoints ? (
+      {kind === "FORM" && statusPage.showScore && (
+        <ResultStat
+          label={statusPage.scoreLabel || "Your points"}
+          value={String(result.score ?? 0)}
+        />
+      )}
+      {kind !== "FORM" && result.verified && !result.hideCounts && result.showPoints ? (
         <ResultStat label="Your points" value={String(result.points)} />
       ) : null}
       {showWaitlistStats &&
@@ -478,6 +493,10 @@ function SignupFormInner({
   const [fieldError, setFieldError] = useState({ id: "", message: "" });
   const [emailError, setEmailError] = useState("");
   const [result, setResult] = useState(null);
+  const [correction, setCorrection] = useState(null);
+  const correctionLink = correction ? (
+    <PrivateLink slug={slug} token={correction.token} expires={correction.expires} />
+  ) : null;
   const [copied, setCopied] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [email, setEmail] = useState(initialDraft?.email || "");
@@ -763,6 +782,10 @@ function SignupFormInner({
   };
 
   async function submitPayload(formElement = null) {
+    if (formElement?.querySelector('input[type="file"][aria-busy="true"]')) {
+      toast.error("Wait for your files to finish uploading.");
+      return;
+    }
     const emailValue = email.trim();
     if (
       collectEmail &&
@@ -775,6 +798,11 @@ function SignupFormInner({
       return;
     }
     setEmailError("");
+    if (collectPhone && validatePhoneNumber(phone, formConfig)) {
+      document.getElementById(emailId + "-phone")?.focus();
+      toast.error(validatePhoneNumber(phone, formConfig));
+      return;
+    }
     for (const field of displayFields) {
       if (field.required && !hasAnswerValue(field, answers[field.id])) {
         setFieldError({ id: field.id, message: `Please complete “${field.label}”.` });
@@ -802,10 +830,21 @@ function SignupFormInner({
     }
     setFieldError({ id: "", message: "" });
     if (preview) {
+      if (kind === "FORM" && statusPage.postSignupBehavior === "no-change") {
+        setAnswers({});
+        setEmail("");
+        setPhone("");
+        setMarketingConsent(false);
+        setStep(0);
+        setResetKey((key) => key + 1);
+        toast.success(statusPage.toastMessage || "Response submitted.");
+        return;
+      }
       const ending = formConfig.endingScreens?.find((item) => item.id === logic.endingId);
       setResult({
         heading: displayText(ending?.title) || displayText(statusPage.heading),
         body: displayText(ending?.body) ?? displayText(statusPage.body),
+        score: logic.bonusPoints,
         notice: "Preview complete. No response was saved.",
       });
       return;
@@ -869,16 +908,21 @@ function SignupFormInner({
 
       if (
         !data.signUp?.endingScreen?.bookingOnly &&
-        !data.editToken &&
         statusPage.postSignupBehavior === "no-change"
       ) {
+        setCorrection(data.editToken ? { token: data.editToken, expires: data.editUntil } : null);
         if (formElement) formElement.reset();
         setEmail("");
         setPhone("");
         setAnswers({});
         setMarketingConsent(false);
         setResetKey((current) => current + 1);
-        toast.success(kind === "FORM" ? "Response submitted." : "You're on the waitlist.");
+        setStep(0);
+        toast.success(
+          kind === "FORM"
+            ? statusPage.toastMessage || "Response submitted."
+            : "You're on the waitlist.",
+        );
         return;
       }
 
@@ -945,6 +989,7 @@ function SignupFormInner({
         referralLink,
         referralCode: code ?? null,
         referralCount: data.signUp?.referralCount ?? 0,
+        score: submittedScore.score,
         points: typeof summary.points === "number" ? summary.points : 0,
         nextReward: summary.nextReward ?? null,
         hideCounts: summary.hideCounts === true,
@@ -1003,12 +1048,19 @@ function SignupFormInner({
       <Disclosure
         className="mb-4"
         variant="panel"
-        title={<>Preview path · {logic.bonusPoints} points</>}
+        title={
+          <>
+            Preview path
+            {formConfig.logicRules?.some((rule) => rule.action === "add_points") &&
+              " · " + logic.bonusPoints + " points"}
+          </>
+        }
       >
         <ol className="my-3 list-decimal space-y-1 pl-5">
           {(isStepFlow
             ? makeFormSteps({
                 customFields: displayFields,
+                contactBefore: formConfig.contactBefore,
                 presentationMode,
                 collectEmail,
                 collectPhone,
@@ -1152,6 +1204,7 @@ function SignupFormInner({
       <div className="w-full">
         {trace}
         {overflowNotice}
+        {correctionLink}
         <ConversationalForm
           pageHeading={pageHeading}
           onReach={reach}
@@ -1187,21 +1240,9 @@ function SignupFormInner({
     );
   }
 
-  return (
-    <form
-      noValidate
-      onInputCapture={reach}
-      onClickCapture={reach}
-      className={cn("w-full text-wl-text", compact && "flex items-end gap-2")}
-      style={embedStyle}
-      onSubmit={(event) => {
-        event.preventDefault();
-        reach();
-        void submitPayload(event.currentTarget);
-      }}
-    >
-      {trace}
-      {overflowNotice}
+  const contact = (
+    <div key="contact" className={compact ? "contents" : "grid gap-1"}>
+      {" "}
       {collectEmail ? (
         <>
           <label
@@ -1225,6 +1266,13 @@ function SignupFormInner({
               className={cn(control, compact && "h-11 min-h-11 px-3")}
               id={emailId}
               name="email"
+              onBlur={() =>
+                setEmailError(
+                  email.trim() && !EMAIL_PATTERN.test(email.trim())
+                    ? "Enter a valid email address."
+                    : "",
+                )
+              }
               type="email"
               autoComplete="email"
               placeholder={formConfig.placeholder}
@@ -1260,7 +1308,6 @@ function SignupFormInner({
           ) : null}
         </>
       ) : null}
-
       {collectPhone ? (
         <PhoneField
           idBase={emailId}
@@ -1269,21 +1316,42 @@ function SignupFormInner({
           onPhoneChange={setPhone}
         />
       ) : null}
-
+    </div>
+  );
+  const position = contactIndex(displayFields, "classic", formConfig.contactBefore);
+  return (
+    <form
+      noValidate
+      onInputCapture={reach}
+      onClickCapture={reach}
+      className={cn("w-full text-wl-text", compact && "flex items-end gap-2")}
+      style={embedStyle}
+      onSubmit={(event) => {
+        event.preventDefault();
+        reach();
+        void submitPayload(event.currentTarget);
+      }}
+    >
+      {trace}
+      {overflowNotice}
+      {correctionLink}
+      {compact || !displayFields.length ? contact : null}
       {!compact && visibleCustomFields.length > 0 ? (
         <div className="mt-4 grid gap-4">
-          {displayFields.map((field) => (
-            <RichFieldInput
-              key={`${field.id}:${resetKey}`}
-              field={field}
-              value={answers[field.id]}
-              onChange={(val) => setAnswer(field.id, val)}
-              error={fieldError.id === field.id ? fieldError.message : undefined}
-              waitListId={waitListId}
-              brand={brand}
-              controlClass={control}
-            />
-          ))}
+          {displayFields
+            .map((field) => (
+              <RichFieldInput
+                key={`${field.id}:${resetKey}`}
+                field={field}
+                value={answers[field.id]}
+                onChange={(val) => setAnswer(field.id, val)}
+                error={fieldError.id === field.id ? fieldError.message : undefined}
+                waitListId={waitListId}
+                brand={brand}
+                controlClass={control}
+              />
+            ))
+            .toSpliced(position, 0, collectEmail || collectPhone ? contact : null)}
         </div>
       ) : null}
 

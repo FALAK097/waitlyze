@@ -17,6 +17,9 @@ export function ProgressPanel({ progress, timeZone, showSummary = true }) {
   if (!progress) return null;
   const { versions, waitListId } = progress;
   const current = versions.find((v) => String(v.revision) === selected) || versions[0];
+  const largest = current?.pages
+    .filter((page) => page.exits > 0)
+    .sort((a, b) => b.exits - a.exits)[0];
   return (
     <section className="grid min-w-0 gap-4 rounded-xl border border-product-border-subtle bg-product-bg-surface p-4 text-sm">
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -48,6 +51,26 @@ export function ProgressPanel({ progress, timeZone, showSummary = true }) {
               {current.drafts.toLocaleString()} {current.drafts === 1 ? "draft" : "drafts"}
             </p>
           )}
+          {largest && (
+            <div className="rounded-lg bg-product-bg-inset p-4">
+              <h4 className="font-semibold">Most exits · {largest.label}</h4>
+              <p className="my-2">
+                {largest.exits} of {largest.reached} visits stopped here (
+                {Math.round((largest.exits * 100) / largest.reached)}%). Check the wording and
+                required fields on this step.
+              </p>
+              {largest.field && (
+                <Link
+                  className="underline underline-offset-4"
+                  href={
+                    "/projects/" + waitListId + "?question=" + encodeURIComponent(largest.field)
+                  }
+                >
+                  Review question →
+                </Link>
+              )}
+            </div>
+          )}
           <Table scrollLabel="Step completion" className="w-full min-w-120 table-fixed text-right">
             <TableHeader>
               <TableRow>
@@ -76,7 +99,15 @@ export function ProgressPanel({ progress, timeZone, showSummary = true }) {
                       p.label
                     )}
                   </TableHead>
-                  <TableCell>{p.reached.toLocaleString()}</TableCell>
+                  <TableCell>
+                    {p.reached.toLocaleString()}
+                    <div className="mt-1 h-1.5 rounded-full bg-product-bg-inset">
+                      <div
+                        className="h-full w-(--bar-w) rounded-full bg-product-success-text"
+                        style={{ "--bar-w": (100 * p.reached) / Math.max(1, current.starts) + "%" }}
+                      />
+                    </div>
+                  </TableCell>
                   <TableCell>{p.completed.toLocaleString()}</TableCell>
                   <TableCell>
                     {p.exits.toLocaleString()}

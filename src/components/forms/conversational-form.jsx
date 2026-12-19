@@ -93,15 +93,25 @@ export function ConversationalForm({
       makeFormSteps({
         customFields: displayFields ?? visibleFields,
         presentationMode: mode,
+        contactBefore: formConfig.contactBefore,
         collectEmail,
         collectPhone,
         requireConsent: Boolean(formConfig.requireConsent),
       }),
-    [displayFields, visibleFields, mode, collectEmail, collectPhone, formConfig.requireConsent],
+    [
+      displayFields,
+      visibleFields,
+      mode,
+      collectEmail,
+      collectPhone,
+      formConfig.requireConsent,
+      formConfig.contactBefore,
+    ],
   );
 
   const safeIndex = Math.min(stepIndex, Math.max(steps.length - 1, 0));
   const currentStep = steps[safeIndex];
+  const header = mode === "multistep" ? formConfig.stepHeaders?.[currentStep?.id] : null;
   const isLastStep = safeIndex >= steps.length - 1;
   const progressPct =
     steps.length > 0 ? Math.round(((safeIndex + (started ? 1 : 0)) / steps.length) * 100) : 100;
@@ -114,6 +124,11 @@ export function ConversationalForm({
 
   const validateCurrentStep = useCallback(() => {
     if (!currentStep) return true;
+    if (formRef.current?.querySelector('input[type="file"][aria-busy="true"]')) {
+      setStepErrorField("");
+      setStepError("Wait for your files to finish uploading.");
+      return false;
+    }
     const { error, errorFieldId } = sanitizeCustomFieldAnswers(
       { customFields: currentStep.fields },
       currentStep.fields.map(({ id }) => ({ id, value: answers[id] })),
@@ -144,7 +159,7 @@ export function ConversationalForm({
         setStepError("Please accept the consent checkbox to continue.");
         return false;
       }
-      if (turnstileRequired && !turnstileReady) {
+      if (isLastStep && turnstileRequired && !turnstileReady) {
         setStepError("Complete the security check to submit.");
         return false;
       }
@@ -153,6 +168,7 @@ export function ConversationalForm({
     return true;
   }, [
     currentStep,
+    isLastStep,
     answers,
     requireEmail,
     email,
@@ -367,7 +383,12 @@ export function ConversationalForm({
             </span>
             <span>{progressPct}%</span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-wl-input-border">
+          <div
+            role="progressbar"
+            aria-label="Form progress"
+            aria-valuenow={progressPct}
+            className="h-1.5 w-full overflow-hidden rounded-full bg-wl-button/10"
+          >
             <div
               className="h-full w-(--bar-w) rounded-full bg-wl-button motion-safe:transition-[width] motion-safe:duration-300"
               style={{ "--bar-w": `${progressPct}%` }}
@@ -384,6 +405,10 @@ export function ConversationalForm({
         aria-label={`Step ${safeIndex + 1} of ${steps.length}. ${currentStep.fields[0]?.label || "Contact details"}`}
         className="grid min-w-0 gap-4 wrap-anywhere outline-none motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in motion-safe:slide-in-from-bottom-1"
       >
+        {header?.title && <h2 className="text-xl font-bold">{header.title}</h2>}
+        {header?.description && (
+          <p className="whitespace-pre-line text-wl-muted">{header.description}</p>
+        )}
         {currentStep?.fields.map((field) => (
           <RichFieldInput
             key={field.id}
@@ -414,6 +439,12 @@ export function ConversationalForm({
                 <Input
                   id={emailId}
                   type="email"
+                  onBlur={() => {
+                    if (email.trim() && !EMAIL_PATTERN.test(email.trim())) {
+                      setStepErrorField("email");
+                      setStepError("Enter a valid email address.");
+                    }
+                  }}
                   autoComplete="email"
                   aria-invalid={stepErrorField === "email" ? true : undefined}
                   aria-describedby={stepErrorField === "email" ? `${emailId}-error` : undefined}

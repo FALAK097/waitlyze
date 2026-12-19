@@ -12,6 +12,7 @@ import {
 import { inspectImport } from "@/lib/forms/portable.mjs";
 import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
+import { templateSnapshotSchema } from "@/lib/templates/catalog.mjs";
 import { isTemplateId } from "@/lib/templates/gallery.mjs";
 import {
   BLUEPRINT_COOKIE_NAME,
@@ -21,25 +22,72 @@ import {
 import { AUDIT_ACTIONS, recordAuditEvent } from "@/lib/workspaces/audit.mjs";
 import { requireAuth } from "@/lib/workspaces/authorize";
 import { currentWorkspace } from "@/lib/workspaces/current";
+import { campaignScope } from "@/lib/workspaces/service.mjs";
 
-export async function createWaitlistDraft({
-  name,
-  description = "",
-  publicSlug,
-  creationKey,
-  templateId,
-  blueprintId = null,
-  showReferrals,
-  kind,
-  presentationMode,
-  importSource,
-}) {
+export async function cloneProject(id) {
+  await requireAuth();
+  const { user, workspace } = await currentWorkspace();
+  if (!user?.id || !workspace?.id || typeof id !== "string")
+    return { ok: false, message: "Project unavailable." };
+  const source = await prisma.waitList.findFirst({
+    where: { id, ...campaignScope(user.id, "editCampaign", workspace.id) },
+    select: {
+      name: true,
+      kind: true,
+      description: true,
+      publicSlug: true,
+      templateSnapshot: true,
+      showReferrals: true,
+    },
+  });
+  const parsed = templateSnapshotSchema.safeParse(source?.templateSnapshot);
+  if (!parsed.success)
+    return { ok: false, message: "Open and save the project before cloning it." };
+  const snapshot = parsed.data;
+  snapshot.form.notifyEmails = [];
+  const creationKey = crypto.randomUUID();
+  const slug = (source.publicSlug || "project").slice(0, 34).replace(/-+$/, "");
+  return saveNewDraft(
+    {
+      name: ("Copy of " + source.name).slice(0, 120),
+      description: source.description || "",
+      kind: source.kind,
+      showReferrals: source.showReferrals,
+      templateId: snapshot.templateId,
+      publicSlug: slug + "-copy-" + creationKey.slice(0, 8),
+      creationKey,
+    },
+    { snapshot, workspaceId: workspace.id },
+  );
+}
+
+export async function createWaitlistDraft(input) {
+  return saveNewDraft(input);
+}
+
+async function saveNewDraft(
+  {
+    name,
+    description = "",
+    publicSlug,
+    creationKey,
+    templateId,
+    blueprintId = null,
+    showReferrals,
+    kind,
+    presentationMode,
+    importSource,
+  },
+  copy,
+) {
   try {
     await requireAuth();
     const { user, workspace } = await currentWorkspace();
     if (!user?.id || !workspace?.id) {
       return { ok: false, message: "Sign in to continue." };
     }
+    if (copy && copy.workspaceId !== workspace.id)
+      return { ok: false, message: "Workspace changed. Try again." };
     const imported = importSource ? inspectImport(importSource.format, importSource.source) : null;
     if (
       imported &&
@@ -179,6 +227,7 @@ export async function createWaitlistDraft({
       },
       {
         blueprint,
+        copy: copy?.snapshot,
         importedForm: imported?.form,
         useImportedThanks: importSource?.format === "typeform",
       },

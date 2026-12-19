@@ -156,7 +156,7 @@ const EXPORT_DEFAULTS = ["email", "phone", "status", "joined"];
 
 export function formatCustomAnswerForExport(value) {
   if (value == null) return "";
-  if (Array.isArray(value)) return value.join("; ");
+  if (Array.isArray(value)) return value.map(formatCustomAnswerForExport).join("; ");
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "object")
     return (

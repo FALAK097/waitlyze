@@ -90,60 +90,90 @@ export function SnapshotStatusEditor({
           }}
         />
       )}
-      <div className="grid gap-4 border-t border-product-border-subtle pt-4">
-        <span className="block text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
-          Confirmation screen
-        </span>
+      {isForm && status.postSignupBehavior === "no-change" ? (
         <Field
-          label="Confirmed heading"
-          value={status.heading}
-          onChange={(heading) => onStatusChange({ heading })}
+          label="Success message"
+          maxLength={200}
+          value={status.toastMessage ?? "Response submitted."}
+          onChange={(toastMessage) => onStatusChange({ toastMessage })}
         />
-        <Field
-          label="Confirmed message"
-          value={status.body}
-          multiline
-          onChange={(body) => onStatusChange({ body })}
-        />
-        <Field
-          label="Pending heading"
-          value={status.pendingHeading}
-          onChange={(pendingHeading) => onStatusChange({ pendingHeading })}
-        />
-        <Field
-          label="Pending message"
-          value={status.pendingBody}
-          multiline
-          onChange={(pendingBody) => onStatusChange({ pendingBody })}
-        />
-        <div className="grid grid-cols-2 gap-3">
-          <SelectField
-            label="Icon style"
-            value={status.iconStyle || "filled"}
-            options={[
-              { id: "filled", label: "Filled" },
-              { id: "soft", label: "Soft" },
-            ]}
-            onChange={(iconStyle) => onStatusChange({ iconStyle })}
+      ) : (
+        <div className="grid gap-4 border-t border-product-border-subtle pt-4">
+          <span className="block text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
+            Confirmation screen
+          </span>
+          <Field
+            label="Confirmed heading"
+            value={status.heading}
+            onChange={(heading) => onStatusChange({ heading })}
           />
-          <SelectField
-            label="Layout"
-            value={status.layout || "centered"}
-            options={[
-              { id: "centered", label: "Centered" },
-              { id: "card", label: "Card" },
-            ]}
-            onChange={(layout) => onStatusChange({ layout })}
+          <Field
+            label="Confirmed message"
+            value={status.body}
+            multiline
+            onChange={(body) => onStatusChange({ body })}
           />
+          {(!isForm || form.verification || form.doubleOptIn) && (
+            <>
+              <Field
+                label="Pending heading"
+                value={status.pendingHeading}
+                onChange={(pendingHeading) => onStatusChange({ pendingHeading })}
+              />
+              <Field
+                label="Pending message"
+                value={status.pendingBody}
+                multiline
+                onChange={(pendingBody) => onStatusChange({ pendingBody })}
+              />
+            </>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            <SelectField
+              label="Icon style"
+              value={status.iconStyle || "filled"}
+              options={[
+                { id: "filled", label: "Filled" },
+                { id: "soft", label: "Soft" },
+              ]}
+              onChange={(iconStyle) => onStatusChange({ iconStyle })}
+            />
+            <SelectField
+              label="Layout"
+              value={status.layout || "centered"}
+              options={[
+                { id: "centered", label: "Centered" },
+                { id: "card", label: "Card" },
+              ]}
+              onChange={(layout) => onStatusChange({ layout })}
+            />
+          </div>
+          {!isForm && (
+            <Toggle
+              label="Show position"
+              checked={status.showPosition}
+              onChange={(showPosition) => onStatusChange({ showPosition })}
+            />
+          )}
+          {isForm && (
+            <>
+              <Toggle
+                label="Show score"
+                checked={!!status.showScore}
+                onChange={(showScore) => onStatusChange({ showScore })}
+              />
+              {status.showScore && (
+                <Field
+                  label="Score label"
+                  maxLength={60}
+                  value={status.scoreLabel ?? "Your points"}
+                  onChange={(scoreLabel) => onStatusChange({ scoreLabel })}
+                />
+              )}
+            </>
+          )}
         </div>
-        {!isForm && (
-          <Toggle
-            label="Show position"
-            checked={status.showPosition}
-            onChange={(showPosition) => onStatusChange({ showPosition })}
-          />
-        )}
-      </div>
+      )}
       {!isForm && (
         <>
           {" "}

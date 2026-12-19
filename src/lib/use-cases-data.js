@@ -1,197 +1,219 @@
-export const USE_CASES = [
-  {
-    slug: "saas-beta-applications",
-    eyebrow: "USE CASE · SAAS BETA",
-    title: "SaaS Beta Applications with Conditional Routing",
-    summary:
-      "Qualify early-access applicants using conversational flows, score answers automatically, and invite top cohorts first via BYO Resend broadcasts.",
-    templateId: "form-beta-application",
-    kind: "FORM",
-    recommendedMode: "Conversational (one question at a time)",
-    bullets: [
-      "Collect team size, role, use case, and optional LinkedIn/website URL cleanly",
-      "Score qualified applicants with add_points rules and tag #high-intent leads",
-      "Route enterprise leads to a booking link ending and indie users to a referral queue",
-    ],
+function guide(group, slug, title, templateId, summary, example, bullets, measure, doc) {
+  const kind = templateId.startsWith("form-") ? "FORM" : "WAITLIST";
+  return {
+    group,
+    slug,
+    title,
+    templateId,
+    summary,
+    example,
+    bullets,
+    measure,
+    kind,
     relatedLinks: [
-      { label: "Beta Application template", href: "/templates/form-beta-application" },
-      { label: "Choose 25 beta testers from 200 signups", href: "/blog/choose-beta-testers" },
-      { label: "Beta application question picker", href: "/tools/beta-application-questions" },
-      { label: "Open startup waitlist use case", href: "/use-cases/startup-waitlists" },
+      { label: "Setup instructions", href: "/docs/" + doc },
+      { label: "Preview the template", href: "/templates/" + templateId },
     ],
-    decisionGuide: {
-      heading: "Open signup vs selective beta application",
-      intro:
-        "Choose selective applications when onboarding capacity is limited or you need a specific user profile before opening self-serve access.",
-      options: [
-        {
-          label: "Use selective applications when",
-          detail:
-            "You can onboard 20–50 teams per wave, need to verify workflow fit or stack requirements, or want to collect structured first-session feedback.",
-        },
-        {
-          label: "Use an open waitlist instead when",
-          detail:
-            "Your goal is measuring broad demand before building, rewarding word-of-mouth referrals, and keeping signup friction to a single email field.",
-        },
-      ],
-    },
-  },
-  {
-    slug: "startup-waitlists",
-    eyebrow: "USE CASE · PRE-LAUNCH",
-    title: "Viral Startup Waitlists with Verified Referrals",
-    summary:
-      "Validate demand before shipping with a hosted launch page, double opt-in verification, queue positions, and anti-fraud referral rewards.",
-    templateId: "saas",
-    kind: "WAITLIST",
-    recommendedMode: "Landing page + inline waitlist form",
-    bullets: [
-      "Launch on waitlyze.com/w/your-product or connect a custom domain on Pro",
-      "Verified email double opt-in keeps bots and disposable addresses out",
-      "Track channel K-factor and conversion rates live from first visitor to launch wave",
-    ],
-    relatedLinks: [
-      { label: "Waitlist software guide", href: "/docs/waitlists" },
-      { label: "Viral growth calculator", href: "/tools/viral-coefficient-calculator" },
-      { label: "SaaS beta application use case", href: "/use-cases/saas-beta-applications" },
-      { label: "Waitlist email templates", href: "/blog/waitlist-email-templates" },
-    ],
-    decisionGuide: {
-      heading: "Open waitlist vs selective beta application",
-      intro:
-        "Most SaaS launches start with an open waitlist to validate demand, then add a short application form once they are ready to invite their first active cohort.",
-      options: [
-        {
-          label: "Start with an open waitlist when",
-          detail:
-            "You want maximum signup volume from a landing page, verified referral sharing, and a simple queue before your product is ready for daily use.",
-        },
-        {
-          label: "Switch to a selective application when",
-          detail:
-            "You need to screen applicants by role, current workflow, or willingness to complete a first-week onboarding call.",
-        },
-      ],
-    },
-  },
-  {
-    slug: "lead-qualification",
-    eyebrow: "USE CASE · SALES & B2B",
-    title: "Multi-Step Lead Qualification & Instant Scoring",
-    summary:
-      "Replace generic contact forms with multi-step buyer intake that scores budgets, captures UTM attribution, and triggers Slack/Composio alerts.",
-    templateId: "form-lead-qualification",
-    kind: "FORM",
-    recommendedMode: "Multi-step wizard + hidden UTM fields",
-    bullets: [
-      "Forward utm_campaign and referrer query parameters silently via hidden fields",
-      "Automatically disqualify out-of-scope budgets cleanly without cluttering sales queues",
-      "Include rich field answers and qualification score inside Slack & webhook alerts",
-    ],
-    relatedLinks: [
-      { label: "Lead Qualification template", href: "/templates/form-lead-qualification" },
-      { label: "Form conversion grader", href: "/tools/form-conversion-grader" },
-    ],
-  },
-  {
-    slug: "customer-nps-feedback",
-    eyebrow: "USE CASE · PRODUCT FEEDBACK",
-    title: "Customer NPS Surveys & Built-in Insights",
-    summary:
-      "Measure Net Promoter Score (0–10), follow up conditionally with Detractors, and review Promoter/Passive/Detractor distributions automatically.",
-    templateId: "form-nps-feedback",
-    kind: "FORM",
-    recommendedMode: "Conversational or Floating FAB widget",
-    bullets: [
-      "Show optional feedback prompt conditionally when respondents score 0–6",
-      "View live NPS calculation, rating histograms, and searchable open text in Insights",
-      "Embed silently as a popup trigger after scroll or time delay on your web app",
-    ],
-    relatedLinks: [
-      { label: "NPS Feedback template", href: "/templates/form-nps-feedback" },
-      { label: "NPS calculator", href: "/tools/nps-calculator" },
-      { label: "Interpret a small survey sample", href: "/blog/product-market-fit-survey-results" },
-    ],
-  },
-  {
-    slug: "event-registration",
-    eyebrow: "USE CASE · EVENTS & DEMO DAYS",
-    title: "Event Registration with Capacity Caps & Waitlist Overflow",
-    summary:
-      "Accept RSVPs up to your venue or Zoom capacity limit, then automatically flip submissions into waitlist overflow mode once seats fill.",
-    templateId: "form-event-registration",
-    kind: "FORM",
-    recommendedMode: "Classic or Multi-step with Lifecycle cap",
-    bullets: [
-      "Set maxSubmissions and scheduled open/close windows in the Form Builder",
-      "Send automatic confirmation receipts via your connected Resend sender",
-      "Promote overflow waitlisted attendees easily via CSV export or broadcasts",
-    ],
-    relatedLinks: [
-      { label: "Event Registration template", href: "/templates/form-event-registration" },
-      { label: "Pricing & response caps", href: "/pricing" },
-    ],
-  },
-  {
-    slug: "job-applications",
-    eyebrow: "USE CASE · HIRING",
-    title: "Role Applications with Resume File Uploads",
-    summary:
-      "Collect candidate resumes, portfolios, and screening answers securely into Cloudflare R2 with 10 MB Free / 50 MB Pro upload limits.",
-    templateId: "form-job-application",
-    kind: "FORM",
-    recommendedMode: "Multi-step wizard with R2 uploads",
-    bullets: [
-      "Enforces safe MIME allowlists (PDF, DOCX, images, TXT, CSV, ZIP)",
-      "View downloadable attachments directly inside each candidate's Response drawer",
-      "Score must-have criteria cleanly and export applicant CSVs in seconds",
-    ],
-    relatedLinks: [
-      { label: "Job Application template", href: "/templates/form-job-application" },
-      { label: "Privacy policy", href: "/privacy" },
-    ],
-  },
-  {
-    slug: "agency-client-intake",
-    eyebrow: "USE CASE · AGENCIES",
-    title: "Branded Agency Client Onboarding & Partial Drafts",
-    summary:
-      "Collect client brand assets, credentials links, and project briefs on custom domains—saving partial progress automatically on Pro.",
-    templateId: "form-contact",
-    kind: "FORM",
-    recommendedMode: "Multi-step on custom domain",
-    bullets: [
-      "Unlimited workspaces let agencies isolate each client brand cleanly on Pro",
-      "Custom domains and Waitlyze branding removal included flat in $15/mo Pro",
-      "Capture large client brief attachments up to 50 MB per file upload field",
-    ],
-    relatedLinks: [
-      { label: "Contact & Intake template", href: "/templates/form-contact" },
-      { label: "Compare vs Typeform", href: "/alternatives/typeform" },
-    ],
-  },
-  {
-    slug: "newsletter-onboarding",
-    eyebrow: "USE CASE · MEDIA & CREATORS",
-    title: "Verified Newsletter Signups & Topic Segmentation",
-    summary:
-      "Capture reader emails with double opt-in verification, multi-select interest tags, and instant exports or webhook pushes to your stack.",
-    templateId: "creator",
-    kind: "WAITLIST",
-    recommendedMode: "Inline embed or Wrap Existing HTML Form",
-    bullets: [
-      "Drop inline embeds onto static blogs or wrap existing <form> tags cleanly",
-      "Tag readers by chosen topics via conditional logic rules",
-      "Keep deliverability clean with verified double opt-in and suppression management",
-    ],
-    relatedLinks: [
-      { label: "Creator Waitlist template", href: "/templates/creator" },
-      { label: "Embed options & AnyForm", href: "/docs/embed" },
-    ],
-  },
-];
+  };
+}
 
+export const USE_CASES = [
+  guide(
+    "Launch",
+    "startup-waitlists",
+    "Validate a product idea",
+    "saas",
+    "Find out which audience wants early access before committing to a build.",
+    "A scheduling tool gets 60 signups from a founder forum and 20 from a clinic newsletter. Which group should you interview?",
+    [
+      "Describe one task the product will solve. Ask for an email and make the current workaround an optional question.",
+      "Give each channel its own UTM link. Keep the promise and the page identical so the source is the main difference.",
+      "Review verified signups by source. Ask willing respondents to walk you through the last time they did the task.",
+    ],
+    "Compare verified signups per visit with the number of interviews booked. A smaller source can produce more useful conversations.",
+    "analytics",
+  ),
+  guide(
+    "Launch",
+    "saas-beta-applications",
+    "Choose your first beta testers",
+    "form-beta-application",
+    "Screen for a real task, a compatible setup and time to give feedback when you have limited seats.",
+    "You can support ten teams this month. Eight need the same integration and two work entirely by hand. Reserve seats for both workflows.",
+    [
+      "Ask “What did you use the last time you ran this task?” Offer your supported tools plus Other. Show a text follow-up only for Other.",
+      "Ask who can try a real project this week. Tag those teams for review and use a separate ending to set expectations for everyone else.",
+      "Filter responses by tag, review the examples and invite a mix of teams manually. If anyone can join, use an open waitlist and skip the screening.",
+    ],
+    "Count invited teams that finish the task within a week. If most stall at setup, fix onboarding before expanding the beta.",
+    "form-logic",
+  ),
+  guide(
+    "Launch",
+    "referral-program",
+    "Run a referral milestone",
+    "community",
+    "Give early supporters a reason to invite peers and a clear way to check their progress.",
+    "Offer a group workshop for three verified referrals. Decide how many sessions you can host before announcing the reward.",
+    [
+      "Set a milestone and describe exactly what someone earns, including the deadline and delivery method.",
+      "Enable email verification. Test a referral link with a second address and check progress before and after verification.",
+      "Review suspicious activity before fulfilling rewards. Keep a record of workshop invitations so nobody gets two.",
+    ],
+    "Compare the share of verified subscribers who refer one person with the share reaching three. A large gap suggests the target needs work.",
+    "referrals",
+  ),
+  guide(
+    "Launch",
+    "newsletter-onboarding",
+    "Launch a newsletter",
+    "creator",
+    "Learn what readers want in the first issue and build an audience that has opted in.",
+    "A design newsletter could lead with freelance pricing or portfolio reviews. Let readers pick one.",
+    [
+      "Embed the signup beside a sample issue. Explain how often you intend to write and ask for marketing consent.",
+      "Add one topic choice. Leave it optional so readers can subscribe without deciding.",
+      "Review the most requested topics. Connect a sender and preview the eligible broadcast audience before sending the first issue.",
+    ],
+    "Compare confirmed, opted-in subscribers with total signups. Check the confirmation email if the gap is unexpectedly large.",
+    "broadcasts",
+  ),
+  guide(
+    "Sales & services",
+    "lead-qualification",
+    "Route demo requests",
+    "form-lead-qualification",
+    "Offer a booking link when a buyer is ready and give researchers a self-service path.",
+    "A buyer replacing a tool this month needs a technical demo. Someone comparing prices needs a cost breakdown.",
+    [
+      "Ask about the current tool, buying timeline and team size. Put the most useful routing question first.",
+      "Route near-term buyers to an ending with your calendar link and other visitors to pricing. Test both paths in Preview.",
+      "Review qualified responses against confirmed bookings in your calendar before following up.",
+    ],
+    "Divide bookings by qualified requests. If many people qualify but few book, check available times and the booking link.",
+    "form-logic",
+  ),
+  guide(
+    "Sales & services",
+    "agency-client-intake",
+    "Scope a client project",
+    "form-client-intake",
+    "Collect the brief, budget and assets your team needs to prepare an estimate.",
+    "A redesign can mean a homepage refresh or a migration of forty pages. Ask for a page list before quoting.",
+    [
+      "Ask for the existing website and the business goal. For new builds, let clients skip the URL.",
+      "Show a checklist of pages for website projects. Ask about the deadline, budget and which assets are already approved.",
+      "Read the brief alongside the selected pages. Reply with assumptions, exclusions and the one decision blocking an estimate.",
+    ],
+    "Track briefs you can quote without another discovery email. Turn recurring gaps into targeted follow-ups.",
+    "forms",
+  ),
+  guide(
+    "Sales & services",
+    "event-registration",
+    "Manage a limited-seat event",
+    "form-event-registration",
+    "Set a registration limit and tell late arrivals how to hear about another session.",
+    "A room holds 30 people including two hosts. Open 28 places and collect one registration per attendee.",
+    [
+      "Publish the time zone and venue. Ask for an email and any access needs, then set a response limit of 28.",
+      "Check the closed message and include a separate interest list link for the next date. Test the limit on a small draft first.",
+      "Reconcile cancellations with your roster before offering spare seats. Confirm the new date with each replacement.",
+    ],
+    "Compare attendance with confirmed seats. Keep interest in future sessions separate from this event’s headcount.",
+    "forms",
+  ),
+  guide(
+    "Research & feedback",
+    "customer-nps-feedback",
+    "Understand recommendation scores",
+    "form-nps-feedback",
+    "Pair a standard 0–10 recommendation question with a concrete reason for the rating.",
+    "Two customers give a six. One hit a billing error and the other could not invite a teammate. They need different fixes.",
+    [
+      "Ask the same recommendation question at the same point after onboarding for each group.",
+      "Ask low scorers what got in the way and high scorers what they would tell a colleague. Let people skip contact details.",
+      "Group comments by problem and assign each recurring issue to an owner. Keep shorter satisfaction scales separate.",
+    ],
+    "Subtract the percentage rating 0–6 from the percentage rating 9–10. Include 7–8 in the denominator and report the sample size.",
+    "form-responses",
+  ),
+  guide(
+    "Research & feedback",
+    "product-market-fit",
+    "Find your strongest audience",
+    "form-product-market-fit",
+    "Identify who would miss the product and what they would use instead.",
+    "Daily operators might depend on bulk export while occasional reviewers only read a weekly report.",
+    [
+      "Invite people who have used the core feature at least twice. Record the eligibility rule so the next survey is comparable.",
+      "Ask how they would feel if the product disappeared, then ask which task would become hardest.",
+      "Read the very disappointed responses by role. Interview people who name the same task but different alternatives.",
+    ],
+    "Report the very disappointed share alongside the response count for each role. Avoid drawing conclusions from one or two replies.",
+    "form-responses",
+  ),
+  guide(
+    "Research & feedback",
+    "bug-reports",
+    "Reproduce customer bugs",
+    "form-bug-report",
+    "Give support a repeatable way to collect steps, environment and evidence.",
+    "A checkout fails on mobile only after the customer edits a saved address. A screenshot alone misses the trigger.",
+    [
+      "Ask for the affected page, device and browser. Request numbered steps followed by expected and actual results.",
+      "Make screenshots optional and ask people to obscure sensitive details. Add a follow-up for problems that block all work.",
+      "Have support replay the steps in a clean session. Group duplicates by trigger and send the clearest example to engineering.",
+    ],
+    "Track reports reproduced on the first attempt and review which details were missing from the rest.",
+    "form-responses",
+  ),
+  guide(
+    "Research & feedback",
+    "feature-requests",
+    "Prioritize feature requests",
+    "form-feature-request",
+    "Compare the cost of workarounds behind competing requests.",
+    "Three teams ask for PDF export. Two need client sign-off and one needs a backup. Those are different jobs.",
+    [
+      "Ask what someone tried to accomplish and how they solve it today. Request a recent example.",
+      "Add a frequency choice and ask frequent users how long the workaround takes.",
+      "Group responses by task. Interview a high-frequency user before deciding which solution to prototype.",
+    ],
+    "Count distinct teams affected each week and estimate time lost from their examples. Keep repeated submissions from one team together.",
+    "forms",
+  ),
+  guide(
+    "Applications",
+    "job-applications",
+    "Review job applications",
+    "form-job-application",
+    "Give reviewers comparable evidence without asking candidates to repeat their résumé.",
+    "For a designer, one case study with a clear account of their contribution can answer more than a list of tools.",
+    [
+      "Describe the role and review timeline. Ask for one relevant project, a portfolio link and the decision the candidate owned.",
+      "Offer a file upload for work that cannot be linked. Explain who will review submissions.",
+      "Use the same review criteria for every candidate. Record a review state and have a second person check borderline cases.",
+    ],
+    "Count applications waiting longer than your published reply window and clear those first.",
+    "form-responses",
+  ),
+  guide(
+    "Applications",
+    "volunteer-coordination",
+    "Staff volunteer shifts",
+    "form-volunteer-application",
+    "Match availability and training to shifts before sending assignments.",
+    "A Saturday event needs two trained leads and six helpers. Someone available all day can still only cover one shift.",
+    [
+      "List shifts with start and finish times. Let volunteers select every time that works.",
+      "Ask about training and show a follow-up for lead volunteers. Explain that the schedule is provisional.",
+      "Export responses, assign the least flexible people first and confirm each assignment individually.",
+    ],
+    "Count confirmed people per shift and check lead coverage separately. Reopen recruitment for the uncovered hours.",
+    "form-responses",
+  ),
+];
 export function getUseCaseBySlug(slug) {
-  return USE_CASES.find((item) => item.slug === slug) || null;
+  return USE_CASES.find((item) => item.slug === slug);
 }

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { deleteWaitlist } from "@/app/actions/delete-waitlist";
+import { cloneProject } from "@/app/actions/waitLists";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -46,6 +47,32 @@ export function WaitlistRowActions({ id, name, kind }) {
   return (
     <>
       <Button
+        variant="ghost"
+        size="sm"
+        disabled={pending}
+        type="button"
+        aria-label={"Clone " + displayName}
+        onClick={async () => {
+          setPending(true);
+          try {
+            const result = await cloneProject(id);
+            if (!result.ok) {
+              toast.error(result.message);
+              return;
+            }
+            toast.success("Private draft created.");
+            router.push("/projects/" + result.id);
+          } catch {
+            toast.error("Could not clone this project.");
+          } finally {
+            setPending(false);
+          }
+        }}
+      >
+        Clone
+      </Button>
+      <Button
+        disabled={pending}
         type="button"
         variant="ghost-destructive"
         size="icon-touch"

@@ -64,7 +64,7 @@ function formatReceiptAnswer(item) {
         })
         .join("; ");
     }
-    return val.join(", ");
+    return val.map((v) => v?.name ?? v).join(", ");
   }
   if (val && typeof val === "object") {
     return val.name || val.url || "Attachment";

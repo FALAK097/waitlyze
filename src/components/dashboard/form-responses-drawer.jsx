@@ -11,7 +11,8 @@ export function formatCellPreview(value) {
   if (value == null || value === "") return "-";
   if (Array.isArray(value) && value[0]?.values)
     return value.length === 1 ? "1 entry" : value.length + " entries";
-  if (Array.isArray(value)) return value.length ? value.join(", ") : "-";
+  if (Array.isArray(value))
+    return value.length ? value.map((item) => item?.name ?? item).join(", ") : "-";
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "object")
     return (
@@ -32,7 +33,21 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function AnswerValue({ entry, def, responseId }) {
+function AnswerValue({ entry, def, responseId, index = 0 }) {
+  if (entry.type === "file" && Array.isArray(entry.value))
+    return (
+      <div className="grid gap-2">
+        {entry.value.map((value, i) => (
+          <AnswerValue
+            key={i}
+            index={i}
+            entry={{ ...entry, value }}
+            def={def}
+            responseId={responseId}
+          />
+        ))}
+      </div>
+    );
   const val = entry.value;
   if (Array.isArray(val) && val[0]?.values)
     return (
@@ -72,6 +87,7 @@ function AnswerValue({ entry, def, responseId }) {
           project: val.key.split("/")[2],
           response: responseId,
           field: entry.id,
+          index: String(index),
         })
       : SAFE_DOWNLOAD_RE.test(String(val.url))
         ? String(val.url)

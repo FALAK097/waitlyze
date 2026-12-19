@@ -57,7 +57,7 @@ export function ProjectsTable({ waitlists, query, status, kind, sort }) {
             />
             <TableHead scope="col">Conversion</TableHead>
             <TableHead scope="col">Updated</TableHead>
-            <TableHead scope="col">
+            <TableHead scope="col" className="w-36">
               <span className="sr-only">Actions</span>
             </TableHead>
           </TableRow>

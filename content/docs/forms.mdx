@@ -10,7 +10,7 @@ Use a form when you want answers, applications or requests. Forms have their own
 1. Choose **Projects → New project → Form**.
 2. Pick a template or **Blank form**. Name it and choose a public address.
 3. Add or edit questions in **Builder**. Decide whether to collect email.
-4. Choose a layout and use **Try form** to check the full path.
+4. Choose a layout and use **Preview** to check the full path.
 5. Select **Publish**, review the form and confirm.
 6. Open **Share** to copy the live `/f/your-address` link or get an embed.
 
@@ -44,11 +44,15 @@ Use **Classic** for one page, **Multi-step** to group questions or **Conversatio
 
 ## Decide how responses are collected
 
-Collect email when you need to follow up. Turn collection off for anonymous feedback. Choose whether one email may respond once or several times.
+Use **Questions → Add question** to add Email address or Phone number. Expand a contact field in the outline to make it required or remove it. Both share a contact step. Email also identifies repeat responses and provides the delivery address for receipts. Choose your repeat response policy in **Form**.
 
-Required fields and validation apply on the server as well as in the form. Date questions can accept any date, today or later, or today or earlier. File uploads require configured storage. Private downloads are available when private storage is configured.
+Use **Checkboxes** when people can pick several answers. **Yes / No** starts with two editable choices. For a 0–5 rating, change the score range on an NPS question. Only the standard 0–10 range counts as NPS.
 
-Partial responses are a Pro feature. When enabled, people can save progress and continue with a private link. Treat resume and correction links as sensitive because they grant access to that response.
+Required fields and validation apply on the server as well as in the form. Date questions can accept any date, today or later, or today or earlier. The default date range starts today. Time questions for today use UTC. Choose **Any time** for a general time preference. For website questions, enter a domain or paste the full URL. The form checks the format locally.
+
+File uploads require configured storage. Set **Maximum files** between one and ten per question. Private downloads are available when private storage is configured.
+
+The browser keeps a local copy for seven days on all plans. Clearing site data removes that copy. Saving partial responses to the workspace is a Pro feature. When enabled, people can save progress and continue with a private link. Treat resume and correction links as sensitive because they grant access to that response.
 
 ## Add rules only when needed
 
@@ -64,7 +68,15 @@ See [Form responses](/docs/form-responses) for notifications, review decisions, 
 
 ## Add steps
 
-Choose **Multi-step** in the form settings. In the Questions outline, select **Add step** to create a step with its first question. Select a question and change **Step number** to move it into an existing step. Questions with the same number appear together; empty steps are not shown. Email and phone, when enabled, appear in the contact step. Preview the form to check the sequence.
+Choose **Multi-step** in the form settings. In the Questions outline, select **Add step** to create a step with its first question. Select a question and change **Step number** to move it into an existing step. Questions with the same number appear together; empty steps are not shown. Drag a question by its handle or focus the handle and press the up or down arrow. Open **Edit step heading** to add an optional title and description. Contact details move as one step. Preview the form to check the sequence.
+
+## Choose an ending
+
+In **Endings**, edit the confirmation heading and message. Enable **Show score** to display the points earned from rules and set the label. To keep the form available for another response, choose **No redirect or state change** and write a success message.
+
+## Copy a project
+
+Choose **Clone** on **Projects** to create a private draft from a form or waitlist. The copy has a new address and no responses. Check dates, links and delivery settings before publishing.
 
 ## Apply a template
 

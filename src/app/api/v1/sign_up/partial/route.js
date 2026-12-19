@@ -10,6 +10,7 @@ import {
   evaluateFormLogic,
   pickCustomFields,
   pickHiddenFields,
+  sanitizeCustomFieldAnswers,
 } from "@/lib/campaigns/form-rules.mjs";
 import { privateKey, draftLifetime } from "@/lib/forms/access.mjs";
 import { encryptIntegrationSecret } from "@/lib/integrations/secrets.mjs";
@@ -140,13 +141,17 @@ export async function POST(req) {
         answers.push({ id, type, label, value, columns: group.columns });
         continue;
       }
-      if (
-        type === "file" &&
-        (!value.key ||
-          (!value.url && !value.key.startsWith("form-uploads/private/")) ||
-          typeof value.name !== "string")
-      )
-        return invalid();
+      if (type === "file") {
+        const field = formConfig.customFields.find((f) => f.id === id);
+        const checked = sanitizeCustomFieldAnswers(
+          { customFields: [{ ...field, required: false }] },
+          [{ id, value }],
+          { waitListId },
+        );
+        if (checked.error) return invalid();
+        answers.push(...checked.answers);
+        continue;
+      }
       if (type === "multiselect" || type === "ranking") {
         if (!Array.isArray(value) || value.some((v) => typeof v !== "string")) return invalid();
         if (
@@ -161,7 +166,7 @@ export async function POST(req) {
           Object.values(value).some((v) => typeof v !== "string")
         )
           return invalid();
-      } else if (type !== "file" && typeof value !== "string") return invalid();
+      } else if (typeof value !== "string") return invalid();
       answers.push({
         id,
         type,

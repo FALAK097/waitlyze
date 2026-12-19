@@ -1,3 +1,13 @@
+## Unreleased
+
+- Explore form activity, completion, traffic, answer charts and question drop-off in dedicated insights views, with a calmer chart palette for forms and waitlists.
+- Switch answer charts to tables and see satisfaction scores for five-star ratings.
+- Reorder form questions across layouts, configure contact questions from the outline, and customize submission messages and confirmation details.
+- Collect multiple file uploads, use Yes / No questions and flexible scales, and create follow-up rules from several answer choices.
+- Duplicate existing projects as drafts and start from an expanded client intake template.
+- Find more complete use-case guides through the navigation.
+- Get clearer URL validation, date limits and form progress indicators.
+
 ## v1.5.0 · Dec 13, 2026
 
 - **Consistent layouts and actions.** Public pages align with the navigation. Workspace pages use the available desktop width, with clearer tablet navigation and brand-colored action buttons.

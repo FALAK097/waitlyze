@@ -154,10 +154,14 @@ export function WaitlistPageContent({
                 <nav
                   className={cn(
                     sectionClass,
-                    "flex min-h-20 flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4",
+                    section.id === "standalone-nav"
+                      ? "flex items-center justify-center pt-5 pb-2 [&>div]:hidden"
+                      : "flex min-h-20 flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4",
                   )}
                   key={section.id}
-                  aria-label="Waitlist navigation"
+                  aria-label={
+                    section.id === "standalone-nav" ? "Form header" : "Waitlist navigation"
+                  }
                 >
                   <a href="#top" className="font-wl-heading font-bold text-wl-text no-underline">
                     {brandLogo ? (
@@ -615,11 +619,20 @@ export function WaitlistPageContent({
               if (section.variant === "card")
                 return (
                   <section
-                    className={cn(sectionClass, "py-20")}
+                    className={cn(
+                      sectionClass,
+                      section.id === "standalone-form" ? "pt-3 pb-10" : "py-20",
+                    )}
                     id={section.id === firstForm?.id ? "signup" : undefined}
                     key={section.id}
                   >
-                    <div className="rounded-wl bg-wl-surface p-6 sm:p-8 md:p-14">
+                    <div
+                      className={
+                        section.id === "standalone-form"
+                          ? "rounded-wl bg-wl-surface p-3 sm:p-6"
+                          : "rounded-wl bg-wl-surface p-6 sm:p-8 md:p-14"
+                      }
+                    >
                       <div className="mx-auto max-w-2xl text-center">
                         {section.heading && (
                           <Heading
@@ -1084,7 +1097,12 @@ export function WaitlistSignupPreview({ form, brand, children }) {
                   </span>
                   <span>{progress}%</span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-wl-input-border">
+                <div
+                  role="progressbar"
+                  aria-label="Form progress"
+                  aria-valuenow={progress}
+                  className="h-1.5 w-full overflow-hidden rounded-full bg-wl-button/10"
+                >
                   <div
                     className="h-full w-(--bar-w) rounded-full bg-wl-button"
                     style={{ "--bar-w": `${progress}%` }}
@@ -1141,7 +1159,12 @@ export function StatusBadge({ pending, iconStyle = "filled", className }) {
   );
 }
 
-export function StatusPagePreview({ snapshot, state = "confirmed", showReferrals = true }) {
+export function StatusPagePreview({
+  isForm = false,
+  snapshot,
+  state = "confirmed",
+  showReferrals = true,
+}) {
   const status = snapshot.statusPage;
   const pending = state === "pending";
   const returning = state === "returning";
@@ -1208,19 +1231,21 @@ export function StatusPagePreview({ snapshot, state = "confirmed", showReferrals
         <p className="max-w-xl leading-relaxed text-wl-muted">
           {pending ? status.pendingBody : status.body}
         </p>
-        {status.showPosition && !pending && !rewards.hideCounts && (
+        {!isForm && status.showPosition && !pending && !rewards.hideCounts && (
           <div className="mt-8 flex w-full max-w-md justify-between border-y border-wl-text/15 py-4">
             <span>Your position</span>
             <strong className="text-xl">#{demoPosition}</strong>
           </div>
         )}
-        {!pending && !rewards.hideCounts && rewards.showPoints && (
+        {!pending && (isForm ? status.showScore : !rewards.hideCounts && rewards.showPoints) && (
           <div className="mt-4 flex w-full max-w-md justify-between border-y border-wl-text/15 py-4">
-            <span>Your points</span>
-            <strong className="text-xl">{rewards.pointsSignup + rewards.pointsReferral}</strong>
+            <span>{isForm ? status.scoreLabel || "Your points" : "Your points"}</span>
+            <strong className="text-xl">
+              {isForm ? 0 : rewards.pointsSignup + rewards.pointsReferral}
+            </strong>
           </div>
         )}
-        {!pending && !rewards.hideCounts && rewards.showProgress && nextTier ? (
+        {!isForm && !pending && !rewards.hideCounts && rewards.showProgress && nextTier ? (
           <p className="m-0 w-full max-w-md text-sm leading-relaxed text-wl-muted">
             {Math.max(nextTier.referrals - 1, 1)} more referral
             {nextTier.referrals - 1 === 1 ? "" : "s"} to unlock{" "}

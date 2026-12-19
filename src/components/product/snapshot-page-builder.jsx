@@ -60,7 +60,6 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { FontPicker } from "@/components/ui/font-picker";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -279,6 +278,10 @@ export function SnapshotPageBuilder({
   const [panel, setPanel] = useState(isForm ? "questions" : "blocks");
   const [questionId, setQuestionId] = useState(waitList.initialQuestion || null);
   const fields = snapshot.form.customFields || [];
+  const contactCount =
+    Number(snapshot.form.collectEmail !== false && snapshot.form.submissionPolicy !== "anonymous") +
+    Number(!!(snapshot.form.collectPhone || snapshot.form.requirePhone));
+  const questionCount = fields.length + contactCount;
   const active = fields.find((f) => f.id === questionId) || fields[0];
   const [drawer, setDrawer] = useState(null);
   const [collapsed, setCollapsedState] = useState({ left: false, right: false });
@@ -655,23 +658,57 @@ export function SnapshotPageBuilder({
   };
   const picker = (
     <QuestionPicker
-      types={FIELD_TYPES}
+      types={[
+        { id: "email", label: "Email address" },
+        { id: "yesno", label: "Yes / No" },
+        ...FIELD_TYPES,
+      ]}
       disabled={fields.length >= 60}
-      onAdd={(type) => {
+      onAdd={(choice) => {
+        if (choice === "email" || choice === "phone") {
+          updateRoot(
+            "form",
+            choice === "email"
+              ? {
+                  collectEmail: true,
+                  submissionPolicy:
+                    snapshot.form.submissionPolicy === "anonymous"
+                      ? "allow_multiple"
+                      : snapshot.form.submissionPolicy,
+                }
+              : { collectPhone: true },
+          );
+          setCollapsed((prev) => ({ ...prev, left: false }));
+          if (leftDrawer) setDrawer("left");
+          requestAnimationFrame(() => {
+            const node = document.getElementById("contact-" + choice);
+            if (node) {
+              node.open = true;
+              node.scrollIntoView({ block: "nearest" });
+              node.querySelector("input")?.focus();
+            }
+          });
+          return;
+        }
+        const type = choice === "yesno" ? "select" : choice;
         const id = makeFieldId("q");
         const field = {
           id,
           label: "New question",
+          dateLimit: ["date", "time", "daterange"].includes(type) ? "future" : undefined,
           type,
           required: false,
           description: "",
           placeholder: "",
           step: fields.at(-1)?.step || 1,
-          options: ["select", "multiselect"].includes(type)
-            ? ["Option 1", "Option 2"]
-            : type === "ranking"
-              ? ["Option 1", "Option 2", "Option 3"]
-              : [],
+          options:
+            choice === "yesno"
+              ? ["Yes", "No"]
+              : ["select", "multiselect"].includes(type)
+                ? ["Option 1", "Option 2"]
+                : type === "ranking"
+                  ? ["Option 1", "Option 2", "Option 3"]
+                  : [],
           allowedMimeTypes: [],
           maxFileSizeMb: Math.min(10, formProps.maxUploadMb),
           paramName: type === "hidden" ? id : "",
@@ -1130,7 +1167,9 @@ export function SnapshotPageBuilder({
               <div
                 className={cn(
                   "sticky top-0 z-2 grid grid-cols-2 gap-1 bg-product-bg-surface p-2.5",
-                  isForm && "[&>button:first-child]:col-span-2",
+                  isForm &&
+                    snapshot.form.presentationMode === "landing" &&
+                    "[&>button:first-child]:col-span-2",
                 )}
               >
                 {[
@@ -1157,7 +1196,12 @@ export function SnapshotPageBuilder({
                 ))}
               </div>
               {panel === "questions" && (
-                <QuestionOutline form={snapshot.form} active={active?.id} select={selectQuestion}>
+                <QuestionOutline
+                  update={formProps.update}
+                  form={snapshot.form}
+                  active={active?.id}
+                  select={selectQuestion}
+                >
                   {snapshot.form.presentationMode === "multistep" && (
                     <Button
                       type="button"
@@ -1349,31 +1393,8 @@ export function SnapshotPageBuilder({
               <div className="flex min-h-14 flex-wrap items-center justify-end gap-2 py-2 text-caption text-product-text-secondary">
                 {editing && (
                   <span className="mr-auto font-medium max-sm:hidden">
-                    {fields.length} {fields.length === 1 ? "question" : "questions"}
+                    {questionCount} {questionCount === 1 ? "question" : "questions"}
                   </span>
-                )}
-                {waitList.kind === "FORM" && (
-                  <Dialog>
-                    <DialogTrigger
-                      render={
-                        <Button type="button" variant="outline" size="sm" className="mr-auto" />
-                      }
-                    >
-                      Try form
-                    </DialogTrigger>
-                    <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-2xl">
-                      <DialogTitle>Try your form</DialogTitle>
-                      <DialogDescription>Preview only. Nothing is saved or sent.</DialogDescription>
-                      <WaitlistPageContent
-                        snapshot={previewSnapshot}
-                        name={waitList.name}
-                        previewViewport={previewViewport}
-                        hideCounts
-                        forcePoweredBy={!waitList.canRemoveBranding}
-                        renderSignupForm={() => formPreview(true)}
-                      />
-                    </DialogContent>
-                  </Dialog>
                 )}
                 {editing ? (
                   active && (leftDrawer || collapsed.left) && picker
@@ -1453,7 +1474,11 @@ export function SnapshotPageBuilder({
                     </>
                   ) : (
                     <div className="grid justify-items-center gap-4 py-14">
-                      <strong>Add your first question</strong>
+                      <strong>
+                        {contactCount
+                          ? "Edit contact details in Questions or add another question."
+                          : "Add your first question"}
+                      </strong>
                       {(leftDrawer || collapsed.left) && picker}
                     </div>
                   )}
@@ -1473,7 +1498,7 @@ export function SnapshotPageBuilder({
                     forcePoweredBy={!waitList.canRemoveBranding}
                     renderSignupForm={
                       isForm
-                        ? () => formPreview(false)
+                        ? () => formPreview(true)
                         : () => <WaitlistSignupPreview form={snapshot.form} />
                     }
                     interactive={!isForm || snapshot.form.presentationMode === "landing"}
@@ -1578,7 +1603,18 @@ export function SnapshotPageBuilder({
           }
         >
           <div className="mx-auto w-full max-w-4xl">
-            {snapshot.statusPage.postSignupBehavior === "no-change" ? (
+            {snapshot.statusPage.postSignupBehavior === "no-change" && isForm ? (
+              <div className="relative">
+                <WaitlistPageContent
+                  snapshot={previewSnapshot}
+                  name={waitList.name}
+                  renderSignupForm={() => formPreview(false)}
+                />
+                <div className="sticky bottom-4 mx-auto w-fit rounded-xl bg-product-text-primary px-5 py-3 text-white shadow-surface">
+                  {snapshot.statusPage.toastMessage || "Response submitted."}
+                </div>
+              </div>
+            ) : snapshot.statusPage.postSignupBehavior === "no-change" ? (
               <div className="grid min-h-140 w-full place-content-center gap-3 rounded-xl bg-white px-6 text-center shadow-surface">
                 <p className="m-0 text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
                   After submission
@@ -1664,6 +1700,7 @@ export function SnapshotPageBuilder({
                   style={{ "--wl-page": snapshot.brand.pageBackground }}
                 >
                   <StatusPagePreview
+                    isForm={isForm}
                     snapshot={snapshot}
                     state={statusState}
                     showReferrals={!isForm && waitList.showReferrals}

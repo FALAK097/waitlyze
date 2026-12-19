@@ -221,7 +221,16 @@ function matchesRule(rawVal, operator, expectedRaw, fieldType) {
   return false;
 }
 
+// Contact details share one step so identity, consent and receipt settings stay together.
+export function contactIndex(fields, mode, before) {
+  if (before === undefined) return mode === "classic" ? 0 : fields.length;
+  const index = fields.findIndex((field) => field.id === before);
+  if (index < 0) return fields.length;
+  if (mode !== "multistep") return index;
+  return fields.findIndex((field) => (field.step || 1) === (fields[index].step || 1));
+}
 export function makeFormSteps({
+  contactBefore,
   customFields,
   presentationMode,
   collectEmail,
@@ -229,15 +238,23 @@ export function makeFormSteps({
   requireConsent,
 }) {
   const steps = [];
+  function finish() {
+    if (collectEmail || collectPhone || requireConsent || !steps.length) {
+      const position = steps.findIndex((s) => s.fields.some((f) => f.id === contactBefore));
+      steps.splice(position < 0 ? steps.length : position, 0, {
+        id: "contact",
+        kind: "contact",
+        fields: [],
+      });
+    }
+    return steps;
+  }
 
   if (presentationMode === "conversational") {
     for (const field of customFields) {
       steps.push({ id: `q-${field.id}`, kind: "field", fields: [field] });
     }
-    if (collectEmail || collectPhone || requireConsent || steps.length === 0) {
-      steps.push({ id: "contact", kind: "contact", fields: [] });
-    }
-    return steps;
+    return finish();
   }
 
   // Multi-step mode: group by field.step (1..30)
@@ -252,10 +269,7 @@ export function makeFormSteps({
   for (const key of sortedKeys) {
     steps.push({ id: `step-${key}`, kind: "group", fields: grouped.get(key) });
   }
-  if (collectEmail || collectPhone || requireConsent || steps.length === 0) {
-    steps.push({ id: "contact", kind: "contact", fields: [] });
-  }
-  return steps;
+  return finish();
 }
 
 export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {}) {
@@ -317,6 +331,10 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
   const visited = new Set();
   const visiting = new Set();
   function matchesCondition(condition) {
+    if (condition.operator === "equals" && condition.anyOf?.length)
+      return condition.anyOf.some((value) =>
+        matchesCondition({ ...condition, anyOf: undefined, value }),
+      );
     const sourceField = fieldById.get(String(condition.fieldId).toLowerCase());
     return (
       visible(condition.fieldId) &&
@@ -570,20 +588,29 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
     } else if (field.type === "multiselect" || field.type === "ranking") {
       value = normalizeMultiSelectValue(value);
     } else if (field.type === "file") {
-      value = sanitizeFileAnswer(value);
-      if (
-        value &&
-        field.privateUpload &&
-        (options.waitListId || value.key !== "form-uploads/preview")
-      ) {
+      const multiple = field.maxFiles > 1;
+      const files = Array.isArray(value) ? value : value ? [value] : [];
+      if (files.length > (field.maxFiles || 1)) return reject(field, "Too many files.");
+      const clean = [];
+      for (const file of files) {
+        value = sanitizeFileAnswer(file);
+        if (!value) return reject(field, "Upload the file again.");
+        clean.push(value);
         if (
-          !value.key.startsWith("form-uploads/private/") ||
-          value.url ||
-          (options.waitListId &&
-            !value.key.startsWith(`form-uploads/private/${options.waitListId}/${field.id}/`))
-        )
-          return reject(field, "Upload the file again.");
+          value &&
+          field.privateUpload &&
+          (options.waitListId || value.key !== "form-uploads/preview")
+        ) {
+          if (
+            !value.key.startsWith("form-uploads/private/") ||
+            value.url ||
+            (options.waitListId &&
+              !value.key.startsWith(`form-uploads/private/${options.waitListId}/${field.id}/`))
+          )
+            return reject(field, "Upload the file again.");
+        }
       }
+      value = multiple ? clean : (clean[0] ?? null);
     } else if (field.type === "address") {
       parts = normalizeAddress(value) || undefined;
       value = parts && !addressIsEmpty(parts) ? formatAddress(parts) : "";
@@ -644,7 +671,7 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
         : ["multiselect", "group", "ranking"].includes(field.type)
           ? !Array.isArray(answer.value) || answer.value.length === 0
           : field.type === "file"
-            ? !answer.value
+            ? !answer.value || (Array.isArray(answer.value) && !answer.value.length)
             : answer.value === "");
 
     if (field.required && empty) return reject(field, `“${field.label}” is required.`);
@@ -702,6 +729,12 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
       const error = validateDate(field, answer.value, options.now);
       if (error) return reject(field, error);
     }
+    if (
+      field.type === "time" &&
+      (field.dateLimit ?? "future") === "future" &&
+      answer.value < (options.now ?? new Date()).toISOString().slice(11, 16)
+    )
+      return reject(field, "Choose a time later today (UTC).");
     if (field.type === "time" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(answer.value)) {
       return reject(field, `Choose a valid time for “${field.label}”.`);
     }
@@ -719,12 +752,20 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
       let validUrl = false;
       try {
         const parsed = new URL(answer.value);
-        validUrl = parsed.protocol === "https:" || parsed.protocol === "http:";
+        validUrl =
+          /^https?:\/\/[^/]/i.test(answer.value) &&
+          !/\s/.test(answer.value) &&
+          !parsed.username &&
+          !parsed.password &&
+          parsed.hostname.split(".").length > 1 &&
+          parsed.hostname
+            .split(".")
+            .every((part) => /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(part));
       } catch {
         validUrl = false;
       }
       if (!validUrl) {
-        return reject(field, `Enter a valid https:// or http:// URL for “${field.label}”.`);
+        return reject(field, `Enter a valid website URL for “${field.label}”.`);
       }
     }
     if (field.type === "phone") {

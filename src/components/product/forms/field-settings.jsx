@@ -269,11 +269,23 @@ export function FieldSettings({ field, update, isForm }) {
         onChange={(countries) => update({ countries })}
       />
     );
+  if (field.type === "time")
+    return (
+      <SelectField
+        label="Allowed times"
+        value={field.dateLimit || "future"}
+        options={[
+          { id: "any", label: "Any time" },
+          { id: "future", label: "Now or later today (UTC)" },
+        ]}
+        onChange={(dateLimit) => update({ dateLimit })}
+      />
+    );
   if (["date", "daterange"].includes(field.type))
     return (
       <SelectField
         label="Allowed dates"
-        value={field.dateLimit || "any"}
+        value={field.dateLimit || "future"}
         options={[
           { id: "any", label: "Any date" },
           { id: "past", label: "Today or earlier (UTC)" },

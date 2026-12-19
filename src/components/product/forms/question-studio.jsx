@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { contactIndex } from "@/lib/campaigns/form-rules.mjs";
 import { cn } from "@/lib/utils";
 
 export function StudioPanel({ side, drawer, collapsed, open, close, trigger, children }) {
@@ -109,33 +110,196 @@ export function QuestionPicker({ types, onAdd, disabled }) {
   );
 }
 
-export function QuestionOutline({ form, active, select, children }) {
+export function QuestionOutline({ form, active, select, children, update }) {
+  function move(id, index) {
+    const from = fields.findIndex((f) => f.id === id);
+    if (from < 0 || from === index || !fields[index]) return;
+    const next = fields.slice();
+    const [field] = next.splice(from, 1);
+    const target = fields[index];
+    const step = target.step ?? fields[index + (from < index ? 1 : -1)]?.step ?? field.step ?? 1;
+    if (grouped && id === "$contact") {
+      const group = next.filter((f) => (f.step || 1) === step);
+      index = from < index ? next.indexOf(group.at(-1)) + 1 : next.indexOf(group[0]);
+    }
+    next.splice(index, 0, grouped ? { ...field, step } : field);
+    const position = next.findIndex((f) => f.id === "$contact");
+    update({
+      customFields: next.filter((f) => f.id !== "$contact"),
+      ...(position >= 0 ? { contactBefore: next[position + 1]?.id ?? "" } : {}),
+    });
+  }
+  const email = form.collectEmail !== false && form.submissionPolicy !== "anonymous";
+  const phone = form.collectPhone || form.requirePhone;
+  const input = "w-full min-w-0 rounded-md border border-product-border-control p-2";
+  function header(id) {
+    const current = form.stepHeaders?.[id] || { title: "", description: "" };
+    const change = (patch) =>
+      update({ stepHeaders: { ...form.stepHeaders, [id]: { ...current, ...patch } } });
+    return (
+      <details className="my-2">
+        <summary className="cursor-pointer">{current.title || "Edit step heading"}</summary>
+        <input
+          className={input}
+          aria-label="Step title"
+          placeholder="Optional title"
+          maxLength={100}
+          value={current.title}
+          onChange={(e) => change({ title: e.target.value })}
+        />
+        <textarea
+          className={input}
+          aria-label="Step description"
+          placeholder="Optional description"
+          maxLength={500}
+          value={current.description}
+          onChange={(e) => change({ description: e.target.value })}
+        />
+      </details>
+    );
+  }
   const grouped = form.presentationMode === "multistep";
   const fields = [...(form.customFields || [])];
   if (grouped) fields.sort((a, b) => (a.step || 1) - (b.step || 1));
+  if (email || phone || form.requireConsent)
+    fields.splice(contactIndex(fields, form.presentationMode, form.contactBefore), 0, {
+      id: "$contact",
+      label: "Contact details",
+    });
   return (
     <nav aria-label="Questions" className="grid gap-1 p-2.5 text-caption">
       {fields.map((field, i) => (
-        <div key={field.id} className="min-w-0">
-          {grouped && (!i || (field.step || 1) !== (fields[i - 1].step || 1)) && (
-            <div className="px-2 pt-3 pb-1 text-micro font-semibold text-product-text-secondary">
-              Step {field.step || 1}
-            </div>
-          )}
-          <Button
-            variant="product-ghost"
-            size="md"
-            type="button"
-            aria-pressed={field.id === active ? "true" : undefined}
-            onClick={() => select(field.id)}
-            className="w-full justify-start text-left whitespace-normal"
-          >
-            <span className="text-micro tabular-nums">{i + 1}</span>
-            <span className="line-clamp-2 flex-1 wrap-anywhere">
-              {field.label || "Untitled question"}
-            </span>
-            {field.required && <span aria-label="Required">*</span>}
-          </Button>
+        <div
+          key={field.id}
+          className="min-w-0"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            move(e.dataTransfer.getData("application/x-question"), i);
+          }}
+        >
+          {field.id !== "$contact" &&
+            grouped &&
+            (!i ||
+              fields[i - 1].id === "$contact" ||
+              (field.step || 1) !== (fields[i - 1].step || 1)) && (
+              <div className="px-2 pt-3 pb-1 text-micro font-semibold text-product-text-secondary">
+                Step {field.step || 1}
+                {header("step-" + (field.step || 1))}
+              </div>
+            )}
+          <div className="flex items-center">
+            <button
+              type="button"
+              className="cursor-grab px-1 text-product-text-secondary"
+              aria-label={"Move " + field.label}
+              title="Drag or use arrow keys"
+              draggable
+              onDragStart={(e) => e.dataTransfer.setData("application/x-question", field.id)}
+              onKeyDown={(e) => {
+                if (["ArrowUp", "ArrowDown"].includes(e.key)) {
+                  e.preventDefault();
+                  move(field.id, i + (e.key === "ArrowUp" ? -1 : 1));
+                }
+              }}
+            >
+              ⠿
+            </button>
+            {field.id === "$contact" ? (
+              <div className="min-w-0 flex-1">
+                <div className="px-2 text-micro font-semibold text-product-text-secondary">
+                  {i + 1} · Contact details
+                </div>
+                {grouped && header("contact")}
+                <details hidden={!email} id="contact-email" className="p-2">
+                  <summary className="cursor-pointer">
+                    {form.label || "Email address"} {form.requireEmail !== false ? "*" : ""}
+                  </summary>
+                  <div className="mt-2 grid gap-2">
+                    <label>
+                      Email label
+                      <input
+                        maxLength={80}
+                        aria-label="Email label"
+                        className={input}
+                        value={form.label}
+                        onChange={(e) => update({ label: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Placeholder
+                      <input
+                        maxLength={120}
+                        aria-label="Email placeholder"
+                        className={input}
+                        value={form.placeholder}
+                        onChange={(e) => update({ placeholder: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={form.requireEmail !== false}
+                        onChange={(e) => update({ requireEmail: e.target.checked })}
+                      />{" "}
+                      Required
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        update({
+                          collectEmail: false,
+                          requireEmail: false,
+                          submissionPolicy: "anonymous",
+                          verification: false,
+                          doubleOptIn: false,
+                          sendRespondentReceipt: false,
+                        })
+                      }
+                    >
+                      Remove email
+                    </button>
+                  </div>
+                </details>
+                <details hidden={!phone} id="contact-phone" className="p-2">
+                  <summary className="cursor-pointer">
+                    Phone number {form.requirePhone ? "*" : ""}
+                  </summary>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={!!form.requirePhone}
+                      onChange={(e) => update({ requirePhone: e.target.checked })}
+                    />{" "}
+                    Required
+                  </label>
+                  <button
+                    className="block"
+                    type="button"
+                    onClick={() => update({ collectPhone: false, requirePhone: false })}
+                  >
+                    Remove phone
+                  </button>
+                </details>
+                {form.requireConsent && <p className="p-2">Consent</p>}
+              </div>
+            ) : (
+              <Button
+                variant="product-ghost"
+                size="md"
+                type="button"
+                aria-pressed={field.id === active ? "true" : undefined}
+                onClick={() => select(field.id)}
+                className="w-full justify-start text-left whitespace-normal"
+              >
+                <span className="text-micro tabular-nums">{i + 1}</span>
+                <span className="line-clamp-2 flex-1 wrap-anywhere">
+                  {field.label || "Untitled question"}
+                </span>
+                {field.required && <span aria-label="Required">*</span>}
+              </Button>
+            )}
+          </div>
         </div>
       ))}
       <div className="mt-2 grid">{children}</div>
