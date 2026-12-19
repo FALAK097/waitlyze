@@ -1,52 +1,14 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { createHash, randomUUID } from "node:crypto";
 
+import { env } from "@/lib/env.mjs";
 import prisma from "@/lib/prisma";
-import { SITE_SUPPORT_EMAIL } from "@/lib/site-metadata";
 
-import {
-  recordCloudflarePlatformEmail,
-  releaseCloudflarePlatformEmail,
-  reserveCloudflarePlatformEmail,
-} from "./cloudflare-usage.mjs";
+import { platformMessageVariables } from "./message-variables.mjs";
 
-const PLATFORM_FROM = { email: "noreply@waitlyze.com", name: "Waitlyze" };
-const REJECTED_WITHOUT_DELIVERY = new Set([
-  "E_VALIDATION_ERROR",
-  "E_FIELD_MISSING",
-  "E_TOO_MANY_RECIPIENTS",
-  "E_TOO_MANY_ATTACHMENTS",
-  "E_SENDER_NOT_VERIFIED",
-  "E_RECIPIENT_NOT_ALLOWED",
-  "E_RECIPIENT_SUPPRESSED",
-  "E_SENDER_DOMAIN_NOT_AVAILABLE",
-  "E_CONTENT_TOO_LARGE",
-  "E_HEADER_NOT_ALLOWED",
-  "E_HEADER_USE_API_FIELD",
-  "E_HEADER_VALUE_INVALID",
-  "E_HEADER_NAME_INVALID",
-  "E_HEADERS_TOO_LARGE",
-  "E_HEADERS_TOO_MANY",
-  "E_RATE_LIMIT_EXCEEDED",
-  "E_DAILY_LIMIT_EXCEEDED",
-]);
+// All platform callers share a published Loops template. The existing ledger
+// table is retained for compatibility; keys are namespaced by provider.
+const DAY = 86_400_000;
 
-function emailBinding() {
-  let binding;
-  try {
-    binding = getCloudflareContext().env.EMAIL;
-  } catch {
-    binding = null;
-  }
-  if (!binding || typeof binding.send !== "function") {
-    throw Object.assign(new Error("Cloudflare Email Sending is not configured."), {
-      code: "EMAIL_BINDING_UNAVAILABLE",
-      statusCode: 503,
-    });
-  }
-  return binding;
-}
-
-/** Sends Waitlyze-owned transactional email from the onboarded Cloudflare domain. */
 export async function sendPlatformEmail({
   to,
   subject,
@@ -56,59 +18,86 @@ export async function sendPlatformEmail({
   attachments,
   idempotencyKey,
 }) {
-  const binding = emailBinding();
-  const reservation = await reserveCloudflarePlatformEmail(prisma, idempotencyKey);
-  if (reservation.duplicate) return { data: { id: reservation.messageId } };
-
-  try {
-    const response = await binding.send({
-      from: PLATFORM_FROM,
-      to,
-      subject,
-      replyTo: replyTo || SITE_SUPPORT_EMAIL,
-      html,
-      ...(text ? { text } : {}),
-      ...(attachments?.length
-        ? {
-            attachments: attachments.map((attachment) => ({
-              content: attachment.content,
-              filename: attachment.filename,
-              type: attachment.contentType || "application/octet-stream",
-              disposition: attachment.contentId ? "inline" : "attachment",
-              ...(attachment.contentId ? { contentId: attachment.contentId } : {}),
-            })),
-          }
-        : {}),
+  const apiKey = process.env.LOOPS_API_KEY || env.LOOPS_API_KEY;
+  const transactionalId =
+    process.env.LOOPS_PLATFORM_TRANSACTIONAL_ID || env.LOOPS_PLATFORM_TRANSACTIONAL_ID;
+  if (!apiKey || !transactionalId)
+    throw Object.assign(new Error("Loops platform email is not configured."), {
+      code: "PLATFORM_SENDER_UNAVAILABLE",
+      statusCode: 503,
     });
-    if (typeof response?.messageId !== "string" || !response.messageId) {
-      throw Object.assign(new Error("Cloudflare accepted no message identifier."), {
-        code: "PLATFORM_EMAIL_DELIVERY_UNCERTAIN",
-        statusCode: 409,
-      });
-    }
-    await recordCloudflarePlatformEmail(prisma, reservation.key, response.messageId);
-    return { data: { id: response.messageId } };
-  } catch (error) {
-    if (REJECTED_WITHOUT_DELIVERY.has(String(error?.code)))
-      await releaseCloudflarePlatformEmail(prisma, reservation.key).catch(() => {});
-    const code = error?.code || "PLATFORM_EMAIL_DELIVERY_UNCERTAIN";
-    const statusCode =
-      error?.statusCode ??
-      (code === "E_RATE_LIMIT_EXCEEDED" || code === "E_DAILY_LIMIT_EXCEEDED" ? 429 : 409);
-    throw Object.assign(
-      new Error(
-        code === "PLATFORM_EMAIL_DELIVERY_UNCERTAIN"
-          ? "Platform email delivery outcome is uncertain."
-          : `Platform email rejected: ${error?.name || "provider error"}`,
-      ),
-      { name: error?.name || "Error", code, statusCode },
-    );
+  const key = createHash("sha256")
+    .update(`loops:${idempotencyKey || randomUUID()}`)
+    .digest("hex");
+  const prior = await prisma.cloudflareEmailUsage.findUnique({ where: { idempotencyKey: key } });
+  if (prior?.messageId) return { data: { id: prior.messageId } };
+  // Loops deduplicates for 24h. Never replay an uncertain send after that window.
+  if (prior && Date.now() - prior.createdAt.getTime() >= DAY)
+    throw Object.assign(new Error("Platform email delivery needs reconciliation."), {
+      code: "PLATFORM_EMAIL_DELIVERY_UNCERTAIN",
+      statusCode: 409,
+    });
+  await prisma.cloudflareEmailUsage.upsert({
+    where: { idempotencyKey: key },
+    update: {},
+    create: { idempotencyKey: key },
+  });
+  let response;
+  try {
+    response = await fetch("https://app.loops.so/api/v1/transactional", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": key,
+        "User-Agent": "Waitlyze/1.0",
+      },
+      body: JSON.stringify({
+        transactionalId,
+        email: to,
+        addToAudience: false,
+        dataVariables: platformMessageVariables({ subject, text, html, replyTo }),
+        ...(attachments?.length
+          ? {
+              attachments: attachments.map((a) => ({
+                filename: a.filename,
+                contentType: a.contentType || "application/octet-stream",
+                data:
+                  typeof a.content === "string"
+                    ? a.content
+                    : Buffer.from(a.content).toString("base64"),
+              })),
+            }
+          : {}),
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    throw Object.assign(new Error("Loops could not be reached."), {
+      code: "EMAIL_PROVIDER_UNREACHABLE",
+      statusCode: 503,
+    });
   }
+  const body = await response.json().catch(() => ({}));
+  const duplicate = response.status === 409 && /already been processed/i.test(body.message || "");
+  if (!duplicate && (!response.ok || body.success !== true || !body.emailId)) {
+    if ([400, 401, 403, 404, 422, 429].includes(response.status))
+      await prisma.cloudflareEmailUsage.deleteMany({
+        where: { idempotencyKey: key, messageId: null },
+      });
+    throw Object.assign(new Error("Loops did not accept the platform email."), {
+      code: `LOOPS_HTTP_${response.status}`,
+      statusCode: response.status,
+    });
+  }
+  const id = body.emailId || `loops-deduplicated:${key}`;
+  await prisma.cloudflareEmailUsage.update({
+    where: { idempotencyKey: key },
+    data: { messageId: id },
+  });
+  return { data: { id } };
 }
 
-// Dispatcher-compatible platform sender for the email outbox. Founder notices
-// must never depend on a workspace's marketing-email provider.
 export function createPlatformSender() {
-  return async ({ to, subject, html, text, idempotencyKey }) =>
-    sendPlatformEmail({ to, subject, html, text, idempotencyKey });
+  return (message) => sendPlatformEmail(message);
 }

@@ -171,6 +171,6 @@ export async function POST(request) {
     recipientCount: recipients.length,
     enqueuedCount,
     skippedDuplicates: recipients.length - enqueuedCount,
-    platformSender: "noreply@waitlyze.com (Cloudflare Platform Email)",
+    platformSender: "noreply@mail.waitlyze.com (Loops)",
   });
 }

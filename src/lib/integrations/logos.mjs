@@ -25,6 +25,7 @@ const COMPOSIO_LOGOS = new Map([
   ["jira", "https://logos.composio.dev/api/jira"],
   ["klaviyo", "https://logos.composio.dev/api/klaviyo"],
   ["linear", "https://logos.composio.dev/api/linear"],
+  ["loops_so", "https://logos.composio.dev/api/loops_so"],
   ["mailchimp", "https://logos.composio.dev/api/mailchimp"],
   ["microsoft_teams", "https://logos.composio.dev/api/microsoft_teams"],
   ["notion", "https://logos.composio.dev/api/notion"],

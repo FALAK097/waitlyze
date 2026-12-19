@@ -1,0 +1,11 @@
+<Style bodyColor="#ffffff" backgroundColor="#f7f8f2" bodyXPadding="32" bodyYPadding="32" textBaseColor="#182018" textBaseFontSize="16" textBaseLineHeight="160" textLinkColor="#dd573b" heading1FontSize="26" buttonBodyColor="#ff6b4a" buttonTextColor="#ffffff" buttonBorderRadius="8" />
+<Paragraph fontSize="13">WAITLYZE</Paragraph>
+<H1>{data.subject}</H1>
+<For variable="{data.paragraphs}">
+  <Paragraph>{data.paragraphs[].text}</Paragraph>
+</For>
+<For variable="{data.links}">
+  <Button href="{data.links[].url}">{data.links[].label}</Button>
+</For>
+<Divider />
+<Paragraph fontSize="12">Waitlyze · Mumbai, India</Paragraph>

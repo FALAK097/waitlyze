@@ -1,10 +1,10 @@
 ---
 title: Resend
-description: "Connect Resend for event-triggered email actions, confirmations, broadcasts, and automations."
+description: "Connect Resend or another supported email provider for event-triggered actions, confirmations, broadcasts, and automations."
 icon: resend
 ---
 
-Resend is available in **Settings → Integrations** through Composio for event-triggered email actions. You can also configure a Resend sending key for subscriber confirmations, broadcasts, and automated sequences. These connections serve different workflows. Resend's charges and sending limits apply.
+Resend is available in **Settings → Integrations** through Composio for both event-triggered email actions and workspace email sending. After connecting Resend (or Postmark, SendGrid, Brevo, or your own Loops account), select it in **Settings → Integrations → Email sender**, enter your sender address, and pass a test email. Legacy direct Resend API keys remain supported while migrating. Your provider's charges and sending limits apply.
 
 ## Configure Resend delivery
 
@@ -23,7 +23,7 @@ Copy the webhook URL from the Resend drawer, add it in Resend for `email.bounced
 </Step>
 </Steps>
 
-Broadcasts and marketing automations send only after the test passes, and Waitlyze never uses its platform email account for marketing sends. If customer senders are removed while a signup confirmation remains queued, transactional confirmation delivery can fall back to Waitlyze's platform confirmation sender. Keep your Resend webhook active so permanent bounces and complaints update your workspace suppression list automatically.
+Signup verification emails, submission receipts, broadcasts, and marketing automations send only after your connected customer sender passes its test email. Waitlyze never uses its platform Loops account as a fallback for subscriber or verification emails. Keep your Resend webhook active so permanent bounces and complaints update your workspace suppression list automatically.
 
 ## Workspace and waitlist connections
 

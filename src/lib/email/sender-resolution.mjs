@@ -27,6 +27,7 @@ async function resolveWaitlistSender(db, waitListId) {
   if (sender.status !== "CONNECTED") senderNeedsAttention();
   try {
     return {
+      provider: "RESEND",
       apiKey: decryptIntegrationSecret(sender),
       fromEmail: sender.fromEmail,
       replyTo: sender.fromEmail,
@@ -60,24 +61,14 @@ export async function resolveEmailSender(db, { workspaceId, waitListId }) {
   throw new CustomerSenderNotConnectedError();
 }
 
-/**
- * Resolve a provider for signup verification only: per-waitlist Resend, then
- * workspace Resend, then the platform Cloudflare binding fallback. Marketing mail
- * never calls this resolver.
- */
-export async function resolveTransactionalEmailSender(
-  db,
-  { workspaceId, waitListId, platformSender },
-) {
-  if (waitListId) {
-    const waitlist = await resolveWaitlistSender(db, waitListId);
-    if (waitlist) return { ...waitlist, provider: "RESEND" };
+// Verification uses only customer-owned senders, just like other audience mail.
+export async function resolveTransactionalEmailSender(db, { workspaceId, waitListId }) {
+  try {
+    return await resolveEmailSender(db, { workspaceId, waitListId });
+  } catch (error) {
+    if (error instanceof CustomerSenderNotConnectedError) return null;
+    throw error;
   }
-  if (workspaceId) {
-    const resend = await resolveWorkspaceEmailSender(db, workspaceId, null);
-    if (resend) return { ...resend, provider: "RESEND" };
-  }
-  return platformSender ? { provider: "PLATFORM_CLOUDFLARE" } : null;
 }
 
 export async function hasCustomerEmailSender(db, { workspaceId, waitListId }) {

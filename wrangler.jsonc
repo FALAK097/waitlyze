@@ -64,8 +64,8 @@
     "NEXT_PUBLIC_CHATGPT_PLUGIN_URL": "",
     "NEXT_PUBLIC_CLAUDE_CONNECTOR_URL": "https://claude.ai/customize/connectors/id/919b8d6d-d534-42e1-addc-6628c2531ff5",
     "POSTHOG_HOST": "https://us.i.posthog.com",
+    "LOOPS_PLATFORM_TRANSACTIONAL_ID": "cmxumh2nc0jah0kyjaiory766",
   },
-  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["noreply@waitlyze.com"] }],
   "queues": {
     "consumers": [
       {

@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/sheet";
 
 import { ComposioIntegrationsPanel } from "./composio-integrations-panel";
+import { EmailSenderSettings } from "./email-sender-settings";
 import { IntegrationGridCard } from "./integration-grid-card";
 import { WebhookSettings } from "./webhook-settings";
 
@@ -50,6 +51,7 @@ export function IntegrationsPanel({
   webhookCountError = false,
   canManage,
   composioReturnContext = null,
+  emailSenderSummary = null,
 }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
@@ -114,6 +116,18 @@ export function IntegrationsPanel({
       </div>
 
       <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        {matchesSearch(
+          search,
+          "Email sender Resend Postmark SendGrid Brevo Loops SMTP transactional broadcasts verification",
+        ) ? (
+          <EmailSenderSettings
+            workspaceId={workspaceId}
+            accountEmail={accountEmail}
+            canManage={canManage}
+            initialSummary={emailSenderSummary}
+          />
+        ) : null}
+
         {matchesSearch(search, "Webhooks HTTP signed event delivery zapier endpoint") ? (
           <Sheet open={webhooksOpen} onOpenChange={setWebhooksOpen}>
             <IntegrationGridCard

@@ -1,7 +1,43 @@
+import { CUSTOMER_EMAIL_TOOLKITS } from "./customer-email-sender.mjs";
 import { decryptIntegrationSecret } from "./secrets.mjs";
 
 export async function resolveWorkspaceEmailSender(db, workspaceId, fallback) {
   if (!workspaceId) return fallback;
+  const selected = await db.workspaceIntegration.findUnique({
+    where: { workspaceId_provider: { workspaceId, provider: "EMAIL_SENDER" } },
+  });
+  if (selected) {
+    const connection = await db.workspaceComposioConnection.findFirst({
+      where: {
+        id: selected.providerConfig?.connectionId,
+        workspaceId,
+        status: "ACTIVE",
+      },
+    });
+    const hasLoopsTemplate =
+      connection?.toolkitSlug !== "loops_so" ||
+      (typeof selected.providerConfig?.transactionalId === "string" &&
+        selected.providerConfig.transactionalId.trim().length > 0);
+    if (
+      selected.status !== "CONNECTED" ||
+      !connection ||
+      !CUSTOMER_EMAIL_TOOLKITS.includes(connection.toolkitSlug) ||
+      !hasLoopsTemplate
+    )
+      throw Object.assign(new Error("Connected email sender needs attention"), {
+        code: "SENDER_NEEDS_ATTENTION",
+        statusCode: 503,
+      });
+    return {
+      provider: connection.toolkitSlug.toUpperCase(),
+      toolkitSlug: connection.toolkitSlug,
+      connectedAccountId: connection.connectedAccountId,
+      workspaceId,
+      fromEmail: selected.fromEmail,
+      replyTo: selected.fromEmail,
+      providerConfig: selected.providerConfig,
+    };
+  }
   const connection = await db.workspaceIntegration.findUnique({
     where: { workspaceId_provider: { workspaceId, provider: "RESEND" } },
   });
