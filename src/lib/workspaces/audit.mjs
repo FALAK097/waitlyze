@@ -71,6 +71,8 @@ export const AUDIT_ACTIONS = Object.freeze({
   API_KEY_REVOKED: "api_key.revoked",
   RESEND_CONNECTED: "resend.connected",
   RESEND_DISCONNECTED: "resend.disconnected",
+  EMAIL_SENDER_CONNECTED: "email_sender.connected",
+  EMAIL_SENDER_DISCONNECTED: "email_sender.disconnected",
   CLOUDFLARE_EMAIL_CONNECTED: "cloudflare_email.connected",
   CLOUDFLARE_EMAIL_DISCONNECTED: "cloudflare_email.disconnected",
   WAITLIST_SENDER_CONNECTED: "waitlist_sender.connected",

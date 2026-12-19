@@ -384,7 +384,6 @@ export async function addSubscriberDirectOp({
     const verificationSender = await resolveTransactionalEmailSender(prisma, {
       workspaceId: waitlist.workspaceId,
       waitListId: waitlist.id,
-      platformSender: false,
     });
     if (!verificationSender) throw new CustomerSenderNotConnectedError();
   }

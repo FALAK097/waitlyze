@@ -1,12 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
 
 import { NextResponse } from "next/server";
-import { Resend } from "resend";
 
 import { dispatchPendingOutboxEvents } from "@/lib/email/outbox.mjs";
 import { createPlatformSender } from "@/lib/emails/platform.mjs";
 import { env } from "@/lib/env.mjs";
-import { createWorkspaceResendSender } from "@/lib/integrations/resend-sender.mjs";
+import { createWorkspaceEmailSender } from "@/lib/integrations/customer-email-sender.mjs";
 import { createTransactionalEmailSender } from "@/lib/integrations/transactional-email-sender.mjs";
 import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
@@ -30,10 +29,7 @@ function authorized(request) {
 export async function POST(request) {
   if (!authorized(request)) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   const started = Date.now();
-  const sendEmail = createWorkspaceResendSender({
-    db: prisma,
-    createClient: (apiKey) => new Resend(apiKey),
-  });
+  const sendEmail = createWorkspaceEmailSender({ db: prisma });
   const sendPlatform = createPlatformSender();
   const sendVerification = createTransactionalEmailSender({ db: prisma });
   // Drain several small batches rather than claiming the entire queue at
