@@ -562,11 +562,6 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
       <header className="flex items-end justify-between gap-5 pb-1 max-[600px]:flex-col max-[600px]:items-stretch">
         <div>
           <h2 id="waitlist-analytics-title">{isForm ? "Insights" : "Analytics"}</h2>
-          <p className="pt-1.25 text-caption text-product-text-secondary">
-            {isForm
-              ? "Review responses, question breakdowns, and form completion."
-              : "Understand how people discover, join, and share this waitlist."}
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 max-[600px]:justify-between">
           <RangePicker

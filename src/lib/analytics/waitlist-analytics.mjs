@@ -277,6 +277,7 @@ export async function getWaitlistAnalytics(
       FROM "sign_ups" AS signup
       LEFT JOIN "impressions" AS imp ON imp."id" = signup."impressionId"
       WHERE signup."waitListId" = ${waitListId}
+        AND signup."submissionStatus" != 'PARTIAL'
         AND julianday(signup."createdAt") >= julianday(${prevStartIso})
         AND julianday(signup."createdAt") < julianday(${endIso})
       GROUP BY hour_utc, is_held
@@ -302,6 +303,7 @@ export async function getWaitlistAnalytics(
       FROM "sign_ups" AS signup
       LEFT JOIN "impressions" AS imp ON imp."id" = signup."impressionId"
       WHERE signup."waitListId" = ${waitListId}
+        AND signup."submissionStatus" != 'PARTIAL'
         AND julianday(signup."createdAt") >= julianday(${prevStartIso})
         AND julianday(signup."createdAt") < julianday(${endIso})
         AND NOT EXISTS (
@@ -316,6 +318,7 @@ export async function getWaitlistAnalytics(
          FROM "referrals" AS referral
          INNER JOIN "sign_ups" AS referred ON referred."id" = referral."signUpId"
          WHERE referred."waitListId" = ${waitListId}
+           AND referred."submissionStatus" != 'PARTIAL'
            AND referral."referredById" IS NOT NULL
            AND referral."reviewStatus" IN ('CLEAR', 'APPROVED')
            AND julianday(referred."createdAt") >= julianday(${startIso})
@@ -324,6 +327,7 @@ export async function getWaitlistAnalytics(
          FROM "referrals" AS referral
          INNER JOIN "sign_ups" AS referred ON referred."id" = referral."signUpId"
          WHERE referred."waitListId" = ${waitListId}
+           AND referred."submissionStatus" != 'PARTIAL'
            AND referral."referredById" IS NOT NULL
            AND referral."reviewStatus" IN ('CLEAR', 'APPROVED')
            AND julianday(referred."createdAt") >= julianday(${startIso})
@@ -366,6 +370,7 @@ export async function getWaitlistAnalytics(
       SELECT "utmMedium", "utmSource", "utmCampaign", "referrer", COUNT(*) AS "count"
       FROM "sign_ups" AS signup
       WHERE signup."waitListId" = ${waitListId}
+        AND signup."submissionStatus" != 'PARTIAL'
         AND julianday(signup."createdAt") >= julianday(${startIso})
         AND julianday(signup."createdAt") < julianday(${endIso})
         AND NOT EXISTS (
@@ -379,6 +384,7 @@ export async function getWaitlistAnalytics(
       SELECT "country", "city", COUNT(*) AS "count"
       FROM "sign_ups" AS signup
       WHERE signup."waitListId" = ${waitListId}
+        AND signup."submissionStatus" != 'PARTIAL'
         AND julianday(signup."createdAt") >= julianday(${startIso})
         AND julianday(signup."createdAt") < julianday(${endIso})
         AND NOT EXISTS (
@@ -392,6 +398,7 @@ export async function getWaitlistAnalytics(
       SELECT "deviceType", "device", COUNT(*) AS "count"
       FROM "sign_ups" AS signup
       WHERE signup."waitListId" = ${waitListId}
+        AND signup."submissionStatus" != 'PARTIAL'
         AND julianday(signup."createdAt") >= julianday(${startIso})
         AND julianday(signup."createdAt") < julianday(${endIso})
         AND NOT EXISTS (
@@ -415,6 +422,7 @@ export async function getWaitlistAnalytics(
       INNER JOIN "sign_ups" AS referred ON referred."id" = referral."signUpId"
       INNER JOIN "sign_ups" AS referrer ON referrer."id" = referral."referredById"
       WHERE referred."waitListId" = ${waitListId}
+           AND referred."submissionStatus" != 'PARTIAL'
         AND referrer."waitListId" = ${waitListId}
         AND (${visibility.unrestricted} OR referrer."freeAudienceVisible" = 1)
         AND referral."referredById" IS NOT NULL

@@ -45,10 +45,11 @@ export function WaitlistRowActions({ id, name, kind }) {
     }
   }
   return (
-    <>
+    <div className="flex items-center gap-1">
       <Button
         variant="ghost"
         size="sm"
+        className="max-md:min-h-11"
         disabled={pending}
         type="button"
         aria-label={"Clone " + displayName}
@@ -76,6 +77,7 @@ export function WaitlistRowActions({ id, name, kind }) {
         type="button"
         variant="ghost-destructive"
         size="icon-touch"
+        className="max-md:size-11"
         aria-label={`Delete ${displayName}`}
         onClick={() => {
           setConfirmation("");
@@ -126,6 +128,6 @@ export function WaitlistRowActions({ id, name, kind }) {
           </form>
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   );
 }

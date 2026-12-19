@@ -8,7 +8,6 @@ import { ProductContentSkeleton } from "@/components/product/content-skeleton";
 import { CreateWaitlistDialog } from "@/components/product/create-waitlist-dialog";
 import { ProjectsTable } from "@/components/product/projects-table";
 import {
-  MobileWaitlistSort,
   StatusTabs,
   WaitlistSearch,
   WaitlistSearchProvider,
@@ -267,9 +266,6 @@ export default async function WaitlistsPage({ searchParams }) {
               />
             </div>
           </div>
-        </div>
-        <div className="mb-4">
-          <MobileWaitlistSort query={query} status={status} kind={kind} sort={sort} />
         </div>
         <Suspense
           fallback={<ProductContentSkeleton label="Loading projects" variant="table" rows={5} />}

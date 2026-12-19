@@ -61,7 +61,7 @@ function AnswerChart({ question }) {
           <EChartsComposedChart.Bar dataKey="count" radius={4} />
         </EChartsComposedChart>
       ) : display === "donut" ? (
-        <div className="grid gap-3">
+        <div className="grid items-center gap-3 sm:grid-cols-2">
           <div
             className="h-60 w-full"
             role="img"
@@ -86,7 +86,7 @@ function AnswerChart({ question }) {
               </PieChart>
             </ResponsiveContainer>
           </div>
-          <ul className="grid gap-2 text-xs">
+          <ul className="grid max-h-60 content-start gap-2 overflow-y-auto text-xs">
             {rows.map((row, i) => (
               <li key={row.label} className="flex items-start justify-between gap-3">
                 <span className="min-w-0 wrap-anywhere">
@@ -102,7 +102,7 @@ function AnswerChart({ question }) {
           </ul>
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="h-60 overflow-auto">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Answer counts for {question.label}</caption>
             <thead>
@@ -355,13 +355,14 @@ export function FormInsightsPanel({
         />
         <section className="min-w-0 overflow-hidden rounded-xl border border-product-border-subtle bg-product-bg-surface">
           <h3 className="px-5 pt-5 text-sm font-medium">Activity</h3>
-          {series.some((d) => d.visitors || d.signups) ? (
+          <div className="relative">
             <EvilAreaChart series={series} formatDate={formatDate} responseLabel="Responses" />
-          ) : (
-            <p className="grid min-h-48 place-content-center text-sm text-product-text-secondary">
-              No activity in this period.
-            </p>
-          )}
+            {!series.some((d) => d.visitors || d.signups) && (
+              <p className="pointer-events-none absolute inset-0 grid place-content-center text-sm text-product-text-secondary">
+                No activity in this period.
+              </p>
+            )}
+          </div>
         </section>
       </div>
     );
@@ -399,7 +400,7 @@ export function FormInsightsPanel({
           )}
         </header>
         {!!choiceQuestions.length && (
-          <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+          <div className="grid min-w-0 gap-4 lg:grid-cols-2 [&>article]:content-start lg:[&>article:last-child:nth-child(odd)]:col-span-2">
             {choiceQuestions.map((q) => (
               <QuestionBreakdownCard key={q.id} question={q} waitListId={waitListId} />
             ))}
@@ -424,9 +425,12 @@ export function FormInsightsPanel({
           </div>
         )}
         {!questions.length && (
-          <p className="py-4 text-caption text-product-text-secondary">
-            Question results appear after the first response.
-          </p>
+          <div className="grid justify-items-center gap-3 rounded-xl border border-product-border-subtle bg-product-bg-surface px-5 py-12 text-center">
+            <h4 className="text-sm font-medium">No questions to analyze</h4>
+            <Link href={`/projects/${waitListId}`} className="text-sm underline underline-offset-4">
+              Add questions →
+            </Link>
+          </div>
         )}
       </section>
     </div>
