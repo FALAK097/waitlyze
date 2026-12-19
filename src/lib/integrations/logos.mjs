@@ -44,6 +44,7 @@ const LOGO_ALIASES = new Map([
   ["google-chat", "google_chat"],
   ["google-calendar", "googlecalendar"],
   ["google-sheets", "googlesheets"],
+  ["loops", "loops_so"],
   ["microsoft-teams", "microsoft_teams"],
   ["teams", "microsoft_teams"],
   ["zoho-crm", "zoho"],
