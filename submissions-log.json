@@ -4794,5 +4794,35 @@
     "liveOrPrUrl": null,
     "submittedAt": "2026-12-18T19:02:04Z",
     "notes": "Free tier. The directory verified the production badge and confirmed it received the listing for review. Link attributes can be checked after publication."
+  },
+  {
+    "name": "AI DreamHub",
+    "url": "https://aidreamhub.com",
+    "submissionUrl": "https://aidreamhub.com/submit",
+    "wave": "December evergreen directories",
+    "status": "submitted_pending_review",
+    "liveOrPrUrl": null,
+    "submittedAt": "2026-12-19T08:38:27Z",
+    "notes": "The directory verified the live footer badge and displayed a submission receipt. Publication and backlink attributes are pending."
+  },
+  {
+    "name": "SumoDir",
+    "url": "https://sumodir.com",
+    "submissionUrl": "https://sumodir.com/submit",
+    "wave": "December evergreen directories",
+    "status": "submitted_pending_review",
+    "liveOrPrUrl": null,
+    "submittedAt": "2026-12-19T08:38:27Z",
+    "notes": "The directory verified the listing-specific footer badge and displayed a pending-review receipt for the free dofollow plan."
+  },
+  {
+    "name": "ToastLaunch",
+    "url": "https://toastlaunch.com",
+    "submissionUrl": "https://toastlaunch.com/products/waitlyze",
+    "wave": "December evergreen directories",
+    "status": "scheduled",
+    "liveOrPrUrl": null,
+    "submittedAt": null,
+    "notes": "ToastLaunch emailed a scheduled launch date of January 25, 2027. Its badge and verification attribute are live on Waitlyze. The public outbound link is pending launch."
   }
 ]
