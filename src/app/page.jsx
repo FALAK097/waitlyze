@@ -13,7 +13,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import Image from "next/image";
 import Link from "next/link";
-import { preconnect, preload } from "react-dom";
+import { preconnect } from "react-dom";
 
 import { PostCard } from "@/components/blog/post-card";
 import AskAi from "@/components/landing/ask-ai";
@@ -24,7 +24,7 @@ import { FormsFeatures } from "@/components/landing/forms-features";
 
 import "@/components/landing/forms-features.css";
 import GitHubMark from "@/components/landing/github-mark";
-import { HeroVideo } from "@/components/landing/hero-video";
+// import { HeroVideo } from "@/components/landing/hero-video";
 import IntegrationsShowcase from "@/components/landing/integrations-showcase";
 import Pricing from "@/components/landing/pricing";
 import PublicShell from "@/components/landing/public-shell";
@@ -204,7 +204,7 @@ function TextLink({ href, children }) {
 
 // Published marketing media is independent of user-upload storage configuration.
 const ASSET_BASE = "https://assets.waitlyze.com";
-const LAUNCH_ASSET_BASE = `${ASSET_BASE}/launch`;
+// const LAUNCH_ASSET_BASE = `${ASSET_BASE}/launch`;
 const ASSET_VER = "v=4";
 
 /** Renders a framed product screenshot. */
@@ -312,13 +312,7 @@ const steps = [
  * Renders the public Waitlyze marketing landing page.
  */
 export default async function LandingPage() {
-  const heroPosterUrl = `${LAUNCH_ASSET_BASE}/waitlyze-launch-f5d91441c7fe.webp`;
-  // The poster and showcase assets are fetched as regular no-cors images, so the
-  // preconnect must not request CORS credentials mode — a crossorigin preconnect
-  // opens a connection that image fetches cannot reuse, costing an extra
-  // DNS+TLS round trip on the LCP poster.
   preconnect(ASSET_BASE);
-  preload(heroPosterUrl, { as: "image", fetchPriority: "high" });
 
   const featuredTemplates = listTemplates().filter((template) =>
     ["saas", "form-beta-application", "form-nps-feedback"].includes(template.id),
@@ -343,8 +337,8 @@ export default async function LandingPage() {
             </a>
             <h1 id="hero-title">Build a form. Grow a waitlist.</h1>
             <p className="wl-hero-lede">
-              Collect feedback, applications and requests, or build an audience for your next
-              launch. Create, publish and review responses in one workspace.
+              Collect feedback, review applications, or grow your launch list with referrals.
+              Publish a hosted page or embed it on your site.
             </p>
             <div className="wl-hero-actions">
               <SignupButton className="wl-hero-primary">Start free</SignupButton>
@@ -352,23 +346,18 @@ export default async function LandingPage() {
             </div>
             <p className="wl-assurance">Free forever. No credit card required.</p>
           </div>
-          <div>
-            <HeroVideo
+          {/* <HeroVideo
               ariaLabel="Waitlyze waitlists and forms walkthrough"
-              poster={heroPosterUrl}
+              poster={`${LAUNCH_ASSET_BASE}/waitlyze-launch-f5d91441c7fe.webp`}
               src={`${LAUNCH_ASSET_BASE}/waitlyze-launch-cea8f3620539.mp4`}
               captionsSrc="/videos/waitlyze-launch.en.vtt"
-            />
-          </div>
+          /> */}
         </section>
 
         <section id="features" className="wl-section wl-features" aria-labelledby="features-title">
           <div className="wl-section-heading">
             <p className="wl-eyebrow">FORMS AND WAITLISTS</p>
-            <h2 id="features-title">Questions, signups and responses, all in one place.</h2>
-            <p>
-              Build a branded waitlist or form, collect responses and connect with your audience.
-            </p>
+            <h2 id="features-title">From your first question to your follow-up email.</h2>
           </div>
           <div className="wl-feature-grid">
             {featureCards.map((feature, index) => (
