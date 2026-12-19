@@ -6,9 +6,7 @@ import { arrivalEasing, easeKeyframes, easeRange, travelEasing } from "../motion
 
 /**
  * Scene 03 — AI Draft to Visual Studio (17.73s -> 28.06s, dur 10.33s)
- * Uses REAL 60fps capture: clip_03_ai_builder.mp4
- * VO: "Start with a sentence and let AI build your first draft — or pick a template and switch
- *      between a launch page, multi-step form, or one question at a time."
+ * Uses REAL 60fps capture clip_03_ai_builder.mp4 in pinned bottom-bleed framing.
  */
 export const Scene03AiBuilder: React.FC<{ localSec: number; fps: number }> = ({
   localSec,
@@ -17,20 +15,13 @@ export const Scene03AiBuilder: React.FC<{ localSec: number; fps: number }> = ({
   const f = localSec * fps;
   const winIn = easeRange(f, 0, 22, 0, 1, arrivalEasing);
 
-  // Focal camera choreography locked to the real AI panel -> live canvas & mode switch
   const camScale = easeKeyframes(
     f,
-    [0, 60, 240, 340, 580],
-    [1.02, 1.16, 1.14, 1.04, 1.08],
+    [0, 120, 320, 620],
+    [1.0, 1.04, 1.05, 1.07],
     travelEasing,
   );
-  const camPanY = easeKeyframes(
-    f,
-    [0, 60, 240, 340, 580],
-    [0, -16, -24, -12, -32],
-    travelEasing,
-  );
-  const subtleDrift = interpolate(f, [0, 620], [0, -10], {
+  const subtleDrift = interpolate(f, [0, 620], [0, -8], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -43,21 +34,23 @@ export const Scene03AiBuilder: React.FC<{ localSec: number; fps: number }> = ({
           left: 110,
           right: 110,
           top: 56,
+          bottom: 0,
           display: "flex",
           justifyContent: "center",
           opacity: winIn,
-          transform: `translate3d(0, ${(1 - winIn) * 32}px, 0)`,
+          transform: `translate3d(0, ${(1 - winIn) * 28}px, 0)`,
         }}
       >
         <RealVideoStage
           src="clip_03_ai_builder.mp4"
-          width={1520}
-          height={910}
+          width={1680}
+          height={1024}
           playbackRate={1.18}
           scale={camScale}
           originX="50%"
-          originY="22%"
-          panY={camPanY + subtleDrift}
+          originY="0%"
+          panY={subtleDrift}
+          bottomBleed
         />
       </div>
     </StudioBackdrop>

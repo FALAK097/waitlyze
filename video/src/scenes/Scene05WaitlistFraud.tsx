@@ -6,12 +6,8 @@ import { arrivalEasing, easeRange, travelEasing } from "../motion/easing";
 import { WL } from "../theme";
 
 /**
- * Scene 05 — Viral Waitlists, Verified Spots & Real Bot/Fraud Review (38.92s -> 50.11s, dur 11.19s)
- * Uses REAL 60fps clips:
- *  - clip_05a_waitlist_join.mp4 (real hosted waitlist -> real live queue spot + invite link confirmation)
- *  - clip_05b_fraud_exclude.mp4 (real Referral Review drawer excluding duplicate signup live)
- * VO: "Launching something new? Every real signup gets their live spot in line and a personal invite link —
- *      while built-in bot protection stops fake accounts before they steal referral spots."
+ * Scene 05 — Viral Waitlists, Verified Spots & Fraud Review (38.92s -> 50.11s, dur 11.19s)
+ * Pinned bottom-bleed stage transitioning cleanly from real waitlist confirmation to fraud review.
  */
 export const Scene05WaitlistFraud: React.FC<{ localSec: number; fps: number }> = ({
   localSec,
@@ -20,15 +16,14 @@ export const Scene05WaitlistFraud: React.FC<{ localSec: number; fps: number }> =
   const f = localSec * fps;
   const winIn = easeRange(f, 0, 22, 0, 1, arrivalEasing);
 
-  // Switch cleanly from public waitlist confirmation -> Fraud Review drawer at ~5.23s (f=314)
   const fraudStart = 314;
   const fraudPhase = easeRange(f, fraudStart, fraudStart + 30, 0, 1, travelEasing);
 
-  const joinZoom = interpolate(f, [0, fraudStart + 10], [1.04, 1.12], {
+  const joinZoom = interpolate(f, [0, fraudStart + 10], [1.02, 1.08], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const fraudZoom = interpolate(f, [fraudStart, 670], [1.02, 1.09], {
+  const fraudZoom = interpolate(f, [fraudStart, 670], [1.02, 1.08], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -41,18 +36,20 @@ export const Scene05WaitlistFraud: React.FC<{ localSec: number; fps: number }> =
           left: 110,
           right: 110,
           top: 56,
+          bottom: 0,
           display: "flex",
           justifyContent: "center",
           opacity: winIn,
-          transform: `translate3d(0, ${(1 - winIn) * 28}px, 0)`,
+          transform: `translate3d(0, ${(1 - winIn) * 24}px, 0)`,
         }}
       >
         <div
           style={{
-            width: 1520,
-            height: 910,
-            borderRadius: WL.radiusWindow,
-            border: `1px solid ${WL.border}`,
+            width: 1680,
+            height: 1024,
+            borderRadius: `${WL.radiusWindow}px ${WL.radiusWindow}px 0 0`,
+            border: "1px solid rgba(0, 0, 0, 0.08)",
+            borderBottom: "none",
             backgroundColor: WL.white,
             boxShadow: WL.shadowHero,
             overflow: "hidden",
@@ -63,12 +60,12 @@ export const Scene05WaitlistFraud: React.FC<{ localSec: number; fps: number }> =
             <div style={{ position: "absolute", inset: 0, opacity: 1 - fraudPhase }}>
               <RealVideoStage
                 src="clip_05a_waitlist_join.mp4"
-                width={1520}
-                height={910}
+                width={1680}
+                height={1024}
                 playbackRate={1.45}
                 scale={joinZoom}
                 originX="58%"
-                originY="28%"
+                originY="0%"
                 shadow="none"
                 style={{ border: "none", borderRadius: 0 }}
               />
@@ -82,17 +79,17 @@ export const Scene05WaitlistFraud: React.FC<{ localSec: number; fps: number }> =
                   position: "absolute",
                   inset: 0,
                   opacity: fraudPhase,
-                  transform: `translate3d(${(1 - fraudPhase) * 28}px, 0, 0)`,
+                  transform: `translate3d(${(1 - fraudPhase) * 24}px, 0, 0)`,
                 }}
               >
                 <RealVideoStage
                   src="clip_05b_fraud_exclude.mp4"
-                  width={1520}
-                  height={910}
+                  width={1680}
+                  height={1024}
                   playbackRate={1.36}
                   scale={fraudZoom}
-                  originX="88%"
-                  originY="12%"
+                  originX="82%"
+                  originY="0%"
                   shadow="none"
                   style={{ border: "none", borderRadius: 0 }}
                 />

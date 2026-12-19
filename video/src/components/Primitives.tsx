@@ -130,59 +130,8 @@ export const WaitlyzeWordmark: React.FC<{
 };
 
 /**
- * Waitlyze Semantic Status Pill
- */
-export const StatusPill: React.FC<{
-  label: string;
-  variant: "verified" | "warning" | "danger" | "neutral" | "lime";
-  dot?: boolean;
-  style?: React.CSSProperties;
-}> = ({ label, variant, dot = true, style }) => {
-  const palette = {
-    verified: { bg: WL.forestSoft, text: WL.forest, dot: WL.forest },
-    warning: { bg: WL.warningBg, text: WL.warning, dot: "#D97706" },
-    danger: { bg: WL.dangerBg, text: WL.danger, dot: WL.dangerSolid },
-    neutral: { bg: WL.inset, text: WL.textSecondary, dot: WL.textMuted },
-    lime: { bg: WL.lime, text: WL.ink, dot: WL.forest },
-  }[variant];
-
-  return (
-    <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 7,
-        padding: "6px 13px",
-        borderRadius: WL.radiusPill,
-        backgroundColor: palette.bg,
-        color: palette.text,
-        fontFamily: WL.fontSans,
-        fontSize: 14,
-        fontWeight: 600,
-        lineHeight: 1.1,
-        whiteSpace: "nowrap",
-        ...style,
-      }}
-    >
-      {dot && (
-        <span
-          style={{
-            width: 7,
-            height: 7,
-            borderRadius: 999,
-            backgroundColor: palette.dot,
-            flexShrink: 0,
-          }}
-        />
-      )}
-      <span>{label}</span>
-    </span>
-  );
-};
-
-/**
  * Editorial frame for 2x retina REAL Waitlyze product captures (video/public/captures-v2/).
- * Supports Stageshow pinned bottom bleed, focal zooms, and gentle camera pans.
+ * Uses pure hairline outline (rgba(0,0,0,0.08)) and layered shadow for clean modern depth.
  */
 export const RealCaptureFrame: React.FC<{
   src: string;
@@ -218,8 +167,8 @@ export const RealCaptureFrame: React.FC<{
       borderRadius: bottomBleed
         ? `${WL.radiusWindow}px ${WL.radiusWindow}px 0 0`
         : WL.radiusWindow,
-      border: `1px solid ${WL.border}`,
-      borderBottom: bottomBleed ? "none" : `1px solid ${WL.border}`,
+      border: "1px solid rgba(0, 0, 0, 0.08)",
+      borderBottom: bottomBleed ? "none" : "1px solid rgba(0, 0, 0, 0.08)",
       backgroundColor: WL.white,
       boxShadow: shadow,
       overflow: "hidden",
@@ -245,7 +194,7 @@ export const RealCaptureFrame: React.FC<{
 
 /**
  * Editorial stage for REAL 60fps Waitlyze live video recordings (video/public/captures-v2/*.mp4).
- * Supports Stageshow camera focal zoom, pan, pinned bottom bleed, and playbackRate scaling.
+ * Uses pure hairline outline (rgba(0,0,0,0.08)) and layered shadow with focal zoom & pan.
  */
 export const RealVideoStage: React.FC<{
   src: string;
@@ -287,8 +236,8 @@ export const RealVideoStage: React.FC<{
       borderRadius: bottomBleed
         ? `${WL.radiusWindow}px ${WL.radiusWindow}px 0 0`
         : WL.radiusWindow,
-      border: `1px solid ${WL.border}`,
-      borderBottom: bottomBleed ? "none" : `1px solid ${WL.border}`,
+      border: "1px solid rgba(0, 0, 0, 0.08)",
+      borderBottom: bottomBleed ? "none" : "1px solid rgba(0, 0, 0, 0.08)",
       backgroundColor: WL.white,
       boxShadow: shadow,
       overflow: "hidden",
@@ -314,66 +263,3 @@ export const RealVideoStage: React.FC<{
     {children}
   </div>
 );
-
-/**
- * Tactile Stageshow keycap pill for subtle keyboard cue moments
- */
-export const KeycapBadge: React.FC<{
-  keys: string[];
-  label?: string;
-  opacity?: number;
-}> = ({ keys, label, opacity = 1 }) => {
-  if (opacity <= 0.01) return null;
-  return (
-    <div
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 8,
-        padding: "8px 14px",
-        borderRadius: 12,
-        backgroundColor: "rgba(255, 255, 255, 0.96)",
-        border: `1px solid ${WL.border}`,
-        boxShadow: WL.shadowSatellite,
-        opacity,
-      }}
-    >
-      {keys.map((k) => (
-        <span
-          key={k}
-          style={{
-            minWidth: 28,
-            height: 28,
-            padding: "0 8px",
-            borderRadius: 7,
-            backgroundColor: WL.inset,
-            border: `1px solid ${WL.borderControl}`,
-            boxShadow: "0 2px 0 #D4D7D9",
-            fontFamily: WL.fontMono,
-            fontSize: 13.5,
-            fontWeight: 700,
-            color: WL.ink,
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          {k}
-        </span>
-      ))}
-      {label && (
-        <span
-          style={{
-            fontFamily: WL.fontSans,
-            fontSize: 13.5,
-            fontWeight: 600,
-            color: WL.textSecondary,
-            marginLeft: 2,
-          }}
-        >
-          {label}
-        </span>
-      )}
-    </div>
-  );
-};

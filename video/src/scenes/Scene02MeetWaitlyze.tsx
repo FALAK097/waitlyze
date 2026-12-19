@@ -74,21 +74,21 @@ export const Scene02MeetWaitlyze: React.FC<{ localSec: number; fps: number }> = 
             position: "absolute",
             left: 110,
             right: 110,
-            top: 76,
+            top: 56,
             bottom: 0,
             display: "flex",
             justifyContent: "center",
             opacity: revealUi,
-            transform: `translate3d(0, ${(1 - revealUi) * 64}px, 0)`,
+            transform: `translate3d(0, ${(1 - revealUi) * 48}px, 0)`,
           }}
         >
           <RealCaptureFrame
             src="still_02_projects_overview.png"
-            width={1700}
-            height={1020}
+            width={1680}
+            height={1024}
             scale={uiScale}
             originX="50%"
-            originY="12%"
+            originY="0%"
             bottomBleed
           />
         </div>

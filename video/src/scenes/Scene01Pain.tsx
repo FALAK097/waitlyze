@@ -7,28 +7,25 @@ import { WL } from "../theme";
 
 /**
  * Scene 01 — Cold Open: The Audience Tax & Frankenstack (0.00s -> 11.05s)
- * Pure dark editorial stage with authentic existing tool icons (video/public/icons/)
- * and bold kinetic typography highlighting real user pain points — zero jargon, zero fake Waitlyze UI.
+ * Minimal dark editorial stage with clean glass surfaces, layered shadows,
+ * balanced symmetric staggers, and zero decorative eyebrows or warning pills.
  */
 export const Scene01Pain: React.FC<{ localSec: number; fps: number }> = ({ localSec, fps }) => {
   const f = localSec * fps;
 
-  // Beat 1: Tool stack cards arrive with VO ("One tool for your waitlist. Another for forms and surveys.")
-  const c1 = easeRange(f, 12, 36, 0, 1, arrivalEasing);
-  const c2 = easeRange(f, 52, 78, 0, 1, arrivalEasing);
-  const c3 = easeRange(f, 134, 160, 0, 1, arrivalEasing);
-  const c4 = easeRange(f, 168, 194, 0, 1, arrivalEasing);
+  // Beat 1: All 4 tool cards settle quickly and symmetrically (100-130ms apart)
+  const headIn = easeRange(f, 8, 28, 0, 1, arrivalEasing);
+  const c1 = easeRange(f, 12, 32, 0, 1, arrivalEasing);
+  const c2 = easeRange(f, 20, 40, 0, 1, arrivalEasing);
+  const c3 = easeRange(f, 28, 48, 0, 1, arrivalEasing);
+  const c4 = easeRange(f, 36, 56, 0, 1, arrivalEasing);
 
-  // Stack shifts slightly up/fades back when the viral wall hits at 4.40s ("Then a post takes off —")
-  const wallPhase = easeRange(f, 264, 294, 0, 1, travelEasing);
+  // Beat 2 transition when a viral post hits (~4.3s)
+  const wallPhase = easeRange(f, 258, 288, 0, 1, travelEasing);
+  const lockCard = easeRange(f, 300, 328, 0, 1, arrivalEasing);
+  const floodCard = easeRange(f, 314, 342, 0, 1, arrivalEasing);
 
-  // Beat 2: Paywall lock at 6.06s ("and your form locks at a hundred responses")
-  const lockCard = easeRange(f, 340, 368, 0, 1, arrivalEasing);
-
-  // Beat 3: Fake signups flood ("while fake signups flood your list.")
-  const floodCard = easeRange(f, 456, 488, 0, 1, arrivalEasing);
-
-  // Subtle fade/compress right at end for sharp cut to alabaster Scene 02
+  // Subtle compress at cut into clean Scene 02
   const endDip = easeRange(f, 636, 660, 1, 0, travelEasing);
 
   const toolCards = [
@@ -57,8 +54,21 @@ export const Scene01Pain: React.FC<{ localSec: number; fps: number }> = ({ local
       icon: "icons/zapier.png",
       role: "Glue & exports",
       cost: "$29 / mo",
-      note: "Broken syncs",
+      note: "Manual syncs",
       p: c4,
+    },
+  ];
+
+  const wallCards = [
+    {
+      title: "This form is closed.",
+      body: "Upgrade your plan to keep collecting new submissions.",
+      p: lockCard,
+    },
+    {
+      title: "Burner accounts took the top spots.",
+      body: "Real customers wait in line while bots game your referral links.",
+      p: floodCard,
     },
   ];
 
@@ -72,11 +82,11 @@ export const Scene01Pain: React.FC<{ localSec: number; fps: number }> = ({ local
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          padding: "0 120px 72px",
+          padding: "0 120px 64px",
           opacity: endDip,
         }}
       >
-        {/* Part A: The duct-taped multi-tool stack */}
+        {/* Part A: Multi-tool stack */}
         {wallPhase < 0.99 && (
           <div
             style={{
@@ -88,23 +98,9 @@ export const Scene01Pain: React.FC<{ localSec: number; fps: number }> = ({ local
               justifyContent: "center",
               paddingBottom: 60,
               opacity: 1 - wallPhase,
-              transform: `translate3d(0, ${-wallPhase * 34}px, 0) scale(${(1 - wallPhase * 0.04).toFixed(4)})`,
+              transform: `translate3d(0, ${-wallPhase * 32}px, 0) scale(${(1 - wallPhase * 0.03).toFixed(4)})`,
             }}
           >
-            <div
-              style={{
-                fontFamily: WL.fontMono,
-                fontSize: 13.5,
-                fontWeight: 600,
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-                color: "rgba(198, 254, 30, 0.85)",
-                marginBottom: 18,
-                opacity: c1,
-              }}
-            >
-              EVERY LAUNCH STARTS THE SAME WAY
-            </div>
             <div
               style={{
                 fontFamily: WL.fontDisplay,
@@ -114,7 +110,8 @@ export const Scene01Pain: React.FC<{ localSec: number; fps: number }> = ({ local
                 color: "#FFFFFF",
                 marginBottom: 42,
                 textAlign: "center",
-                opacity: c1,
+                opacity: headIn,
+                transform: `translate3d(0, ${(1 - headIn) * 18}px, 0)`,
               }}
             >
               Four subscriptions just to talk to your audience.
@@ -132,17 +129,24 @@ export const Scene01Pain: React.FC<{ localSec: number; fps: number }> = ({ local
                   key={item.role}
                   style={{
                     opacity: item.p,
-                    transform: `translate3d(0, ${(1 - item.p) * 26}px, 0)`,
+                    transform: `translate3d(0, ${(1 - item.p) * 20}px, 0)`,
                     padding: "24px 24px 22px",
                     borderRadius: 16,
-                    backgroundColor: "rgba(255, 255, 255, 0.045)",
-                    border: "1px solid rgba(255, 255, 255, 0.11)",
+                    backgroundColor: "rgba(255, 255, 255, 0.05)",
+                    border: "1px solid rgba(255, 255, 255, 0.08)",
+                    boxShadow: "0 18px 40px -24px rgba(0, 0, 0, 0.55)",
                     display: "flex",
                     flexDirection: "column",
                     gap: 18,
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
                     <div
                       style={{
                         width: 44,
@@ -164,8 +168,9 @@ export const Scene01Pain: React.FC<{ localSec: number; fps: number }> = ({ local
                       style={{
                         fontFamily: WL.fontMono,
                         fontSize: 15,
-                        fontWeight: 700,
-                        color: "rgba(255, 255, 255, 0.72)",
+                        fontWeight: 600,
+                        color: "rgba(255, 255, 255, 0.76)",
+                        fontVariantNumeric: "tabular-nums",
                       }}
                     >
                       {item.cost}
@@ -200,7 +205,7 @@ export const Scene01Pain: React.FC<{ localSec: number; fps: number }> = ({ local
           </div>
         )}
 
-        {/* Part B: The two walls that break a viral post */}
+        {/* Part B: Clean paired breakdown when a viral post hits */}
         {wallPhase > 0.01 && (
           <div
             style={{
@@ -212,7 +217,7 @@ export const Scene01Pain: React.FC<{ localSec: number; fps: number }> = ({ local
               justifyContent: "center",
               paddingBottom: 56,
               opacity: wallPhase,
-              gap: 32,
+              gap: 36,
             }}
           >
             <div
@@ -223,142 +228,54 @@ export const Scene01Pain: React.FC<{ localSec: number; fps: number }> = ({ local
                 letterSpacing: "-0.04em",
                 color: "#FFFFFF",
                 textAlign: "center",
-                transform: `translate3d(0, ${(1 - wallPhase) * 20}px, 0)`,
+                transform: `translate3d(0, ${(1 - wallPhase) * 18}px, 0)`,
               }}
             >
               Then one post takes off.
             </div>
 
-            <div style={{ display: "flex", gap: 28 }}>
-              {/* Wall 1: Form locked at 100 responses */}
-              <div
-                style={{
-                  width: 540,
-                  padding: "34px 36px",
-                  borderRadius: 18,
-                  backgroundColor: "rgba(229, 57, 77, 0.09)",
-                  border: "1px solid rgba(229, 57, 77, 0.34)",
-                  opacity: lockCard,
-                  transform: `translate3d(0, ${(1 - lockCard) * 24}px, 0)`,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 14,
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <span
-                    style={{
-                      fontFamily: WL.fontMono,
-                      fontSize: 13,
-                      fontWeight: 700,
-                      letterSpacing: "0.08em",
-                      color: "#FCA5A5",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    RESPONSE LIMIT REACHED
-                  </span>
-                  <span
-                    style={{
-                      padding: "4px 11px",
-                      borderRadius: 999,
-                      backgroundColor: "rgba(229, 57, 77, 0.22)",
-                      color: "#FECACA",
-                      fontFamily: WL.fontMono,
-                      fontSize: 13,
-                      fontWeight: 700,
-                    }}
-                  >
-                    100 / 100
-                  </span>
-                </div>
+            <div style={{ display: "flex", gap: 24 }}>
+              {wallCards.map((card) => (
                 <div
+                  key={card.title}
                   style={{
-                    fontFamily: WL.fontDisplay,
-                    fontSize: 32,
-                    fontWeight: 700,
-                    letterSpacing: "-0.03em",
-                    color: "#FFFFFF",
+                    width: 520,
+                    padding: "32px 34px",
+                    borderRadius: 18,
+                    backgroundColor: "rgba(255, 255, 255, 0.055)",
+                    border: "1px solid rgba(255, 255, 255, 0.09)",
+                    boxShadow: "0 24px 48px -28px rgba(0, 0, 0, 0.6)",
+                    opacity: card.p,
+                    transform: `translate3d(0, ${(1 - card.p) * 18}px, 0)`,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 10,
                   }}
                 >
-                  This form is closed.
-                </div>
-                <div
-                  style={{
-                    fontFamily: WL.fontSans,
-                    fontSize: 17,
-                    color: "rgba(255, 255, 255, 0.68)",
-                    lineHeight: 1.45,
-                  }}
-                >
-                  Upgrade your plan to keep collecting new submissions.
-                </div>
-              </div>
-
-              {/* Wall 2: Fake signups flood your list */}
-              <div
-                style={{
-                  width: 540,
-                  padding: "34px 36px",
-                  borderRadius: 18,
-                  backgroundColor: "rgba(245, 158, 11, 0.08)",
-                  border: "1px solid rgba(245, 158, 11, 0.32)",
-                  opacity: floodCard,
-                  transform: `translate3d(0, ${(1 - floodCard) * 24}px, 0)`,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 14,
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <span
+                  <div
                     style={{
-                      fontFamily: WL.fontMono,
-                      fontSize: 13,
+                      fontFamily: WL.fontDisplay,
+                      fontSize: 30,
                       fontWeight: 700,
-                      letterSpacing: "0.08em",
-                      color: "#FCD34D",
-                      textTransform: "uppercase",
+                      letterSpacing: "-0.03em",
+                      color: "#FFFFFF",
+                      lineHeight: 1.2,
                     }}
                   >
-                    WAITLIST INTEGRITY
-                  </span>
-                  <span
+                    {card.title}
+                  </div>
+                  <div
                     style={{
-                      padding: "4px 11px",
-                      borderRadius: 999,
-                      backgroundColor: "rgba(245, 158, 11, 0.2)",
-                      color: "#FDE68A",
-                      fontFamily: WL.fontMono,
-                      fontSize: 13,
-                      fontWeight: 700,
+                      fontFamily: WL.fontSans,
+                      fontSize: 17,
+                      color: "rgba(255, 255, 255, 0.68)",
+                      lineHeight: 1.48,
                     }}
                   >
-                    187 FAKE
-                  </span>
+                    {card.body}
+                  </div>
                 </div>
-                <div
-                  style={{
-                    fontFamily: WL.fontDisplay,
-                    fontSize: 32,
-                    fontWeight: 700,
-                    letterSpacing: "-0.03em",
-                    color: "#FFFFFF",
-                  }}
-                >
-                  Burner accounts took the top spots.
-                </div>
-                <div
-                  style={{
-                    fontFamily: WL.fontSans,
-                    fontSize: 17,
-                    color: "rgba(255, 255, 255, 0.68)",
-                    lineHeight: 1.45,
-                  }}
-                >
-                  Real customers wait in line while bots game your referral links.
-                </div>
-              </div>
+              ))}
             </div>
           </div>
         )}

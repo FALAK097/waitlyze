@@ -15,8 +15,8 @@ The nested workspace pins render dependencies separately and permits the esbuild
 
 The film uses the canonical `https://assets.waitlyze.com/launch/` CDN, independent of user-upload storage environment overrides.
 
-- Film: `waitlyze-launch-1f79c588a9d9.mp4` (49,356,608 bytes).
-- Poster: `waitlyze-launch-202bf64a46f0.webp` (73,306 bytes).
+- Film: `waitlyze-launch-cea8f3620539.mp4` (54,995,546 bytes).
+- Poster: `waitlyze-launch-f5d91441c7fe.webp` (74,716 bytes).
 - Filenames contain the first 12 characters of the SHA-256 digest. Upload changed bytes under new names and update the page URLs together.
 - R2 content types: `video/mp4` and `image/webp`. Both use `Cache-Control: public, max-age=31536000, immutable`.
 - Cloudflare cache rule set `e449f0068ead4fc9ae3b90891face975` covers only `assets.waitlyze.com` paths starting `/launch/waitlyze-launch-`, with a one-year edge TTL and zero TTL for 400–599 responses. Repeated full GETs returned cache HIT during delivery verification.
