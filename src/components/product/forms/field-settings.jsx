@@ -27,7 +27,14 @@ function Choices({ field, update, isForm }) {
     const optionKeys = retained.map((old, i) =>
       old >= 0 ? keys[old] : !retained.includes(i) && keys[i] ? keys[i] : uid(),
     );
+    const renamedDefault = (value) =>
+      renamed ? options[field.options.indexOf(value)] : options.includes(value) ? value : undefined;
     update({
+      defaultValue: Array.isArray(field.defaultValue)
+        ? field.defaultValue.map(renamedDefault).filter((v) => v !== undefined)
+        : typeof field.defaultValue === "string"
+          ? renamedDefault(field.defaultValue)
+          : field.defaultValue,
       options,
       optionKeys,
       capacities: field.capacities
@@ -134,7 +141,7 @@ function Choices({ field, update, isForm }) {
     </>
   );
 }
-export function FieldSettings({ field, update, isForm }) {
+function SpecificFieldSettings({ field, update, isForm }) {
   const rules = field.validation || {};
   const change = (patch) => update({ validation: { ...rules, ...patch } });
   const number = (label, key, value, save) => (
@@ -443,5 +450,86 @@ export function FieldSettings({ field, update, isForm }) {
         />
       </div>
     </Disclosure>
+  );
+}
+
+export function FieldSettings(props) {
+  const { field, update } = props;
+  const supported = [
+    "text",
+    "textarea",
+    "number",
+    "email",
+    "url",
+    "phone",
+    "select",
+    "multiselect",
+    "checkbox",
+    "rating",
+    "nps",
+    "scale",
+  ].includes(field.type);
+  let control = null;
+  if (supported) {
+    if (field.type === "select")
+      control = (
+        <SelectField
+          label="Default answer"
+          value={field.defaultValue || ""}
+          options={[
+            { id: "", label: "No default" },
+            ...field.options.map((value) => ({ id: value, label: value })),
+          ]}
+          onChange={(defaultValue) => update({ defaultValue: defaultValue || undefined })}
+        />
+      );
+    else if (field.type === "multiselect")
+      control = (
+        <fieldset className="grid gap-2">
+          <legend className="text-caption">Default selections</legend>
+          {field.options.map((option) => (
+            <Toggle
+              key={option}
+              label={option}
+              checked={Array.isArray(field.defaultValue) && field.defaultValue.includes(option)}
+              onChange={(checked) => {
+                const current = Array.isArray(field.defaultValue) ? field.defaultValue : [];
+                update({
+                  defaultValue: checked
+                    ? [...current, option]
+                    : current.filter((v) => v !== option),
+                });
+              }}
+            />
+          ))}
+        </fieldset>
+      );
+    else if (field.type === "checkbox")
+      control = (
+        <Toggle
+          label="Checked by default"
+          checked={field.defaultValue === true}
+          onChange={(defaultValue) => update({ defaultValue })}
+        />
+      );
+    else {
+      const numeric = ["number", "rating", "nps", "scale"].includes(field.type);
+      control = (
+        <Field
+          label="Default answer"
+          type={numeric ? "number" : "text"}
+          value={field.defaultValue ?? ""}
+          onChange={(value) =>
+            update({ defaultValue: value === "" ? undefined : numeric ? Number(value) : value })
+          }
+        />
+      );
+    }
+  }
+  return (
+    <div className="grid gap-3">
+      {control}
+      <SpecificFieldSettings {...props} />
+    </div>
   );
 }

@@ -1,5 +1,8 @@
 ## Unreleased
 
+- **Useful question defaults.** Start supported questions with editable defaults while preserving saved answers and values supplied by form links.
+- **Complete API CSV exports.** Download custom answers and calculated values alongside subscriber details, including readable matrix responses.
+
 - **More capable form logic.** Combine nested AND/OR conditions, require answers conditionally, and create named numeric or text calculations.
 - **More precise questions.** Add separate email questions, limit checkbox selections and uploads, and configure specific date boundaries and exclusions.
 - **Safer AI editing.** Discover supported properties and templates, preview targeted edits, recover from revision conflicts, and clone or import private drafts through MCP.

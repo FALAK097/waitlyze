@@ -1053,6 +1053,7 @@ export async function listSubscribersOp({
   sortOrder = "desc",
   limit = 25,
   offset = 0,
+  includeAnswers = false,
 }) {
   const visibility = await audienceVisibility(prisma, waitlist.workspaceId);
   const visibleOnly = !visibility.unrestricted;
@@ -1074,6 +1075,7 @@ export async function listSubscribersOp({
   };
 
   const selectFields = {
+    ...(includeAnswers ? { customFields: true } : {}),
     id: true,
     email: true,
     phone: true,
@@ -1178,6 +1180,7 @@ export async function listSubscribersOp({
   return {
     total,
     items: subscribers.map((s) => ({
+      ...(includeAnswers ? { customFields: s.customFields } : {}),
       id: s.id,
       email: s.email,
       phone: s.phone,

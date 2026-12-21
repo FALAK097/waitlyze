@@ -9,12 +9,11 @@ import {
   v1Json,
 } from "@/lib/api/v1-auth.mjs";
 import { mapOpError } from "@/lib/api/v1-errors.mjs";
+import { csvCell, buildExportRow } from "@/lib/audience-query.mjs";
+import prisma from "@/lib/prisma.js";
+import { templateSnapshotSchema, sanitizeLegacySnapshotForRead } from "@/lib/templates/catalog.mjs";
 
-function escapeCsvCell(value) {
-  const str = String(value ?? "");
-  const formulaSafe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
-  return `"${formulaSafe.replaceAll('"', '""')}"`;
-}
+const escapeCsvCell = csvCell;
 
 export function OPTIONS() {
   return v1CorsResponse();
@@ -30,6 +29,8 @@ export async function GET(request, { params }) {
     id: true,
     workspaceId: true,
     publicSlug: true,
+    templateSnapshot: true,
+    publishedRevision: true,
     showReferrals: true,
   });
   if (check.error) return check.error;
@@ -45,6 +46,7 @@ export async function GET(request, { params }) {
   try {
     const result = await listSubscribersOp({
       waitlist: check.waitlist,
+      includeAnswers: format === "csv",
       status,
       limit,
       offset,
@@ -53,6 +55,27 @@ export async function GET(request, { params }) {
     });
 
     if (format === "csv") {
+      const publication = check.waitlist.publishedRevision
+        ? await prisma.waitListPublicationRevision.findUnique({
+            where: {
+              waitListId_revision: { waitListId: id, revision: check.waitlist.publishedRevision },
+            },
+            select: { snapshot: true },
+          })
+        : null;
+      const definitions = new Map();
+      for (const snapshot of [publication?.snapshot, check.waitlist.templateSnapshot]) {
+        const parsed = templateSnapshotSchema.safeParse(sanitizeLegacySnapshotForRead(snapshot));
+        if (!parsed.success) continue;
+        for (const field of parsed.data.form.customFields)
+          if (!["hidden", "statement"].includes(field.type) && !definitions.has(field.id))
+            definitions.set(field.id, field.label);
+        for (const calculation of parsed.data.form.calculations)
+          if (!definitions.has("calc." + calculation.id))
+            definitions.set("calc." + calculation.id, calculation.label);
+      }
+      const questionKeys = [...definitions.keys()].map((key) => "cf:" + key);
+
       const headers = [
         "id",
         "email",
@@ -71,31 +94,33 @@ export async function GET(request, { params }) {
         "utmMedium",
         "utmCampaign",
         "createdAt",
+        ...[...definitions.values()].map((label) => "Question: " + label),
       ];
       const rows = [
-        headers.join(","),
-        ...result.items.map((item) =>
-          [
-            item.id,
-            item.email,
-            item.phone || "",
-            item.referralCode || "",
-            item.position ?? "",
-            item.points ?? 0,
-            item.referralCount ?? 0,
-            item.isVerified ? "true" : "false",
-            item.verifiedAt ? new Date(item.verifiedAt).toISOString() : "",
-            item.marketingConsent ? "true" : "false",
-            item.country || "",
-            item.city || "",
-            item.device || "",
-            item.utmSource || "",
-            item.utmMedium || "",
-            item.utmCampaign || "",
-            item.createdAt ? new Date(item.createdAt).toISOString() : "",
-          ]
-            .map(escapeCsvCell)
-            .join(","),
+        headers.map(csvCell).join(","),
+        ...result.items.map(
+          (item) =>
+            [
+              item.id,
+              item.email,
+              item.phone || "",
+              item.referralCode || "",
+              item.position ?? "",
+              item.points ?? 0,
+              item.referralCount ?? 0,
+              item.isVerified ? "true" : "false",
+              item.verifiedAt ? new Date(item.verifiedAt).toISOString() : "",
+              item.marketingConsent ? "true" : "false",
+              item.country || "",
+              item.city || "",
+              item.device || "",
+              item.utmSource || "",
+              item.utmMedium || "",
+              item.utmCampaign || "",
+              item.createdAt ? new Date(item.createdAt).toISOString() : "",
+            ]
+              .map(escapeCsvCell)
+              .join(",") + (questionKeys.length ? "," + buildExportRow(item, questionKeys) : ""),
         ),
       ];
       const slug = check.waitlist.publicSlug || check.waitlist.id;

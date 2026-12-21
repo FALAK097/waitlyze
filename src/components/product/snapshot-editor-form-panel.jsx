@@ -461,6 +461,7 @@ export function FormPanel({
                   onChange={(nextType) => {
                     const patch = {
                       type: nextType,
+                      defaultValue: nextType === field.type ? field.defaultValue : undefined,
                       ...(nextType === "matrix"
                         ? {
                             matrixRows: field.matrixRows || [

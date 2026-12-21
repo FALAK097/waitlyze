@@ -316,6 +316,14 @@ export const customFieldSchema = z.strictObject({
   ]),
   required: z.boolean().default(false),
   placeholder: text(140).default(""),
+  defaultValue: z
+    .union([
+      z.string().max(10000),
+      z.number().finite(),
+      z.boolean(),
+      z.array(z.string().max(100)).max(40),
+    ])
+    .optional(),
   options: z.array(text(100)).max(40).default([]),
   matrixRows: z
     .array(z.strictObject({ id: z.string().regex(/^[a-z0-9-]{1,40}$/i), label: text(140) }))
@@ -610,6 +618,29 @@ export const templateFormSchema = z
           path: ["customFields", index, "id"],
         });
       ids.add(field.id.toLowerCase());
+      if (field.defaultValue !== undefined) {
+        const value = field.defaultValue;
+        const valid =
+          field.type === "select"
+            ? typeof value === "string" && field.options.includes(value)
+            : field.type === "multiselect"
+              ? Array.isArray(value) &&
+                new Set(value).size === value.length &&
+                value.every((v) => field.options.includes(v))
+              : field.type === "checkbox"
+                ? typeof value === "boolean"
+                : ["number", "rating", "nps", "scale"].includes(field.type)
+                  ? typeof value === "number"
+                  : ["text", "textarea", "email", "phone", "url"].includes(field.type) &&
+                    typeof value === "string";
+        if (!valid)
+          ctx.addIssue({
+            code: "custom",
+            message: "Choose a default answer supported by this question.",
+            path: ["customFields", index, "defaultValue"],
+          });
+      }
+
       if (
         field.type === "matrix" &&
         (!field.matrixRows?.length ||

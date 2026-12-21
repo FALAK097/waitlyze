@@ -32,6 +32,7 @@ import {
 } from "@/lib/campaigns/form-rules.mjs";
 import { describeRule } from "@/lib/campaigns/logic-review.mjs";
 import { recallText } from "@/lib/forms/answer-recall.mjs";
+import { questionDefaults } from "@/lib/forms/defaults.mjs";
 import { focusField } from "@/lib/forms/focus-field.js";
 import { orderFieldOptions } from "@/lib/forms/option-order.mjs";
 import { cn } from "@/lib/utils";
@@ -502,7 +503,11 @@ function SignupFormInner({
   const [email, setEmail] = useState(initialDraft?.email || "");
   const [phone, setPhone] = useState(initialDraft?.phone || "");
   const [marketingConsent, setMarketingConsent] = useState(false);
-  const [answers, setAnswers] = useState(initialDraft?.answers || {});
+  const [storedAnswers, setAnswers] = useState(initialDraft?.answers || {});
+  const answers = useMemo(
+    () => questionDefaults(formConfig, storedAnswers),
+    [formConfig, storedAnswers],
+  );
   const [step, setStep] = useState(initialDraft?.step ?? 0);
   const pendingSave = useRef(null);
   const [resetKey, setResetKey] = useState(0);
