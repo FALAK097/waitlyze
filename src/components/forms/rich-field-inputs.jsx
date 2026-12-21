@@ -41,6 +41,7 @@ import { addressCountries } from "@/lib/forms/field-validation.mjs";
 import { acceptsUpload } from "@/lib/forms/upload-types.mjs";
 import { cn } from "@/lib/utils";
 
+import { MatrixInput } from "./matrix-input";
 import { RepeatingGroup } from "./repeating-group";
 
 const SAFE_URL_RE = /^(?:https?:\/\/|\/(?!\/))/i;
@@ -1218,6 +1219,18 @@ function FieldBody({
       </div>
     );
   }
+
+  if (field.type === "matrix")
+    return (
+      <MatrixInput
+        id={baseId}
+        field={field}
+        value={value}
+        onChange={onChange}
+        error={error}
+        describedBy={errorId}
+      />
+    );
 
   const labelEl = (
     <div className="grid gap-0.5 text-left">

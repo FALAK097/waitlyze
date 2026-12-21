@@ -5,7 +5,11 @@ export function recallSources(form, targetId) {
   const sources = [];
   for (const field of fields) {
     if (field.id === targetId) break;
-    if (["statement", "hidden", "file", "group", "address", "daterange"].includes(field.type))
+    if (
+      ["statement", "hidden", "file", "group", "address", "daterange", "matrix"].includes(
+        field.type,
+      )
+    )
       continue;
     sources.push({ id: "answer." + field.id, label: field.label || field.id });
   }

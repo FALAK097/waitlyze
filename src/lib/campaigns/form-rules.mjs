@@ -553,6 +553,41 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
 
     let value = entry.value;
     let parts;
+    if (field.type === "matrix") {
+      const input = value == null || value === "" ? {} : value;
+      if (
+        !input ||
+        typeof input !== "object" ||
+        Array.isArray(input) ||
+        Object.keys(input).some((key) => !field.matrixRows.some((r) => r.id === key))
+      )
+        return reject(field, "Check the matrix answers.");
+      const parts = {};
+      for (const row of field.matrixRows) {
+        const selected = input[row.id] ?? [];
+        if (
+          !Array.isArray(selected) ||
+          selected.length > (field.matrixMultiple ? field.options.length : 1) ||
+          new Set(selected).size !== selected.length ||
+          selected.some((v) => !field.options.includes(v))
+        )
+          return reject(field, `Check “${row.label}”.`);
+        if ((logic.requiredOverrides.get(field.id) ?? field.required) && !selected.length)
+          return reject(field, `Answer “${row.label}”.`);
+        parts[row.id] = selected;
+      }
+      answers.push({
+        id: field.id,
+        label: field.label,
+        type: field.type,
+        parts,
+        value: field.matrixRows
+          .filter((r) => parts[r.id].length)
+          .map((r) => r.label + ": " + parts[r.id].join(", "))
+          .join("; "),
+      });
+      continue;
+    }
     if (field.type === "group") {
       const { columns, minRows, maxRows } = field.group;
       const rows = value === "" ? [] : (value ?? []);

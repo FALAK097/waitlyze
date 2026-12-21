@@ -146,6 +146,36 @@ export function FieldSettings({ field, update, isForm }) {
       onChange={(raw) => save({ [key]: raw === "" ? undefined : Number(raw) })}
     />
   );
+  if (field.type === "matrix")
+    return (
+      <div className="grid gap-3">
+        <Choices field={field} update={update} isForm={false} />
+        <OptionList
+          options={(field.matrixRows || []).map((r) => r.label)}
+          commitOnBlur
+          minOptions={1}
+          maxOptions={20}
+          onChange={(labels) =>
+            update({
+              matrixRows: labels.map((label, index) => ({
+                id:
+                  field.matrixRows?.find((r) => r.label === label)?.id ||
+                  (labels.length === field.matrixRows?.length
+                    ? field.matrixRows?.[index]?.id
+                    : undefined) ||
+                  uid(),
+                label,
+              })),
+            })
+          }
+        />
+        <Toggle
+          label="Allow multiple answers per row"
+          checked={field.matrixMultiple || false}
+          onChange={(matrixMultiple) => update({ matrixMultiple })}
+        />
+      </div>
+    );
   if (field.type === "file")
     return (
       <div className="grid gap-3">

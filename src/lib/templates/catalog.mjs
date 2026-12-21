@@ -295,6 +295,7 @@ export const customFieldSchema = z.strictObject({
     "number",
     "select",
     "multiselect",
+    "matrix",
     "checkbox",
     "consent",
     "rating",
@@ -316,6 +317,12 @@ export const customFieldSchema = z.strictObject({
   required: z.boolean().default(false),
   placeholder: text(140).default(""),
   options: z.array(text(100)).max(40).default([]),
+  matrixRows: z
+    .array(z.strictObject({ id: z.string().regex(/^[a-z0-9-]{1,40}$/i), label: text(140) }))
+    .min(1)
+    .max(20)
+    .optional(),
+  matrixMultiple: z.boolean().optional(),
   allowOther: z.boolean().optional(),
   otherLabel: text(40).optional(),
   randomizeOptions: z.boolean().optional(),
@@ -603,6 +610,17 @@ export const templateFormSchema = z
           path: ["customFields", index, "id"],
         });
       ids.add(field.id.toLowerCase());
+      if (
+        field.type === "matrix" &&
+        (!field.matrixRows?.length ||
+          field.options.length < 2 ||
+          new Set(field.matrixRows.map((r) => r.id)).size !== field.matrixRows.length)
+      )
+        ctx.addIssue({
+          code: "custom",
+          message: "A matrix needs unique rows and at least two choices.",
+          path: ["customFields", index],
+        });
       if (
         (field.minSelections ?? 0) > (field.maxSelections ?? 40) ||
         (field.minFiles ?? 0) > (field.maxFiles ?? 1)

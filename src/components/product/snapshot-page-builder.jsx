@@ -702,6 +702,14 @@ export function SnapshotPageBuilder({
           label: "New question",
           dateLimit: ["date", "time", "daterange"].includes(type) ? "future" : undefined,
           type,
+          ...(type === "matrix"
+            ? {
+                matrixRows: [
+                  { id: "row-1", label: "First statement" },
+                  { id: "row-2", label: "Second statement" },
+                ],
+              }
+            : {}),
           required: false,
           description: "",
           placeholder: "",
@@ -728,6 +736,7 @@ export function SnapshotPageBuilder({
                 ? { min: 0, max: 10 }
                 : {}),
         };
+        if (type === "matrix") field.options = ["Disagree", "Neutral", "Agree"];
         updateRoot("form", { customFields: [...fields, field] });
         selectQuestion(id);
       }}

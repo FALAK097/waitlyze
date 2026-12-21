@@ -142,3 +142,11 @@ Payments remain deferred. No issue is closed merely because an implementation fi
 - Live answer insights included all 2,601 synthetic eligible responses with the expected rating average.
 - Lint, formatting and diff checks passed. Local production build remains skipped at the user's request.
 - The broader checklist above remains open. No issue has been closed based solely on this batch.
+
+### Matrix checkpoint
+
+- Required single-choice and multi-choice rows validate server-side; unexpected rows/options are rejected.
+- Corrections preserve structured row IDs; CSV contains readable row/choice summaries.
+- Live MCP insights return a separate distribution for each row, with independent counts.
+- Browser interaction at 1280px and 390px preserves selections. The table scrolls inside its container; the 390px page has no horizontal overflow.
+- Signature, content/layout, localization and other checklist items remain open.

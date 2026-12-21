@@ -42,6 +42,7 @@ export const FIELD_TYPES = [
   { id: "number", label: "Number" },
   { id: "select", label: "Dropdown choice" },
   { id: "multiselect", label: "Checkboxes (multiple choices)" },
+  { id: "matrix", label: "Matrix / Likert grid" },
   { id: "checkbox", label: "Checkbox" },
   { id: "consent", label: "Legal consent checkbox" },
   { id: "rating", label: "Star rating" },
@@ -460,6 +461,17 @@ export function FormPanel({
                   onChange={(nextType) => {
                     const patch = {
                       type: nextType,
+                      ...(nextType === "matrix"
+                        ? {
+                            matrixRows: field.matrixRows || [
+                              { id: "row-1", label: "First statement" },
+                            ],
+                            options:
+                              field.options.length >= 2
+                                ? field.options
+                                : ["Disagree", "Neutral", "Agree"],
+                          }
+                        : {}),
                       dateLimit: ["date", "time", "daterange"].includes(nextType)
                         ? "future"
                         : undefined,

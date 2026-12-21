@@ -874,17 +874,32 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
 
   const completedRows = rows.filter((r) => r.submissionStatus !== "PARTIAL");
   const questions = fieldDefs
+    .flatMap((field) =>
+      field.type === "matrix"
+        ? (field.matrixRows || []).map((row) => ({
+            ...field,
+            id: field.id + "." + row.id,
+            label: field.label + " · " + row.label,
+            type: "multiselect",
+            matrixFieldId: field.id,
+            matrixRowId: row.id,
+          }))
+        : [field],
+    )
     .filter((f) => f.type !== "statement" && f.type !== "hidden")
     .map((field) => {
       const answers = [];
       for (const row of completedRows) {
         const list = Array.isArray(row.customFields) ? row.customFields : [];
         const match = list.find(
-          (a) => String(a?.id || "").toLowerCase() === field.id.toLowerCase(),
+          (a) =>
+            String(a?.id || "").toLowerCase() === (field.matrixFieldId || field.id).toLowerCase(),
         );
         if (!match || match.value == null || match.value === "") continue;
         if (Array.isArray(match.value) && match.value.length === 0) continue;
-        answers.push({ value: match.value });
+        const value = field.matrixRowId ? match.parts?.[field.matrixRowId] : match.value;
+        if (value == null || value === "" || (Array.isArray(value) && !value.length)) continue;
+        answers.push({ value });
       }
 
       if (["select", "multiselect", "checkbox", "consent"].includes(field.type)) {
