@@ -103,6 +103,7 @@ export function createChangelogEmailElement({
                   React.createElement(
                     Text,
                     {
+                      "data-email-part": "badge",
                       style: {
                         margin: 0,
                         fontSize: 12,
@@ -128,6 +129,7 @@ export function createChangelogEmailElement({
           React.createElement(
             Heading,
             {
+              "data-email-part": "heading",
               style: {
                 margin: "0 0 16px",
                 fontSize: 26,
@@ -145,6 +147,7 @@ export function createChangelogEmailElement({
             ? React.createElement(
                 Text,
                 {
+                  "data-email-part": "paragraph",
                   style: {
                     margin: "0 0 24px",
                     fontSize: 15,
@@ -163,6 +166,7 @@ export function createChangelogEmailElement({
             React.createElement(
               Link,
               {
+                "data-email-part": "cta",
                 href: changelogUrl,
                 style: {
                   display: "inline-block",
@@ -185,6 +189,7 @@ export function createChangelogEmailElement({
             ? React.createElement(
                 Section,
                 {
+                  "data-email-part": "features",
                   style: {
                     marginBottom: 18,
                     padding: "20px 22px",
@@ -220,6 +225,7 @@ export function createChangelogEmailElement({
                     React.createElement(
                       Text,
                       {
+                        "data-email-part": "feature-item",
                         style: {
                           margin: 0,
                           fontSize: 14,
@@ -230,13 +236,13 @@ export function createChangelogEmailElement({
                       feature.title
                         ? React.createElement(
                             "strong",
-                            { style: { fontWeight: 650 } },
+                            { "data-email-part": "feature-title", style: { fontWeight: 650 } },
                             `${feature.title}. `,
                           )
                         : null,
                       React.createElement(
                         "span",
-                        { style: { color: "#3d4940" } },
+                        { "data-email-part": "feature-description", style: { color: "#3d4940" } },
                         feature.description,
                       ),
                     ),
@@ -250,6 +256,7 @@ export function createChangelogEmailElement({
             ? React.createElement(
                 Section,
                 {
+                  "data-email-part": "fixes",
                   style: {
                     marginBottom: 24,
                     padding: "18px 22px",
@@ -285,6 +292,7 @@ export function createChangelogEmailElement({
                     React.createElement(
                       Text,
                       {
+                        "data-email-part": "fix-item",
                         style: {
                           margin: 0,
                           fontSize: 13,
@@ -296,11 +304,15 @@ export function createChangelogEmailElement({
                       fix.title
                         ? React.createElement(
                             "strong",
-                            { style: { fontWeight: 600 } },
+                            { "data-email-part": "fix-title", style: { fontWeight: 600 } },
                             `${fix.title}. `,
                           )
                         : null,
-                      React.createElement("span", { style: { color: "#4f5b52" } }, fix.description),
+                      React.createElement(
+                        "span",
+                        { "data-email-part": "fix-description", style: { color: "#4f5b52" } },
+                        fix.description,
+                      ),
                     ),
                   ),
                 ),
@@ -311,6 +323,7 @@ export function createChangelogEmailElement({
           React.createElement(
             Text,
             {
+              "data-email-part": "fallback-link",
               style: {
                 margin: "12px 0 0",
                 fontSize: 12,
@@ -322,7 +335,7 @@ export function createChangelogEmailElement({
             "Or open this link directly: ",
             React.createElement(
               Link,
-              { href: changelogUrl, style: { color: MUTED } },
+              { "data-email-part": "fallback-url", href: changelogUrl, style: { color: MUTED } },
               changelogUrl,
             ),
           ),
@@ -337,12 +350,18 @@ export function createChangelogEmailElement({
           }),
           React.createElement(
             Text,
-            { style: { margin: 0, fontSize: 12, lineHeight: "20px", color: MUTED } },
+            {
+              "data-email-part": "footer",
+              style: { margin: 0, fontSize: 12, lineHeight: "20px", color: MUTED },
+            },
             "You’re receiving this email because you have an active account on Waitlyze.",
           ),
           React.createElement(
             Text,
-            { style: { margin: "10px 0 0", fontSize: 12, color: MUTED } },
+            {
+              "data-email-part": "brand-footer",
+              style: { margin: "10px 0 0", fontSize: 12, color: MUTED },
+            },
             React.createElement(
               Link,
               {

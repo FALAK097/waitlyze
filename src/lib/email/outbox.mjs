@@ -792,7 +792,7 @@ export async function dispatchPendingOutboxEvents(
             text:
               "You requested a reminder. Use this private link to finish or discard your draft: " +
               url.href,
-            html: `<p>You requested a reminder.</p><a href="${url.href}">Finish or discard your saved form</a>`,
+            html: `<p>You requested a reminder. Use the button below to finish or discard your saved draft.</p><p><a href="${url.href}">Finish or discard your saved form</a></p><p data-email-part="footer">You’re receiving this email because you requested a reminder to finish a saved form.</p>`,
             idempotencyKey: event.id,
           });
           if (response?.error) throw new Error("Delivery failed");

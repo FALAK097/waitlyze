@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { env } from "@/lib/env.mjs";
 import prisma from "@/lib/prisma";
 
-import { platformMessageVariables } from "./message-variables.mjs";
+import { platformEmailVariables } from "./message-variables.mjs";
 
 // All platform callers share a published Loops template. The existing ledger
 // table is retained for compatibility; keys are namespaced by provider.
@@ -69,7 +69,7 @@ export async function sendPlatformEmail({
         transactionalId,
         email: to,
         addToAudience: false,
-        dataVariables: platformMessageVariables({ subject, text, html, replyTo }),
+        dataVariables: platformEmailVariables({ subject, text, html, replyTo }),
         ...(attachments?.length
           ? {
               attachments: attachments.map((a) => ({
