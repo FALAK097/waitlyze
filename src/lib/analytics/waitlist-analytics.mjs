@@ -830,14 +830,27 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
   const fieldDefs = parsed.success ? parsed.data.form.customFields : [];
 
   const accumulator = createFormAnswerAccumulator(fieldDefs);
-  let completed = 0,
-    partial = 0,
-    qualified = 0,
-    disqualified = 0;
+  const where = { waitListId, createdAt: inRange, ...visibility.where };
+  // Exact population totals are independent of the bounded answer-analysis window.
+  const statuses = await db.signUp.groupBy({
+    by: ["submissionStatus"],
+    where,
+    _count: { _all: true },
+  });
+  const countStatus = (status) =>
+    statuses.find((row) => row.submissionStatus === status)?._count._all || 0;
+  const totalRows = statuses.reduce((sum, row) => sum + row._count._all, 0);
+  const partial = countStatus("PARTIAL"),
+    completed = totalRows - partial;
+  const qualified = countStatus("QUALIFIED"),
+    disqualified = countStatus("DISQUALIFIED");
+  const rowLimit = 50000,
+    batchSize = 64;
+  let processedRows = 0;
   const tagCounts = new Map();
   let tagsTruncated = false;
   let answerCursor;
-  while (true) {
+  while (processedRows < Math.min(totalRows, rowLimit)) {
     const batch = await db.signUp.findMany({
       where: {
         waitListId,
@@ -851,17 +864,12 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
         tags: true,
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: 16,
+      take: Math.min(batchSize, rowLimit - processedRows),
       ...(answerCursor ? { cursor: { id: answerCursor }, skip: 1 } : {}),
     });
     for (const row of batch) {
-      if (row.submissionStatus === "PARTIAL") partial++;
-      else {
-        completed++;
-        accumulator.addRow(row.customFields);
-      }
-      if (row.submissionStatus === "QUALIFIED") qualified++;
-      if (row.submissionStatus === "DISQUALIFIED") disqualified++;
+      processedRows++;
+      if (row.submissionStatus !== "PARTIAL") accumulator.addRow(row.customFields);
       for (const tag of Array.isArray(row.tags) ? row.tags : []) {
         if (typeof tag !== "string" || !tag) continue;
         if (tag.length > 200) {
@@ -875,7 +883,7 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
         tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
       }
     }
-    if (batch.length < 16) break;
+    if (batch.length < batchSize) break;
     answerCursor = batch.at(-1).id;
   }
   const questions = accumulator.finish();
@@ -902,6 +910,13 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
       .map(([tag, count]) => ({ tag, count }))
       .sort((a, b) => b.count - a.count),
     questions,
+    answerSample: {
+      rows: processedRows,
+      totalRows,
+      limit: rowLimit,
+      sampled: processedRows < totalRows,
+      appliesTo: ["questions", "tags"],
+    },
     ...(tagsTruncated ? { tagsTruncated: true } : {}),
   };
 }

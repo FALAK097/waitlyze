@@ -179,3 +179,9 @@ Payments remain deferred. No issue is closed merely because an implementation fi
 - Conditional optional groups accept an empty row array. Formula checks reject incompatible result/input types, and braced references support all allowed IDs.
 - Deleted question IDs/labels are recovered from the exported response page.
 - Browser checks in conversational mode confirmed visible, linked error messages for both signature and matrix questions. The existing shared error wrapper already provides the alert and `aria-describedby` target; no duplicate error renderer was added.
+
+### D1 query-budget correction
+
+- Supersedes the earlier 16-row unbounded scan: batches now contain up to 64 rows, and answer/tag analysis is capped at 50,000 recent saved responses (at most 782 page queries).
+- Overall response/funnel counts come from one grouped database count and remain exact. Above the cap, Results displays a sampling notice and API/MCP returns `answerSample`, including its scope.
+- Live authenticated checks passed at 20,000 responses without sampling and at 50,010 responses with 50,000 analyzed rows, exact overall totals, correct ratings and explicit sampling metadata. These are local SQLite runtime checks, not a production D1 load test.

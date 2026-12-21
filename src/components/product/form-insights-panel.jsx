@@ -368,6 +368,17 @@ export function FormInsightsPanel({
     );
   return (
     <div className="grid min-w-0 gap-6">
+      {insights.answerSample?.sampled && (
+        <p
+          role="status"
+          className="rounded-lg border border-product-border-subtle p-3 text-sm text-product-text-secondary"
+        >
+          Answer breakdowns use the latest {insights.answerSample.rows.toLocaleString()} of{" "}
+          {insights.answerSample.totalRows.toLocaleString()} saved responses. Overall totals include
+          all eligible responses.
+        </p>
+      )}
+
       <Metrics
         items={[
           ["Visible responses", progress?.visible ?? funnel.completed ?? 0],

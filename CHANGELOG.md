@@ -8,7 +8,7 @@
 - **More capable form logic.** Combine nested AND/OR conditions, require answers conditionally, and create named numeric or text calculations.
 - **More precise questions.** Add separate email questions, limit checkbox selections and uploads, and configure specific date boundaries and exclusions.
 - **Safer AI editing.** Discover supported properties and templates, preview targeted edits, recover from revision conflicts, and clone or import private drafts through MCP.
-- **Complete answer counts.** Form answer insights include eligible responses beyond the previous 2,500-response limit.
+- **Larger answer datasets.** Analyze up to 50,000 recent saved responses, with a clear sampling notice for larger sets and exact overall totals.
 
 ## v1.6.0 · Dec 19, 2026
 
