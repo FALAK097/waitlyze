@@ -111,4 +111,4 @@ Use `waitlyze_get_authoring_schema` to discover the current question, rule, endi
 
 `waitlyze_upload_brand_image` accepts raster image bytes encoded as base64, up to 4 MB decoded, and returns a public URL. Use it only for public brand assets. Respondent attachments belong in the form upload flow. Website branding extraction still requires the AI client's browsing or image capabilities.
 
-Project discovery supports a search query, project kind and cursor pagination. Tool calls preserve workspace authorization and do not bypass plan limits.
+Project discovery supports a search query, project kind and pagination with a continuation token. Tool calls preserve workspace authorization and do not bypass plan limits.
