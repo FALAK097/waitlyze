@@ -149,9 +149,15 @@ export function reviewLogic({
               : !customFields.some(
                   (f) =>
                     f.id === key &&
-                    !["file", "group", "address", "daterange", "matrix", "statement"].includes(
-                      f.type,
-                    ),
+                    ![
+                      "file",
+                      "group",
+                      "address",
+                      "daterange",
+                      "matrix",
+                      "signature",
+                      "statement",
+                    ].includes(f.type),
                 ) && !hiddenFields.some((f) => f.id === key || f.paramName === key)
           )
             throw new Error("Use an existing answer or earlier calculated value.");

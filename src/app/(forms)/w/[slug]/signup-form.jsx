@@ -584,6 +584,8 @@ function SignupFormInner({
     for (const field of customFields) {
       if (
         field.type === "consent" ||
+        field.type === "signature" ||
+        field.type === "matrix" ||
         field.type === "file" ||
         field.type === "statement" ||
         field.type === "hidden"

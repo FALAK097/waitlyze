@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **Signature questions.** Collect a drawn or typed signature with a full name, inspect it in response details and include it in individual response PDFs.
+
 - **Useful question defaults.** Start supported questions with editable defaults while preserving saved answers and values supplied by form links.
 - **Complete API CSV exports.** Download custom answers and calculated values alongside subscriber details, including readable matrix responses.
 

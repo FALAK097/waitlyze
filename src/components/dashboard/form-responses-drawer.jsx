@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { normalizeSignature, signatureSvg } from "@/lib/forms/signature.mjs";
 
 const SAFE_DOWNLOAD_RE = /^(?:https:\/\/|\/(?!\/))/i;
 
@@ -34,6 +35,25 @@ function formatBytes(bytes) {
 }
 
 function AnswerValue({ entry, def, responseId, index = 0 }) {
+  if (entry.type === "signature") {
+    const signature = normalizeSignature(entry.parts);
+    if (!signature) return <span>{formatCellPreview(entry.value)}</span>;
+    return (
+      <div className="grid gap-2">
+        <span>{signature.name}</span>
+        {signature.method === "drawn" ? (
+          <img
+            className="w-full max-w-md rounded-lg border border-product-border-subtle"
+            src={"data:image/svg+xml;charset=utf-8," + encodeURIComponent(signatureSvg(signature))}
+            alt={"Signature of " + signature.name}
+          />
+        ) : (
+          <span className="font-serif text-xl italic">{signature.name}</span>
+        )}
+      </div>
+    );
+  }
+
   if (entry.type === "file" && Array.isArray(entry.value))
     return (
       <div className="grid gap-2">
@@ -286,6 +306,16 @@ export function printFormResponse({ projectName, profile, fieldDefs = [] }) {
       dt.textContent = def?.label || entry?.label || entry?.id || `Question ${idx + 1}`;
       const dd = doc.createElement("dd");
       dd.textContent = formatAnswerPlain(entry);
+      if (entry.type === "signature") {
+        const svg = signatureSvg(entry.parts);
+        if (svg) {
+          const img = doc.createElement("img");
+          img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+          img.alt = "Signature of " + String(entry.value || "respondent");
+          img.style.cssText = "display:block;width:100%;max-width:600px;margin-top:8px";
+          dd.appendChild(img);
+        }
+      }
       row.append(dt, dd);
       dl.appendChild(row);
     });
@@ -314,8 +344,15 @@ export function printFormResponse({ projectName, profile, fieldDefs = [] }) {
   }
 
   doc.body.replaceChildren(...bodyNodes);
-  win.focus();
-  win.print();
+  const print = () => {
+    if (!win.closed) {
+      win.focus();
+      win.print();
+    }
+  };
+  if (doc.images.length)
+    Promise.all(Array.from(doc.images, (img) => img.decode().catch(() => {}))).then(print);
+  else print();
   return true;
 }
 

@@ -296,6 +296,7 @@ export const customFieldSchema = z.strictObject({
     "select",
     "multiselect",
     "matrix",
+    "signature",
     "checkbox",
     "consent",
     "rating",

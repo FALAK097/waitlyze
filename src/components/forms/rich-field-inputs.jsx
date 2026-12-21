@@ -43,6 +43,7 @@ import { cn } from "@/lib/utils";
 
 import { MatrixInput } from "./matrix-input";
 import { RepeatingGroup } from "./repeating-group";
+import { SignatureInput } from "./signature-input";
 
 const SAFE_URL_RE = /^(?:https?:\/\/|\/(?!\/))/i;
 
@@ -1220,6 +1221,17 @@ function FieldBody({
     );
   }
 
+  if (field.type === "signature")
+    return (
+      <SignatureInput
+        id={baseId}
+        field={field}
+        value={value}
+        onChange={onChange}
+        error={error}
+        describedBy={errorId}
+      />
+    );
   if (field.type === "matrix")
     return (
       <MatrixInput

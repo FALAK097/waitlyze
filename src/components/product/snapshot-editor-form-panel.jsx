@@ -43,6 +43,7 @@ export const FIELD_TYPES = [
   { id: "select", label: "Dropdown choice" },
   { id: "multiselect", label: "Checkboxes (multiple choices)" },
   { id: "matrix", label: "Matrix / Likert grid" },
+  { id: "signature", label: "Signature" },
   { id: "checkbox", label: "Checkbox" },
   { id: "consent", label: "Legal consent checkbox" },
   { id: "rating", label: "Star rating" },

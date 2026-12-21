@@ -15,6 +15,7 @@ import {
   validateDateRange,
   validatePreset,
 } from "../forms/field-validation.mjs";
+import { normalizeSignature } from "../forms/signature.mjs";
 import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "../templates/catalog.mjs";
 import {
   SCORE_SOURCE_ID,
@@ -148,6 +149,8 @@ function buildValuesMap(answersOrMap, hiddenFieldsMap = {}) {
 }
 
 function matchesRule(rawVal, operator, expectedRaw, fieldType) {
+  if (fieldType === "signature" && typeof rawVal !== "string")
+    rawVal = normalizeSignature(rawVal)?.name || "";
   const expected = String(expectedRaw ?? "").trim();
   const expectedLower = expected.toLowerCase();
   const isTruthy = (v) => v === true || v === "true" || v === "on" || v === "yes";
@@ -553,6 +556,29 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
 
     let value = entry.value;
     let parts;
+    if (field.type === "signature") {
+      const empty =
+        value == null ||
+        value === "" ||
+        (typeof value === "object" &&
+          (value.name == null || (typeof value.name === "string" && !value.name.trim())) &&
+          (value.strokes == null || (Array.isArray(value.strokes) && !value.strokes.length)));
+      if (empty) {
+        if (logic.requiredOverrides.get(field.id) ?? field.required)
+          return reject(field, `Sign “${field.label}”.`);
+        continue;
+      }
+      const signature = normalizeSignature(value);
+      if (!signature) return reject(field, "Enter your full name and draw or type your signature.");
+      answers.push({
+        id: field.id,
+        label: field.label,
+        type: field.type,
+        value: signature.name,
+        parts: signature,
+      });
+      continue;
+    }
     if (field.type === "matrix") {
       const input = value == null || value === "" ? {} : value;
       if (

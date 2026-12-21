@@ -157,3 +157,10 @@ Payments remain deferred. No issue is closed merely because an implementation fi
 - Choice edits retain or remove defaults consistently, and changing question type clears incompatible defaults.
 - #208 remains open: the dashboard supported custom CSV columns, but REST v1 did not. The new PR now appends question/calculated-value columns using the shared serializer.
 - Authenticated REST checks cover published headings, stable IDs across changed labels, missing legacy answers, matrix summaries, and formula-prefix protection including leading whitespace.
+
+### Signature checkpoint
+
+- Added drawn and typed signatures with full-name entry, bounded coordinate storage and protected response display.
+- Server checks reject malformed methods, nonfinite/out-of-range coordinates, excessive strokes/points and empty drawn signatures. Signed answers remain excluded from respondent correction fields.
+- CSV includes signer names; individual print/PDF output includes validated drawn signatures and waits for images to decode.
+- Browser checks verified typed entry, mode switching, preserved names and drawing-area dimensions at 1280px and 390px, with no page overflow. Automated drag simulation timed out, so full pointer-drawing verification remains open.
