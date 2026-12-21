@@ -821,56 +821,11 @@ export function FormPanel({
                 hint="Owners and admins can assign, approve or decline submitted responses."
               />
               <Disclosure title="Notifications">
-                <SelectField
-                  label="Email frequency"
-                  value={form.noticeFrequency ?? "instant"}
-                  options={[
-                    { id: "instant", label: "Each response" },
-                    { id: "daily", label: "Daily summary (UTC)" },
-                  ]}
-                  onChange={(noticeFrequency) => update({ noticeFrequency })}
-                />
-                <Toggle
-                  label="Qualified responses only"
-                  checked={!!form.noticeQualifiedOnly}
-                  hint="Only responses that earn points and pass your rules qualify."
-                  onChange={(noticeQualifiedOnly) => update({ noticeQualifiedOnly })}
-                />
-                {form.noticeFrequency !== "daily" && (
-                  <Toggle
-                    label="Include response details"
-                    checked={form.noticeDetails !== false}
-                    hint="Includes the respondent’s email, tags and answers."
-                    onChange={(noticeDetails) => update({ noticeDetails })}
-                  />
-                )}
-                <Toggle
-                  label="Email workspace owners"
-                  checked={form.notifyOwners !== false}
-                  onChange={(notifyOwners) => update({ notifyOwners })}
-                />
-                <ListField
-                  label={
-                    form.notifyOwners === false
-                      ? "Recipients (up to 5)"
-                      : "Other recipients (up to 5)"
-                  }
-                  value={form.notifyEmails ?? []}
-                  placeholder="team@example.com"
-                  onChange={(entries) =>
-                    update({
-                      notifyEmails: [...new Set(entries.map((email) => email.toLowerCase()))],
-                    })
-                  }
-                />
-                {form.notifyEmails?.length > 5 ||
-                form.notifyEmails?.some((email) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ? (
-                  <p role="alert" className="text-caption text-product-danger-text">
-                    Enter up to five valid email addresses, separated by commas.
-                  </p>
-                ) : (
-                  <p className="text-caption">Separate addresses with commas.</p>
-                )}
+                <p className="text-caption">
+                  Per-response owner emails are disabled to avoid unexpected email volume. Use
+                  Slack, Discord, webhooks, or connected apps in Settings → Integrations for
+                  submission alerts.
+                </p>
               </Disclosure>
               <Disclosure title="Response edits">
                 <Toggle

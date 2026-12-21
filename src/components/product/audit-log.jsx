@@ -61,6 +61,8 @@ const ACTION_LABELS = {
   "api_key.revoked": ["Revoked", "muted"],
   "resend.connected": ["Connected", "success"],
   "resend.disconnected": ["Disconnected", "muted"],
+  "email_sender.connected": ["Email sender connected", "success"],
+  "email_sender.disconnected": ["Email sender disconnected", "muted"],
   "cloudflare_email.connected": ["Cloudflare Email connected", "success"],
   "cloudflare_email.disconnected": ["Cloudflare Email disconnected", "muted"],
   "waitlist_sender.connected": ["Waitlist sender connected", "success"],

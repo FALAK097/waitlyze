@@ -37,7 +37,7 @@ async function main() {
     "https://waitlyze.com"
   ).replace(/\/$/, "");
 
-  console.log("=== Waitlyze Changelog Release Broadcast (Cloudflare Platform Email) ===");
+  console.log("=== Waitlyze Changelog Release Broadcast (Loops) ===");
 
   // 1. Parse CHANGELOG.md
   const changelogRaw = readFileSync(join(process.cwd(), "CHANGELOG.md"), "utf8");
@@ -154,10 +154,10 @@ async function main() {
         return;
       }
 
-      // Trigger Cloudflare outbox dispatcher to drain queued events immediately
+      // Trigger outbox dispatcher to drain queued events immediately
       if (dispatchSecret) {
         console.log(
-          `\nTriggering Cloudflare Email outbox dispatcher at ${appUrl}/api/internal/email-outbox...`,
+          `\nTriggering email outbox dispatcher at ${appUrl}/api/internal/email-outbox...`,
         );
         try {
           const drainRes = await fetch(`${appUrl}/api/internal/email-outbox`, {
@@ -185,7 +185,7 @@ async function main() {
       console.log(`Broadcast summary for ${version}:`);
       console.log(`  Users targeted: ${apiResult.recipientCount ?? apiResult.totalUsers ?? "N/A"}`);
       console.log(`  Enqueued notices: ${apiResult.enqueuedCount ?? "N/A"}`);
-      console.log(`  Sender: Cloudflare Platform Email (noreply@waitlyze.com)`);
+      console.log(`  Sender: Loops (noreply@mail.waitlyze.com)`);
       console.log("========================================");
       return;
     }
@@ -287,15 +287,13 @@ async function main() {
     db.close();
   }
 
-  console.log(
-    `\nSuccessfully enqueued ${enqueuedCount} release notices for Cloudflare Email delivery.`,
-  );
+  console.log(`\nSuccessfully enqueued ${enqueuedCount} release notices for Loops delivery.`);
 
   console.log("\n========================================");
   console.log(`Broadcast summary for ${version}:`);
   console.log(`  Total users: ${recipients.length}`);
   console.log(`  Enqueued into outbox: ${enqueuedCount}`);
-  console.log(`  Platform sender: Cloudflare Email Sending (noreply@waitlyze.com)`);
+  console.log(`  Platform sender: Loops (noreply@mail.waitlyze.com)`);
   console.log("========================================");
 }
 

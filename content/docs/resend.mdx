@@ -1,44 +1,52 @@
 ---
 title: Resend
-description: "Connect Resend for event-triggered email actions, confirmations, broadcasts, and automations."
+description: "Connect Resend or another supported email provider for event-triggered actions, confirmations, broadcasts, and automations."
 icon: resend
 ---
 
-Resend is available in **Settings → Integrations** through Composio for event-triggered email actions. You can also configure a Resend sending key for subscriber confirmations, broadcasts, and automated sequences. These connections serve different workflows. Resend's charges and sending limits apply.
+Resend is available in **Settings → Integrations** through Composio for both event-triggered email actions and workspace email sending. After connecting Resend (or Postmark, SendGrid, Brevo, or your own Loops account), select it in **Settings → Integrations → Email sender**, enter your sender address, and pass a test email. Legacy direct Resend API keys remain supported while migrating. Your provider's charges and sending limits apply.
 
 ## Configure Resend delivery
 
 <Steps>
 <Step>
-### Verify your domain and create a key
-In Resend, verify your sending domain, then create a **sending-only** API key. See [Resend domain setup](https://resend.com/docs/dashboard/domains/introduction).
+### Verify your domain in Resend
+In Resend, verify the sending domain you want subscriber emails to come from. See [Resend domain setup](https://resend.com/docs/dashboard/domains/introduction).
 </Step>
 <Step>
-### Connect in Waitlyze
-Open **Settings → Integrations** and configure the email delivery card as a workspace owner or administrator. Enter your sending-only API key and verified sender email, then select **Save connection**. Waitlyze encrypts saved keys and never returns them to the browser.
+### Connect Resend through Composio
+Open **Settings → Integrations** as a workspace owner or administrator, click **Connect** on the **Resend** card, and finish authorization in your browser through Composio.
 </Step>
 <Step>
-### Save your bounce webhook secret and run a test
-Copy the webhook URL from the Resend drawer, add it in Resend for `email.bounced` and `email.complained`, save the signing secret in Waitlyze, and send a test email. Workspace tests also work through `/api/v1/workspaces/{workspaceId}/integrations/resend/test`. To test a waitlist-specific sender, `POST` `{"to": "you@example.com"}` to `/api/v1/waitlists/{id}/email-sender/test` — Waitlyze returns `400` without a recipient.
+### Select Resend as your email sender
+Click **Configure** (or **Manage**) on the **Email sender** card. Choose your connected **Resend** account under **Connected provider**, enter a verified **From email**, and click **Save sender**.
+</Step>
+<Step>
+### Send a test email to activate
+Enter a **Test recipient** and click **Send test email**. Waitlyze activates the sender only after the test email succeeds.
 </Step>
 </Steps>
 
-Broadcasts and marketing automations send only after the test passes, and Waitlyze never uses its platform email account for marketing sends. If customer senders are removed while a signup confirmation remains queued, transactional confirmation delivery can fall back to Waitlyze's platform confirmation sender. Keep your Resend webhook active so permanent bounces and complaints update your workspace suppression list automatically.
+Signup verification emails, submission receipts, broadcasts, and marketing automations send only after your connected customer sender passes its test email. Waitlyze never uses its platform Loops account as a fallback for subscriber or verification emails.
 
-## Workspace and waitlist connections
+## Legacy API keys and waitlist overrides
 
-Your workspace sender serves as the default for all waitlists in that workspace. You can also save a dedicated Resend sender per waitlist through `/api/v1/waitlists/{id}/email-sender`. Once that waitlist sender passes its test email, it handles verification messages, broadcasts, and automations for that waitlist. Removing a waitlist sender returns that waitlist to your workspace default.
+Existing workspaces using a direct Resend API key keep sending while migrating. You can manage legacy workspace keys and per-waitlist overrides through the API:
 
-## Troubleshooting and domains
+- Workspace legacy Resend key: `/api/v1/workspaces/{workspaceId}/integrations/resend` and `/api/v1/workspaces/{workspaceId}/integrations/resend/test`.
+- Verified domains on a saved legacy Resend key: `GET /api/settings/integrations/resend/domains`.
+- Dedicated per-waitlist Resend sender: `/api/v1/waitlists/{id}/email-sender`. Once a waitlist sender passes its test email, it handles verification messages, broadcasts, and automations for that waitlist. Removing it returns that waitlist to your workspace default.
+- Testing a waitlist-specific sender: `POST` `{"to": "you@example.com"}` to `/api/v1/waitlists/{id}/email-sender/test` — Waitlyze returns `400` without a recipient.
 
-- Query `GET /api/settings/integrations/resend/domains` to inspect verified domains on your saved Resend key.
-- Confirm your API key permits sending on the domain matching your sender address.
-- Confirm the webhook signing secret saves before sending a test email.
+## Troubleshooting
+
+- Confirm your Resend account stays connected and active in **Settings → Integrations**.
+- Confirm your **From email** belongs to a verified domain in that Resend account.
 - Check [Email tools](/docs/email) if queued emails report delivery failures.
 
 ## Bounces, complaints, and suppression
 
-Signed `email.bounced` and `email.complained` events delivered to `/api/webhooks/resend/{workspaceId}` add affected recipients to your workspace suppression list automatically, excluding them from future broadcasts and automations.
+Existing workspace suppressions stay enforced across all connected email senders. Automatic bounce and complaint webhook ingestion at `/api/webhooks/resend/{workspaceId}` (`email.bounced` and `email.complained`) currently applies only to workspaces configured with a legacy direct Resend API key and webhook signing secret.
 
 ## Next
 

@@ -51,7 +51,11 @@ export async function applyKnownProviderEvents(db, providerMessageId, workspaceI
 
 async function deliveryRecipient(db, messageId) {
   const delivery = await db.outboxEvent.findFirst({
-    where: { providerMessageId: messageId },
+    where: {
+      providerMessageId: messageId,
+      type: { not: "CUSTOMER_EMAIL_SEND_RECEIPT" },
+      waitListId: { not: null },
+    },
     select: { waitListId: true, payload: true },
   });
   if (!delivery?.waitListId) return null;

@@ -29,6 +29,7 @@ export function FeedbackEmail({
     >
       <DetailList items={items} />
       <Text
+        data-email-part="body-paragraph"
         style={{
           margin: "0 0 14px",
           fontSize: 15,

@@ -65,6 +65,14 @@ export async function DELETE(request) {
       );
     }
     await prisma.workspaceComposioConnection.delete({ where: { id: connection.id } });
+    await prisma.workspaceIntegration.updateMany({
+      where: {
+        workspaceId: access.workspace.id,
+        provider: "EMAIL_SENDER",
+        providerConfig: { path: "$.connectionId", equals: connection.id },
+      },
+      data: { status: "NEEDS_ATTENTION", lastErrorCode: "CONNECTION_DISCONNECTED" },
+    });
     await recordAuditEvent(prisma, {
       workspaceId: access.workspace.id,
       userId: access.user.id,

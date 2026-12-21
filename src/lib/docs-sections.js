@@ -166,6 +166,7 @@ export function getDocsSectionTree(tree, section) {
       children: [
         sectionPage("Overview", "/docs/integrations"),
         sectionPage("Webhooks", "/docs/webhooks"),
+        sectionPage("Loops", "/docs/integrations/loops"),
         sectionPage("Resend", "/docs/resend"),
         sectionPage("Google Sheets", "/docs/integrations/google-sheets"),
         sectionPage("Notion", "/docs/integrations/notion"),

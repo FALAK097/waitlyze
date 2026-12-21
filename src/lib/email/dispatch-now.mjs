@@ -1,8 +1,6 @@
-import { Resend } from "resend";
-
 import { dispatchPendingOutboxEvents } from "@/lib/email/outbox.mjs";
 import { createPlatformSender } from "@/lib/emails/platform.mjs";
-import { createWorkspaceResendSender } from "@/lib/integrations/resend-sender.mjs";
+import { createWorkspaceEmailSender } from "@/lib/integrations/customer-email-sender.mjs";
 import { createTransactionalEmailSender } from "@/lib/integrations/transactional-email-sender.mjs";
 import prisma from "@/lib/prisma";
 
@@ -12,9 +10,8 @@ import prisma from "@/lib/prisma";
 export async function dispatchVerificationNow(eventKey) {
   if (!eventKey) return;
   try {
-    const sendEmail = createWorkspaceResendSender({
+    const sendEmail = createWorkspaceEmailSender({
       db: prisma,
-      createClient: (apiKey) => new Resend(apiKey),
     });
     await dispatchPendingOutboxEvents(prisma, {
       send: sendEmail,
@@ -36,9 +33,8 @@ export async function dispatchFounderNoticesNow(eventKeys) {
   if (!keys.length) return;
   try {
     await dispatchPendingOutboxEvents(prisma, {
-      send: createWorkspaceResendSender({
+      send: createWorkspaceEmailSender({
         db: prisma,
-        createClient: (apiKey) => new Resend(apiKey),
       }),
       sendPlatform: createPlatformSender(),
       eventKeys: keys,
@@ -58,9 +54,8 @@ export async function dispatchOffboardNow(eventKeys) {
   ].slice(0, 25);
   if (!keys.length) return;
   try {
-    const sendEmail = createWorkspaceResendSender({
+    const sendEmail = createWorkspaceEmailSender({
       db: prisma,
-      createClient: (apiKey) => new Resend(apiKey),
     });
     await dispatchPendingOutboxEvents(prisma, {
       send: sendEmail,

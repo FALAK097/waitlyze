@@ -1,10 +1,12 @@
+import { randomUUID } from "node:crypto";
+
 import "server-only";
-import { Resend } from "resend";
 
 import {
   CustomerSenderNotConnectedError,
   resolveEmailSender,
 } from "@/lib/email/sender-resolution.mjs";
+import { sendCustomerEmail } from "@/lib/integrations/customer-email-sender.mjs";
 import prisma from "@/lib/prisma";
 import { consumePublicBudget } from "@/lib/security/public-rate-limit.mjs";
 import { requireCampaignFeature } from "@/lib/workspaces/authorize";
@@ -12,7 +14,7 @@ import { requireCampaignFeature } from "@/lib/workspaces/authorize";
 const TEST_ADDRESS_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // A waitlist override takes precedence over the workspace sender. Subscriber
-// email tests never use Waitlyze's deployment Resend credentials.
+// email tests never use Waitlyze's platform credentials.
 export async function senderForWaitlist(waitListId) {
   const waitlist = await prisma.waitList.findUnique({
     where: { id: waitListId },
@@ -61,14 +63,18 @@ export async function deliverTestEmail({
     if (prepared.error) return { success: false, message: prepared.error };
 
     const provider = await senderForWaitlist(waitListId);
-    if (!provider?.apiKey) return { success: false, message: "Email sender not configured" };
-    const { error } = await new Resend(provider.apiKey).emails.send({
-      from: provider.fromEmail,
+    const result = await sendCustomerEmail(prisma, provider, {
       to,
-      replyTo: provider.replyTo,
       ...prepared.email,
+      idempotencyKey: `test-email:${waitListId}:${randomUUID()}`,
     });
-    if (error) return { success: false, message: `Resend error: ${error.name} ${error.message}` };
+    if (result?.error) {
+      return {
+        success: false,
+        message:
+          `Email provider error: ${result.error.name || result.error.code || "FAILED"} ${result.error.message || ""}`.trim(),
+      };
+    }
 
     return { success: true, message: successMessage(to) };
   } catch (error) {
@@ -82,6 +88,33 @@ export async function deliverTestEmail({
       return {
         success: false,
         message: "Connect your email sender before sending subscriber email.",
+      };
+    if (error?.code === "CUSTOMER_PROVIDER_CONFIG_INVALID")
+      return {
+        success: false,
+        message: error.message || "Update your email sender settings before testing.",
+      };
+    if (error?.code === "CUSTOMER_PROVIDER_MARKETING_UNSUPPORTED")
+      return {
+        success: false,
+        message:
+          error.message ||
+          "Loops does not support marketing broadcasts or automations. Choose Resend, Postmark, SendGrid, or Brevo.",
+      };
+    if (error?.code === "EMAIL_PROVIDER_UNREACHABLE")
+      return {
+        success: false,
+        message: "Could not reach your email provider. Please try again.",
+      };
+    if (error?.code === "DELIVERY_UNCERTAIN")
+      return {
+        success: false,
+        message: "Delivery could not be confirmed. Check your email provider logs before retrying.",
+      };
+    if (typeof error?.code === "string" && error.code.startsWith("CUSTOMER_EMAIL_HTTP_"))
+      return {
+        success: false,
+        message: "Your email provider rejected the test email. Check your sender settings.",
       };
     return { success: false, message: "Failed to send email" };
   }
