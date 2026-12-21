@@ -457,7 +457,10 @@ export function EmailSenderSettings({
                       <code className="font-mono">{`{data.subject}`}</code>,{" "}
                       <code className="font-mono">{`{data.paragraphs}`}</code>,{" "}
                       <code className="font-mono">{`{data.links}`}</code>, and{" "}
-                      <code className="font-mono">{`{data.replyTo}`}</code>.
+                      <code className="font-mono">{`{data.replyTo}`}</code>. Loops sends
+                      transactional subscriber emails (verifications, receipts, and offboarding);
+                      broadcasts and marketing automations require Resend, Postmark, SendGrid, or
+                      Brevo.
                     </p>
                   </div>
                 ) : null}

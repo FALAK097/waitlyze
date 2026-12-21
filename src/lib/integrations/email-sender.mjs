@@ -6,7 +6,9 @@ export async function resolveWorkspaceEmailSender(db, workspaceId, fallback) {
   const selected = await db.workspaceIntegration.findUnique({
     where: { workspaceId_provider: { workspaceId, provider: "EMAIL_SENDER" } },
   });
-  if (selected) {
+  // NEEDS_TEST stays dormant until verification succeeds, matching waitlist
+  // overrides so an active legacy Resend key keeps sending while migrating.
+  if (selected && selected.status !== "NEEDS_TEST") {
     const connection = await db.workspaceComposioConnection.findFirst({
       where: {
         id: selected.providerConfig?.connectionId,

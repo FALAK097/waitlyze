@@ -8,6 +8,7 @@ import {
   sendCustomerEmail,
 } from "@/lib/integrations/customer-email-sender.mjs";
 import prisma from "@/lib/prisma";
+import { consumePublicBudget, PublicRateLimitError } from "@/lib/security/public-rate-limit.mjs";
 
 const PROVIDER = "EMAIL_SENDER";
 const EMAIL_PATTERN = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
@@ -98,6 +99,23 @@ export async function POST(request) {
     );
   }
 
+  try {
+    await consumePublicBudget(prisma, {
+      kind: "testEmail",
+      campaignId: access.workspace.id,
+      actorId: access.user.id,
+      email: recipient,
+    });
+  } catch (error) {
+    if (error instanceof PublicRateLimitError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    throw error;
+  }
+
   const provider = {
     provider: connection.toolkitSlug.toUpperCase(),
     toolkitSlug: connection.toolkitSlug,
@@ -120,9 +138,15 @@ export async function POST(request) {
     if (result?.error || !result?.data?.id) {
       throw result?.error || new Error("Provider did not accept the test email.");
     }
+    const connectedAt = new Date();
     const updated = await prisma.workspaceIntegration.updateMany({
       where: { id: selected.id, updatedAt: selected.updatedAt },
-      data: { status: "CONNECTED", lastTestedAt: now, lastErrorCode: null },
+      data: {
+        status: "CONNECTED",
+        lastTestedAt: now,
+        lastErrorCode: null,
+        updatedAt: connectedAt,
+      },
     });
     if (!updated.count) {
       return NextResponse.json(
@@ -130,16 +154,12 @@ export async function POST(request) {
         { status: 409 },
       );
     }
-    const refreshed = await prisma.workspaceIntegration.findUnique({
-      where: { id: selected.id },
-      select: { updatedAt: true },
-    });
     return NextResponse.json(
       {
         data: {
           status: "CONNECTED",
           lastTestedAt: now,
-          updatedAt: refreshed?.updatedAt?.toISOString() || now.toISOString(),
+          updatedAt: connectedAt.toISOString(),
           sentTo: recipient,
         },
       },

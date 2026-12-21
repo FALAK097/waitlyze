@@ -39,9 +39,16 @@ async function resolveAuthorizedCreatorEmail(db, project) {
 
 // Stable keys make repeated cron runs and concurrent dispatchers safe. Projects
 // that already reached seven days get only the final reminder, never a burst.
-export async function queueInactivityReminders(db, now = new Date()) {
+// Batched lookups and page/time bounds prevent the sweep from starving queued email.
+export async function queueInactivityReminders(
+  db,
+  now = new Date(),
+  { maxPages = 5, budgetMs = 2_000 } = {},
+) {
+  const startedAt = Date.now();
+  let pages = 0;
   let cursor;
-  while (true) {
+  while (pages < maxPages && Date.now() - startedAt < budgetMs) {
     const projects = await db.waitList.findMany({
       where: {
         ...(cursor ? { id: { gt: cursor } } : {}),
@@ -56,33 +63,89 @@ export async function queueInactivityReminders(db, now = new Date()) {
       take: 100,
       select: { id: true, name: true, createdAt: true, userId: true, workspaceId: true },
     });
+    if (projects.length === 0) break;
+    const existingEvents = await db.outboxEvent.findMany({
+      where: {
+        waitListId: { in: projects.map((project) => project.id) },
+        type: "FOUNDER_NOTICE_REQUESTED",
+      },
+      select: { eventKey: true },
+    });
+    const sentKeys = new Set();
+    for (const event of existingEvents) {
+      const match = /^founder-notice:(inactivity:[^:]+:(?:3|7)):/.exec(event.eventKey);
+      if (match) sentKeys.add(match[1]);
+    }
+    const pending = [];
     for (const project of projects) {
+      if (!project.userId) continue;
       const day = now - project.createdAt >= 7 * DAY ? 7 : 3;
       const key = `inactivity:${project.id}:${day}`;
-      const existing = await db.outboxEvent.findFirst({
-        where: { eventKey: { startsWith: `founder-notice:${key}:` } },
-        select: { id: true },
-      });
-      if (existing || !project.userId) continue;
-      const creatorEmail = await resolveAuthorizedCreatorEmail(db, project);
-      if (!creatorEmail) continue;
-      const name = project.name || "Your project";
-      const url = `${String(process.env.BETTER_AUTH_URL || "https://waitlyze.com").replace(/\/$/, "")}/projects/${encodeURIComponent(project.id)}`;
-      const message =
-        day === 3
-          ? `It's been 3 days since you created ${name}, and there are no responses or signups yet. Have you checked that it's live and shared or embedded it somewhere your audience can find it?`
-          : `It's been 7 days since you created ${name}, and there are still no responses or signups. Check that it's live, test your embed, and share the link with your audience. This is your final reminder.`;
-      await enqueueFounderNotice(db, {
-        kind: `inactivity-${day}`,
-        waitListId: project.id,
-        to: creatorEmail,
-        subject: day === 3 ? `Is ${name} live?` : `One last reminder to share ${name}`,
-        html: `<p>${escapeHtml(message)}</p><p><a href="${escapeHtml(url)}">Open your project</a></p>`,
-        text: `${message}\n\nOpen your project: ${url}`,
-        idempotencyKey: key,
-        availableAt: now,
-      });
+      if (!sentKeys.has(key)) pending.push({ project, day, key });
     }
+    if (pending.length > 0) {
+      const linked = pending.filter(({ project }) => Boolean(project.workspaceId));
+      const unlinked = pending.filter(({ project }) => !project.workspaceId);
+      const memberEmails = new Map();
+      if (linked.length > 0) {
+        const members = await db.workspaceMember.findMany({
+          where: {
+            workspaceId: { in: [...new Set(linked.map(({ project }) => project.workspaceId))] },
+            userId: { in: [...new Set(linked.map(({ project }) => project.userId))] },
+          },
+          select: {
+            workspaceId: true,
+            userId: true,
+            role: true,
+            user: { select: { email: true } },
+          },
+        });
+        for (const member of members) {
+          if (!workspaceRoleCan("viewCampaign", member.role)) continue;
+          const email = String(member.user?.email || "")
+            .trim()
+            .toLowerCase();
+          if (email) memberEmails.set(`${member.workspaceId}:${member.userId}`, email);
+        }
+      }
+      const userEmails = new Map();
+      if (unlinked.length > 0) {
+        const users = await db.user.findMany({
+          where: { id: { in: [...new Set(unlinked.map(({ project }) => project.userId))] } },
+          select: { id: true, email: true },
+        });
+        for (const user of users) {
+          const email = String(user.email || "")
+            .trim()
+            .toLowerCase();
+          if (email) userEmails.set(user.id, email);
+        }
+      }
+      for (const { project, day, key } of pending) {
+        if (Date.now() - startedAt >= budgetMs) break;
+        const creatorEmail = project.workspaceId
+          ? memberEmails.get(`${project.workspaceId}:${project.userId}`) || null
+          : userEmails.get(project.userId) || null;
+        if (!creatorEmail) continue;
+        const name = project.name || "Your project";
+        const url = `${String(process.env.BETTER_AUTH_URL || "https://waitlyze.com").replace(/\/$/, "")}/projects/${encodeURIComponent(project.id)}`;
+        const message =
+          day === 3
+            ? `It's been 3 days since you created ${name}, and there are no responses or signups yet. Have you checked that it's live and shared or embedded it somewhere your audience can find it?`
+            : `It's been 7 days since you created ${name}, and there are still no responses or signups. Check that it's live, test your embed, and share the link with your audience. This is your final reminder.`;
+        await enqueueFounderNotice(db, {
+          kind: `inactivity-${day}`,
+          waitListId: project.id,
+          to: creatorEmail,
+          subject: day === 3 ? `Is ${name} live?` : `One last reminder to share ${name}`,
+          html: `<p>${escapeHtml(message)}</p><p><a href="${escapeHtml(url)}">Open your project</a></p>`,
+          text: `${message}\n\nOpen your project: ${url}`,
+          idempotencyKey: key,
+          availableAt: now,
+        });
+      }
+    }
+    pages++;
     if (projects.length < 100) break;
     cursor = projects.at(-1).id;
   }

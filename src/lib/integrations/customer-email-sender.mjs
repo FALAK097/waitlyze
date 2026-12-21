@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 
 import { Resend } from "resend";
 
+import { isUniqueConstraintError } from "@/lib/db/sqlite-helpers.mjs";
 import { resolveEmailSender } from "@/lib/email/sender-resolution.mjs";
 import { platformMessageVariables } from "@/lib/emails/message-variables.mjs";
 
@@ -42,6 +43,9 @@ export const CUSTOMER_EMAIL_PROVIDER_META = Object.freeze({
     supportsPostmarkStreams: false,
   },
 });
+
+const IDEMPOTENT_TOOLKITS = new Set(["resend", "loops_so"]);
+const IDEMPOTENCY_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const uncertain = () =>
   Object.assign(new Error("The email delivery outcome needs reconciliation before retrying."), {
@@ -127,6 +131,14 @@ export function customerEmailRequest(provider, message) {
       },
     };
   if (toolkit === "loops_so") {
+    if (marketing) {
+      throw Object.assign(
+        new Error(
+          "Loops transactional templates do not support one-click List-Unsubscribe headers required for marketing broadcasts and automations. Use Resend, Postmark, SendGrid, or Brevo for marketing sends, or sync opted-in contacts into Loops workflows.",
+        ),
+        { code: "CUSTOMER_PROVIDER_MARKETING_UNSUPPORTED", statusCode: 422 },
+      );
+    }
     const transactionalId =
       typeof provider.providerConfig?.transactionalId === "string"
         ? provider.providerConfig.transactionalId.trim()
@@ -174,13 +186,23 @@ export async function sendCustomerEmail(db, provider, message) {
       { idempotencyKey: message.idempotencyKey },
     );
   }
+  const isIdempotent = IDEMPOTENT_TOOLKITS.has(provider.toolkitSlug);
   const key = createHash("sha256")
     .update(`${provider.workspaceId}:${message.idempotencyKey || randomUUID()}`)
     .digest("hex");
   const eventKey = `customer-email-receipt:${key}`;
   const prior = await db.outboxEvent.findUnique({ where: { eventKey } });
   if (prior?.providerMessageId) return { data: { id: prior.providerMessageId } };
-  if (prior) throw uncertain();
+  if (prior) {
+    const priorToolkit =
+      prior.payload && typeof prior.payload === "object" ? prior.payload.toolkitSlug : null;
+    const withinWindow =
+      prior.createdAt instanceof Date &&
+      Date.now() - prior.createdAt.getTime() < IDEMPOTENCY_WINDOW_MS;
+    if (!isIdempotent || priorToolkit !== provider.toolkitSlug || !withinWindow) {
+      throw uncertain();
+    }
+  }
   // Resolve the client and prepare the request before reserving a send receipt
   // so local configuration errors never strand an unresolved receipt row.
   const composio = getComposio();
@@ -190,22 +212,32 @@ export async function sendCustomerEmail(db, provider, message) {
     method: "POST",
     ...customerEmailRequest(provider, { ...message, idempotencyKey: key }),
   };
-  try {
-    // FAILED is deliberately outside dispatch selection; this row is a send
-    // receipt, not a queued event. A lost HTTP response must not cause duplicates
-    // on providers without native idempotency (Postmark and SendGrid).
-    await db.outboxEvent.create({
-      data: {
-        eventKey,
-        type: "CUSTOMER_EMAIL_SEND_RECEIPT",
-        status: "FAILED",
-        lastErrorCode: "DELIVERY_IN_PROGRESS",
-        payload: {},
-      },
-    });
-  } catch (error) {
-    if (error?.code === "P2002") throw uncertain();
-    throw error;
+  if (!prior) {
+    try {
+      // FAILED is deliberately outside dispatch selection; this row is a send
+      // receipt, not a queued event. A lost HTTP response must not cause duplicates
+      // on providers without native idempotency (Postmark, SendGrid, and Brevo).
+      await db.outboxEvent.create({
+        data: {
+          eventKey,
+          type: "CUSTOMER_EMAIL_SEND_RECEIPT",
+          status: "FAILED",
+          lastErrorCode: "DELIVERY_IN_PROGRESS",
+          payload: { toolkitSlug: provider.toolkitSlug },
+        },
+      });
+    } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        if (isIdempotent) {
+          throw Object.assign(new Error("Customer email request is already in progress."), {
+            code: "concurrent_idempotent_requests",
+            statusCode: 409,
+          });
+        }
+        throw uncertain();
+      }
+      throw error;
+    }
   }
   let response;
   try {
@@ -213,18 +245,41 @@ export async function sendCustomerEmail(db, provider, message) {
       signal: AbortSignal.timeout(20_000),
     });
   } catch {
+    if (isIdempotent) {
+      throw Object.assign(new Error("Customer email provider could not be reached."), {
+        code: "EMAIL_PROVIDER_UNREACHABLE",
+        statusCode: 503,
+      });
+    }
     throw uncertain();
   }
   const status = Number(response.status);
   const data = response.data;
+  const resendConcurrent =
+    provider.toolkitSlug === "resend" &&
+    status === 409 &&
+    (data?.name === "concurrent_idempotent_requests" || /concurrent/i.test(data?.message || ""));
+  if (resendConcurrent) {
+    throw Object.assign(new Error("Customer email request is already in progress."), {
+      code: "concurrent_idempotent_requests",
+      statusCode: 409,
+    });
+  }
   const duplicate =
     provider.toolkitSlug === "loops_so" &&
     status === 409 &&
     /already been processed/i.test(data?.message || "");
   if (!duplicate && (status < 200 || status >= 300 || data?.ErrorCode || data?.success === false)) {
-    if (status >= 400 && status < 500)
+    if (status >= 400 && status < 500) {
       await db.outboxEvent.deleteMany({ where: { eventKey, providerMessageId: null } });
-    else throw uncertain();
+    } else if (status >= 500 && isIdempotent) {
+      throw Object.assign(new Error("Customer email provider returned a temporary error."), {
+        code: `CUSTOMER_EMAIL_HTTP_${status}`,
+        statusCode: status,
+      });
+    } else {
+      throw uncertain();
+    }
     throw Object.assign(new Error("Customer email provider rejected the message."), {
       code: `CUSTOMER_EMAIL_HTTP_${status}`,
       statusCode: status,

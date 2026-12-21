@@ -3,7 +3,7 @@ title: Loops
 description: Connect your own Loops account to sync waitlist contacts, trigger Loops workflows, and send subscriber emails.
 ---
 
-Connect Loops in `Settings → Integrations` to sync waitlist subscribers into your own Loops audience, trigger Loops events and workflows, or send transactional and broadcast emails through your Loops account.
+Connect Loops in `Settings → Integrations` to sync waitlist subscribers into your own Loops audience, trigger Loops events and workflows, or send transactional subscriber emails through your Loops account.
 
 This connects **your own Loops account** through Composio—it is separate from Waitlyze's platform email account. Your Loops plan, verified domain, and sending limits apply.
 
@@ -28,7 +28,7 @@ For marketing lists or sequences, enable **Require current marketing consent** o
 
 ## Use Loops as your workspace email sender
 
-To send signup verifications, submission receipts, automations, and broadcasts through your Loops account:
+To send signup verifications, submission receipts, and offboarding emails through your Loops account:
 
 1. In your Loops account, create and publish a transactional email template that binds its **Subject** field to `subject`, binds its **Reply** (reply-to) field to `replyTo`, and renders `{data.subject}`, `{data.paragraphs}`, `{data.links}`, and `{data.replyTo}` in the body (matching the structure of Waitlyze's transactional payload).
 2. In Waitlyze, open `Settings → Integrations` and click **Configure** (or **Manage**) on the **Email sender** card.
@@ -36,6 +36,8 @@ To send signup verifications, submission receipts, automations, and broadcasts t
 4. Enter a **Reply-to email** (Loops sends from the address configured on your transactional template and uses this address for replies).
 5. Paste your published **Transactional template ID** and click **Save sender**.
 6. Click **Send test email**. Waitlyze activates the sender only after a passing test email.
+
+Marketing broadcasts and email automations require RFC 8058 one-click `List-Unsubscribe` headers, which Loops transactional templates don't accept through the API. Use **Resend**, **Postmark**, **SendGrid**, or **Brevo** as your workspace sender for broadcasts and automations, or sync opted-in contacts into Loops workflows with automation rules.
 
 ## Test and turn on
 

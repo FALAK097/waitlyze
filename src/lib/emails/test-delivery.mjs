@@ -94,6 +94,18 @@ export async function deliverTestEmail({
         success: false,
         message: error.message || "Update your email sender settings before testing.",
       };
+    if (error?.code === "CUSTOMER_PROVIDER_MARKETING_UNSUPPORTED")
+      return {
+        success: false,
+        message:
+          error.message ||
+          "Loops does not support marketing broadcasts or automations. Choose Resend, Postmark, SendGrid, or Brevo.",
+      };
+    if (error?.code === "EMAIL_PROVIDER_UNREACHABLE")
+      return {
+        success: false,
+        message: "Could not reach your email provider. Please try again.",
+      };
     if (error?.code === "DELIVERY_UNCERTAIN")
       return {
         success: false,
