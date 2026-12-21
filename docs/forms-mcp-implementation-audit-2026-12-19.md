@@ -185,3 +185,20 @@ Payments remain deferred. No issue is closed merely because an implementation fi
 - Supersedes the earlier 16-row unbounded scan: batches now contain up to 64 rows, and answer/tag analysis is capped at 50,000 recent saved responses (at most 782 page queries).
 - Overall response/funnel counts come from one grouped database count and remain exact. Above the cap, Results displays a sampling notice and API/MCP returns `answerSample`, including its scope.
 - Live authenticated checks passed at 20,000 responses without sampling and at 50,010 responses with 50,000 analyzed rows, exact overall totals, correct ratings and explicit sampling metadata. These are local SQLite runtime checks, not a production D1 load test.
+
+### CodeRabbit correctness and privacy checkpoint
+
+- MCP analytics drops `$mcp_parameters`, legacy `$mcp_args`, and `$mcp_response`. An inline check against the actual hook confirms synthetic private import/edit text is absent.
+- Patch objects merge recursively without applying omitted defaults. Replacement arrays keep complete element schemas and their accepted defaults. Targeted updates accept `unset: ["defaultValue"]` to clear optional top-level properties; final snapshot validation protects required members.
+- Matrix rows use owned arrays, including IDs `constructor`, `key`, and `url`; these rows rendered, accepted selections, and completed a live synthetic response with all structured answers retained. Matrix controls no longer offer unsupported Other choices, and conversion resets incompatible option keys.
+- Blocked dates retain a local text draft and validate on blur. Grouped-rule targets follow actual condition sources. Calculated values are accessible in form settings.
+- Calculation checks cover first-occurrence duplicate answers, matching checkbox/multiselect coercion, constant division by zero, retained values in returning confirmations, and numeric default ranges.
+- CSV columns use stable `Question [id]` headers and published metadata or authorized response data. Draft labels are not read. Clients can provide the same comma-separated `questionIds` on every page to fix column order, including fields deleted from the current form; schema discovery without that parameter remains page-local for historical fields.
+- Clone/import requests persist a creation-request hash (migration 0014). An exact retry recovers the original destination before checking an advanced source revision. Changed source content/revision with the same key is rejected, and unreadable clone sources fail rather than substituting a starter. Recovered destinations may have later edits; callers must read the current project before publication.
+- Live checks cover clone and import creation/retry/mismatch handling, CSV ID columns, and nested edits with optional-property removal. `pnpm check` passes; a local production build remains intentionally skipped.
+
+### Deployment compatibility and rollback
+
+New matrix/signature types and calculation/group configuration require this runtime's readers. Older application versions cannot safely serve every publication created by this PR. An application rollback does not roll back published data.
+
+Keep this PR in draft until deployment verification is complete. Apply migration 0014 before enabling the new authoring tools. Deploy the matching reader/publisher together, then verify a published form and draft recovery. Before routing traffic to any older runtime, validate each active publication using that target version's schema. If any fails, keep compatible readers deployed; an authorized publisher must deliberately restore and verify compatible content first. Do not silently strip questions or calculations. Restoring content creates a new publication revision, so verify respondent draft recovery separately and preserve earlier answers for manual recovery when revisions differ. No downgrade or automatic publication migration was performed in this task.

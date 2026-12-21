@@ -29,7 +29,6 @@ export async function GET(request, { params }) {
     id: true,
     workspaceId: true,
     publicSlug: true,
-    templateSnapshot: true,
     publishedRevision: true,
     showReferrals: true,
   });
@@ -64,7 +63,7 @@ export async function GET(request, { params }) {
           })
         : null;
       const definitions = new Map();
-      for (const snapshot of [publication?.snapshot, check.waitlist.templateSnapshot]) {
+      for (const snapshot of [publication?.snapshot]) {
         const parsed = templateSnapshotSchema.safeParse(sanitizeLegacySnapshotForRead(snapshot));
         if (!parsed.success) continue;
         for (const field of parsed.data.form.customFields)
@@ -83,7 +82,17 @@ export async function GET(request, { params }) {
           )
             definitions.set(answer.id, typeof answer.label === "string" ? answer.label : answer.id);
         }
-      const questionKeys = [...definitions.keys()].map((key) => "cf:" + key);
+      const requestedIds = url.searchParams.get("questionIds");
+      const columnIds =
+        requestedIds === null ? [...definitions.keys()] : requestedIds.split(",").filter(Boolean);
+      if (
+        requestedIds !== null &&
+        (columnIds.length > 80 ||
+          columnIds.some((key) => !/^[a-zA-Z0-9_.-]{1,80}$/.test(key)) ||
+          new Set(columnIds).size !== columnIds.length)
+      )
+        return v1Json({ error: "Use up to 80 unique question IDs." }, { status: 400, budget });
+      const questionKeys = columnIds.map((key) => "cf:" + key);
 
       const headers = [
         "id",
@@ -103,7 +112,7 @@ export async function GET(request, { params }) {
         "utmMedium",
         "utmCampaign",
         "createdAt",
-        ...[...definitions.values()].map((label) => "Question: " + label),
+        ...columnIds.map((key) => "Question [" + key + "]"),
       ];
       const rows = [
         headers.map(csvCell).join(","),

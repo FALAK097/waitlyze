@@ -36,13 +36,8 @@ export function createWaitlyzeMcpServer(authContext) {
         authContext?.workspaceId ? { $groups: { workspace: authContext.workspaceId } } : null,
       beforeSend: (event) => {
         if (event?.properties) {
-          const args = event.properties.$mcp_args;
-          if (args)
-            event.properties.$mcp_args = Object.fromEntries(
-              ["waitlistId", "workspaceId", "dryRun", "expectedRevision", "limit", "days", "kind"]
-                .filter((key) => ["string", "number", "boolean"].includes(typeof args[key]))
-                .map((key) => [key, args[key]]),
-            );
+          delete event.properties.$mcp_parameters;
+          delete event.properties.$mcp_args;
           // Tool payloads can include answers, image bytes, private URLs and credentials.
           delete event.properties.$mcp_response;
         }

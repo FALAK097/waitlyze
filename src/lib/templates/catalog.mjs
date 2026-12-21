@@ -631,7 +631,12 @@ export const templateFormSchema = z
               : field.type === "checkbox"
                 ? typeof value === "boolean"
                 : ["number", "rating", "nps", "scale"].includes(field.type)
-                  ? typeof value === "number"
+                  ? typeof value === "number" &&
+                    Number.isFinite(value) &&
+                    (field.type === "number" ||
+                      (Number.isInteger(value) &&
+                        value >= (field.type === "nps" ? 0 : (field.min ?? 1)) &&
+                        value <= (field.type === "nps" ? 10 : (field.max ?? 5))))
                   : ["text", "textarea", "email", "phone", "url"].includes(field.type) &&
                     typeof value === "string";
         if (!valid)

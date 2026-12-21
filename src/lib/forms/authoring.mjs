@@ -43,7 +43,14 @@ export function applyAuthoringChanges(snapshot, operations) {
       items.splice(before, 0, op.value);
     } else {
       if (index < 0) throw new Error("The item no longer exists. Read the current draft first.");
-      if (op.action === "update") items[index] = mergeAuthoringPatch(items[index], op.patch);
+      if (op.action === "update") {
+        items[index] = mergeAuthoringPatch(items[index], op.patch);
+        for (const key of op.unset || []) {
+          if (["id", "__proto__", "constructor", "prototype"].includes(key))
+            throw new Error("This property cannot be removed.");
+          delete items[index][key];
+        }
+      }
       if (op.action === "remove") {
         if (op.entity === "question") {
           const depends = next.form.logicRules.some(

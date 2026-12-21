@@ -465,6 +465,9 @@ export function FormPanel({
                       defaultValue: nextType === field.type ? field.defaultValue : undefined,
                       ...(nextType === "matrix"
                         ? {
+                            optionKeys: field.options.length >= 2 ? field.optionKeys : undefined,
+                            allowOther: undefined,
+                            otherLabel: undefined,
                             matrixRows: field.matrixRows || [
                               { id: "row-1", label: "First statement" },
                             ],
@@ -788,11 +791,9 @@ export function FormPanel({
               </div>
             ))}
           </Disclosure>
-          {!settingsOnly && (
-            <Disclosure title="Calculated values" count={form.calculations?.length || 0}>
-              <CalculationsEditor form={form} update={update} />
-            </Disclosure>
-          )}
+          <Disclosure title="Calculated values" count={form.calculations?.length || 0}>
+            <CalculationsEditor form={form} update={update} />
+          </Disclosure>
           {!settingsOnly && (
             <Disclosure title="Conditional logic" count={logicRules.length}>
               <LogicRulesEditor

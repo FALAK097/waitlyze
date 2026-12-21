@@ -956,6 +956,7 @@ function SignupFormInner({
       const summary = data.signUp ?? {};
       const matchedEnding = summary.endingScreen || null;
       const submittedScore = {
+        ...(returning ? { calculations: summary.calculations || {} } : {}),
         score:
           typeof summary.qualificationScore === "number"
             ? summary.qualificationScore

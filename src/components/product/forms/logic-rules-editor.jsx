@@ -660,7 +660,7 @@ export function LogicRulesEditor({
                       label="This question"
                       value={rule.targetId}
                       options={questions
-                        .filter((f) => f.id !== rule.fieldId)
+                        .filter((f) => !ruleConditions(rule).some((c) => c.fieldId === f.id))
                         .map((f) => ({ id: f.id, label: f.label || "Untitled question" }))}
                       onChange={(targetId) => patch(rule.id, { targetId })}
                     />

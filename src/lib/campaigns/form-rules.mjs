@@ -135,9 +135,12 @@ function buildValuesMap(answersOrMap, hiddenFieldsMap = {}) {
     }
   }
   if (Array.isArray(answersOrMap)) {
+    const seen = new Set();
     for (const entry of answersOrMap) {
       if (entry && typeof entry === "object" && entry.id) {
-        map.set(String(entry.id).toLowerCase(), flattenStructured(entry.value));
+        const key = String(entry.id).toLowerCase();
+        if (!seen.has(key)) map.set(key, flattenStructured(entry.value));
+        seen.add(key);
       }
     }
   } else if (answersOrMap && typeof answersOrMap === "object") {
@@ -455,9 +458,13 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
     const value = visible(key) ? (values.get(key.toLowerCase()) ?? "") : "";
     return ["number", "rating", "scale", "nps"].includes(field?.type)
       ? Number(value || 0)
-      : typeof value === "string"
-        ? value
-        : "";
+      : Array.isArray(value)
+        ? value.join(", ")
+        : typeof value === "boolean"
+          ? String(value)
+          : typeof value === "string"
+            ? value
+            : "";
   });
   return {
     calculations,
@@ -588,9 +595,9 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
         Object.keys(input).some((key) => !field.matrixRows.some((r) => r.id === key))
       )
         return reject(field, "Check the matrix answers.");
-      const parts = {};
+      const parts = Object.create(null);
       for (const row of field.matrixRows) {
-        const selected = input[row.id] ?? [];
+        const selected = Object.hasOwn(input, row.id) ? input[row.id] : [];
         if (
           !Array.isArray(selected) ||
           selected.length > (field.matrixMultiple ? field.options.length : 1) ||
@@ -922,7 +929,7 @@ export function pickCustomFields(body) {
       };
     }
     if (val && typeof val === "object") {
-      if (!val.key && !val.url) return { id, value: val };
+      if (typeof val.key !== "string" && typeof val.url !== "string") return { id, value: val };
       return { id, value: sanitizeFileAnswer(val) };
     }
     if (typeof val === "number" && Number.isFinite(val)) {
@@ -930,7 +937,12 @@ export function pickCustomFields(body) {
     }
     return {
       id,
-      value: typeof val === "string" ? val.slice(0, MAX_CUSTOM_VALUE) : val === true ? "true" : "",
+      value:
+        typeof val === "string"
+          ? val.slice(0, MAX_CUSTOM_VALUE)
+          : typeof val === "boolean"
+            ? String(val)
+            : "",
     };
   });
 }

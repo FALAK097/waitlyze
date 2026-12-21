@@ -15,6 +15,44 @@ export const defaultGroup = () => ({
   columns: [{ id: uid(), label: "Name", type: "text" }],
 });
 
+function BlockedDates({ field, update }) {
+  const [draft, setDraft] = useState((field.blockedDates || []).join(", "));
+  const [error, setError] = useState("");
+  return (
+    <>
+      <Field
+        label="Blocked dates (comma separated)"
+        value={draft}
+        onChange={setDraft}
+        onBlur={() => {
+          const dates = draft
+            .split(",")
+            .map((v) => v.trim())
+            .filter(Boolean);
+          if (
+            dates.some(
+              (v) =>
+                !/^\d{4}-\d{2}-\d{2}$/.test(v) ||
+                !Number.isFinite(Date.parse(v)) ||
+                new Date(v).toISOString().slice(0, 10) !== v,
+            )
+          ) {
+            setError("Use dates in YYYY-MM-DD format.");
+            return;
+          }
+          setError("");
+          update({ blockedDates: dates });
+        }}
+      />
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
 function Choices({ field, update, isForm }) {
   const [paste, setPaste] = useState("");
   const [error, setError] = useState("");
@@ -91,25 +129,29 @@ function Choices({ field, update, isForm }) {
         </Disclosure>
       )}
       <OptionList options={field.options} onChange={save} />
-      <Toggle
-        label='Allow "Other" option'
-        checked={field.allowOther === true}
-        hint="Lets respondents type a custom choice when none of the preset options fit."
-        onChange={(allowOther) =>
-          update({
-            allowOther: allowOther || undefined,
-            otherLabel: allowOther ? field.otherLabel : undefined,
-          })
-        }
-      />
-      {field.allowOther === true && (
-        <Field
-          label='"Other" option label'
-          maxLength={40}
-          placeholder="Other"
-          value={field.otherLabel ?? ""}
-          onChange={(otherLabel) => update({ otherLabel })}
-        />
+      {field.type !== "matrix" && (
+        <>
+          <Toggle
+            label='Allow "Other" option'
+            checked={field.allowOther === true}
+            hint="Lets respondents type a custom choice when none of the preset options fit."
+            onChange={(allowOther) =>
+              update({
+                allowOther: allowOther || undefined,
+                otherLabel: allowOther ? field.otherLabel : undefined,
+              })
+            }
+          />
+          {field.allowOther === true && (
+            <Field
+              label='"Other" option label'
+              maxLength={40}
+              placeholder="Other"
+              value={field.otherLabel ?? ""}
+              onChange={(otherLabel) => update({ otherLabel })}
+            />
+          )}
+        </>
       )}
       <Toggle
         label="Randomize choice order"
@@ -359,17 +401,10 @@ function SpecificFieldSettings({ field, update, isForm }) {
           value={field.maxDate || ""}
           onChange={(maxDate) => update({ maxDate: maxDate || undefined })}
         />
-        <Field
-          label="Blocked dates (comma separated)"
-          value={(field.blockedDates || []).join(", ")}
-          onChange={(value) =>
-            update({
-              blockedDates: value
-                .split(",")
-                .map((v) => v.trim())
-                .filter(Boolean),
-            })
-          }
+        <BlockedDates
+          key={field.id + JSON.stringify(field.blockedDates)}
+          field={field}
+          update={update}
         />
         <fieldset className="grid gap-2">
           <legend className="text-sm">Unavailable weekdays</legend>

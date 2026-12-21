@@ -37,6 +37,11 @@ const legacySignupResponse = (signUp, { includeReferralCode = false } = {}) => {
     rank: signUp.rank,
     verified: !!signUp.verifiedAt,
     outcome: signUp.signupOutcome || "created",
+    calculations: Object.fromEntries(
+      (Array.isArray(signUp.customFields) ? signUp.customFields : [])
+        .filter((entry) => entry.type === "calculated" && entry.id?.startsWith("calc."))
+        .map((entry) => [entry.id.slice(5), entry.value]),
+    ),
     referralCount: Array.isArray(signUp.referrals) ? signUp.referrals.length : 0,
     submissionStatus: signUp.submissionStatus || "COMPLETED",
     qualificationScore: signUp.qualificationScore ?? 0,

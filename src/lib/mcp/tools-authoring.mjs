@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import * as z from "zod/v4";
 
@@ -25,6 +27,8 @@ import {
   listTemplates,
   logicRuleSchema,
   snapshotTemplate,
+  templateSnapshotSchema,
+  sanitizeLegacySnapshotForRead,
 } from "@/lib/templates/catalog.mjs";
 import { TEMPLATE_IDS } from "@/lib/templates/gallery.mjs";
 import { normalizeUploadedImage } from "@/lib/uploads/image.mjs";
@@ -49,6 +53,7 @@ const operations = z.union([
       action: z.literal("update"),
       id,
       patch: patchSchema(schema.omit({ id: true })),
+      unset: z.array(z.string().min(1).max(80)).max(40).optional(),
     }),
     z.object({ entity: z.literal(entity), action: z.literal("remove"), id }),
     z.object({
@@ -60,6 +65,28 @@ const operations = z.union([
     }),
   ]),
 ]);
+
+const creationHash = (request) =>
+  createHash("sha256").update(JSON.stringify(request)).digest("hex");
+async function authoringRetry(workspaceId, creationKey, requestHash, userId) {
+  const existing = await prisma.waitList.findUnique({
+    where: { workspaceId_creationKey: { workspaceId, creationKey } },
+  });
+  if (!existing) return null;
+  if (existing.userId !== userId || existing.creationRequestHash !== requestHash)
+    throw new Error(
+      "This creation key belongs to a different request. Use a new creationKey for changed content or source revisions.",
+    );
+  return {
+    id: existing.id,
+    recovered: true,
+    templateRevision: existing.templateRevision,
+    published: Boolean(existing.publishedRevision),
+    recovery:
+      "This is the original creation receipt. Read the current project before editing or publishing; later edits are preserved.",
+    editorUrl: `${publicBaseUrl()}/projects/${existing.id}`,
+  };
+}
 
 export function registerAuthoringMcpTools(server, authContext) {
   server.registerTool(
@@ -97,6 +124,16 @@ export function registerAuthoringMcpTools(server, authContext) {
           "waitlist:manage",
           "editCampaign",
         );
+        const requestHash = creationHash({ operation: "import", format, source, name, publicSlug });
+        if (!dryRun) {
+          const retry = await authoringRetry(
+            workspaceId,
+            creationKey,
+            requestHash,
+            authContext.userId,
+          );
+          if (retry) return { ...retry, saved: true, dryRun: false };
+        }
         const { form, ...report } = inspectImport(format, source);
         if (!report.valid || dryRun) return { ...report, dryRun: true, saved: false };
         const result = await createDraft(
@@ -111,7 +148,11 @@ export function registerAuthoringMcpTools(server, authContext) {
             templateId: "form-blank",
             sendEmailsToSubscribers: false,
           },
-          { importedForm: form, useImportedThanks: format === "typeform" },
+          {
+            importedForm: form,
+            useImportedThanks: format === "typeform",
+            creationRequestHash: requestHash,
+          },
         );
         return {
           ...report,
@@ -135,7 +176,7 @@ export function registerAuthoringMcpTools(server, authContext) {
     ({ workspaceId, base64 }) =>
       runTool(async () => {
         await requireWorkspaceAccess(authContext, workspaceId, "waitlist:manage", "editCampaign");
-        if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64))
+        if (base64.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(base64))
           throw new Error("Provide standard base64 image bytes without a data URL prefix.");
         if (!(await checkRateLimit(prisma, authContext.userId, 10, 3600000)))
           throw Object.assign(new Error("Too many uploads. Try again later."), {
@@ -300,13 +341,32 @@ export function registerAuthoringMcpTools(server, authContext) {
           "waitlist:manage",
           "editCampaign",
         );
-        if (expectedRevision !== waitlist.templateRevision)
-          throw new DraftRevisionConflict(waitlist);
         if (authContext.waitlistId)
           throw Object.assign(new Error("Cloning requires a workspace-scoped credential."), {
             code: "WAITLIST_SCOPED_KEY",
           });
-        const copy = structuredClone(parseTemplateSnapshotOrDefault(waitlist));
+        const requestHash = creationHash({
+          operation: "clone",
+          waitlistId,
+          expectedRevision,
+          name,
+          publicSlug,
+        });
+        const retry = await authoringRetry(
+          waitlist.workspaceId,
+          creationKey,
+          requestHash,
+          authContext.userId,
+        );
+        if (retry) return retry;
+        if (expectedRevision !== waitlist.templateRevision)
+          throw new DraftRevisionConflict(waitlist);
+        const parsed = templateSnapshotSchema.safeParse(
+          sanitizeLegacySnapshotForRead(waitlist.templateSnapshot),
+        );
+        if (!parsed.success)
+          throw new Error("The source draft is unreadable. Repair it before cloning.");
+        const copy = structuredClone(parsed.data);
         copy.form.notifyEmails = [];
         const result = await createDraft(
           prisma,
@@ -321,7 +381,7 @@ export function registerAuthoringMcpTools(server, authContext) {
             showReferrals: waitlist.showReferrals,
             sendEmailsToSubscribers: waitlist.sendEmailsToSubscribers,
           },
-          { copy, copyFraudMode: waitlist.fraudMode },
+          { copy, copyFraudMode: waitlist.fraudMode, creationRequestHash: requestHash },
         );
         return {
           ...result,

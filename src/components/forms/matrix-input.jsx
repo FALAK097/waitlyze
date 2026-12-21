@@ -1,5 +1,7 @@
 export function MatrixInput({ id, field, value, onChange, error, describedBy }) {
   const answers = value && typeof value === "object" ? value : {};
+  const selected = (rowId) =>
+    Object.hasOwn(answers, rowId) && Array.isArray(answers[rowId]) ? answers[rowId] : [];
   return (
     <fieldset
       id={id}
@@ -43,14 +45,14 @@ export function MatrixInput({ id, field, value, onChange, error, describedBy }) 
                         type={field.matrixMultiple ? "checkbox" : "radio"}
                         name={id + "-" + row.id}
                         value={option}
-                        checked={answers[row.id]?.includes(option) || false}
+                        checked={selected(row.id).includes(option)}
                         onChange={(e) =>
                           onChange({
                             ...answers,
                             [row.id]: field.matrixMultiple
                               ? e.target.checked
-                                ? [...(answers[row.id] || []), option]
-                                : (answers[row.id] || []).filter((v) => v !== option)
+                                ? [...selected(row.id), option]
+                                : selected(row.id).filter((v) => v !== option)
                               : [option],
                           })
                         }

@@ -168,6 +168,7 @@ export function reviewLogic({
         },
         { validateOnly: true },
       );
+      if (!item.expression.includes("@")) calculateExpression(item.expression);
       if (item.type === "number" && typeof sample !== "number")
         throw new Error("This calculation must return a number.");
       seenCalculations.add(item.id);
