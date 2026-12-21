@@ -158,16 +158,18 @@ function extractPreviewNodeText(root) {
   return preview;
 }
 
+function isFooterOrSkippedNode(node) {
+  const part = getAttr(node, "data-email-part");
+  return (
+    part === "footer" ||
+    part === "brand-footer" ||
+    getAttr(node, "data-skip-in-text") === "true" ||
+    getAttr(node, "id") === "__react-email-preview"
+  );
+}
+
 function isInsideFooterOrSkipped(ancestors) {
-  return ancestors.some((node) => {
-    const part = getAttr(node, "data-email-part");
-    return (
-      part === "footer" ||
-      part === "brand-footer" ||
-      getAttr(node, "data-skip-in-text") === "true" ||
-      getAttr(node, "id") === "__react-email-preview"
-    );
-  });
+  return ancestors.some(isFooterOrSkippedNode);
 }
 
 function normalizeTitleWithPeriod(raw) {
@@ -204,16 +206,123 @@ function stripLeadingUrlsFromLine(line, ctaUrl) {
   return /^[^:]{1,80}:\s*https?:\/\/\S+$/i.test(trimmed) && trimmed.includes(ctaUrl);
 }
 
+const FALLBACK_BLOCK_TAGS = new Set([
+  "p",
+  "div",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "blockquote",
+  "pre",
+  "section",
+  "article",
+  "header",
+  "footer",
+  "hr",
+  "ul",
+  "ol",
+  "table",
+  "dt",
+  "dd",
+]);
+const TABLE_LAYOUT_BLOCKS = new Set([
+  "table",
+  "ul",
+  "ol",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "section",
+  "article",
+]);
+
+function collectAnchors(node) {
+  const anchors = [];
+  function walk(current) {
+    if (!current) return;
+    if (current.tagName === "a") anchors.push(current);
+    for (const child of current.childNodes || []) walk(child);
+  }
+  walk(node);
+  return anchors;
+}
+
+function isLegacyChromeLine(line) {
+  const lower = line.toLowerCase();
+  return (
+    lower === "waitlyze" ||
+    lower === "waitlyze." ||
+    lower === "waitlyze · build an audience before you launch."
+  );
+}
+
+function isStandaloneCtaBlock(node, ctaUrl, ctaLabel) {
+  if (!ctaUrl) return false;
+  const anchors = collectAnchors(node);
+  if (anchors.length !== 1 || safeHttpUrl(getAttr(anchors[0], "href")) !== ctaUrl) {
+    return false;
+  }
+  const text = cleanText(collectNodeText(node));
+  return text === ctaLabel || text === ctaUrl;
+}
+
+function hasFollowingInlineText(parent, index) {
+  const siblings = parent?.childNodes || [];
+  for (let i = index + 1; i < siblings.length; i++) {
+    const sibling = siblings[i];
+    if (sibling.tagName === "br" || FALLBACK_BLOCK_TAGS.has(sibling.tagName)) break;
+    if (sibling.tagName === "tr" || sibling.tagName === "td" || sibling.tagName === "th") break;
+    if (cleanText(collectNodeText(sibling))) return true;
+  }
+  return false;
+}
+
+function getDirectCellElements(trNode) {
+  return (trNode.childNodes || []).filter(
+    (child) => child.tagName === "td" || child.tagName === "th",
+  );
+}
+
+function cellHasNestedLayoutBlocks(cellNode) {
+  let layoutFound = false;
+  let blockCount = 0;
+  function walk(current) {
+    if (!current || layoutFound) return;
+    if (current.tagName && TABLE_LAYOUT_BLOCKS.has(current.tagName)) {
+      layoutFound = true;
+      return;
+    }
+    if (current.tagName === "p" || current.tagName === "div") blockCount++;
+    for (const child of current.childNodes || []) walk(child);
+  }
+  walk(cellNode);
+  return layoutFound || blockCount > 1;
+}
+
+function isDataTableRow(trNode) {
+  const cells = getDirectCellElements(trNode);
+  if (cells.length < 2) return false;
+  const nonEmpty = cells.filter((cell) => cleanText(collectNodeText(cell)).length > 0);
+  if (nonEmpty.length < 2) return false;
+  return !cells.some(cellHasNestedLayoutBlocks);
+}
+
 function extractFallbackStructured(parsedHtml, text, cleanSubject, footerFromHtml) {
   let heading = "";
+  let headingNode = null;
   const candidateLinks = [];
-  const pTexts = [];
 
   if (parsedHtml) {
-    function walk(node, ancestors) {
+    function walkMeta(node, ancestors) {
       if (!node || (node.tagName && SKIPPED_TAGS.has(node.tagName))) return;
       const nextAncestors = node.tagName ? [...ancestors, node] : ancestors;
-      if (node.tagName === "h1" && !heading && !isInsideFooterOrSkipped(nextAncestors)) {
+      if (node.tagName === "h1" && !headingNode && !isInsideFooterOrSkipped(nextAncestors)) {
+        headingNode = node;
         heading = cleanText(collectNodeText(node));
       }
       if (node.tagName === "a" && !isInsideFooterOrSkipped(nextAncestors)) {
@@ -221,13 +330,9 @@ function extractFallbackStructured(parsedHtml, text, cleanSubject, footerFromHtm
         const label = cleanText(collectNodeText(node));
         if (url) candidateLinks.push({ url, label });
       }
-      if (node.tagName === "p" && !isInsideFooterOrSkipped(nextAncestors)) {
-        const pText = cleanText(collectNodeText(node));
-        if (pText) pTexts.push({ node, text: pText });
-      }
-      for (const child of node.childNodes || []) walk(child, nextAncestors);
+      for (const child of node.childNodes || []) walkMeta(child, nextAncestors);
     }
-    walk(parsedHtml, []);
+    walkMeta(parsedHtml, []);
   }
 
   const chosenLink =
@@ -235,36 +340,120 @@ function extractFallbackStructured(parsedHtml, text, cleanSubject, footerFromHtm
   const ctaUrl = chosenLink?.url || "";
   const ctaLabel = chosenLink ? chosenLink.label || "Open in Waitlyze" : "";
 
-  const paragraphs = [];
-  for (const { node, text: pText } of pTexts) {
-    // Skip paragraphs whose sole meaningful content is the extracted CTA link or raw URL.
-    if (chosenLink) {
-      const anchors = [];
-      (function collectAnchors(current) {
-        if (!current) return;
-        if (current.tagName === "a") anchors.push(current);
-        for (const child of current.childNodes || []) collectAnchors(child);
-      })(node);
-      if (
-        anchors.length === 1 &&
-        safeHttpUrl(getAttr(anchors[0], "href")) === ctaUrl &&
-        (pText === ctaLabel || pText === ctaUrl)
-      ) {
-        continue;
-      }
-    }
-    if (stripLeadingUrlsFromLine(pText, ctaUrl)) continue;
-    if (heading && pText === heading) continue;
-    const lowerText = pText.toLowerCase();
-    if (
-      lowerText === "waitlyze" ||
-      lowerText === "waitlyze." ||
-      lowerText === "waitlyze · build an audience before you launch."
-    ) {
-      continue;
-    }
-    paragraphs.push({ text: pText });
+  const lines = [];
+  let current = [];
+  let pendingPrefix = "";
+
+  function pushLine(rawLine, prefix = "") {
+    const line = cleanText(rawLine);
+    if (!line || line === "---") return;
+    if (stripLeadingUrlsFromLine(line, ctaUrl)) return;
+    if (isLegacyChromeLine(line)) return;
+    if (heading && line === heading) return;
+    lines.push(`${prefix}${line}`);
   }
+
+  function flush() {
+    if (current.length === 0) return;
+    const raw = current.join("");
+    current = [];
+    const line = cleanText(raw);
+    if (!line || line === "---") return;
+    if (stripLeadingUrlsFromLine(line, ctaUrl)) return;
+    if (isLegacyChromeLine(line)) return;
+    if (heading && line === heading) return;
+    const prefix = pendingPrefix;
+    pendingPrefix = "";
+    lines.push(`${prefix}${line}`);
+  }
+
+  if (parsedHtml) {
+    function walkBody(node, listContext, parent, siblingIndex) {
+      if (
+        !node ||
+        (node.tagName && SKIPPED_TAGS.has(node.tagName)) ||
+        isFooterOrSkippedNode(node) ||
+        node === headingNode
+      ) {
+        return;
+      }
+      if (node.tagName === "br") {
+        flush();
+        return;
+      }
+      if (node.tagName === "a") {
+        if (
+          isStandaloneCtaBlock(node, ctaUrl, ctaLabel) &&
+          !cleanText(current.join("")) &&
+          !hasFollowingInlineText(parent, siblingIndex)
+        ) {
+          return;
+        }
+        const children = node.childNodes || [];
+        for (let i = 0; i < children.length; i++) walkBody(children[i], listContext, node, i);
+        return;
+      }
+      if (node.tagName === "tr" && isDataTableRow(node)) {
+        flush();
+        const cells = getDirectCellElements(node)
+          .filter((cell) => !isStandaloneCtaBlock(cell, ctaUrl, ctaLabel))
+          .map((cell) => cleanText(collectNodeText(cell)))
+          .filter(Boolean);
+        if (cells.length > 0) {
+          const rowText = cells.length === 2 ? `${cells[0]}: ${cells[1]}` : cells.join(" · ");
+          pushLine(rowText, pendingPrefix);
+          pendingPrefix = "";
+        }
+        return;
+      }
+      if (node.tagName === "ul" || node.tagName === "ol") {
+        flush();
+        const nextList = { ordered: node.tagName === "ol", index: 0 };
+        const children = node.childNodes || [];
+        for (let i = 0; i < children.length; i++) walkBody(children[i], nextList, node, i);
+        flush();
+        return;
+      }
+      if (node.tagName === "li") {
+        flush();
+        if (isStandaloneCtaBlock(node, ctaUrl, ctaLabel)) return;
+        const prefix = listContext?.ordered ? `${++listContext.index}. ` : "• ";
+        const savedPrefix = pendingPrefix;
+        pendingPrefix = prefix;
+        const children = node.childNodes || [];
+        for (let i = 0; i < children.length; i++) walkBody(children[i], null, node, i);
+        flush();
+        pendingPrefix = savedPrefix;
+        return;
+      }
+      if (node.tagName && FALLBACK_BLOCK_TAGS.has(node.tagName)) {
+        if (
+          node.tagName !== "table" &&
+          node.tagName !== "ul" &&
+          node.tagName !== "ol" &&
+          isStandaloneCtaBlock(node, ctaUrl, ctaLabel)
+        ) {
+          flush();
+          return;
+        }
+        flush();
+        const children = node.childNodes || [];
+        for (let i = 0; i < children.length; i++) walkBody(children[i], null, node, i);
+        flush();
+        return;
+      }
+      if (typeof node.value === "string") {
+        current.push(node.value);
+        return;
+      }
+      const children = node.childNodes || [];
+      for (let i = 0; i < children.length; i++) walkBody(children[i], listContext, node, i);
+    }
+    walkBody(parsedHtml, null, null, 0);
+    flush();
+  }
+
+  const paragraphs = lines.map((line) => ({ text: line }));
 
   if (paragraphs.length === 0 && typeof text === "string" && text.trim()) {
     for (const rawLine of text.split(/\r?\n/)) {
@@ -274,12 +463,16 @@ function extractFallbackStructured(parsedHtml, text, cleanSubject, footerFromHtm
       if (heading && line === heading) continue;
       if (!heading && line === cleanSubject) continue;
       if (stripLeadingUrlsFromLine(line, ctaUrl)) continue;
+      if (isLegacyChromeLine(line)) continue;
       paragraphs.push({ text: line });
     }
   }
 
   const resolvedHeading = heading || cleanSubject;
-  const preview = truncatePreview(paragraphs[0]?.text, cleanSubject);
+  const htmlPreview = parsedHtml ? extractPreviewNodeText(parsedHtml) : "";
+  const preview = htmlPreview
+    ? truncatePreview(htmlPreview, cleanSubject)
+    : truncatePreview(paragraphs[0]?.text, cleanSubject);
 
   return {
     preview,
