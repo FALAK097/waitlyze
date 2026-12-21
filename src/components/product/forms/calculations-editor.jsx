@@ -50,14 +50,9 @@ export function CalculationsEditor({ form, update }) {
               ...form.customFields
                 .filter(
                   (f) =>
-                    ![
-                      "file",
-                      "group",
-                      "address",
-                      "daterange",
-                      "matrix",
-                      "statement",
-                    ].includes(f.type),
+                    !["file", "group", "address", "daterange", "matrix", "statement"].includes(
+                      f.type,
+                    ),
                 )
                 .map((f) => ({ id: f.id, label: f.label })),
               ...calculations.slice(0, index).map((c) => ({ id: "calc." + c.id, label: c.label })),
