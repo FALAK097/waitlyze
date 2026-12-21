@@ -30,7 +30,7 @@ For marketing lists or sequences, enable **Require current marketing consent** o
 
 To send signup verifications, submission receipts, automations, and broadcasts through your Loops account:
 
-1. In your Loops account, create and publish a transactional email template that renders `{data.subject}`, `{data.paragraphs}`, `{data.links}`, and `{data.replyTo}` (matching the structure of Waitlyze's transactional payload).
+1. In your Loops account, create and publish a transactional email template that binds its **Subject** field to `subject`, binds its **Reply** (reply-to) field to `replyTo`, and renders `{data.subject}`, `{data.paragraphs}`, `{data.links}`, and `{data.replyTo}` in the body (matching the structure of Waitlyze's transactional payload).
 2. In Waitlyze, open `Settings → Integrations` and click **Configure** (or **Manage**) on the **Email sender** card.
 3. Select your connected **Loops** account under **Connected provider**.
 4. Enter a **Reply-to email** (Loops sends from the address configured on your transactional template and uses this address for replies).

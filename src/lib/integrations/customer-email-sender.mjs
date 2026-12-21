@@ -181,6 +181,15 @@ export async function sendCustomerEmail(db, provider, message) {
   const prior = await db.outboxEvent.findUnique({ where: { eventKey } });
   if (prior?.providerMessageId) return { data: { id: prior.providerMessageId } };
   if (prior) throw uncertain();
+  // Resolve the client and prepare the request before reserving a send receipt
+  // so local configuration errors never strand an unresolved receipt row.
+  const composio = getComposio();
+  const proxyRequest = {
+    userId: provider.workspaceId,
+    connectedAccountId: provider.connectedAccountId,
+    method: "POST",
+    ...customerEmailRequest(provider, { ...message, idempotencyKey: key }),
+  };
   try {
     // FAILED is deliberately outside dispatch selection; this row is a send
     // receipt, not a queued event. A lost HTTP response must not cause duplicates
@@ -200,20 +209,10 @@ export async function sendCustomerEmail(db, provider, message) {
   }
   let response;
   try {
-    response = await getComposio().tools.proxyExecute(
-      {
-        userId: provider.workspaceId,
-        connectedAccountId: provider.connectedAccountId,
-        method: "POST",
-        ...customerEmailRequest(provider, { ...message, idempotencyKey: key }),
-      },
-      { signal: AbortSignal.timeout(20_000) },
-    );
-  } catch (error) {
-    if (error?.code === "CUSTOMER_PROVIDER_CONFIG_INVALID") {
-      await db.outboxEvent.deleteMany({ where: { eventKey, providerMessageId: null } });
-      throw error;
-    }
+    response = await composio.tools.proxyExecute(proxyRequest, {
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch {
     throw uncertain();
   }
   const status = Number(response.status);

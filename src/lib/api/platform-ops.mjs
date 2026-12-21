@@ -1,7 +1,5 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
-import { Resend } from "resend";
-
 import { Prisma } from "@/generated/prisma/client";
 import {
   audienceVisibility,
@@ -52,6 +50,7 @@ import { emailTemplateType, normalizeEmailTemplate } from "@/lib/emails/template
 import { senderForWaitlist } from "@/lib/emails/test-delivery.mjs";
 import { env } from "@/lib/env.mjs";
 import { queueVerifiedChatNotifications } from "@/lib/integrations/chat-notifiers.mjs";
+import { sendCustomerEmail } from "@/lib/integrations/customer-email-sender.mjs";
 import { normalizeSignupEmail } from "@/lib/normalize-email.mjs";
 import { InputValidationError } from "@/lib/observability/input-validation-error.mjs";
 import prisma from "@/lib/prisma.js";
@@ -1513,19 +1512,20 @@ export async function sendTestEmailDirectOp({
   }
 
   const provider = await senderForWaitlist(waitlist.id);
-  if (!provider?.apiKey) {
+  if (!provider?.connectedAccountId && !provider?.apiKey) {
     throw new Error("Connect your email sender before sending test emails.");
   }
-  const { data: sendResult, error } = await new Resend(provider.apiKey).emails.send({
-    from: provider.fromEmail,
+  const result = await sendCustomerEmail(prisma, provider, {
     to: recipient,
-    replyTo: provider.replyTo,
     subject,
     html,
     text,
+    idempotencyKey: `test-email:${waitlist.id}:${randomUUID()}`,
   });
-  if (error) {
-    throw new Error(`Resend error: ${error.name} ${error.message}`);
+  if (result?.error) {
+    throw new Error(
+      `Email provider error: ${result.error.name || result.error.code || "FAILED"} ${result.error.message || ""}`.trim(),
+    );
   }
-  return { sent: true, to: recipient, messageId: sendResult?.id ?? null };
+  return { sent: true, to: recipient, messageId: result?.data?.id ?? null };
 }

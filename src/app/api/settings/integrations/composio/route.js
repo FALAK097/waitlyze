@@ -65,18 +65,14 @@ export async function DELETE(request) {
       );
     }
     await prisma.workspaceComposioConnection.delete({ where: { id: connection.id } });
-    const emailSender = await prisma.workspaceIntegration.findUnique({
+    await prisma.workspaceIntegration.updateMany({
       where: {
-        workspaceId_provider: { workspaceId: access.workspace.id, provider: "EMAIL_SENDER" },
+        workspaceId: access.workspace.id,
+        provider: "EMAIL_SENDER",
+        providerConfig: { path: "$.connectionId", equals: connection.id },
       },
-      select: { id: true, providerConfig: true },
+      data: { status: "NEEDS_ATTENTION", lastErrorCode: "CONNECTION_DISCONNECTED" },
     });
-    if (emailSender?.providerConfig?.connectionId === connection.id) {
-      await prisma.workspaceIntegration.update({
-        where: { id: emailSender.id },
-        data: { status: "NEEDS_ATTENTION", lastErrorCode: "CONNECTION_DISCONNECTED" },
-      });
-    }
     await recordAuditEvent(prisma, {
       workspaceId: access.workspace.id,
       userId: access.user.id,

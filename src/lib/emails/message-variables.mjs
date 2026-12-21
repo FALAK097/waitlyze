@@ -37,12 +37,44 @@ function collectNodeText(node) {
   return (node.childNodes || []).map(collectNodeText).join("");
 }
 
+const CLOSING_DELIMITERS = { ")": "(", "]": "[", "}": "{" };
+
+function cleanExtractedUrl(raw) {
+  let url = String(raw || "");
+  while (url.length > 0) {
+    const stripped = url.replace(/[.,;:!?'"\u2019\u201d]+$/, "");
+    if (stripped.length !== url.length) {
+      url = stripped;
+      continue;
+    }
+    const last = url[url.length - 1];
+    const opener = CLOSING_DELIMITERS[last];
+    if (opener) {
+      const openCount = url.split(opener).length - 1;
+      const closeCount = url.split(last).length - 1;
+      if (closeCount > openCount) {
+        url = url.slice(0, -1);
+        continue;
+      }
+    }
+    break;
+  }
+  return url;
+}
+
 export function platformMessageVariables({ subject, text, html, replyTo }) {
   const paragraphs = [];
   const links = [];
   const seen = new Set();
   function link(url, label) {
-    if (!/^https?:\/\//i.test(url) || seen.has(url)) return;
+    if (!/^https?:\/\//i.test(url)) return;
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return;
+    } catch {
+      return;
+    }
+    if (seen.has(url)) return;
     seen.add(url);
     links.push({ url, label: String(label || "Open in Waitlyze").trim() });
   }
@@ -73,7 +105,8 @@ export function platformMessageVariables({ subject, text, html, replyTo }) {
     .map((v) => v.trim())
     .filter(Boolean)) {
     paragraphs.push({ text: line });
-    for (const match of line.matchAll(/https?:\/\/[^\s<>]+/g)) link(match[0], "Open in Waitlyze");
+    for (const match of line.matchAll(/https?:\/\/[^\s<>]+/g))
+      link(cleanExtractedUrl(match[0]), "Open in Waitlyze");
   }
   return {
     subject: String(subject).replace(/[\r\n]/g, " "),

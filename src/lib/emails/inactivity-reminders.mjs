@@ -1,3 +1,4 @@
+import { workspaceRoleCan } from "../workspaces/service.mjs";
 import { enqueueFounderNotice } from "./founder-notifications.mjs";
 
 const DAY = 86_400_000;
@@ -6,6 +7,35 @@ const escapeHtml = (value) =>
     /[&<>"']/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
+
+// Once a project belongs to a workspace, membership is authoritative even for
+// its historical creator. Unlinked projects keep the legacy owner fallback.
+async function resolveAuthorizedCreatorEmail(db, project) {
+  if (!project?.userId) return null;
+  if (project.workspaceId) {
+    const member = await db.workspaceMember.findUnique({
+      where: {
+        workspaceId_userId: { workspaceId: project.workspaceId, userId: project.userId },
+      },
+      select: { role: true, user: { select: { email: true } } },
+    });
+    if (!member || !workspaceRoleCan("viewCampaign", member.role)) return null;
+    return (
+      String(member.user?.email || "")
+        .trim()
+        .toLowerCase() || null
+    );
+  }
+  const creator = await db.user.findUnique({
+    where: { id: project.userId },
+    select: { email: true },
+  });
+  return (
+    String(creator?.email || "")
+      .trim()
+      .toLowerCase() || null
+  );
+}
 
 // Stable keys make repeated cron runs and concurrent dispatchers safe. Projects
 // that already reached seven days get only the final reminder, never a burst.
@@ -24,7 +54,7 @@ export async function queueInactivityReminders(db, now = new Date()) {
       },
       orderBy: { id: "asc" },
       take: 100,
-      select: { id: true, name: true, createdAt: true, userId: true },
+      select: { id: true, name: true, createdAt: true, userId: true, workspaceId: true },
     });
     for (const project of projects) {
       const day = now - project.createdAt >= 7 * DAY ? 7 : 3;
@@ -34,11 +64,8 @@ export async function queueInactivityReminders(db, now = new Date()) {
         select: { id: true },
       });
       if (existing || !project.userId) continue;
-      const creator = await db.user.findUnique({
-        where: { id: project.userId },
-        select: { email: true },
-      });
-      if (!creator?.email) continue;
+      const creatorEmail = await resolveAuthorizedCreatorEmail(db, project);
+      if (!creatorEmail) continue;
       const name = project.name || "Your project";
       const url = `${String(process.env.BETTER_AUTH_URL || "https://waitlyze.com").replace(/\/$/, "")}/projects/${encodeURIComponent(project.id)}`;
       const message =
@@ -48,11 +75,12 @@ export async function queueInactivityReminders(db, now = new Date()) {
       await enqueueFounderNotice(db, {
         kind: `inactivity-${day}`,
         waitListId: project.id,
-        to: creator.email,
+        to: creatorEmail,
         subject: day === 3 ? `Is ${name} live?` : `One last reminder to share ${name}`,
         html: `<p>${escapeHtml(message)}</p><p><a href="${escapeHtml(url)}">Open your project</a></p>`,
         text: `${message}\n\nOpen your project: ${url}`,
         idempotencyKey: key,
+        availableAt: now,
       });
     }
     if (projects.length < 100) break;
@@ -65,13 +93,27 @@ export async function inactivityReminderEligible(db, event, now) {
   const project = event.waitListId
     ? await db.waitList.findUnique({
         where: { id: event.waitListId },
-        select: { status: true, createdAt: true, _count: { select: { signUps: true } } },
+        select: {
+          status: true,
+          createdAt: true,
+          userId: true,
+          workspaceId: true,
+          _count: { select: { signUps: true } },
+        },
       })
     : null;
   if (!project || !["DRAFT", "PUBLISHED"].includes(project.status) || project._count.signUps > 0)
     return false;
   const age = now - project.createdAt;
-  return event.payload.kind === "inactivity-3"
-    ? age >= 3 * DAY && age < 7 * DAY
-    : age >= 7 * DAY && age < 14 * DAY;
+  const inWindow =
+    event.payload.kind === "inactivity-3"
+      ? age >= 3 * DAY && age < 7 * DAY
+      : age >= 7 * DAY && age < 14 * DAY;
+  if (!inWindow) return false;
+  const recipientEmail = String(event.payload?.to || "")
+    .trim()
+    .toLowerCase();
+  if (!recipientEmail) return false;
+  const authorizedEmail = await resolveAuthorizedCreatorEmail(db, project);
+  return Boolean(authorizedEmail && authorizedEmail === recipientEmail);
 }

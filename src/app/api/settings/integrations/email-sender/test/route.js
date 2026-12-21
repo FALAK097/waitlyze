@@ -52,6 +52,15 @@ export async function POST(request) {
       { status: 409 },
     );
   }
+  if (typeof body?.expectedUpdatedAt === "string" && body.expectedUpdatedAt.trim()) {
+    const expected = new Date(body.expectedUpdatedAt);
+    if (Number.isNaN(expected.getTime()) || selected.updatedAt.getTime() !== expected.getTime()) {
+      return NextResponse.json(
+        { error: "The email sender changed before testing. Refresh and test it again." },
+        { status: 409 },
+      );
+    }
+  }
 
   const config =
     selected.providerConfig && typeof selected.providerConfig === "object"
@@ -121,8 +130,19 @@ export async function POST(request) {
         { status: 409 },
       );
     }
+    const refreshed = await prisma.workspaceIntegration.findUnique({
+      where: { id: selected.id },
+      select: { updatedAt: true },
+    });
     return NextResponse.json(
-      { data: { status: "CONNECTED", lastTestedAt: now, sentTo: recipient } },
+      {
+        data: {
+          status: "CONNECTED",
+          lastTestedAt: now,
+          updatedAt: refreshed?.updatedAt?.toISOString() || now.toISOString(),
+          sentTo: recipient,
+        },
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {

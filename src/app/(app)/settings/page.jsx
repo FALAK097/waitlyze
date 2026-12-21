@@ -301,6 +301,7 @@ async function SelectedSettings({
         providerConfig: true,
         lastTestedAt: true,
         lastErrorCode: true,
+        updatedAt: true,
       },
     }),
   ]);
@@ -322,6 +323,7 @@ async function SelectedSettings({
             status: senderRow.status,
             fromEmail: senderRow.fromEmail,
             lastTestedAt: senderRow.lastTestedAt?.toISOString() || null,
+            updatedAt: senderRow.updatedAt?.toISOString() || null,
             lastErrorCode: senderRow.lastErrorCode,
             connectionId:
               typeof senderConfig.connectionId === "string" ? senderConfig.connectionId : null,

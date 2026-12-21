@@ -88,47 +88,50 @@ export function EmailSenderSettings({
     setLegacyResend(initialSummary?.legacyResend || null);
   }, [initialSummary]);
 
-  const loadSettings = useCallback(async () => {
-    setLoading(true);
-    setLoadError("");
-    try {
-      const response = await fetch(
-        `/api/settings/integrations/email-sender?workspaceId=${encodeURIComponent(workspaceId)}`,
-        { cache: "no-store" },
-      );
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(body?.error || "Could not load email sender settings.");
-      }
-      const nextSender = body?.data?.sender || null;
-      const nextLegacy = body?.data?.legacyResend || null;
-      const nextConnections = Array.isArray(body?.data?.eligibleConnections)
-        ? body.data.eligibleConnections
-        : [];
-      setSender(nextSender);
-      setLegacyResend(nextLegacy);
-      setEligibleConnections(nextConnections);
-      setConnectionId((current) => {
-        if (
-          nextSender?.connectionId &&
-          nextConnections.some((c) => c.id === nextSender.connectionId)
-        ) {
-          return nextSender.connectionId;
+  const loadSettings = useCallback(
+    async ({ preserveFormError = false } = {}) => {
+      setLoading(true);
+      setLoadError("");
+      try {
+        const response = await fetch(
+          `/api/settings/integrations/email-sender?workspaceId=${encodeURIComponent(workspaceId)}`,
+          { cache: "no-store" },
+        );
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(body?.error || "Could not load email sender settings.");
         }
-        if (current && nextConnections.some((c) => c.id === current)) return current;
-        return nextConnections[0]?.id || "";
-      });
-      setFromEmail(nextSender?.fromEmail || "");
-      setTransactionalId(nextSender?.transactionalId || "");
-      setTransactionalStream(nextSender?.transactionalStream || "");
-      setBroadcastStream(nextSender?.broadcastStream || "");
-      setFormError("");
-    } catch (error) {
-      setLoadError(error?.message || "Could not load email sender settings.");
-    } finally {
-      setLoading(false);
-    }
-  }, [workspaceId]);
+        const nextSender = body?.data?.sender || null;
+        const nextLegacy = body?.data?.legacyResend || null;
+        const nextConnections = Array.isArray(body?.data?.eligibleConnections)
+          ? body.data.eligibleConnections
+          : [];
+        setSender(nextSender);
+        setLegacyResend(nextLegacy);
+        setEligibleConnections(nextConnections);
+        setConnectionId((current) => {
+          if (
+            nextSender?.connectionId &&
+            nextConnections.some((c) => c.id === nextSender.connectionId)
+          ) {
+            return nextSender.connectionId;
+          }
+          if (current && nextConnections.some((c) => c.id === current)) return current;
+          return nextConnections[0]?.id || "";
+        });
+        setFromEmail(nextSender?.fromEmail || "");
+        setTransactionalId(nextSender?.transactionalId || "");
+        setTransactionalStream(nextSender?.transactionalStream || "");
+        setBroadcastStream(nextSender?.broadcastStream || "");
+        if (!preserveFormError) setFormError("");
+      } catch (error) {
+        setLoadError(error?.message || "Could not load email sender settings.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [workspaceId],
+  );
 
   useEffect(() => {
     if (open) void loadSettings();
@@ -218,13 +221,17 @@ export function EmailSenderSettings({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ to: testTo.trim() || accountEmail }),
+          body: JSON.stringify({
+            to: testTo.trim() || accountEmail,
+            ...(sender.updatedAt ? { expectedUpdatedAt: sender.updatedAt } : {}),
+          }),
         },
       );
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setFormError(body?.error || "Test email failed.");
-        await loadSettings();
+        const message = body?.error || "Test email failed.";
+        await loadSettings({ preserveFormError: true });
+        setFormError(message);
         router.refresh();
         return;
       }
@@ -234,6 +241,7 @@ export function EmailSenderSettings({
               ...current,
               status: "CONNECTED",
               lastTestedAt: body?.data?.lastTestedAt || new Date().toISOString(),
+              updatedAt: body?.data?.updatedAt || current.updatedAt,
               lastErrorCode: null,
             }
           : current,

@@ -37,6 +37,19 @@ export async function sendPlatformEmail({
       code: "PLATFORM_EMAIL_DELIVERY_UNCERTAIN",
       statusCode: 409,
     });
+  if (idempotencyKey) {
+    const legacyKey = createHash("sha256").update(String(idempotencyKey)).digest("hex");
+    const legacyPrior = await prisma.cloudflareEmailUsage.findUnique({
+      where: { idempotencyKey: legacyKey },
+    });
+    if (legacyPrior?.messageId) return { data: { id: legacyPrior.messageId } };
+    if (legacyPrior) {
+      throw Object.assign(new Error("Platform email delivery needs reconciliation."), {
+        code: "PLATFORM_EMAIL_DELIVERY_UNCERTAIN",
+        statusCode: 409,
+      });
+    }
+  }
   await prisma.cloudflareEmailUsage.upsert({
     where: { idempotencyKey: key },
     update: {},
