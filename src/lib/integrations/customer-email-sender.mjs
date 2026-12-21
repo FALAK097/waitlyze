@@ -196,10 +196,17 @@ export async function sendCustomerEmail(db, provider, message) {
   if (prior) {
     const priorToolkit =
       prior.payload && typeof prior.payload === "object" ? prior.payload.toolkitSlug : null;
+    const priorAccountId =
+      prior.payload && typeof prior.payload === "object" ? prior.payload.connectedAccountId : null;
     const withinWindow =
       prior.createdAt instanceof Date &&
       Date.now() - prior.createdAt.getTime() < IDEMPOTENCY_WINDOW_MS;
-    if (!isIdempotent || priorToolkit !== provider.toolkitSlug || !withinWindow) {
+    if (
+      !isIdempotent ||
+      priorToolkit !== provider.toolkitSlug ||
+      priorAccountId !== provider.connectedAccountId ||
+      !withinWindow
+    ) {
       throw uncertain();
     }
   }
@@ -223,7 +230,10 @@ export async function sendCustomerEmail(db, provider, message) {
           type: "CUSTOMER_EMAIL_SEND_RECEIPT",
           status: "FAILED",
           lastErrorCode: "DELIVERY_IN_PROGRESS",
-          payload: { toolkitSlug: provider.toolkitSlug },
+          payload: {
+            toolkitSlug: provider.toolkitSlug,
+            connectedAccountId: provider.connectedAccountId,
+          },
         },
       });
     } catch (error) {

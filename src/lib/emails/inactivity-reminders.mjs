@@ -37,17 +37,28 @@ async function resolveAuthorizedCreatorEmail(db, project) {
   );
 }
 
+const SWEEP_CURSOR_EVENT_KEY = "inactivity-sweep:cursor";
+
 // Stable keys make repeated cron runs and concurrent dispatchers safe. Projects
 // that already reached seven days get only the final reminder, never a burst.
-// Batched lookups and page/time bounds prevent the sweep from starving queued email.
+// Batched lookups, page/time bounds, and a persisted cursor prevent starvation.
 export async function queueInactivityReminders(
   db,
   now = new Date(),
   { maxPages = 5, budgetMs = 2_000 } = {},
 ) {
   const startedAt = Date.now();
+  const cursorRow = await db.outboxEvent.findUnique({
+    where: { eventKey: SWEEP_CURSOR_EVENT_KEY },
+    select: { payload: true },
+  });
+  const initialCursor =
+    typeof cursorRow?.payload?.cursor === "string" && cursorRow.payload.cursor
+      ? cursorRow.payload.cursor
+      : null;
   let pages = 0;
-  let cursor;
+  let cursor = initialCursor;
+  let nextCursor = initialCursor;
   while (pages < maxPages && Date.now() - startedAt < budgetMs) {
     const projects = await db.waitList.findMany({
       where: {
@@ -63,7 +74,15 @@ export async function queueInactivityReminders(
       take: 100,
       select: { id: true, name: true, createdAt: true, userId: true, workspaceId: true },
     });
-    if (projects.length === 0) break;
+    if (projects.length === 0) {
+      if (cursor && pages === 0) {
+        cursor = null;
+        nextCursor = null;
+        continue;
+      }
+      nextCursor = null;
+      break;
+    }
     const existingEvents = await db.outboxEvent.findMany({
       where: {
         waitListId: { in: projects.map((project) => project.id) },
@@ -83,7 +102,10 @@ export async function queueInactivityReminders(
       const key = `inactivity:${project.id}:${day}`;
       if (!sentKeys.has(key)) pending.push({ project, day, key });
     }
+    let lastHandledId = cursor;
+    let budgetReached = false;
     if (pending.length > 0) {
+      const pendingById = new Map(pending.map((item) => [item.project.id, item]));
       const linked = pending.filter(({ project }) => Boolean(project.workspaceId));
       const unlinked = pending.filter(({ project }) => !project.workspaceId);
       const memberEmails = new Map();
@@ -121,33 +143,62 @@ export async function queueInactivityReminders(
           if (email) userEmails.set(user.id, email);
         }
       }
-      for (const { project, day, key } of pending) {
-        if (Date.now() - startedAt >= budgetMs) break;
-        const creatorEmail = project.workspaceId
-          ? memberEmails.get(`${project.workspaceId}:${project.userId}`) || null
-          : userEmails.get(project.userId) || null;
-        if (!creatorEmail) continue;
-        const name = project.name || "Your project";
-        const url = `${String(process.env.BETTER_AUTH_URL || "https://waitlyze.com").replace(/\/$/, "")}/projects/${encodeURIComponent(project.id)}`;
-        const message =
-          day === 3
-            ? `It's been 3 days since you created ${name}, and there are no responses or signups yet. Have you checked that it's live and shared or embedded it somewhere your audience can find it?`
-            : `It's been 7 days since you created ${name}, and there are still no responses or signups. Check that it's live, test your embed, and share the link with your audience. This is your final reminder.`;
-        await enqueueFounderNotice(db, {
-          kind: `inactivity-${day}`,
-          waitListId: project.id,
-          to: creatorEmail,
-          subject: day === 3 ? `Is ${name} live?` : `One last reminder to share ${name}`,
-          html: `<p>${escapeHtml(message)}</p><p><a href="${escapeHtml(url)}">Open your project</a></p>`,
-          text: `${message}\n\nOpen your project: ${url}`,
-          idempotencyKey: key,
-          availableAt: now,
-        });
+      for (const project of projects) {
+        const item = pendingById.get(project.id);
+        if (item) {
+          if (Date.now() - startedAt >= budgetMs) {
+            budgetReached = true;
+            break;
+          }
+          const creatorEmail = project.workspaceId
+            ? memberEmails.get(`${project.workspaceId}:${project.userId}`) || null
+            : userEmails.get(project.userId) || null;
+          if (creatorEmail) {
+            const name = project.name || "Your project";
+            const url = `${String(process.env.BETTER_AUTH_URL || "https://waitlyze.com").replace(/\/$/, "")}/projects/${encodeURIComponent(project.id)}`;
+            const message =
+              item.day === 3
+                ? `It's been 3 days since you created ${name}, and there are no responses or signups yet. Have you checked that it's live and shared or embedded it somewhere your audience can find it?`
+                : `It's been 7 days since you created ${name}, and there are still no responses or signups. Check that it's live, test your embed, and share the link with your audience. This is your final reminder.`;
+            await enqueueFounderNotice(db, {
+              kind: `inactivity-${item.day}`,
+              waitListId: project.id,
+              to: creatorEmail,
+              subject: item.day === 3 ? `Is ${name} live?` : `One last reminder to share ${name}`,
+              html: `<p>${escapeHtml(message)}</p><p><a href="${escapeHtml(url)}">Open your project</a></p>`,
+              text: `${message}\n\nOpen your project: ${url}`,
+              idempotencyKey: item.key,
+              availableAt: now,
+            });
+          }
+        }
+        lastHandledId = project.id;
       }
     }
+    if (budgetReached) {
+      nextCursor = lastHandledId;
+      break;
+    }
     pages++;
-    if (projects.length < 100) break;
+    if (projects.length < 100) {
+      nextCursor = null;
+      break;
+    }
     cursor = projects.at(-1).id;
+    nextCursor = cursor;
+  }
+  if (nextCursor !== initialCursor) {
+    await db.outboxEvent.upsert({
+      where: { eventKey: SWEEP_CURSOR_EVENT_KEY },
+      update: { payload: { cursor: nextCursor }, processedAt: now },
+      create: {
+        eventKey: SWEEP_CURSOR_EVENT_KEY,
+        type: "INACTIVITY_SWEEP_CURSOR",
+        status: "DELIVERED",
+        processedAt: now,
+        payload: { cursor: nextCursor },
+      },
+    });
   }
 }
 
