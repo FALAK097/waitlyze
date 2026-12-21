@@ -1,5 +1,5 @@
 <Style backgroundColor="#ffffff" backgroundXPadding="0" backgroundYPadding="0" bodyColor="#ffffff" bodyXPadding="24" bodyYPadding="40" bodyFontFamily="Inter" bodyFontCategory="sans-serif" textBaseColor="#00160d" textBaseFontSize="15" textBaseLineHeight="165" textLinkColor="#5d6b60" heading1Color="#00160d" heading1FontSize="28" heading1LineHeight="125" heading1LetterSpacing="-1" buttonBodyColor="#c6fe1e" buttonTextColor="#00160d" buttonTextFormat="1" buttonTextFontSize="14" buttonBodyXPadding="22" buttonBodyYPadding="13" buttonBorderRadius="6" dividerColor="#e5eae4" dividerBorderWidth="1" />
-<Paragraph fontSize="17" lineHeight="120" paddingBottom="18"><Strong textColor="#00160d">waitlyze</Strong></Paragraph>
+<Image src="https://images.vialoops.com/cmxulrve80iwj0k15rkxb1hxu/cmxx4kceof5yc0kzvesl5c5mm.png" alt="Waitlyze" href="https://waitlyze.com" width="132" align="left" paddingBottom="18" />
 <Divider color="#e5eae4" width="100" borderWidth="1" paddingBottom="28" />
 <Section if="{data.badge}" ifOperation="not_empty" paddingBottom="14">
   <Paragraph fontSize="12" lineHeight="140" blockColor="#f7f9f5" blockBorderRadius="6" paddingTop="6" paddingBottom="6" paddingLeft="12" paddingRight="12"><Text textColor="#749e14">●</Text><Strong textColor="#00160d"> {data.badge}</Strong></Paragraph>

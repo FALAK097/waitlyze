@@ -161,6 +161,7 @@ function extractPreviewNodeText(root) {
 function isFooterOrSkippedNode(node) {
   const part = getAttr(node, "data-email-part");
   return (
+    part === "brand-header" ||
     part === "footer" ||
     part === "brand-footer" ||
     getAttr(node, "data-skip-in-text") === "true" ||

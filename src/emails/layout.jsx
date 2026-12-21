@@ -5,6 +5,7 @@ import {
   Heading,
   Hr,
   Html,
+  Img,
   Link,
   Preview,
   Section,
@@ -20,12 +21,55 @@ export const SURFACE = "#f7f9f5";
 const fontFamily = "'Helvetica Neue', Helvetica, Arial, sans-serif";
 
 function Wordmark({ label = "waitlyze" }) {
+  if (label !== "waitlyze") {
+    return (
+      <Text
+        data-email-part="brand-header"
+        style={{ margin: 0, fontSize: 17, fontWeight: 700, letterSpacing: "-0.035em", color: INK }}
+      >
+        {label}
+      </Text>
+    );
+  }
   return (
-    <Text
-      style={{ margin: 0, fontSize: 17, fontWeight: 700, letterSpacing: "-0.035em", color: INK }}
+    <table
+      data-email-part="brand-header"
+      role="presentation"
+      cellPadding="0"
+      cellSpacing="0"
+      style={{ borderCollapse: "collapse" }}
     >
-      {label === "waitlyze" ? <>waitlyze</> : label}
-    </Text>
+      <tbody>
+        <tr>
+          <td style={{ verticalAlign: "middle", paddingRight: 8 }}>
+            <Link href="https://waitlyze.com" style={{ display: "inline-block" }}>
+              <Img
+                src="https://waitlyze.com/web-app-manifest-192x192.png"
+                alt="Waitlyze"
+                width="24"
+                height="24"
+                style={{ display: "block", border: 0 }}
+              />
+            </Link>
+          </td>
+          <td style={{ verticalAlign: "middle" }}>
+            <Link
+              href="https://waitlyze.com"
+              style={{
+                fontSize: 18,
+                lineHeight: "24px",
+                fontWeight: 700,
+                letterSpacing: "-0.035em",
+                color: INK,
+                textDecoration: "none",
+              }}
+            >
+              waitlyze
+            </Link>
+          </td>
+        </tr>
+      </tbody>
+    </table>
   );
 }
 

@@ -5,6 +5,7 @@ import {
   Heading,
   Hr,
   Html,
+  Img,
   Link,
   Preview,
   Section,
@@ -60,18 +61,56 @@ export function createChangelogEmailElement({
           Section,
           { style: { paddingBottom: 32, borderBottom: `1px solid ${BORDER}` } },
           React.createElement(
-            Text,
+            "table",
             {
-              style: {
-                margin: 0,
-                fontSize: 18,
-                fontWeight: 700,
-                letterSpacing: "-0.035em",
-                color: INK,
-              },
+              "data-email-part": "brand-header",
+              role: "presentation",
+              cellPadding: "0",
+              cellSpacing: "0",
+              style: { borderCollapse: "collapse" },
             },
-            "waitlyze",
-            React.createElement("span", { style: { color: "#749e14" } }, "."),
+            React.createElement(
+              "tbody",
+              null,
+              React.createElement(
+                "tr",
+                null,
+                React.createElement(
+                  "td",
+                  { style: { verticalAlign: "middle", paddingRight: 8 } },
+                  React.createElement(
+                    Link,
+                    { href: "https://waitlyze.com", style: { display: "inline-block" } },
+                    React.createElement(Img, {
+                      src: "https://waitlyze.com/web-app-manifest-192x192.png",
+                      alt: "Waitlyze",
+                      width: "24",
+                      height: "24",
+                      style: { display: "block", border: 0 },
+                    }),
+                  ),
+                ),
+                React.createElement(
+                  "td",
+                  { style: { verticalAlign: "middle" } },
+                  React.createElement(
+                    Link,
+                    {
+                      href: "https://waitlyze.com",
+                      style: {
+                        fontSize: 18,
+                        lineHeight: "24px",
+                        fontWeight: 700,
+                        letterSpacing: "-0.035em",
+                        color: INK,
+                        textDecoration: "none",
+                      },
+                    },
+                    "waitlyze",
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
 
