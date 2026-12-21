@@ -1,13 +1,14 @@
-export function normalizeSignature(raw) {
+export function normalizeSignature(raw, { partial = false } = {}) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const name = typeof raw.name === "string" ? raw.name.trim() : "";
   // oxlint-disable-next-line no-control-regex -- reject non-printing characters in signer names.
-  if (name.length < 2 || name.length > 160 || /[\u0000-\u001f\u007f]/.test(name)) return null;
+  if ((!partial && name.length < 2) || name.length > 160 || /[\u0000-\u001f\u007f]/.test(name))
+    return null;
   if (raw.method === "typed") return { method: "typed", name, strokes: [] };
   if (
     raw.method !== "drawn" ||
     !Array.isArray(raw.strokes) ||
-    !raw.strokes.length ||
+    (!partial && !raw.strokes.length) ||
     raw.strokes.length > 64
   )
     return null;
@@ -15,7 +16,8 @@ export function normalizeSignature(raw) {
     length = 0;
   const strokes = [];
   for (const stroke of raw.strokes) {
-    if (!Array.isArray(stroke) || stroke.length < 2 || stroke.length > 512) return null;
+    if (!Array.isArray(stroke) || stroke.length < (partial ? 1 : 2) || stroke.length > 512)
+      return null;
     const clean = [];
     for (const point of stroke) {
       if (
@@ -32,7 +34,7 @@ export function normalizeSignature(raw) {
     }
     strokes.push(clean);
   }
-  return length >= 0.02 ? { method: "drawn", name, strokes } : null;
+  return partial || length >= 0.02 ? { method: "drawn", name, strokes } : null;
 }
 
 export function signatureSvg(raw) {

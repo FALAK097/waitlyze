@@ -620,7 +620,8 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
       if (
         !Array.isArray(rows) ||
         rows.length > maxRows ||
-        (rows.length < minRows && (field.required || rows.length))
+        (rows.length < minRows &&
+          ((logic.requiredOverrides.get(field.id) ?? field.required) || rows.length))
       )
         return reject(field, `Enter ${minRows}–${maxRows} rows for “${field.label}”.`);
       cells += rows.length * columns.length;

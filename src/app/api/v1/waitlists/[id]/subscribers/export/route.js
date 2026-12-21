@@ -74,6 +74,15 @@ export async function GET(request, { params }) {
           if (!definitions.has("calc." + calculation.id))
             definitions.set("calc." + calculation.id, calculation.label);
       }
+      for (const row of result.items)
+        for (const answer of Array.isArray(row.customFields) ? row.customFields : []) {
+          if (
+            typeof answer?.id === "string" &&
+            !definitions.has(answer.id) &&
+            !["hidden", "statement"].includes(answer.type)
+          )
+            definitions.set(answer.id, typeof answer.label === "string" ? answer.label : answer.id);
+        }
       const questionKeys = [...definitions.keys()].map((key) => "cf:" + key);
 
       const headers = [

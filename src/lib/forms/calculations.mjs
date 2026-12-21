@@ -4,7 +4,7 @@ export function calculateExpression(expression, resolve = () => 0, { validateOnl
     throw new Error("Use a formula under 1,001 characters.");
   const tokens = [];
   const pattern =
-    /\s*(?:(\d+(?:\.\d+)?)|(@[a-zA-Z][a-zA-Z0-9_.-]*)|("(?:[^"\\]|\\["\\nrt])*")|([a-zA-Z]+)|([+*/(),-]))/gy;
+    /\s*(?:(\d+(?:\.\d+)?)|(@(?:\{[a-zA-Z0-9_.-]+\}|[a-zA-Z0-9-][a-zA-Z0-9_.-]*))|("(?:[^"\\]|\\["\\nrt])*")|([a-zA-Z]+)|([+*/(),-]))/gy;
   let offset = 0;
   while (offset < expression.trimEnd().length) {
     pattern.lastIndex = offset;
@@ -14,7 +14,10 @@ export function calculateExpression(expression, resolve = () => 0, { validateOnl
       match[1]
         ? { type: "number", value: Number(match[1]) }
         : match[2]
-          ? { type: "reference", value: match[2].slice(1) }
+          ? {
+              type: "reference",
+              value: match[2].startsWith("@{") ? match[2].slice(2, -1) : match[2].slice(1),
+            }
           : match[3]
             ? { type: "text", value: JSON.parse(match[3]) }
             : { type: match[4] ? "function" : match[5], value: match[4]?.toLowerCase() },
@@ -24,6 +27,10 @@ export function calculateExpression(expression, resolve = () => 0, { validateOnl
   }
   let index = 0;
   const number = (value) => {
+    if (validateOnly) {
+      if (typeof value !== "number") throw new Error("Use numeric answers in arithmetic.");
+      return value;
+    }
     const result = value === "" || value == null ? 0 : Number(value);
     if (!Number.isFinite(result)) throw new Error("This formula needs a numeric answer.");
     return result;

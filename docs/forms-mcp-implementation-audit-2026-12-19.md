@@ -171,3 +171,11 @@ Payments remain deferred. No issue is closed merely because an implementation fi
 - A 100,000-response accumulator exercise checked choices/Other, CSAT, NPS, ranking and matrix counts. Retained heap growth after collection was approximately 49 KB. This measures the accumulator, not a complete 100,000-row Cloudflare request.
 - Live authenticated MCP still reports all 2,601 completed synthetic responses. Empty fields, duplicate IDs, invalid numbers and legacy decimal ratings were also checked.
 - Tag-key retention is bounded to 5,000 distinct values with explicit `tagsTruncated` metadata when exceeded.
+
+### Review regression checkpoint
+
+- Live label-only MCP edits preserve all unrelated question properties; patch schemas remove nested defaults while retaining validation bounds.
+- Live draft saves accept incomplete signature and matrix answers together; final submission still enforces complete required answers.
+- Conditional optional groups accept an empty row array. Formula checks reject incompatible result/input types, and braced references support all allowed IDs.
+- Deleted question IDs/labels are recovered from the exported response page.
+- Browser checks in conversational mode confirmed visible, linked error messages for both signature and matrix questions. The existing shared error wrapper already provides the alert and `aria-describedby` target; no duplicate error renderer was added.

@@ -68,7 +68,7 @@ export function CalculationsEditor({ form, update }) {
                 update({
                   calculations: calculations.with(index, {
                     ...item,
-                    expression: item.expression + " @" + id,
+                    expression: item.expression + " @{" + id + "}",
                   }),
                 });
             }}

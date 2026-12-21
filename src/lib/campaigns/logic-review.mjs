@@ -140,7 +140,7 @@ export function reviewLogic({
   for (const item of calculations) {
     try {
       if (seenCalculations.has(item.id)) throw new Error("Calculated values need unique IDs.");
-      calculateExpression(
+      const sample = calculateExpression(
         item.expression,
         (key) => {
           if (
@@ -161,10 +161,15 @@ export function reviewLogic({
                 ) && !hiddenFields.some((f) => f.id === key || f.paramName === key)
           )
             throw new Error("Use an existing answer or earlier calculated value.");
-          return 0;
+          const source = key.startsWith("calc.")
+            ? calculations.find((c) => c.id === key.slice(5))
+            : customFields.find((f) => f.id === key);
+          return ["number", "rating", "scale", "nps"].includes(source?.type) ? 0 : "";
         },
         { validateOnly: true },
       );
+      if (item.type === "number" && typeof sample !== "number")
+        throw new Error("This calculation must return a number.");
       seenCalculations.add(item.id);
     } catch (error) {
       issues.push({ id: item.id, message: error.message, blocking: true });

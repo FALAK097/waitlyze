@@ -11,6 +11,7 @@ import { createDraft } from "@/lib/campaigns/create-draft.mjs";
 import { DraftRevisionConflict } from "@/lib/campaigns/save-draft-snapshot.mjs";
 import { env } from "@/lib/env.mjs";
 import { applyAuthoringChanges } from "@/lib/forms/authoring.mjs";
+import { patchSchema } from "@/lib/forms/patch-schema.mjs";
 import { inspectImport } from "@/lib/forms/portable.mjs";
 import { requireWaitlistAccess, requireWorkspaceAccess, runTool } from "@/lib/mcp/tool-helpers.mjs";
 import prisma from "@/lib/prisma.js";
@@ -30,7 +31,7 @@ import { normalizeUploadedImage } from "@/lib/uploads/image.mjs";
 
 const id = z.string().min(1).max(40);
 const operations = z.union([
-  z.object({ action: z.literal("brand"), patch: brandSchema.partial() }),
+  z.object({ action: z.literal("brand"), patch: patchSchema(brandSchema) }),
   ...[
     ["question", customFieldSchema],
     ["calculation", calculationSchema],
@@ -47,7 +48,7 @@ const operations = z.union([
       entity: z.literal(entity),
       action: z.literal("update"),
       id,
-      patch: schema.omit({ id: true }).partial(),
+      patch: patchSchema(schema.omit({ id: true })),
     }),
     z.object({ entity: z.literal(entity), action: z.literal("remove"), id }),
     z.object({
