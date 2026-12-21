@@ -24,6 +24,7 @@ const settings = [
   "contactBefore",
   "stepHeaders",
   "autoAdvance",
+  "calculations",
   "hiddenFields",
   "label",
   "placeholder",

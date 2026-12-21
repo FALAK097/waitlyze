@@ -633,19 +633,16 @@ function SignupFormInner({
   );
 
   const displayText = (text, targetId, systemOverride) =>
-    recallText(
-      text,
-      formConfig,
-      answers,
-      hiddenFieldsMap,
-      logic.hiddenFieldIds,
-      targetId,
-      systemOverride ?? { score: logic.bonusPoints },
-    );
+    recallText(text, formConfig, answers, hiddenFieldsMap, logic.hiddenFieldIds, targetId, {
+      score: logic.bonusPoints,
+      calculations: logic.calculations.values,
+      ...systemOverride,
+    });
   const displayFields = visibleCustomFields.map((field) => {
     const ordered = orderFieldOptions(field, preview ? "" : optionSeed);
     return {
       ...ordered,
+      required: logic.requiredOverrides.get(ordered.id) ?? ordered.required,
       label: displayText(ordered.label, ordered.id) || "Question",
       description: ordered.description ? displayText(ordered.description, ordered.id) : "",
     };

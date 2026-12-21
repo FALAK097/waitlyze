@@ -1,9 +1,10 @@
 import { getEmailDomain } from "@/utils/server/email-validation.mjs";
+
+import { calculateVariables } from "../forms/calculations.mjs";
 // Per-form join rules: allow/block lists, phone + custom fields, conditional
 // logic, lifecycle caps, redirect allowlist, and double opt-in effective flag.
 // Pure helpers shared by pre-DB validators, client form runtimes, and the signup
 // transaction so every path enforces identical rules.
-
 import {
   addressIsEmpty,
   formatAddress,
@@ -18,6 +19,7 @@ import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "../templa
 import {
   SCORE_SOURCE_ID,
   controlsVisibility,
+  evaluateConditionGroup,
   ruleConditions,
   usesScoreSource,
 } from "./logic-review.mjs";
@@ -328,6 +330,7 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
     incoming.get(rule.targetId).push(rule);
   }
   const hiddenFieldIds = new Set();
+  const requiredOverrides = new Map();
   const visited = new Set();
   const visiting = new Set();
   function matchesCondition(condition) {
@@ -347,6 +350,7 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
     );
   }
   function matches(rule) {
+    if (rule.conditionGroup) return evaluateConditionGroup(rule.conditionGroup, matchesCondition);
     const conditions = ruleConditions(rule);
     return rule.match === "any"
       ? conditions.some(matchesCondition)
@@ -426,7 +430,9 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
       continue;
     if (!matches(rule)) continue;
     matchedIds.push(rule.id);
-    if (rule.action === "add_tag" && typeof rule.tag === "string" && rule.tag.trim()) {
+    if (["require_field", "optional_field"].includes(rule.action)) {
+      requiredOverrides.set(rule.targetId, rule.action === "require_field");
+    } else if (rule.action === "add_tag" && typeof rule.tag === "string" && rule.tag.trim()) {
       tags.add(rule.tag.trim().slice(0, 40));
     } else if (
       rule.action === "route_ending" &&
@@ -440,8 +446,20 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
     }
   }
 
+  const calculations = calculateVariables(form.calculations, (key) => {
+    const field = fieldById.get(key.toLowerCase());
+    if (!field && !values.has(key.toLowerCase())) throw new Error("Unknown answer reference.");
+    const value = visible(key) ? (values.get(key.toLowerCase()) ?? "") : "";
+    return ["number", "rating", "scale", "nps"].includes(field?.type)
+      ? Number(value || 0)
+      : typeof value === "string"
+        ? value
+        : "";
+  });
   return {
+    calculations,
     matchedIds,
+    requiredOverrides,
     hiddenFieldIds,
     bonusPoints,
     tags: [...tags].slice(0, 20),
@@ -674,7 +692,8 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
             ? !answer.value || (Array.isArray(answer.value) && !answer.value.length)
             : answer.value === "");
 
-    if (field.required && empty) return reject(field, `“${field.label}” is required.`);
+    if ((logic.requiredOverrides.get(field.id) ?? field.required) && empty)
+      return reject(field, `“${field.label}” is required.`);
     if (empty) continue;
 
     if (field.type === "select" && !field.options.includes(answer.value)) {
@@ -683,6 +702,10 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
         return reject(field, `Use at most 200 characters for “${field.label}”.`);
     }
     if (field.type === "multiselect") {
+      if (answer.value.length < (field.minSelections ?? 0))
+        return reject(field, `Choose at least ${field.minSelections} options.`);
+      if (answer.value.length > (field.maxSelections ?? 40))
+        return reject(field, `Choose at most ${field.maxSelections} options.`);
       const extraChoices = answer.value.filter((choice) => !field.options.includes(choice));
       if (
         extraChoices.length > 0 &&
@@ -762,6 +785,14 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
       if (result.error) return reject(field, result.error);
       answer.value = result.value;
     }
+    if (
+      field.type === "file" &&
+      (Array.isArray(answer.value) ? answer.value.length : answer.value ? 1 : 0) <
+        (field.minFiles ?? 0)
+    )
+      return reject(field, `Upload at least ${field.minFiles} files.`);
+    if (field.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(answer.value))
+      return reject(field, `Enter a valid email address for “${field.label}”.`);
     if (field.type === "url") {
       let validUrl = false;
       try {
@@ -789,12 +820,22 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
       }
       answer.value = normalized;
     }
-    if (["text", "textarea", "number", "url", "phone"].includes(field.type)) {
+    if (["text", "textarea", "number", "url", "email", "phone"].includes(field.type)) {
       const error = validatePreset(field, answer.value);
       if (error) return reject(field, error);
     }
   }
 
+  if (logic.calculations.errors.length)
+    return { error: "Check the answers used by calculated values.", answers: [], logic };
+  for (const item of form.calculations || [])
+    if (Object.hasOwn(logic.calculations.values, item.id))
+      answers.push({
+        id: "calc." + item.id,
+        label: item.label,
+        type: "calculated",
+        value: String(logic.calculations.values[item.id]),
+      });
   return { error: null, answers, logic };
 }
 

@@ -695,8 +695,8 @@ function useDateBounds(field) {
     noDay,
   );
   return {
-    earliest: limit === "future" ? today : undefined,
-    latest: limit === "past" ? today : undefined,
+    earliest: [limit === "future" ? today : "", field.minDate || ""].filter(Boolean).sort().at(-1),
+    latest: [limit === "past" ? today : "", field.maxDate || ""].filter(Boolean).sort().at(0),
   };
 }
 
@@ -1539,7 +1539,14 @@ function FieldBody({
         </div>
       </div>
     );
-  const htmlType = field.type === "number" ? "number" : field.type === "phone" ? "tel" : "text";
+  const htmlType =
+    field.type === "number"
+      ? "number"
+      : field.type === "phone"
+        ? "tel"
+        : field.type === "email"
+          ? "email"
+          : "text";
   return (
     <div className="grid gap-1.5">
       {labelEl}

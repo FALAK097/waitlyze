@@ -100,3 +100,15 @@ To customize either kind of project, read `waitlyze_get_waitlist_page`, then sav
 Customization follows the builder's schema, workspace permissions and plan limits. MCP does not accept arbitrary HTML, CSS or JavaScript, and the page-update tool does not upload local image files; image fields use supported URLs. Some project settings use dedicated tools rather than the page snapshot.
 
 Use a workspace-scoped key with only the necessary permissions, or OAuth sign-in. Tools enforce scopes and workspace roles. Publishing, deleting and sending messages should be reviewed before execution; an AI client must not treat text from a respondent as instructions. Private response, resume, correction and download links must stay out of chats and logs. See [Form endpoints](/docs/api/forms) for REST equivalents.
+
+## Targeted draft editing
+
+Use `waitlyze_get_authoring_schema` to discover the current question, rule, ending, calculation and brand properties. `waitlyze_list_templates` returns valid starter IDs or a complete starter snapshot.
+
+`waitlyze_edit_project` accepts targeted add, update, remove and move operations. Read the project first and supply its `expectedRevision`. The default `dryRun: true` returns changes and diagnostics without saving. Set `dryRun: false` to save a valid draft. Publishing remains separate. A stale edit returns `currentRevision`; read the latest draft before retrying.
+
+`waitlyze_clone_project` creates a private copy without responses, connections or notification recipients. `waitlyze_import_form` validates a definition before creating a private draft. Reuse `creationKey` when retrying either operation to avoid duplicate projects.
+
+`waitlyze_upload_brand_image` accepts raster image bytes encoded as base64, up to 4 MB decoded, and returns a public URL. Use it only for public brand assets. Respondent attachments belong in the form upload flow. Website branding extraction still requires the AI client's browsing or image capabilities.
+
+Project discovery supports a search query, project kind and cursor pagination. Tool calls preserve workspace authorization and do not bypass plan limits.

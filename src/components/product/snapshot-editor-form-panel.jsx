@@ -15,6 +15,7 @@ import { ruleConditions } from "@/lib/campaigns/logic-review.mjs";
 import { portableForm } from "@/lib/forms/portable.mjs";
 
 import { AnswerPicker } from "./forms/answer-picker";
+import { CalculationsEditor } from "./forms/calculations-editor";
 import { EndingsEditor } from "./forms/endings-editor";
 import { FieldSettings, defaultGroup } from "./forms/field-settings";
 import { LifecycleEditor } from "./forms/lifecycle-editor";
@@ -53,6 +54,7 @@ export const FIELD_TYPES = [
   { id: "address", label: "Address" },
   { id: "group", label: "Repeating group" },
   { id: "url", label: "Website URL" },
+  { id: "email", label: "Additional email address" },
   { id: "phone", label: "Phone number" },
   { id: "file", label: "File upload" },
   { id: "hidden", label: "Hidden URL param" },
@@ -772,6 +774,11 @@ export function FormPanel({
               </div>
             ))}
           </Disclosure>
+          {!settingsOnly && (
+            <Disclosure title="Calculated values" count={form.calculations?.length || 0}>
+              <CalculationsEditor form={form} update={update} />
+            </Disclosure>
+          )}
           {!settingsOnly && (
             <Disclosure title="Conditional logic" count={logicRules.length}>
               <LogicRulesEditor

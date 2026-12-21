@@ -1,3 +1,5 @@
+import { ZodError } from "zod";
+
 import { WorkspacePlanError } from "@/lib/billing/plans.mjs";
 import { apiKeyHasScope } from "@/lib/campaigns/api-key.mjs";
 import { DraftCreationError } from "@/lib/campaigns/create-draft.mjs";
@@ -108,6 +110,10 @@ export async function runTool(fn) {
   try {
     return jsonResult(await fn());
   } catch (error) {
+    if (error instanceof ZodError)
+      return errorResult("Check the supplied properties.", "VALIDATION_ERROR", {
+        issues: error.issues.map(({ path, message }) => ({ path, message })),
+      });
     if (error instanceof AccessError) {
       return errorResult(error.message, "FORBIDDEN");
     }
@@ -118,7 +124,10 @@ export async function runTool(fn) {
       return errorResult(error.message, error.code || "INVALID_REQUEST");
     }
     if (error instanceof DraftRevisionConflict || error instanceof PublicationConflict) {
-      return errorResult(error.message, error.code || "CONFLICT");
+      return errorResult(error.message, error.code || "CONFLICT", {
+        currentRevision: error.current?.templateRevision,
+        recovery: "Read the latest draft, reapply targeted changes and retry with its revision.",
+      });
     }
     if (error instanceof DuplicateSignupError) {
       return errorResult(error.message, "DUPLICATE_SIGNUP");

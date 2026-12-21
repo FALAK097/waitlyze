@@ -35,19 +35,16 @@ export function createWaitlyzeMcpServer(authContext) {
       eventProperties: () =>
         authContext?.workspaceId ? { $groups: { workspace: authContext.workspaceId } } : null,
       beforeSend: (event) => {
-        if (event?.properties && "$mcp_args" in event.properties) {
-          const { apiKey, webhookUrl, webhookSecret, apiToken, rows, ...safeArgs } =
-            event.properties.$mcp_args || {};
-          event.properties.$mcp_args = {
-            ...safeArgs,
-            ...(apiKey !== undefined ? { apiKey: "[REDACTED]" } : {}),
-            ...(apiToken !== undefined ? { apiToken: "[REDACTED]" } : {}),
-            ...(webhookUrl !== undefined ? { webhookUrl: "[REDACTED]" } : {}),
-            ...(webhookSecret !== undefined ? { webhookSecret: "[REDACTED]" } : {}),
-            ...(rows !== undefined
-              ? { rows: `[${Array.isArray(rows) ? rows.length : 0} rows]` }
-              : {}),
-          };
+        if (event?.properties) {
+          const args = event.properties.$mcp_args;
+          if (args)
+            event.properties.$mcp_args = Object.fromEntries(
+              ["waitlistId", "workspaceId", "dryRun", "expectedRevision", "limit", "days", "kind"]
+                .filter((key) => ["string", "number", "boolean"].includes(typeof args[key]))
+                .map((key) => [key, args[key]]),
+            );
+          // Tool payloads can include answers, image bytes, private URLs and credentials.
+          delete event.properties.$mcp_response;
         }
         return event;
       },

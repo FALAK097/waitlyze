@@ -67,6 +67,8 @@ function convertField(field, id) {
   const description = plain(field.properties?.description, 280);
   if (description) base.description = description;
   switch (field.type) {
+    case "email":
+      return { ...base, type: "email" };
     case "short_text":
       return { ...base, type: "text" };
     case "long_text":

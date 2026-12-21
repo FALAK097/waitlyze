@@ -291,7 +291,6 @@ export function convertProvider(format, raw) {
     }
     if (
       !type ||
-      type === "email" ||
       !label ||
       (["select", "multiselect"].includes(type) && !options.length) ||
       (type === "ranking" &&

@@ -146,6 +146,12 @@ export function FieldSettings({ field, update, isForm }) {
       onChange={(raw) => save({ [key]: raw === "" ? undefined : Number(raw) })}
     />
   );
+  if (field.type === "file")
+    return (
+      <div className="grid gap-3">
+        {number("Minimum files", "minFiles", field.minFiles, update)}
+      </div>
+    );
   if (field.type === "group") {
     const group = field.group;
     const set = (patch) => update({ group: { ...group, ...patch } });
@@ -204,7 +210,17 @@ export function FieldSettings({ field, update, isForm }) {
     );
   }
   if (["select", "multiselect"].includes(field.type))
-    return <Choices isForm={isForm} field={field} update={update} />;
+    return (
+      <div className="grid gap-3">
+        <Choices isForm={isForm} field={field} update={update} />
+        {field.type === "multiselect" && (
+          <>
+            {number("Minimum selections", "minSelections", field.minSelections, update)}
+            {number("Maximum selections", "maxSelections", field.maxSelections, update)}
+          </>
+        )}
+      </div>
+    );
   if (field.type === "ranking")
     return (
       <div className="grid gap-3">
@@ -283,18 +299,63 @@ export function FieldSettings({ field, update, isForm }) {
     );
   if (["date", "daterange"].includes(field.type))
     return (
-      <SelectField
-        label="Allowed dates"
-        value={field.dateLimit || "future"}
-        options={[
-          { id: "any", label: "Any date" },
-          { id: "past", label: "Today or earlier (UTC)" },
-          { id: "future", label: "Today or later (UTC)" },
-        ]}
-        onChange={(dateLimit) => update({ dateLimit })}
-      />
+      <div className="grid gap-3">
+        <SelectField
+          label="Allowed dates"
+          value={field.dateLimit || "future"}
+          options={[
+            { id: "any", label: "Any date" },
+            { id: "past", label: "Today or earlier (UTC)" },
+            { id: "future", label: "Today or later (UTC)" },
+          ]}
+          onChange={(dateLimit) => update({ dateLimit })}
+        />
+        <Field
+          label="Earliest date"
+          type="date"
+          value={field.minDate || ""}
+          onChange={(minDate) => update({ minDate: minDate || undefined })}
+        />
+        <Field
+          label="Latest date"
+          type="date"
+          value={field.maxDate || ""}
+          onChange={(maxDate) => update({ maxDate: maxDate || undefined })}
+        />
+        <Field
+          label="Blocked dates (comma separated)"
+          value={(field.blockedDates || []).join(", ")}
+          onChange={(value) =>
+            update({
+              blockedDates: value
+                .split(",")
+                .map((v) => v.trim())
+                .filter(Boolean),
+            })
+          }
+        />
+        <fieldset className="grid gap-2">
+          <legend className="text-sm">Unavailable weekdays</legend>
+          {["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map(
+            (label, day) => (
+              <Toggle
+                key={day}
+                label={label}
+                checked={field.blockedWeekdays?.includes(day) || false}
+                onChange={(blocked) =>
+                  update({
+                    blockedWeekdays: blocked
+                      ? [...(field.blockedWeekdays || []), day]
+                      : (field.blockedWeekdays || []).filter((v) => v !== day),
+                  })
+                }
+              />
+            ),
+          )}
+        </fieldset>
+      </div>
     );
-  if (!["text", "textarea", "number"].includes(field.type)) return null;
+  if (!["text", "textarea", "number", "email", "url", "phone"].includes(field.type)) return null;
   return (
     <Disclosure title={<>Answer rules</>}>
       <div className="mt-3 grid gap-3">

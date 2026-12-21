@@ -828,23 +828,31 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
   const parsed = templateSnapshotSchema.safeParse(sanitizeLegacySnapshotForRead(snapshot));
   const fieldDefs = parsed.success ? parsed.data.form.customFields : [];
 
-  const rows = await db.signUp.findMany({
-    where: {
-      waitListId,
-      createdAt: inRange,
-      ...visibility.where,
-    },
-    select: {
-      id: true,
-      customFields: true,
-      submissionStatus: true,
-      qualificationScore: true,
-      tags: true,
-      createdAt: true,
-    },
-    orderBy: { createdAt: "desc" },
-    take: 2500,
-  });
+  const rows = [];
+  let answerCursor;
+  while (true) {
+    const batch = await db.signUp.findMany({
+      where: {
+        waitListId,
+        createdAt: inRange,
+        ...visibility.where,
+      },
+      select: {
+        id: true,
+        customFields: true,
+        submissionStatus: true,
+        qualificationScore: true,
+        tags: true,
+        createdAt: true,
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 500,
+      ...(answerCursor ? { cursor: { id: answerCursor }, skip: 1 } : {}),
+    });
+    rows.push(...batch);
+    if (batch.length < 500) break;
+    answerCursor = batch.at(-1).id;
+  }
 
   let completed = 0;
   let partial = 0;

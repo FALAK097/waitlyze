@@ -1,0 +1,332 @@
+import { PutObjectCommand } from "@aws-sdk/client-s3";
+import * as z from "zod/v4";
+
+import {
+  updateWaitlistSnapshotOp,
+  parseTemplateSnapshotOrDefault,
+  publicBaseUrl,
+} from "@/lib/api/platform-ops.mjs";
+import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
+import { createDraft } from "@/lib/campaigns/create-draft.mjs";
+import { DraftRevisionConflict } from "@/lib/campaigns/save-draft-snapshot.mjs";
+import { env } from "@/lib/env.mjs";
+import { applyAuthoringChanges } from "@/lib/forms/authoring.mjs";
+import { inspectImport } from "@/lib/forms/portable.mjs";
+import { requireWaitlistAccess, requireWorkspaceAccess, runTool } from "@/lib/mcp/tool-helpers.mjs";
+import prisma from "@/lib/prisma.js";
+import { r2 } from "@/lib/r2";
+import { checkRateLimit } from "@/lib/rate-limit";
+import {
+  brandSchema,
+  calculationSchema,
+  customFieldSchema,
+  endingScreenSchema,
+  listTemplates,
+  logicRuleSchema,
+  snapshotTemplate,
+} from "@/lib/templates/catalog.mjs";
+import { TEMPLATE_IDS } from "@/lib/templates/gallery.mjs";
+import { normalizeUploadedImage } from "@/lib/uploads/image.mjs";
+
+const id = z.string().min(1).max(40);
+const operations = z.union([
+  z.object({ action: z.literal("brand"), patch: brandSchema.partial() }),
+  ...[
+    ["question", customFieldSchema],
+    ["calculation", calculationSchema],
+    ["rule", logicRuleSchema],
+    ["ending", endingScreenSchema],
+  ].flatMap(([entity, schema]) => [
+    z.object({
+      entity: z.literal(entity),
+      action: z.literal("add"),
+      value: schema,
+      beforeId: id.optional(),
+    }),
+    z.object({
+      entity: z.literal(entity),
+      action: z.literal("update"),
+      id,
+      patch: schema.omit({ id: true }).partial(),
+    }),
+    z.object({ entity: z.literal(entity), action: z.literal("remove"), id }),
+    z.object({
+      entity: z.literal(entity),
+      action: z.literal("move"),
+      id,
+      beforeId: id.optional(),
+      step: z.number().int().min(1).max(30).optional(),
+    }),
+  ]),
+]);
+
+export function registerAuthoringMcpTools(server, authContext) {
+  server.registerTool(
+    "waitlyze_import_form",
+    {
+      title: "Import a Form into a Private Draft",
+      description:
+        "Validates a portable/provider JSON, Markdown or CSV definition. Defaults to dry-run. Set dryRun=false to create; reuse creationKey when retrying. Never imports credentials or connections.",
+      inputSchema: {
+        workspaceId: z.string().min(1),
+        format: z.enum([
+          "json",
+          "markdown",
+          "csv",
+          "typeform",
+          "googleforms",
+          "tally",
+          "jotform",
+          "youform",
+          "fillout",
+        ]),
+        source: z.string().min(1).max(128000),
+        dryRun: z.boolean().default(true),
+        creationKey: z.uuid(),
+        name: z.string().min(1).max(120),
+        publicSlug: z.string().min(3).max(48),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true },
+    },
+    ({ workspaceId, format, source, dryRun, creationKey, name, publicSlug }) =>
+      runTool(async () => {
+        const workspace = await requireWorkspaceAccess(
+          authContext,
+          workspaceId,
+          "waitlist:manage",
+          "editCampaign",
+        );
+        const { form, ...report } = inspectImport(format, source);
+        if (!report.valid || dryRun) return { ...report, dryRun: true, saved: false };
+        const result = await createDraft(
+          prisma,
+          authContext.userId,
+          workspace.workspaceId,
+          {
+            name,
+            publicSlug,
+            creationKey,
+            kind: "FORM",
+            templateId: "form-blank",
+            sendEmailsToSubscribers: false,
+          },
+          { importedForm: form, useImportedThanks: format === "typeform" },
+        );
+        return {
+          ...report,
+          ...result,
+          saved: true,
+          published: false,
+          editorUrl: `${publicBaseUrl()}/projects/${result.id}`,
+        };
+      }),
+  );
+
+  server.registerTool(
+    "waitlyze_upload_brand_image",
+    {
+      title: "Upload a Logo or Brand Image",
+      description:
+        "Uploads a raster image (base64, max 4MB decoded) and returns a public image URL for a logo/favicon/page. This makes the image public; never upload respondent attachments here. Does not change or publish a project.",
+      inputSchema: { workspaceId: z.string().min(1), base64: z.string().min(1).max(5592408) },
+      annotations: { readOnlyHint: false, openWorldHint: true },
+    },
+    ({ workspaceId, base64 }) =>
+      runTool(async () => {
+        await requireWorkspaceAccess(authContext, workspaceId, "waitlist:manage", "editCampaign");
+        if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64))
+          throw new Error("Provide standard base64 image bytes without a data URL prefix.");
+        if (!(await checkRateLimit(prisma, authContext.userId, 10, 3600000)))
+          throw Object.assign(new Error("Too many uploads. Try again later."), {
+            code: "RATE_LIMITED",
+          });
+        const image = await normalizeUploadedImage(Buffer.from(base64, "base64"));
+        const key = `${authContext.userId}-${crypto.randomUUID()}.${image.extension}`;
+        await r2.send(
+          new PutObjectCommand({
+            Bucket: env.R2_BUCKET_NAME,
+            Key: key,
+            Body: image.data,
+            ContentType: image.contentType,
+            ContentDisposition: "inline",
+          }),
+        );
+        return {
+          key,
+          url: `${env.NEXT_PUBLIC_R2_PUBLIC_URL}/${key}`,
+          public: true,
+          applied: false,
+        };
+      }),
+  );
+  server.registerTool(
+    "waitlyze_get_authoring_schema",
+    {
+      title: "Discover Form and Brand Properties",
+      description:
+        "Returns the actual question, logic, ending and branding schemas. Read before authoring; unsupported types cannot be created. Draft edits never publish automatically.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true, idempotentHint: true },
+    },
+    () =>
+      runTool(async () => ({
+        schemas: Object.fromEntries(
+          Object.entries({
+            question: customFieldSchema,
+            calculation: calculationSchema,
+            rule: logicRuleSchema,
+            ending: endingScreenSchema,
+            brand: brandSchema,
+          }).map(([key, schema]) => [
+            key,
+            z.toJSONSchema(schema, { io: "input", unrepresentable: "any" }),
+          ]),
+        ),
+        workflow: [
+          "Discover templates and schema",
+          "Read the project and its templateRevision",
+          "Apply targeted edits with expectedRevision and dryRun=true",
+          "Review diagnostics and changes",
+          "Save using dryRun=false",
+          "Read back, preview in the editor, then publish when requested",
+        ],
+        limits: { questions: 60, rules: 50, endings: 10, optionsPerQuestion: 40 },
+        notes: [
+          "Brand colors use six-digit hex values.",
+          "Use the public editor preview for visual checks; validation alone does not render the page.",
+          "A website URL does not automatically extract its branding.",
+          "Paid capabilities remain subject to workspace entitlements.",
+        ],
+      })),
+  );
+
+  server.registerTool(
+    "waitlyze_list_templates",
+    {
+      title: "Discover Form and Waitlist Templates",
+      description: "Lists valid template IDs or returns one complete starter snapshot.",
+      inputSchema: {
+        kind: z.enum(["FORM", "WAITLIST"]).optional(),
+        templateId: z.enum(TEMPLATE_IDS).optional(),
+      },
+      annotations: { readOnlyHint: true, idempotentHint: true },
+    },
+    ({ kind, templateId }) =>
+      runTool(async () =>
+        templateId
+          ? { templateId, snapshot: snapshotTemplate(templateId) }
+          : {
+              templates: listTemplates()
+                .filter((t) => !kind || (t.id.startsWith("form-") ? "FORM" : "WAITLIST") === kind)
+                .map(({ snapshot, ...metadata }) => metadata),
+            },
+      ),
+  );
+
+  server.registerTool(
+    "waitlyze_edit_project",
+    {
+      title: "Edit Questions, Logic, Endings and Brand",
+      description:
+        "Applies targeted operations atomically to a draft. Preserves unrelated content, checks dependencies, and requires the revision previously read. Defaults to dry-run; set dryRun=false to save. Never publishes.",
+      inputSchema: {
+        waitlistId: z.string().min(1),
+        expectedRevision: z.number().int().positive(),
+        dryRun: z.boolean().default(true),
+        operations: z.array(operations).min(1).max(100),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: true },
+    },
+    ({ waitlistId, expectedRevision, dryRun, operations: changes }) =>
+      runTool(async () => {
+        const { waitlist } = await requireWaitlistAccess(
+          authContext,
+          waitlistId,
+          "waitlist:manage",
+          "editCampaign",
+          { id: true, workspaceId: true, templateRevision: true, templateSnapshot: true },
+        );
+        if (expectedRevision !== waitlist.templateRevision)
+          throw new DraftRevisionConflict(waitlist);
+        const report = applyAuthoringChanges(parseTemplateSnapshotOrDefault(waitlist), changes);
+        const entitlements = await getWorkspaceEntitlements(prisma, waitlist.workspaceId);
+        report.warnings = [];
+        if (!entitlements.removeBranding && report.snapshot.brand.showPoweredBy === false) {
+          report.snapshot.brand.showPoweredBy = true;
+          report.warnings.push(
+            "Removing Waitlyze branding requires Pro. Branding will remain visible.",
+          );
+        }
+        const editorUrl = `${publicBaseUrl()}/projects/${waitlistId}`;
+        if (dryRun || !report.valid)
+          return {
+            ...report,
+            dryRun: true,
+            saved: false,
+            templateRevision: expectedRevision,
+            editorUrl,
+          };
+        const saved = await updateWaitlistSnapshotOp({
+          userId: authContext.userId,
+          waitlist,
+          snapshot: report.snapshot,
+          expectedRevision,
+        });
+        return { ...report, ...saved, dryRun: false, saved: true, editorUrl, published: false };
+      }),
+  );
+
+  server.registerTool(
+    "waitlyze_clone_project",
+    {
+      title: "Clone a Project as a Private Draft",
+      description:
+        "Copies form/page configuration and email/fraud preferences, without responses, integrations or notification recipients. Reuse the same creationKey when retrying. Review copied dates and links before publishing.",
+      inputSchema: {
+        waitlistId: z.string().min(1),
+        expectedRevision: z.number().int().positive(),
+        creationKey: z.uuid(),
+        name: z.string().min(1).max(120),
+        publicSlug: z.string().min(3).max(48),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true },
+    },
+    ({ waitlistId, expectedRevision, creationKey, name, publicSlug }) =>
+      runTool(async () => {
+        const { waitlist } = await requireWaitlistAccess(
+          authContext,
+          waitlistId,
+          "waitlist:manage",
+          "editCampaign",
+        );
+        if (expectedRevision !== waitlist.templateRevision)
+          throw new DraftRevisionConflict(waitlist);
+        if (authContext.waitlistId)
+          throw Object.assign(new Error("Cloning requires a workspace-scoped credential."), {
+            code: "WAITLIST_SCOPED_KEY",
+          });
+        const copy = structuredClone(parseTemplateSnapshotOrDefault(waitlist));
+        copy.form.notifyEmails = [];
+        const result = await createDraft(
+          prisma,
+          authContext.userId,
+          waitlist.workspaceId,
+          {
+            name,
+            publicSlug,
+            creationKey,
+            kind: waitlist.kind,
+            templateId: copy.templateId,
+            showReferrals: waitlist.showReferrals,
+            sendEmailsToSubscribers: waitlist.sendEmailsToSubscribers,
+          },
+          { copy, copyFraudMode: waitlist.fraudMode },
+        );
+        return {
+          ...result,
+          published: false,
+          editorUrl: `${publicBaseUrl()}/projects/${result.id}`,
+        };
+      }),
+  );
+}
