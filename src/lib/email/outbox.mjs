@@ -3,7 +3,11 @@ import { createHash } from "node:crypto";
 import { renderSubscriberVerification } from "../../emails/render.jsx";
 import { getWorkspaceEntitlements } from "../billing/plans.mjs";
 import { checkFormLifecycle, getPublishedFormConfig } from "../campaigns/form-rules.mjs";
-import { notifyBroadcastSummary, responseSummary } from "../emails/founder-notifications.mjs";
+import { notifyBroadcastSummary } from "../emails/founder-notifications.mjs";
+import {
+  inactivityReminderEligible,
+  queueInactivityReminders,
+} from "../emails/inactivity-reminders.mjs";
 import { digest } from "../forms/access.mjs";
 import { deliverChatNotification } from "../integrations/chat-notifiers.mjs";
 import { deliverComposioAction } from "../integrations/composio-actions.mjs";
@@ -573,6 +577,15 @@ async function dispatchFounderNotice(db, event, sendPlatform, now, attempt, resu
     });
     result[counted]++;
   }
+  if (
+    raw?.kind === "form-submission" ||
+    raw?.kind === "form-digest" ||
+    (String(raw?.kind || "").startsWith("inactivity-") &&
+      !(await inactivityReminderEligible(db, event, now)))
+  ) {
+    await fail("NOTICE_DISABLED_OR_NO_LONGER_ELIGIBLE", "skipped");
+    return;
+  }
   if (!to || !subject || !html) {
     await fail("INVALID_FOUNDER_NOTICE", "failed");
     return;
@@ -591,20 +604,11 @@ async function dispatchFounderNotice(db, event, sendPlatform, now, attempt, resu
     return;
   }
   try {
-    const summary =
-      raw.kind === "form-digest"
-        ? await responseSummary(db, event.waitListId, to, raw.digestDay)
-        : null;
-    if (raw.kind === "form-digest" && !summary) {
-      await db.outboxEvent.delete({ where: { id: event.id } });
-      result.skipped++;
-      return;
-    }
     const response = await sendPlatform({
       to,
       subject,
-      html: summary ? `<p>${summary}</p>${html}` : html,
-      text: summary ? `${summary}\n\n${text}` : text,
+      html,
+      text,
       idempotencyKey,
     });
     if (response?.error) throw response.error;
@@ -668,10 +672,12 @@ export async function dispatchPendingOutboxEvents(
   if (!eventKeys && sweepScheduled) {
     try {
       await queueDueBroadcasts(db, now);
-      if (!chatOnly)
+      if (!chatOnly) {
         await db.signUp.deleteMany({
           where: { submissionStatus: "PARTIAL", draftExpiresAt: { lte: now } },
         });
+        await queueInactivityReminders(db, now);
+      }
     } catch (error) {
       console.error("Scheduled broadcast sweep failed:", error?.message || "unknown error");
     }
@@ -786,7 +792,7 @@ export async function dispatchPendingOutboxEvents(
             text:
               "You requested a reminder. Use this private link to finish or discard your draft: " +
               url.href,
-            html: `<p>You requested a reminder.</p><a href="${url.href}">Finish or discard your saved form</a>`,
+            html: `<p>You requested a reminder. Use the button below to finish or discard your saved draft.</p><p><a href="${url.href}">Finish or discard your saved form</a></p><p data-email-part="footer">You’re receiving this email because you requested a reminder to finish a saved form.</p>`,
             idempotencyKey: event.id,
           });
           if (response?.error) throw new Error("Delivery failed");

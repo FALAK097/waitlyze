@@ -1,0 +1,44 @@
+---
+title: Loops
+description: Connect your own Loops account to sync waitlist contacts, trigger Loops workflows, and send subscriber emails.
+---
+
+Connect Loops in `Settings → Integrations` to sync waitlist subscribers into your own Loops audience, trigger Loops events and workflows, or send transactional subscriber emails through your Loops account.
+
+This connects **your own Loops account** through Composio—it is separate from Waitlyze's platform email account. Your Loops plan, verified domain, and sending limits apply.
+
+## Loops setup
+
+1. Open `Settings → Integrations` as a workspace owner or administrator.
+2. Click **Connect** on the **Loops** card.
+3. Finish authorization in your browser to grant Waitlyze access to your Loops account.
+4. Return to `Settings → Integrations` and click **Manage** on **Loops**.
+
+## Rule setup
+
+Use automations to sync contacts or trigger workflows in Loops when project events fire.
+
+1. Pick **All projects** or one project under **Applies to**.
+2. Pick a trigger under **When this happens**.
+3. Choose a Loops contact or event action under **Do this**.
+4. Map your subscriber fields in **Action inputs**.
+5. Click **Save automation**.
+
+For marketing lists or sequences, enable **Require current marketing consent** on the automation. Waitlyze checks that the subscriber is opted in and has not unsubscribed immediately before the action runs, and skips the action otherwise. The `{{subscriber.marketingConsent}}` token is also available for provider fields that accept a boolean. Verification by itself is not marketing consent.
+
+## Use Loops as your workspace email sender
+
+To send signup verifications, submission receipts, and offboarding emails through your Loops account:
+
+1. In your Loops account, create and publish a transactional email template that binds its **Subject** field to `subject`, binds its **Reply** (reply-to) field to `replyTo`, and renders `{data.subject}`, `{data.paragraphs}`, `{data.links}`, and `{data.replyTo}` in the body (matching the structure of Waitlyze's transactional payload).
+2. In Waitlyze, open `Settings → Integrations` and click **Configure** (or **Manage**) on the **Email sender** card.
+3. Select your connected **Loops** account under **Connected provider**.
+4. Enter a **Reply-to email** (Loops sends from the address configured on your transactional template and uses this address for replies).
+5. Paste your published **Transactional template ID** and click **Save sender**.
+6. Click **Send test email**. Waitlyze activates the sender only after a passing test email.
+
+Marketing broadcasts and email automations require RFC 8058 one-click `List-Unsubscribe` headers, which Loops transactional templates don't accept through the API. Use **Resend**, **Postmark**, **SendGrid**, or **Brevo** as your workspace sender for broadcasts and automations, or sync opted-in contacts into Loops workflows with automation rules.
+
+## Test and turn on
+
+New automation rules start **Paused**. Click **Test** to run one trial call, inspect your Loops audience or event logs, then switch **Paused** to **Enabled**.

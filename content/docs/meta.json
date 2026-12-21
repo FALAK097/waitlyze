@@ -38,6 +38,7 @@
     "---Integrations---",
     "webhooks",
     "integrations/overview",
+    "integrations/loops",
     "resend",
     "integrations/google-sheets",
     "integrations/notion",

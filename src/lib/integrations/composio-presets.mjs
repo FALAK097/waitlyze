@@ -39,6 +39,13 @@ export const FEATURED_COMPOSIO_CATEGORIES = Object.freeze([
 
 export const FEATURED_COMPOSIO_TOOLKITS = Object.freeze([
   {
+    slug: "loops_so",
+    name: "Loops",
+    description: "Connect your own Loops account to sync contacts and trigger email workflows.",
+    categorySlug: "email",
+    categoryName: "Email & audience",
+  },
+  {
     slug: "resend",
     name: "Resend",
     description: "Connect Resend for event-triggered email actions.",

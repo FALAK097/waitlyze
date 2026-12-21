@@ -16,6 +16,7 @@ import {
   getWorkspaceEntitlements,
   isDetachedCustomerId,
 } from "@/lib/billing/plans.mjs";
+import { CUSTOMER_EMAIL_PROVIDER_META } from "@/lib/integrations/customer-email-sender.mjs";
 import prisma from "@/lib/prisma";
 import { currentWorkspace } from "@/lib/workspaces/current";
 
@@ -281,7 +282,7 @@ async function SelectedSettings({
     );
   }
 
-  const [waitlistsResult, webhookCountResult] = await Promise.allSettled([
+  const [waitlistsResult, webhookCountResult, emailSenderResult] = await Promise.allSettled([
     prisma.waitList.findMany({
       where: { workspaceId: workspace.id },
       select: { id: true, name: true, kind: true },
@@ -290,7 +291,68 @@ async function SelectedSettings({
     prisma.webhookSubscription.count({
       where: { waitList: { workspaceId: workspace.id } },
     }),
+    prisma.workspaceIntegration.findMany({
+      where: { workspaceId: workspace.id, provider: { in: ["EMAIL_SENDER", "RESEND"] } },
+      select: {
+        id: true,
+        provider: true,
+        status: true,
+        fromEmail: true,
+        providerConfig: true,
+        lastTestedAt: true,
+        lastErrorCode: true,
+        updatedAt: true,
+      },
+    }),
   ]);
+
+  let emailSenderSummary = null;
+  if (emailSenderResult.status === "fulfilled") {
+    const senderRow = emailSenderResult.value.find((row) => row.provider === "EMAIL_SENDER");
+    const legacyRow = emailSenderResult.value.find((row) => row.provider === "RESEND");
+    const senderConfig =
+      senderRow?.providerConfig && typeof senderRow.providerConfig === "object"
+        ? senderRow.providerConfig
+        : {};
+    const toolkitSlug =
+      typeof senderConfig.toolkitSlug === "string" ? senderConfig.toolkitSlug : null;
+    emailSenderSummary = {
+      sender: senderRow
+        ? {
+            id: senderRow.id,
+            status: senderRow.status,
+            fromEmail: senderRow.fromEmail,
+            lastTestedAt: senderRow.lastTestedAt?.toISOString() || null,
+            updatedAt: senderRow.updatedAt?.toISOString() || null,
+            lastErrorCode: senderRow.lastErrorCode,
+            connectionId:
+              typeof senderConfig.connectionId === "string" ? senderConfig.connectionId : null,
+            toolkitSlug,
+            providerName:
+              (toolkitSlug && CUSTOMER_EMAIL_PROVIDER_META[toolkitSlug]?.name) ||
+              toolkitSlug ||
+              "Email sender",
+            transactionalId:
+              typeof senderConfig.transactionalId === "string" ? senderConfig.transactionalId : "",
+            transactionalStream:
+              typeof senderConfig.transactionalStream === "string"
+                ? senderConfig.transactionalStream
+                : "",
+            broadcastStream:
+              typeof senderConfig.broadcastStream === "string" ? senderConfig.broadcastStream : "",
+          }
+        : null,
+      legacyResend: legacyRow
+        ? {
+            id: legacyRow.id,
+            status: legacyRow.status,
+            fromEmail: legacyRow.fromEmail,
+            lastTestedAt: legacyRow.lastTestedAt?.toISOString() || null,
+            lastErrorCode: legacyRow.lastErrorCode,
+          }
+        : null,
+    };
+  }
 
   return (
     <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
@@ -304,6 +366,7 @@ async function SelectedSettings({
         webhookCountError={webhookCountResult.status !== "fulfilled"}
         canManage={canManage}
         composioReturnContext={composioReturnContext}
+        emailSenderSummary={emailSenderSummary}
       />
     </section>
   );

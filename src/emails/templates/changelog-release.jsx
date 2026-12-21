@@ -42,6 +42,7 @@ export function ChangelogReleaseEmail({
                 }}
               >
                 <Text
+                  data-email-part="badge"
                   style={{
                     margin: 0,
                     fontSize: 12,
@@ -62,6 +63,7 @@ export function ChangelogReleaseEmail({
 
       {/* Main Release Title */}
       <Text
+        data-email-part="heading"
         style={{
           margin: "0 0 16px",
           fontSize: 26,
@@ -87,6 +89,7 @@ export function ChangelogReleaseEmail({
       {/* Features Section */}
       {features?.length > 0 ? (
         <Section
+          data-email-part="features"
           style={{
             marginTop: 20,
             padding: "20px 22px",
@@ -115,11 +118,18 @@ export function ChangelogReleaseEmail({
                 marginBottom: idx === features.length - 1 ? 0 : 14,
               }}
             >
-              <Text style={{ margin: 0, fontSize: 14, lineHeight: "22px", color: INK }}>
+              <Text
+                data-email-part="feature-item"
+                style={{ margin: 0, fontSize: 14, lineHeight: "22px", color: INK }}
+              >
                 {feature.title ? (
-                  <strong style={{ fontWeight: 650 }}>{feature.title}. </strong>
+                  <strong data-email-part="feature-title" style={{ fontWeight: 650 }}>
+                    {feature.title}.{" "}
+                  </strong>
                 ) : null}
-                <span style={{ color: "#3a443d" }}>{feature.description}</span>
+                <span data-email-part="feature-description" style={{ color: "#3a443d" }}>
+                  {feature.description}
+                </span>
               </Text>
             </div>
           ))}
@@ -129,6 +139,7 @@ export function ChangelogReleaseEmail({
       {/* Fixes & Polish Section */}
       {fixes?.length > 0 ? (
         <Section
+          data-email-part="fixes"
           style={{
             marginTop: 18,
             padding: "18px 22px",
@@ -158,6 +169,7 @@ export function ChangelogReleaseEmail({
               }}
             >
               <Text
+                data-email-part="fix-item"
                 style={{
                   margin: 0,
                   fontSize: 13,
@@ -166,8 +178,14 @@ export function ChangelogReleaseEmail({
                 }}
               >
                 <span style={{ color: MUTED, marginRight: 6 }}>•</span>
-                {fix.title ? <strong style={{ fontWeight: 600 }}>{fix.title}. </strong> : null}
-                <span style={{ color: "#4b554e" }}>{fix.description}</span>
+                {fix.title ? (
+                  <strong data-email-part="fix-title" style={{ fontWeight: 600 }}>
+                    {fix.title}.{" "}
+                  </strong>
+                ) : null}
+                <span data-email-part="fix-description" style={{ color: "#4b554e" }}>
+                  {fix.description}
+                </span>
               </Text>
             </div>
           ))}

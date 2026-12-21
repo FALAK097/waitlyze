@@ -1,0 +1,59 @@
+<Style backgroundColor="#ffffff" backgroundXPadding="0" backgroundYPadding="0" bodyColor="#ffffff" bodyXPadding="24" bodyYPadding="40" bodyFontFamily="Inter" bodyFontCategory="sans-serif" textBaseColor="#00160d" textBaseFontSize="15" textBaseLineHeight="165" textLinkColor="#5d6b60" heading1Color="#00160d" heading1FontSize="28" heading1LineHeight="125" heading1LetterSpacing="-1" buttonBodyColor="#c6fe1e" buttonTextColor="#00160d" buttonTextFormat="1" buttonTextFontSize="14" buttonBodyXPadding="22" buttonBodyYPadding="13" buttonBorderRadius="6" dividerColor="#e5eae4" dividerBorderWidth="1" />
+<Image src="https://images.vialoops.com/cmxulrve80iwj0k15rkxb1hxu/cmxx4kceof5yc0kzvesl5c5mm.png" alt="Waitlyze" href="https://waitlyze.com" width="132" align="left" paddingBottom="18" />
+<Divider color="#e5eae4" width="100" borderWidth="1" paddingBottom="28" />
+<Section if="{data.badge}" ifOperation="not_empty" paddingBottom="14">
+  <Paragraph fontSize="12" lineHeight="140" blockColor="#f7f9f5" blockBorderRadius="6" paddingTop="6" paddingBottom="6" paddingLeft="12" paddingRight="12"><Text textColor="#749e14">●</Text><Strong textColor="#00160d"> {data.badge}</Strong></Paragraph>
+</Section>
+<H1 paddingBottom="12">{data.heading}</H1>
+<Section if="{data.hasParagraphs}" ifOperation="not_empty" paddingBottom="12">
+  <For variable="{data.paragraphs}">
+    <Paragraph fontSize="15" lineHeight="165" paddingBottom="12">{data.paragraphs[].text}</Paragraph>
+  </For>
+</Section>
+<Section if="{data.hasDetails}" ifOperation="not_empty" paddingBottom="16">
+  <Section blockColor="#f7f9f5" blockBorderColor="#e5eae4" blockBorderWidth="1" blockBorderRadius="8" paddingTop="14" paddingBottom="14" paddingLeft="18" paddingRight="18">
+    <For variable="{data.details}">
+      <Paragraph fontSize="13" lineHeight="160" paddingTop="3" paddingBottom="3"><Text textColor="#5d6b60">{data.details[].label}: </Text><Strong textColor="#00160d">{data.details[].value}</Strong></Paragraph>
+    </For>
+  </Section>
+</Section>
+<Section if="{data.hasBodyParagraphs}" ifOperation="not_empty" paddingTop="4" paddingBottom="8">
+  <For variable="{data.bodyParagraphs}">
+    <Paragraph fontSize="15" lineHeight="165" paddingBottom="12">{data.bodyParagraphs[].text}</Paragraph>
+  </For>
+</Section>
+<Section if="{data.ctaUrl}" ifOperation="not_empty" paddingTop="6" paddingBottom="24">
+  <Button href="{data.ctaUrl}" align="left" bgColor="#c6fe1e" textColor="#00160d" textFormat="1" fontSize="14" innerXPadding="22" innerYPadding="13" borderRadius="6">{data.ctaLabel}</Button>
+</Section>
+<Section if="{data.hasSteps}" ifOperation="not_empty" paddingTop="8" paddingBottom="8">
+  <Divider color="#e5eae4" width="100" borderWidth="1" paddingBottom="18" />
+  <Paragraph fontSize="12" lineHeight="140" paddingBottom="14"><Strong textColor="#5d6b60">{data.stepsTitle}</Strong></Paragraph>
+  <For variable="{data.steps}">
+    <Paragraph fontSize="14" lineHeight="160" paddingBottom="14"><Strong textColor="#55731d">{data.steps[].number}  </Strong><Strong textColor="#00160d">{data.steps[].title}</Strong><Br /><Text textColor="#5d6b60">{data.steps[].description}</Text></Paragraph>
+  </For>
+</Section>
+<Section if="{data.hasFeatures}" ifOperation="not_empty" paddingBottom="16">
+  <Section blockColor="#f7f9f5" blockBorderColor="#e5eae4" blockBorderWidth="1" blockBorderRadius="8" paddingTop="18" paddingBottom="14" paddingLeft="20" paddingRight="20">
+    <Paragraph fontSize="12" lineHeight="140" paddingBottom="12"><Strong textColor="#55731d">WHAT’S NEW</Strong></Paragraph>
+    <For variable="{data.features}">
+      <Paragraph fontSize="14" lineHeight="160" paddingBottom="10"><Strong textColor="#00160d">{data.features[].title}</Strong><Text textColor="#3a443d">{data.features[].description}</Text></Paragraph>
+    </For>
+  </Section>
+</Section>
+<Section if="{data.hasFixes}" ifOperation="not_empty" paddingBottom="16">
+  <Section blockColor="#ffffff" blockBorderColor="#e5eae4" blockBorderWidth="1" blockBorderRadius="8" paddingTop="16" paddingBottom="12" paddingLeft="20" paddingRight="20">
+    <Paragraph fontSize="12" lineHeight="140" paddingBottom="10"><Strong textColor="#5d6b60">IMPROVEMENTS &amp; FIXES</Strong></Paragraph>
+    <For variable="{data.fixes}">
+      <Paragraph fontSize="13" lineHeight="160" paddingBottom="8"><Text textColor="#5d6b60">• </Text><Strong textColor="#00160d">{data.fixes[].title}</Strong><Text textColor="#4b554e">{data.fixes[].description}</Text></Paragraph>
+    </For>
+  </Section>
+</Section>
+<Section if="{data.note}" ifOperation="not_empty" paddingTop="8" paddingBottom="8">
+  <Paragraph fontSize="13" lineHeight="160"><Text textColor="#5d6b60">{data.note}</Text></Paragraph>
+</Section>
+<Section if="{data.fallbackUrl}" ifOperation="not_empty" paddingTop="10" paddingBottom="8">
+  <Paragraph fontSize="12" lineHeight="155"><Text textColor="#5d6b60">Or paste this link into your browser: </Text><Link href="{data.fallbackUrl}">{data.fallbackUrl}</Link></Paragraph>
+</Section>
+<Divider color="#e5eae4" width="100" borderWidth="1" paddingTop="28" paddingBottom="18" />
+<Paragraph fontSize="12" lineHeight="165" paddingBottom="8"><Text textColor="#5d6b60">{data.footer}</Text></Paragraph>
+<Paragraph fontSize="12" lineHeight="165"><Link href="https://waitlyze.com">Waitlyze</Link><Text textColor="#5d6b60"> · Build an audience before you launch.</Text></Paragraph>

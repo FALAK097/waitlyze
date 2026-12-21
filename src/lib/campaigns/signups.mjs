@@ -448,7 +448,6 @@ export async function createCampaignSignup(
         const verificationSender = await resolveTransactionalEmailSender(db, {
           workspaceId,
           waitListId: input.waitListId,
-          platformSender: false,
         });
         if (!verificationSender) throw new CustomerSenderNotConnectedError();
       }
