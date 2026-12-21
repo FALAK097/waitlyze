@@ -140,9 +140,11 @@ export function reviewLogic({
   for (const item of calculations) {
     try {
       if (seenCalculations.has(item.id)) throw new Error("Calculated values need unique IDs.");
+      let hasReferences = false;
       const sample = calculateExpression(
         item.expression,
         (key) => {
+          hasReferences = true;
           if (
             key.startsWith("calc.")
               ? !seenCalculations.has(key.slice(5))
@@ -168,7 +170,7 @@ export function reviewLogic({
         },
         { validateOnly: true },
       );
-      if (!item.expression.includes("@")) calculateExpression(item.expression);
+      if (!hasReferences) calculateExpression(item.expression);
       if (item.type === "number" && typeof sample !== "number")
         throw new Error("This calculation must return a number.");
       seenCalculations.add(item.id);
