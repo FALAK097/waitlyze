@@ -164,3 +164,10 @@ Payments remain deferred. No issue is closed merely because an implementation fi
 - Server checks reject malformed methods, nonfinite/out-of-range coordinates, excessive strokes/points and empty drawn signatures. Signed answers remain excluded from respondent correction fields.
 - CSV includes signer names; individual print/PDF output includes validated drawn signatures and waits for images to decode.
 - Browser checks verified typed entry, mode switching, preserved names and drawing-area dimensions at 1280px and 390px, with no page overflow. Automated drag simulation timed out, so full pointer-drawing verification remains open.
+
+### Analytics resource-use review
+
+- Replaced the retained response array with a counter accumulator and 16-row batches. Each batch is discarded after aggregation; answers are visited once and routed to indexed question counters.
+- A 100,000-response accumulator exercise checked choices/Other, CSAT, NPS, ranking and matrix counts. Retained heap growth after collection was approximately 49 KB. This measures the accumulator, not a complete 100,000-row Cloudflare request.
+- Live authenticated MCP still reports all 2,601 completed synthetic responses. Empty fields, duplicate IDs, invalid numbers and legacy decimal ratings were also checked.
+- Tag-key retention is bounded to 5,000 distinct values with explicit `tagsTruncated` metadata when exceeded.
