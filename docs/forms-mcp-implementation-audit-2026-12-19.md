@@ -202,3 +202,10 @@ Payments remain deferred. No issue is closed merely because an implementation fi
 New matrix/signature types and calculation/group configuration require this runtime's readers. Older application versions cannot safely serve every publication created by this PR. An application rollback does not roll back published data.
 
 Keep this PR in draft until deployment verification is complete. Apply migration 0014 before enabling the new authoring tools. Deploy the matching reader/publisher together, then verify a published form and draft recovery. Before routing traffic to any older runtime, validate each active publication using that target version's schema. If any fails, keep compatible readers deployed; an authorized publisher must deliberately restore and verify compatible content first. Do not silently strip questions or calculations. Restoring content creates a new publication revision, so verify respondent draft recovery separately and preserve earlier answers for manual recovery when revisions differ. No downgrade or automatic publication migration was performed in this task.
+
+### Drawn signature runtime verification — 22 December 2026
+
+- Real pointer testing found shared product icon CSS disabled pointer events on the signature SVG. The drawing surface now explicitly enables pointer events.
+- Playwright mouse gestures passed at 1280px and 390px: 25 points rendered, required signature validation passed, and the full form completed. Database readback confirmed the drawn method, signer name, stroke points and bounded normalized coordinates for both responses.
+- Desktop/mobile screenshots were captured outside the feature diff. The mobile screenshot was inspected. This supersedes the earlier unverified pointer-drawing checkpoint; touch-device hardware testing remains separate.
+- `pnpm check` and diff checks passed. Production build remains delegated to PR CI.

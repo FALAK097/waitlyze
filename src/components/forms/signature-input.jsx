@@ -93,7 +93,7 @@ export function SignatureInput({ id, field, value, onChange, error, describedBy 
           <svg
             ref={surface}
             viewBox="0 0 600 200"
-            style={{ width: "100%", height: "auto", aspectRatio: "3 / 1" }}
+            style={{ width: "100%", height: "auto", aspectRatio: "3 / 1", pointerEvents: "auto" }}
             role="img"
             aria-label="Draw your signature here, or choose Type signature to use the keyboard"
             className="aspect-[3/1] w-full touch-none rounded-wl border border-wl-input-border bg-white text-[#182018]"
