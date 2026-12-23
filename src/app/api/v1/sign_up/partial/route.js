@@ -146,6 +146,7 @@ export async function POST(req) {
             ids.has(row.id) ||
             !row.values ||
             typeof row.values !== "object" ||
+            Array.isArray(row.values) ||
             Object.entries(row.values).some(
               ([key, v]) =>
                 !group.columns.some((c) => c.id === key) || typeof v !== "string" || v.length > 240,

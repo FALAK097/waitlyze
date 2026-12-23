@@ -11,6 +11,7 @@ import {
   DraftControls,
   requestResponse,
   clearLocal,
+  LocalDraftRecovery,
 } from "@/components/forms/private-response";
 import { RichFieldInput } from "@/components/forms/rich-field-inputs";
 import { useFormVisit } from "@/components/forms/use-form-visit";
@@ -512,6 +513,8 @@ function SignupFormInner({
   const pendingSave = useRef(null);
   const [resetKey, setResetKey] = useState(0);
   const [hydratedDraft, setHydratedDraft] = useState(false);
+  const [staleLocalDraft, setStaleLocalDraft] = useState(null);
+  const staleDraftRef = useRef(false);
 
   const submissionPolicy = formConfig.submissionPolicy || "unique_email";
   const collectEmail = submissionPolicy !== "anonymous" && formConfig.collectEmail !== false;
@@ -562,6 +565,12 @@ function SignupFormInner({
         const parsed = JSON.parse(raw);
         if (parsed?.updatedAt < Date.now() - 604800000) clearLocal(waitListId);
         else if (parsed && typeof parsed === "object") {
+          if (kind === "FORM" && Number.isInteger(revision) && parsed.revision !== revision) {
+            staleDraftRef.current = true;
+            setStaleLocalDraft(parsed);
+            setHydratedDraft(false);
+            return;
+          }
           if (Number.isInteger(parsed.step) && parsed.step >= 0) setStep(parsed.step);
           if (parsed.answers && typeof parsed.answers === "object")
             restoredAnswers = parsed.answers;
@@ -625,7 +634,7 @@ function SignupFormInner({
     if (restoredPhone) setPhone(restoredPhone);
     if (restoredConsent) setMarketingConsent(restoredConsent);
     setHydratedDraft(true);
-  }, [preview, waitListId, searchParams, customFields, initialDraft]);
+  }, [preview, waitListId, searchParams, customFields, initialDraft, revision, kind]);
 
   const logic = useMemo(
     () => evaluateFormLogic(formConfig, answers, hiddenFieldsMap),
@@ -695,13 +704,35 @@ function SignupFormInner({
   });
 
   useEffect(() => {
-    if (!hydratedDraft || busy || result || compact || typeof window === "undefined")
+    if (
+      !hydratedDraft ||
+      staleDraftRef.current ||
+      busy ||
+      result ||
+      compact ||
+      typeof window === "undefined"
+    )
       return undefined;
     const draftKey = `waitlyze:draft:${waitListId}`;
     try {
       localStorage.setItem(
         draftKey,
-        JSON.stringify({ step, answers, email, phone, marketingConsent, updatedAt: Date.now() }),
+        JSON.stringify({
+          revision,
+          step,
+          answers,
+          email,
+          phone,
+          marketingConsent,
+          updatedAt: Date.now(),
+          fields: customFields.map(({ id, label, type, group, matrixRows }) => ({
+            id,
+            label,
+            type,
+            group,
+            matrixRows,
+          })),
+        }),
       );
     } catch {
       // Ignore quota errors
@@ -746,6 +777,8 @@ function SignupFormInner({
     };
   }, [
     session,
+    revision,
+    customFields,
     step,
     hydratedDraft,
     busy,
@@ -1163,6 +1196,17 @@ function SignupFormInner({
   const turnstileNode = turnstileOn ? (
     <TurnstileWidget siteKey={turnstileSiteKeyResolved} onToken={setTurnstileToken} />
   ) : null;
+
+  if (staleLocalDraft)
+    return (
+      <LocalDraftRecovery
+        draft={staleLocalDraft}
+        onRestart={() => {
+          clearLocal(waitListId);
+          location.reload();
+        }}
+      />
+    );
 
   const draftControls =
     kind === "FORM" && !preview && !compact && formConfig.enablePartialSubmissions ? (
