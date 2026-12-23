@@ -52,3 +52,26 @@ Send a scoped API key as a Bearer token from a trusted server, or use OAuth. Sco
 Use HTTPS, minimize stored answers, and avoid logging credentials or private links. Form import definitions are parsed and validated; source-account authorization is a separate setup step. These protections require appropriate deployment secrets and connected accounts; a local setup does not verify every external provider.
 
 See [CLI](/docs/api/cli), [MCP](/docs/api/mcp), [Form responses](/docs/form-responses) and [API reference](/docs/api/reference).
+
+## Application reviews
+
+Owners and admins can use `GET /api/v1/waitlists/{id}/subscribers/{subscriberId}/review` with `subscribers:read` to read a completed, visible response's review. The result includes eligible reviewers, review history, `review.version`, `editRevision` and cancellation availability. Enable application reviews in the published form first.
+
+Send `POST` to the same path with `subscribers:write`:
+
+```json
+{
+  "action": "review",
+  "state": "In review",
+  "version": 0,
+  "assigneeId": null,
+  "notes": "Follow up with the applicant",
+  "editRevision": 0
+}
+```
+
+Use the versions returned by GET. A stale review or changed answer returns 409; reload before retrying. States are `Unreviewed`, `In review`, `Approved` and `Declined`. Private notes stay in the review record; decision webhooks contain the decision and version without notes. The endpoint does not email the respondent.
+
+For a response with a current capacity reservation, `{ "action": "cancel" }` cancels that reservation and revokes correction access. Read `canCancel` first and confirm the intended cancellation with the creator.
+
+For repeating groups and historical answers, see [CSV layouts and pagination](/docs/api/reference#historical-answer-csv).

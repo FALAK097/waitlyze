@@ -11,7 +11,11 @@ import {
 } from "@/lib/api/v1-auth.mjs";
 import { mapOpError } from "@/lib/api/v1-errors.mjs";
 import { csvCell, buildExportRow } from "@/lib/audience-query.mjs";
-import { answerExportRows, needsRevisionScopedExport } from "@/lib/forms/answer-export.mjs";
+import {
+  answerExportRows,
+  groupExportRows,
+  needsRevisionScopedExport,
+} from "@/lib/forms/answer-export.mjs";
 import prisma from "@/lib/prisma.js";
 import { templateSnapshotSchema, sanitizeLegacySnapshotForRead } from "@/lib/templates/catalog.mjs";
 
@@ -40,7 +44,10 @@ export async function GET(request, { params }) {
   const format = (url.searchParams.get("format") || "json").toLowerCase();
   const rawLimit = Number.parseInt(url.searchParams.get("limit") || "1000", 10);
   const rawOffset = Number.parseInt(url.searchParams.get("offset") || "0", 10);
-  const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 2000) : 1000;
+  const pageMaximum = format === "csv" ? 64 : 2000;
+  const limit = Number.isFinite(rawLimit)
+    ? Math.min(Math.max(rawLimit, 1), pageMaximum)
+    : Math.min(1000, pageMaximum);
   const offset = Number.isFinite(rawOffset) ? Math.max(rawOffset, 0) : 0;
   const status = (url.searchParams.get("status") || "ALL").toUpperCase();
 
@@ -56,16 +63,28 @@ export async function GET(request, { params }) {
     });
 
     if (format === "csv") {
-      if (url.searchParams.get("layout") === "answers") {
-        const response = new NextResponse(answerExportRows(result.items), {
-          headers: {
-            "Content-Type": "text/csv; charset=utf-8",
-            "Content-Disposition": `attachment; filename="${check.waitlist.publicSlug || id}-answers.csv"`,
-            "X-Total-Count": String(result.total),
-            "X-Pagination-Unit": "responses",
-            "Access-Control-Allow-Origin": "*",
+      if (["answers", "groups"].includes(url.searchParams.get("layout"))) {
+        const groupLayout = url.searchParams.get("layout") === "groups";
+        const response = new NextResponse(
+          groupLayout ? groupExportRows(result.items) : answerExportRows(result.items),
+          {
+            headers: {
+              "Content-Type": "text/csv; charset=utf-8",
+              "Cache-Control": "private, no-store",
+              "Content-Disposition": `attachment; filename="${check.waitlist.publicSlug || id}-${groupLayout ? "groups" : "answers"}.csv"`,
+              "X-Total-Count": String(result.total),
+              "X-Page-Size": String(result.items.length),
+              "X-Next-Offset":
+                offset + result.items.length < result.total
+                  ? String(offset + result.items.length)
+                  : "",
+              "Access-Control-Expose-Headers":
+                "X-Total-Count, X-Page-Size, X-Next-Offset, X-Pagination-Unit",
+              "X-Pagination-Unit": "responses",
+              "Access-Control-Allow-Origin": "*",
+            },
           },
-        });
+        );
         return applyBudgetHeaders(response, budget);
       }
       const requestedIds = url.searchParams.get("questionIds");
@@ -169,8 +188,15 @@ export async function GET(request, { params }) {
         status: 200,
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
+          "Cache-Control": "private, no-store",
           "Content-Disposition": `attachment; filename="${slug}-subscribers.csv"`,
           "X-Total-Count": String(result.total),
+          "X-Page-Size": String(result.items.length),
+          "X-Next-Offset":
+            offset + result.items.length < result.total ? String(offset + result.items.length) : "",
+          "Access-Control-Expose-Headers":
+            "X-Total-Count, X-Page-Size, X-Next-Offset, X-Pagination-Unit",
+          "X-Pagination-Unit": "responses",
           "Access-Control-Allow-Origin": "*",
         },
       });

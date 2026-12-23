@@ -110,3 +110,10 @@ Use `/api/v1/waitlists/{id}/subscribers/export?format=csv&layout=answers` for a 
 Newly saved public answers include the server-selected publication revision. Combine project ID, publication revision and question ID to distinguish published question definitions. Older answers without reliable revision data are explicitly `unversioned`; their saved labels and types are exported without assigning them to today's definition.
 
 Wide CSV columns are available only for answers tied to the active publication. Historical or unversioned answers return HTTP 409 with `ANSWER_IDENTITY_REQUIRED` and recovery instructions to use the answer layout. Invalid wide question selectors return HTTP 400 with `INVALID_REQUEST`.
+
+
+### Repeatable group CSV
+
+Use `format=csv&layout=groups` for linked group cells. Each row includes the parent response ID, publication revision, group question ID, stable child-row ID, row number, column ID/label/type and cell value. The answer layout preserves the full group as JSON.
+
+CSV exports are capped at 64 responses per request to bound answer payload memory. Follow `X-Next-Offset` until it is empty; `X-Page-Size` reports the actual response count and `X-Total-Count` reports the filtered total. Pagination counts responses rather than answer or cell rows. JSON export limits remain unchanged.

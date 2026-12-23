@@ -244,4 +244,14 @@ Keep this PR in draft until deployment verification is complete. Apply migration
 - New public submissions and partial saves retain the trusted publication revision per answer; client-supplied revision metadata is ignored.
 - Added `format=csv&layout=answers`: a fixed-schema answer-per-row export, paginated by responses, with publication revision, saved question label/type and explicit unversioned status for earlier data. No 80-question column ceiling applies to this layout.
 - Wide export refuses historical/unversioned answers with a recovery error rather than silently joining reused IDs. Invalid question selectors retain the standard 400 error envelope.
-- Inline checks cover reused IDs across revisions, missing provenance, 150 questions, CSV formula protection, empty headers, trusted provenance and wide-layout guards. Lint, format and prose checks pass. End-to-end verification of the new export route remains to be completed before readiness.
+- Inline checks cover reused IDs across revisions, missing provenance, 150 questions, CSV formula protection, empty headers, trusted provenance and wide-layout guards. Lint, format and prose checks pass. Live REST verification now passes pagination, revision identity, formula protection, invalid selectors, unauthenticated access and workspace isolation.
+
+### Export and review parity checkpoint — 23 December 2026
+
+- Recreated the isolated QA database from all 14 migrations. Live exports cover 155 responses with 153 distinct question IDs across bounded pages; historical revisions and unversioned answers remain distinct.
+- Repeating groups retain full JSON in answer exports and have a linked cell layout with stable parent, row and column identities. CSV pages are capped at 64 responses with explicit next-offset headers; MCP CSV pages are capped at 32.
+- MCP answer/group exports passed live pagination and workspace-denial checks.
+- Dashboard, REST and MCP reviews share one implementation. Live checks passed assignment, decision history, stale review and answer revisions, invalid assignees, read-only key denial, member-role denial and workspace isolation. Dashboard readback confirmed the record saved through REST.
+- A canceled capacity response loses correction access. A new submission then reserved the released last place, with exactly one active reservation in database readback. The earlier concurrent last-seat check produced one success and one conflict.
+- Additional live submission checks passed cross-browser draft promotion, old-link invalidation, two same-response corrections, stale correction conflicts, correction expiry, international addresses, leap days and invalid/reversed date ranges. These checks use synthetic local data with no external delivery destinations.
+- Provider readback, the broader issue acceptance reconciliation and the remaining parity work are still open. This checkpoint does not claim merge readiness.

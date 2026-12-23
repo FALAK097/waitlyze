@@ -636,6 +636,69 @@ function buildSpec() {
         },
         delete: { summary: "Delete subscriber", responses: { 200: { description: "Deleted" } } },
       },
+      "/api/v1/waitlists/{id}/subscribers/{subscriberId}/review": {
+        parameters: [
+          { name: "id", in: "path", required: true, schema: { type: "string" } },
+          { name: "subscriberId", in: "path", required: true, schema: { type: "string" } },
+        ],
+        get: {
+          summary: "Read an application review and current concurrency revisions",
+          description:
+            "Requires subscribers:read and an owner/admin role. Excludes locked and partial responses. Private notes are returned only to authorized reviewers.",
+          responses: {
+            200: { description: "Review, reviewers, editRevision and cancellation availability" },
+            404: errResp,
+          },
+        },
+        post: {
+          summary: "Update a review or cancel a capacity reservation",
+          description:
+            "Requires subscribers:write and an owner/admin role. Review updates require the current review version and answer editRevision. Decisions may enqueue configured webhooks. Cancellation invalidates correction access and releases reserved capacity.",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  oneOf: [
+                    {
+                      type: "object",
+                      additionalProperties: false,
+                      required: ["action"],
+                      properties: { action: { const: "cancel" } },
+                    },
+                    {
+                      type: "object",
+                      additionalProperties: false,
+                      required: [
+                        "action",
+                        "state",
+                        "version",
+                        "assigneeId",
+                        "notes",
+                        "editRevision",
+                      ],
+                      properties: {
+                        action: { const: "review" },
+                        state: { enum: ["Unreviewed", "In review", "Approved", "Declined"] },
+                        version: { type: "integer", minimum: 0 },
+                        editRevision: { type: "integer", minimum: 0 },
+                        assigneeId: { type: ["string", "null"], maxLength: 128 },
+                        notes: { type: "string", maxLength: 2000 },
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+          responses: {
+            200: { description: "Saved or canceled" },
+            400: errResp,
+            404: errResp,
+            409: errResp,
+          },
+        },
+      },
       "/api/v1/waitlists/{id}/subscribers/{subscriberId}/points": {
         parameters: [
           { name: "id", in: "path", required: true, schema: { type: "string" } },
@@ -657,6 +720,23 @@ function buildSpec() {
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
         get: {
           summary: "Paginated export (JSON or CSV)",
+          description:
+            "CSV pages contain at most 64 responses. Follow X-Next-Offset until empty. Answer and group layouts preserve publication provenance; historical answers require layout=answers instead of wide columns.",
+          parameters: [
+            { name: "format", in: "query", schema: { enum: ["json", "csv"], default: "json" } },
+            {
+              name: "layout",
+              in: "query",
+              schema: { enum: ["wide", "answers", "groups"], default: "wide" },
+            },
+            {
+              name: "limit",
+              in: "query",
+              schema: { type: "integer", minimum: 1, maximum: 2000 },
+              description: "CSV limits are clamped to 64 responses.",
+            },
+            { name: "offset", in: "query", schema: { type: "integer", minimum: 0, default: 0 } },
+          ],
           responses: { 200: { description: "Export payload" } },
         },
       },
