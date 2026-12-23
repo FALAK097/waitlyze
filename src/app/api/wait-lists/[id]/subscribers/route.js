@@ -11,7 +11,6 @@ import {
   audienceOrderBy,
   audienceWhere,
   buildExportRow,
-  csvCell,
   exportHeaderRow,
   isJoinedSort,
   isPositionSort,
@@ -24,6 +23,8 @@ import {
   getEligibleReferralCounts,
 } from "@/lib/campaigns/referral-position.mjs";
 import { toSqliteIso } from "@/lib/db/sqlite-helpers.mjs";
+import { answerExportRows, groupExportRows } from "@/lib/forms/answer-export.mjs";
+import { positionAudienceWhere, responseFilter } from "@/lib/forms/response-filters.mjs";
 import prisma from "@/lib/prisma";
 import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "@/lib/templates/catalog.mjs";
 import { campaignRouteAccess } from "@/lib/workspaces/campaign-route-access.mjs";
@@ -315,33 +316,6 @@ function audienceExportAfter(sort, cursor) {
   return {};
 }
 
-function positionAudienceWhere(waitListId, filters) {
-  return Prisma.sql`
-    "signup"."waitListId" = ${waitListId}
-    AND (${filters.visibleOnly === false} OR "signup"."freeAudienceVisible" = 1)
-    AND (${filters.status} = 'all'
-      OR (${filters.status} = 'verified' AND "signup"."verifiedAt" IS NOT NULL)
-      OR (${filters.status} = 'pending' AND "signup"."submissionStatus"!='PARTIAL' AND "signup"."verifiedAt" IS NULL)
-      OR (${filters.status} = 'partial' AND "signup"."submissionStatus" = 'PARTIAL')
-      OR (${filters.status} = 'qualified' AND "signup"."submissionStatus" = 'QUALIFIED')
-      OR (${filters.status} = 'disqualified' AND "signup"."submissionStatus" = 'DISQUALIFIED'))
-    AND (${filters.query} = '' OR "signup"."id" = ${filters.query} OR LOWER("signup"."email") LIKE LOWER(${`%${escapeLike(filters.query)}%`}) ESCAPE '\\')
-    AND (${filters.country} = '' OR LOWER("signup"."country") LIKE LOWER(${`%${escapeLike(filters.country)}%`}) ESCAPE '\\')
-    AND (${filters.city} = '' OR LOWER("signup"."city") LIKE LOWER(${`%${escapeLike(filters.city)}%`}) ESCAPE '\\')
-    AND (${filters.source} = '' OR LOWER("signup"."utmSource") LIKE LOWER(${`%${escapeLike(filters.source)}%`}) ESCAPE '\\')
-    AND (${filters.landing} = '' OR LOWER("signup"."landingPage") LIKE LOWER(${`%${escapeLike(filters.landing)}%`}) ESCAPE '\\')
-    AND (${filters.device} = ''
-      OR LOWER("signup"."deviceType") LIKE LOWER(${`%${escapeLike(filters.device)}%`}) ESCAPE '\\'
-      OR LOWER("signup"."device") LIKE LOWER(${`%${escapeLike(filters.device)}%`}) ESCAPE '\\')
-    AND (${filters.utm} = ''
-      OR LOWER("signup"."utmMedium") LIKE LOWER(${`%${escapeLike(filters.utm)}%`}) ESCAPE '\\'
-      OR LOWER("signup"."utmCampaign") LIKE LOWER(${`%${escapeLike(filters.utm)}%`}) ESCAPE '\\'
-      OR LOWER("signup"."utmTerm") LIKE LOWER(${`%${escapeLike(filters.utm)}%`}) ESCAPE '\\'
-      OR LOWER("signup"."utmContent") LIKE LOWER(${`%${escapeLike(filters.utm)}%`}) ESCAPE '\\'
-      OR LOWER("signup"."referrer") LIKE LOWER(${`%${escapeLike(filters.utm)}%`}) ESCAPE '\\')
-  `;
-}
-
 async function rankedAudiencePage(waitListId, filters, pageIndex) {
   const where = positionAudienceWhere(waitListId, filters);
   return prisma.$queryRaw`
@@ -479,75 +453,6 @@ async function* streamRankedPositions(sql, { batchSize = 500 } = {}) {
   }
 }
 
-function responseFilter(params, access, filters) {
-  const get = (k) => params.get(k)?.trim() || "";
-  const mine = get("mine");
-  const field = get("question"),
-    answer = get("answer"),
-    tag = get("tag"),
-    from = get("from"),
-    until = get("until");
-  const numeric = ["min", "max", "score", "maxScore"];
-  if (
-    ![mine, field, answer, tag, from, until, ...numeric.map(get)].some(Boolean) &&
-    filters.status !== "completed"
-  )
-    return null;
-  if (
-    access.kind !== "FORM" ||
-    isPositionSort(filters.sort) ||
-    answer.length > 300 ||
-    tag.length > 40 ||
-    (field && !access.formFieldDefs.some((f) => f.id === field)) ||
-    (!field && (answer || get("min") || get("max"))) ||
-    [from, until].some((date) => date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) ||
-    numeric.some((k) => get(k) && !Number.isFinite(Number(get(k))))
-  )
-    return false;
-  const clauses = [];
-  if (mine) {
-    if (!access.reviewer || mine !== "1") return false;
-    clauses.push(
-      Prisma.sql`EXISTS(SELECT 1 FROM application_reviews r WHERE r.signupId=signup.id AND r.assigneeId=${access.reviewer.userId})`,
-    );
-  }
-  if (from) clauses.push(Prisma.sql`date(signup.createdAt)>=${from}`);
-  if (until) clauses.push(Prisma.sql`date(signup.createdAt)<=${until}`);
-  if (tag)
-    clauses.push(
-      Prisma.sql`EXISTS(SELECT 1 FROM json_each(signup.tags) WHERE lower(value)=lower(${tag}))`,
-    );
-  if (get("score")) clauses.push(Prisma.sql`signup.qualificationScore>=${Number(get("score"))}`);
-  if (get("maxScore"))
-    clauses.push(Prisma.sql`signup.qualificationScore<=${Number(get("maxScore"))}`);
-  if (field) {
-    const test = [
-      Prisma.sql`json_extract(a.value,'$.id')=${field}`,
-      Prisma.sql`coalesce(json_extract(a.value,'$.value'),'') NOT IN ('','[]')`,
-    ];
-    if (answer)
-      test.push(
-        Prisma.sql`EXISTS(SELECT 1 FROM json_each(a.value,'$.value') v WHERE lower(v.value)=lower(${answer}))`,
-      );
-    if (get("min") || get("max")) {
-      test.push(
-        Prisma.sql`json_extract(a.value,'$.value')!='' AND json_extract(a.value,'$.type') IN ('number','nps','rating','scale')`,
-      );
-      if (get("min"))
-        test.push(Prisma.sql`CAST(json_extract(a.value,'$.value') AS REAL)>=${Number(get("min"))}`);
-      if (get("max"))
-        test.push(Prisma.sql`CAST(json_extract(a.value,'$.value') AS REAL)<=${Number(get("max"))}`);
-    }
-    clauses.push(
-      Prisma.sql`EXISTS(SELECT 1 FROM json_each(signup.customFields) a WHERE ${Prisma.join(test, " AND ")})`,
-    );
-  }
-  if (filters.status === "completed") {
-    filters.status = "all";
-    clauses.push(Prisma.sql`signup.submissionStatus='COMPLETED'`);
-  }
-  return Prisma.join(clauses, " AND ");
-}
 function filteredWhere(id, filters) {
   const base =
     filters.delivery === "failed"
@@ -896,7 +801,9 @@ export async function POST(request, { params }) {
     // must still match the rows and order shown in the table.
     if (isPositionSort(filters.sort) && !access.showReferrals) filters.sort = "joined_asc";
     const formFieldDefs = Array.isArray(access.formFieldDefs) ? access.formFieldDefs : [];
-    const customFieldMap = new Map(formFieldDefs.map((field) => [field.id, field.label]));
+    const customFieldMap = new Map(
+      formFieldDefs.map((field) => [field.id, `${field.label} [${field.id}]`]),
+    );
     const columns = parseExportColumns(
       url.searchParams.get("columns"),
       formFieldDefs.map((field) => field.id),
@@ -939,10 +846,29 @@ export async function POST(request, { params }) {
     const joinedSort = isJoinedSort(filters.sort);
     const positionSort = isPositionSort(filters.sort);
     const children = url.searchParams.get("rows") === "groups";
-    if (children) select.customFields = true;
+    const answerLayout = url.searchParams.get("rows") === "answers";
+    const normalized = children || answerLayout;
+    if (normalized) select.customFields = true;
+    if (!normalized && access.kind === "FORM" && columns.some((col) => col.startsWith("cf:"))) {
+      const ambiguous =
+        await prisma.$queryRaw`SELECT signup.id FROM sign_ups signup WHERE ${filteredWhere(id, filters)}
+        AND EXISTS(SELECT 1 FROM json_each(signup.customFields) answer
+          WHERE coalesce(json_extract(answer.value,'$.type'),'') NOT IN ('hidden','statement')
+          AND (coalesce(json_type(answer.value,'$.sourceRevision'),'null')!='integer'
+            OR coalesce(json_extract(answer.value,'$.sourceRevision'),0)!=${access.publishedRevision || 0})) LIMIT 1`;
+      if (ambiguous.length)
+        return NextResponse.json(
+          {
+            error:
+              "This selection includes older question definitions. Choose Download answer history to preserve their labels and publication revisions.",
+          },
+          { status: 409 },
+        );
+    }
+    const normalizedRows = children ? groupExportRows : answerExportRows;
     const encoder = new TextEncoder();
     async function* generateCsv() {
-      yield `${children ? "Response ID,Group ID,Group,Row ID,Field ID,Field,Answer" : exportHeaderRow(columns, customFieldMap)}\r\n`;
+      yield `${normalized ? normalizedRows([]) : exportHeaderRow(columns, customFieldMap)}\r\n`;
 
       // Position-sort rows carry their rank from the cursor below, so the global
       // positions map is only needed when the position column is exported under
@@ -956,24 +882,10 @@ export async function POST(request, { params }) {
           if (filters.visibleOnly && row.referredBy?.[0]?.referredBy?.freeAudienceVisible === false)
             row.referredBy = [];
           const position = row.position ?? positions.get(row.id) ?? "";
-          if (children) {
-            for (const group of row.customFields || [])
-              if (group.type === "group")
-                for (const entry of group.value)
-                  for (const col of group.columns)
-                    yield (
-                      [
-                        row.id,
-                        group.id,
-                        group.label,
-                        entry.id,
-                        col.id,
-                        col.label,
-                        entry.values[col.id],
-                      ]
-                        .map(csvCell)
-                        .join(",") + "\r\n"
-                    );
+          if (normalized) {
+            const csv = normalizedRows([row]);
+            const firstLine = csv.indexOf("\r\n");
+            if (firstLine >= 0) yield csv.slice(firstLine + 2) + "\r\n";
             continue;
           }
           yield `${buildExportRow(row, columns, { referralCount: counts.get(row.id) ?? 0, position, customFieldMap })}\r\n`;

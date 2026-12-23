@@ -132,3 +132,8 @@ The REST subscriber export supports `format=csv&layout=answers` for an answer-pe
 `waitlyze_get_response_review` reads application state, private notes, eligible assignees, history and current revisions. `waitlyze_review_response` saves a decision, assignment or note using the returned review version and answer revision. Both require an owner/admin role; writes also require `subscribers:write`. Conflicts require a fresh read. The same records appear in the dashboard and REST API.
 
 The write tool also supports canceling a capacity reservation. Confirm the intended response before canceling: this releases its place and revokes correction access. Review updates do not email the respondent; configured decision webhooks receive the decision without private notes.
+
+
+`waitlyze_list_form_responses` applies the dashboard's response filters through a typed `filters` object. For example, `{ "question": "rating", "min": 4, "score": 50, "tag": "qualified" }` selects qualifying answers. Use `mine: true` for applications assigned to the signed-in reviewer, or `from` and `until` for inclusive UTC submission dates.
+
+Pass the same `filters` object to `waitlyze_export_form_answers` to export that selection. When using `filters`, put response status in `filters.status`; the older top-level verification `status` must stay `ALL`. Lists and exports share permission checks, locked-response visibility and pagination. See [response query parameters](/docs/api/forms#filter-responses-and-export-the-same-selection) for the full filter set.

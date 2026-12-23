@@ -34,6 +34,7 @@ import { emailStatusLabel } from "@/lib/emails/status-label.mjs";
 import { getOrCreateTemplatesForCampaign } from "@/lib/emails/templates.mjs";
 import { answerExportRows, groupExportRows } from "@/lib/forms/answer-export.mjs";
 import { handleApplicationReview, reviewActionSchema } from "@/lib/forms/application-reviews.mjs";
+import { queryFormResponses, responseQuerySchema } from "@/lib/forms/response-query.mjs";
 import { requireWaitlistAccess, runTool } from "@/lib/mcp/tool-helpers.mjs";
 import { InputValidationError } from "@/lib/observability/input-validation-error.mjs";
 import prisma from "@/lib/prisma.js";
@@ -469,6 +470,40 @@ export function registerAudienceAndEmailMcpTools(server, authContext) {
     );
 
   server.registerTool(
+    "waitlyze_list_form_responses",
+    {
+      title: "Filter Form Responses",
+      description:
+        "Reads visible form responses using the dashboard's question, exact-answer, numeric, score, tag, date and My reviews filters. Returns saved answer labels and publication provenance. Includes only authorized review state/assignee, never private notes. Pagination counts responses. Use the same filters when exporting.",
+      inputSchema: {
+        waitlistId: z.string().min(1),
+        filters: responseQuerySchema.optional(),
+        limit: z.number().int().min(1).max(32).default(16),
+        offset: z.number().int().min(0).default(0),
+      },
+      annotations: { readOnlyHint: true, idempotentHint: true },
+    },
+    ({ waitlistId, filters, limit, offset }) =>
+      runTool(async () => {
+        const { waitlist } = await requireWaitlistAccess(
+          authContext,
+          waitlistId,
+          "subscribers:read",
+          "viewAudience",
+          { id: true, kind: true, workspaceId: true, publishedRevision: true },
+        );
+        return queryFormResponses({
+          db: prisma,
+          waitlist,
+          userId: authContext.userId,
+          query: filters,
+          limit,
+          offset,
+        });
+      }),
+  );
+
+  server.registerTool(
     "waitlyze_export_form_answers",
     {
       title: "Export Form Answers and Repeating Groups",
@@ -478,29 +513,44 @@ export function registerAudienceAndEmailMcpTools(server, authContext) {
         waitlistId: z.string().min(1),
         layout: z.enum(["answers", "groups"]).default("answers"),
         status: z.enum(["ALL", "VERIFIED", "UNVERIFIED"]).default("ALL"),
+        filters: responseQuerySchema.optional(),
         limit: z.number().int().min(1).max(32).default(16),
         offset: z.number().int().min(0).default(0),
       },
       annotations: { readOnlyHint: true, idempotentHint: true },
     },
-    ({ waitlistId, layout, status, limit, offset }) =>
+    ({ waitlistId, layout, status, filters, limit, offset }) =>
       runTool(async () => {
         const { waitlist } = await requireWaitlistAccess(
           authContext,
           waitlistId,
           "subscribers:read",
           "viewAudience",
-          { id: true, workspaceId: true, showReferrals: true },
+          { id: true, kind: true, workspaceId: true, publishedRevision: true, showReferrals: true },
         );
-        const result = await listSubscribersOp({
-          waitlist,
-          includeAnswers: true,
-          status,
-          sortBy: "createdAt",
-          sortOrder: "asc",
-          limit,
-          offset,
-        });
+        if (filters && status !== "ALL")
+          throw new InputValidationError("Use filters.status when applying response filters.");
+        const filtered = filters
+          ? await queryFormResponses({
+              db: prisma,
+              waitlist,
+              userId: authContext.userId,
+              query: filters,
+              limit,
+              offset,
+            })
+          : null;
+        const result = filtered
+          ? { items: filtered.items, total: filtered.pagination.total }
+          : await listSubscribersOp({
+              waitlist,
+              includeAnswers: true,
+              status,
+              sortBy: "createdAt",
+              sortOrder: "asc",
+              limit,
+              offset,
+            });
         const next = offset + result.items.length;
         return {
           layout,

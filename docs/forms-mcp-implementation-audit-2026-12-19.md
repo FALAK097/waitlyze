@@ -255,3 +255,12 @@ Keep this PR in draft until deployment verification is complete. Apply migration
 - A canceled capacity response loses correction access. A new submission then reserved the released last place, with exactly one active reservation in database readback. The earlier concurrent last-seat check produced one success and one conflict.
 - Additional live submission checks passed cross-browser draft promotion, old-link invalidation, two same-response corrections, stale correction conflicts, correction expiry, international addresses, leap days and invalid/reversed date ranges. These checks use synthetic local data with no external delivery destinations.
 - Provider readback, the broader issue acceptance reconciliation and the remaining parity work are still open. This checkpoint does not claim merge readiness.
+
+### Response filters and mobile review checkpoint
+
+- Browser checks at 320, 390, 768, 1024, 1280, 1440 and 1920 pixels found no builder page overflow. Mobile outline Escape returns focus to its trigger. Keyboard question creation, distinct-ID duplication, reorder, removal undo and saved-state reload passed with database readback.
+- Response drawers use full mobile width. Saved labels and types take precedence over today's question definition in the drawer and print view; table previews preserve a changed saved label. Exact question-ID matching avoids collapsing IDs that differ by case.
+- Shared filter predicates now serve the dashboard and the new REST/MCP response-query paths. Live checks cover exact answers, numeric ranges, scores, tags, inclusive UTC dates, submission state, assignment, invalid dates/ranges, stale question IDs and page limits.
+- Dashboard, REST and MCP matched the same selected response. REST and MCP answer CSV were identical. Under a synthetic Free plan, locked rows were excluded from dashboard and REST lists and CSV totals/content.
+- Dashboard wide exports reject ambiguous historical definitions with a recovery message. Download answer history and linked group downloads preserve provenance and stable row/column identity. Live exports passed formula protection and historical-label checks.
+- Saved views accept the full supported question-ID length. Wider parity and external-provider verification remain open; this is not a merge-readiness claim.

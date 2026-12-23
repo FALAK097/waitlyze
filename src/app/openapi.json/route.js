@@ -636,6 +636,84 @@ function buildSpec() {
         },
         delete: { summary: "Delete subscriber", responses: { 200: { description: "Deleted" } } },
       },
+      "/api/v1/forms/{id}/responses": {
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+        get: {
+          summary: "Filter and export visible form responses",
+          description:
+            "Uses the dashboard's answer, score, tag, date and My reviews predicates. Requires subscribers:read and audience access. Review state and assignee are returned only to authorized reviewers; private notes are excluded. CSV and JSON use the same filtered population. Dates filter submission time in UTC, inclusively. Numeric min/max apply to numeric question types. Pagination counts responses and supports at most 64 per page.",
+          parameters: [
+            ...[
+              "q",
+              "question",
+              "answer",
+              "tag",
+              "country",
+              "city",
+              "source",
+              "landing",
+              "utm",
+              "device",
+            ].map((name) => ({ name, in: "query", schema: { type: "string" } })),
+            ...["min", "max", "score", "maxScore"].map((name) => ({
+              name,
+              in: "query",
+              schema: { type: "number" },
+            })),
+            ...["from", "until"].map((name) => ({
+              name,
+              in: "query",
+              schema: { type: "string", format: "date" },
+            })),
+            {
+              name: "mine",
+              in: "query",
+              schema: { enum: ["0", "1"] },
+              description: "1 selects responses assigned to the authenticated reviewer.",
+            },
+            {
+              name: "status",
+              in: "query",
+              schema: {
+                enum: [
+                  "all",
+                  "verified",
+                  "pending",
+                  "completed",
+                  "partial",
+                  "qualified",
+                  "disqualified",
+                ],
+                default: "all",
+              },
+            },
+            {
+              name: "sort",
+              in: "query",
+              schema: { enum: ["joined_asc", "joined_desc"], default: "joined_desc" },
+            },
+            { name: "format", in: "query", schema: { enum: ["json", "csv"], default: "json" } },
+            {
+              name: "layout",
+              in: "query",
+              schema: { enum: ["answers", "groups"], default: "answers" },
+            },
+            {
+              name: "limit",
+              in: "query",
+              schema: { type: "integer", minimum: 1, maximum: 64, default: 32 },
+            },
+            { name: "offset", in: "query", schema: { type: "integer", minimum: 0, default: 0 } },
+          ],
+          responses: {
+            200: { description: "Visible responses with pagination, or a fixed-schema CSV" },
+            400: errResp,
+            401: errResp,
+            403: errResp,
+            404: errResp,
+          },
+        },
+      },
       "/api/v1/waitlists/{id}/subscribers/{subscriberId}/review": {
         parameters: [
           { name: "id", in: "path", required: true, schema: { type: "string" } },
