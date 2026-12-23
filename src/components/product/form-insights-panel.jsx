@@ -382,7 +382,7 @@ export function FormInsightsPanel({
       <Metrics
         items={[
           ["Visible responses", progress?.visible ?? funnel.completed ?? 0],
-          ["Questions", questions.length],
+          ["Questions", insights.questionCount ?? questions.length],
           ["Qualified", funnel.qualified || 0],
           ["Not qualified", funnel.disqualified || 0],
         ]}
@@ -393,9 +393,6 @@ export function FormInsightsPanel({
             <h3 id="answer-breakdowns" className="text-sm font-medium">
               Answer breakdowns
             </h3>
-            <p className="text-caption text-product-text-secondary">
-              Based on up to 2,500 visible responses.
-            </p>
           </div>
           {questions.length > 1 && (
             <ChoiceSelect

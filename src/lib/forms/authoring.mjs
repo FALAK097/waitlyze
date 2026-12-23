@@ -19,8 +19,14 @@ export function applyAuthoringChanges(snapshot, operations) {
   let next = structuredClone(snapshot);
   const changes = [];
   for (const op of operations) {
-    if (op.action === "brand") {
-      next.brand = { ...next.brand, ...op.patch };
+    if (["brand", "form_settings", "confirmation"].includes(op.action)) {
+      const key =
+        op.action === "form_settings"
+          ? "form"
+          : op.action === "confirmation"
+            ? "statusPage"
+            : "brand";
+      next[key] = mergeAuthoringPatch(next[key], op.patch);
       changes.push({ action: op.action, properties: Object.keys(op.patch) });
       continue;
     }

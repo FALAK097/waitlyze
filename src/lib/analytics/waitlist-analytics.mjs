@@ -910,6 +910,8 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
       .map(([tag, count]) => ({ tag, count }))
       .sort((a, b) => b.count - a.count),
     questions,
+    questionCount: fieldDefs.filter((field) => !["hidden", "statement"].includes(field.type))
+      .length,
     answerSample: {
       rows: processedRows,
       totalRows,

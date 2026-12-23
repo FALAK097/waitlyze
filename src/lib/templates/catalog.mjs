@@ -810,7 +810,7 @@ export const brandSchema = z.strictObject({
   headingSize: headingPx,
   bodySize: bodyPx,
 });
-const statusPageSchema = z.strictObject({
+export const statusPageSchema = z.strictObject({
   heading: text(120),
   body: text(500),
   pendingHeading: text(120),

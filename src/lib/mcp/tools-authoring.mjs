@@ -10,9 +10,16 @@ import {
 } from "@/lib/api/platform-ops.mjs";
 import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
 import { createDraft } from "@/lib/campaigns/create-draft.mjs";
+import {
+  evaluateFormLogic,
+  sanitizeCustomFieldAnswers,
+  pickHiddenFields,
+  pickCustomFields,
+} from "@/lib/campaigns/form-rules.mjs";
 import { DraftRevisionConflict } from "@/lib/campaigns/save-draft-snapshot.mjs";
 import { env } from "@/lib/env.mjs";
 import { applyAuthoringChanges } from "@/lib/forms/authoring.mjs";
+import { questionDefaults } from "@/lib/forms/defaults.mjs";
 import { patchSchema } from "@/lib/forms/patch-schema.mjs";
 import { inspectImport } from "@/lib/forms/portable.mjs";
 import { requireWaitlistAccess, requireWorkspaceAccess, runTool } from "@/lib/mcp/tool-helpers.mjs";
@@ -28,13 +35,24 @@ import {
   logicRuleSchema,
   snapshotTemplate,
   templateSnapshotSchema,
+  templateFormSchema,
+  statusPageSchema,
   sanitizeLegacySnapshotForRead,
 } from "@/lib/templates/catalog.mjs";
 import { TEMPLATE_IDS } from "@/lib/templates/gallery.mjs";
 import { normalizeUploadedImage } from "@/lib/uploads/image.mjs";
 
 const id = z.string().min(1).max(40);
+const formSettingsSchema = z.strictObject(
+  Object.fromEntries(
+    Object.entries(templateFormSchema.shape).filter(
+      ([key]) => !["customFields", "logicRules", "endingScreens", "calculations"].includes(key),
+    ),
+  ),
+);
 const operations = z.union([
+  z.object({ action: z.literal("form_settings"), patch: patchSchema(formSettingsSchema) }),
+  z.object({ action: z.literal("confirmation"), patch: patchSchema(statusPageSchema) }),
   z.object({ action: z.literal("brand"), patch: patchSchema(brandSchema) }),
   ...[
     ["question", customFieldSchema],
@@ -219,6 +237,8 @@ export function registerAuthoringMcpTools(server, authContext) {
             rule: logicRuleSchema,
             ending: endingScreenSchema,
             brand: brandSchema,
+            formSettings: formSettingsSchema,
+            confirmation: statusPageSchema,
           }).map(([key, schema]) => [
             key,
             z.toJSONSchema(schema, { io: "input", unrepresentable: "any" }),
@@ -315,6 +335,78 @@ export function registerAuthoringMcpTools(server, authContext) {
           expectedRevision,
         });
         return { ...report, ...saved, dryRun: false, saved: true, editorUrl, published: false };
+      }),
+  );
+
+  server.registerTool(
+    "waitlyze_preview_form_logic",
+    {
+      title: "Preview Form Logic with Sample Answers",
+      description:
+        "Evaluates the current draft using sample answers and question defaults. Returns visible/required questions, matching rules, scores, tags, ending and calculation results. Does not submit, save, send messages or publish. Final submission validation still applies.",
+      inputSchema: {
+        waitlistId: z.string().min(1),
+        answers: z
+          .array(z.strictObject({ id: z.string().min(1).max(40), value: z.unknown() }))
+          .max(60)
+          .default([]),
+        hiddenFields: z.record(z.string().max(60), z.string().max(200)).default({}),
+      },
+      annotations: { readOnlyHint: true, idempotentHint: true },
+    },
+    ({ waitlistId, answers, hiddenFields }) =>
+      runTool(async () => {
+        if (JSON.stringify({ answers, hiddenFields }).length > 128000)
+          throw new Error("Reduce the size of sample answers.");
+        const { waitlist } = await requireWaitlistAccess(
+          authContext,
+          waitlistId,
+          "waitlist:read",
+          "viewCampaign",
+          { id: true, templateRevision: true, templateSnapshot: true },
+        );
+        const snapshot = templateSnapshotSchema.parse(
+          sanitizeLegacySnapshotForRead(waitlist.templateSnapshot),
+        );
+        const supplied = Object.create(null);
+        for (const answer of answers)
+          if (!Object.hasOwn(supplied, answer.id)) supplied[answer.id] = answer.value;
+        const values = questionDefaults(snapshot.form, supplied);
+        const hidden = pickHiddenFields({ hiddenFields }, snapshot.form);
+        const entries =
+          pickCustomFields({
+            customFields: Object.entries(values).map(([id, value]) => ({ id, value })),
+          }) || [];
+        const logic = evaluateFormLogic(snapshot.form, entries, hidden);
+        const validation = sanitizeCustomFieldAnswers(snapshot.form, entries, {
+          hiddenFields: hidden,
+        });
+        const visible = snapshot.form.customFields.filter(
+          (field) =>
+            !["hidden", "statement"].includes(field.type) && !logic.hiddenFieldIds.has(field.id),
+        );
+        return {
+          templateRevision: waitlist.templateRevision,
+          visibleQuestionIds: visible.map((field) => field.id),
+          requiredQuestionIds: visible
+            .filter((field) => logic.requiredOverrides.get(field.id) ?? field.required)
+            .map((field) => field.id),
+          matchedRuleIds: logic.matchedIds,
+          score: logic.bonusPoints,
+          tags: logic.tags,
+          endingId: logic.endingId,
+          disqualified: logic.disqualified,
+          calculations: logic.calculations,
+          validation: {
+            valid: !validation.error,
+            error: validation.error || null,
+            errorFieldId: validation.errorFieldId || null,
+            scope:
+              "custom-question answers; contact, capacity and publication checks run on submission",
+          },
+          saved: false,
+          published: false,
+        };
       }),
   );
 

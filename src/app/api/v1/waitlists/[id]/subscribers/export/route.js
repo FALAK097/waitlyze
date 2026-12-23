@@ -7,6 +7,7 @@ import {
   requireV1Waitlist,
   v1CorsResponse,
   v1Json,
+  v1Error,
 } from "@/lib/api/v1-auth.mjs";
 import { mapOpError } from "@/lib/api/v1-errors.mjs";
 import { csvCell, buildExportRow } from "@/lib/audience-query.mjs";
@@ -91,7 +92,7 @@ export async function GET(request, { params }) {
           columnIds.some((key) => !/^[a-zA-Z0-9_.-]{1,80}$/.test(key)) ||
           new Set(columnIds).size !== columnIds.length)
       )
-        return v1Json({ error: "Use up to 80 unique question IDs." }, { status: 400, budget });
+        return v1Error(400, "INVALID_REQUEST", "Use up to 80 unique question IDs.", {}, budget);
       const questionKeys = columnIds.map((key) => "cf:" + key);
 
       const headers = [

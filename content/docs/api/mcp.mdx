@@ -112,3 +112,9 @@ Use `waitlyze_get_authoring_schema` to discover the current question, rule, endi
 `waitlyze_upload_brand_image` accepts raster image bytes encoded as base64, up to 4 MB decoded, and returns a public URL. Use it only for public brand assets. Respondent attachments belong in the form upload flow. Website branding extraction still requires the AI client's browsing or image capabilities.
 
 Project discovery supports a search query, project kind and pagination with a continuation token. Tool calls preserve workspace authorization and do not bypass plan limits.
+
+The `form_settings` action changes general form settings, including layout and step headings; `confirmation` changes the main confirmation screen or the message shown when the form stays on screen. Unspecified properties are preserved. Question updates can use `unset`, such as `["defaultValue"]`, to clear an optional property.
+
+`waitlyze_preview_form_logic` evaluates sample answers against the current draft without saving or submitting a response. It reports visible and required question IDs, matching rules, scores, tags, calculated values and the selected ending. Its answer validation covers custom questions; contact details, capacity, access and publication checks still run on a real submission.
+
+A useful request is: "Use our brand color, add these questions, make the follow-up required only for agency customers, and preview both paths before saving a draft." Review the preview, save with `dryRun: false`, then read back the saved draft. Publishing remains a separate action.

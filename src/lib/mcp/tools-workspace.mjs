@@ -72,6 +72,7 @@ export function registerWorkspaceMcpTools(server, authContext) {
           schemaTool: "waitlyze_get_authoring_schema",
           templatesTool: "waitlyze_list_templates",
           editTool: "waitlyze_edit_project",
+          logicPreviewTool: "waitlyze_preview_form_logic",
           cloneTool: "waitlyze_clone_project",
           dryRunByDefault: true,
           requiresRevision: true,

@@ -209,3 +209,18 @@ Keep this PR in draft until deployment verification is complete. Apply migration
 - Playwright mouse gestures passed at 1280px and 390px: 25 points rendered, required signature validation passed, and the full form completed. Database readback confirmed the drawn method, signer name, stroke points and bounded normalized coordinates for both responses.
 - Desktop/mobile screenshots were captured outside the feature diff. The mobile screenshot was inspected. This supersedes the earlier unverified pointer-drawing checkpoint; touch-device hardware testing remains separate.
 - `pnpm check` and diff checks passed. Production build remains delegated to PR CI.
+
+### Settings, confirmation and logic-preview checkpoint
+
+- Targeted MCP edits now include general form settings and the main confirmation screen, using typed schemas and the existing revision/dry-run/final-validation path. Other questions and settings are preserved.
+- Added a read-only logic preview for sample answers, including defaults, visible/required questions, matched rules, calculated values, score, tags, ending and custom-answer validation. Contact, access, capacity and publication checks remain part of actual submission.
+- Live checks cover lower/higher rating paths, conditional follow-up visibility, calculations, required questions, structured signature/matrix answers, another workspace's denial, saved settings, revision readback and stale-edit rejection. No real subscriber or third-party service was used.
+- Populated browser verification exposed a stale 2,500-response helper caption; it is removed. The Results question count now uses actual questions rather than expanded matrix rows. Sampling notices remain conditional on actual sampling.
+- Screenshot fixtures include 5,001 tracked form visitors, 2,605 completed responses and populated answer distributions. These are synthetic local evidence, not production customer statistics.
+
+### Responsive evidence and export response checkpoint
+
+- Captured 32 desktop/mobile screenshots on a separate asset branch, including populated form and waitlist analytics, builder controls, cloning and use-case flows. Screenshot images are excluded from this feature diff.
+- Narrow acquisition panels now use a compact channel legend instead of clipped external doughnut labels. Mobile audience maps no longer reserve desktop-height blank space. Browser checks verified legend visibility and no page overflow.
+- Public low/high rating paths completed successfully and persisted calculated scores 40/100 with the conditional follow-up included/omitted respectively. Browser checks also verified blocked-date text drafts, invalid-date feedback and valid date-list commits.
+- CSV invalid-question-ID errors use the standard failed API envelope, preserving error code, message and rate-limit budget headers.
