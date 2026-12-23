@@ -910,7 +910,13 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
         type: "calculated",
         value: String(logic.calculations.values[item.id]),
       });
-  return { error: null, answers, logic };
+  return {
+    error: null,
+    answers: Number.isInteger(form.publicationRevision)
+      ? answers.map((answer) => ({ ...answer, sourceRevision: form.publicationRevision }))
+      : answers,
+    logic,
+  };
 }
 
 // Request-body sanitizer for public routes: caps counts/lengths while preserving
@@ -1083,5 +1089,5 @@ export async function getPublishedFormConfig(db, waitListId) {
     sanitizeLegacySnapshotForRead(publication?.snapshot),
   );
   if (!parsed.success) throw new Error("Published waitlist has an invalid publication snapshot.");
-  return parsed.data.form;
+  return { ...parsed.data.form, publicationRevision: row.publishedRevision };
 }

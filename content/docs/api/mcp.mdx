@@ -118,3 +118,8 @@ The `form_settings` action changes general form settings, including layout and s
 `waitlyze_preview_form_logic` evaluates sample answers against the current draft without saving or submitting a response. It reports visible and required question IDs, matching rules, scores, tags, calculated values and the selected ending. Its answer validation covers custom questions; contact details, capacity, access and publication checks still run on a real submission.
 
 A useful request is: "Use our brand color, add these questions, make the follow-up required only for agency customers, and preview both paths before saving a draft." Review the preview, save with `dryRun: false`, then read back the saved draft. Publishing remains a separate action.
+
+
+### Historical answer exports
+
+The REST subscriber export supports `format=csv&layout=answers` for an answer-per-row CSV with a fixed schema. Pagination still counts responses, so each response page can produce several answer rows. This layout has no question-column limit. New answers include their server-selected publication revision; combine it with the project and question ID when comparing published versions. Earlier answers with no revision are marked `unversioned` and must not be assumed to belong to the current question definition. The wide layout is limited to answers tied to the active publication. Historical or unversioned answers return `ANSWER_IDENTITY_REQUIRED` with instructions to use `layout=answers`, preventing ID-only columns from silently mixing question generations.

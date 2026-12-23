@@ -351,7 +351,10 @@ export async function createCampaignSignup(
       throw new TypeError("Published form configuration is invalid.");
     }
 
-    const formConfig = publishedSnapshot.data.form;
+    const formConfig = {
+      ...publishedSnapshot.data.form,
+      publicationRevision: waitlist.publishedRevision,
+    };
     formConfigRef = formConfig;
     const policy = resolvedSubmissionPolicy(formConfig, waitlist);
     resolvedPolicy = policy;

@@ -238,7 +238,10 @@ export async function POST(req) {
     const data = {
       email: rawEmail,
       emailNormalized: normalizedEmail,
-      customFields: answers,
+      customFields: answers.map((answer) => ({
+        ...answer,
+        sourceRevision: formConfig.publicationRevision,
+      })),
       hiddenFields,
       phone: typeof body.phone === "string" ? body.phone.slice(0, 40) : null,
       resumeTokenHash: tokenDigest(token),

@@ -11,6 +11,7 @@ import {
 } from "@/lib/api/v1-auth.mjs";
 import { mapOpError } from "@/lib/api/v1-errors.mjs";
 import { csvCell, buildExportRow } from "@/lib/audience-query.mjs";
+import { answerExportRows, needsRevisionScopedExport } from "@/lib/forms/answer-export.mjs";
 import prisma from "@/lib/prisma.js";
 import { templateSnapshotSchema, sanitizeLegacySnapshotForRead } from "@/lib/templates/catalog.mjs";
 
@@ -55,6 +56,36 @@ export async function GET(request, { params }) {
     });
 
     if (format === "csv") {
+      if (url.searchParams.get("layout") === "answers") {
+        const response = new NextResponse(answerExportRows(result.items), {
+          headers: {
+            "Content-Type": "text/csv; charset=utf-8",
+            "Content-Disposition": `attachment; filename="${check.waitlist.publicSlug || id}-answers.csv"`,
+            "X-Total-Count": String(result.total),
+            "X-Pagination-Unit": "responses",
+            "Access-Control-Allow-Origin": "*",
+          },
+        });
+        return applyBudgetHeaders(response, budget);
+      }
+      const requestedIds = url.searchParams.get("questionIds");
+      const requestedColumns =
+        requestedIds === null ? null : requestedIds.split(",").filter(Boolean);
+      if (
+        requestedColumns &&
+        (requestedColumns.length > 80 ||
+          requestedColumns.some((key) => !/^[a-zA-Z0-9_.-]{1,80}$/.test(key)) ||
+          new Set(requestedColumns).size !== requestedColumns.length)
+      )
+        return v1Error(400, "INVALID_REQUEST", "Use up to 80 unique question IDs.", {}, budget);
+      if (needsRevisionScopedExport(result.items, check.waitlist.publishedRevision))
+        return v1Error(
+          409,
+          "ANSWER_IDENTITY_REQUIRED",
+          "Use layout=answers for historical or unversioned answers. Wide columns cannot safely identify these question generations.",
+          { recovery: { layout: "answers", paginationUnit: "responses" } },
+          budget,
+        );
       const publication = check.waitlist.publishedRevision
         ? await prisma.waitListPublicationRevision.findUnique({
             where: {
@@ -83,16 +114,7 @@ export async function GET(request, { params }) {
           )
             definitions.set(answer.id, typeof answer.label === "string" ? answer.label : answer.id);
         }
-      const requestedIds = url.searchParams.get("questionIds");
-      const columnIds =
-        requestedIds === null ? [...definitions.keys()] : requestedIds.split(",").filter(Boolean);
-      if (
-        requestedIds !== null &&
-        (columnIds.length > 80 ||
-          columnIds.some((key) => !/^[a-zA-Z0-9_.-]{1,80}$/.test(key)) ||
-          new Set(columnIds).size !== columnIds.length)
-      )
-        return v1Error(400, "INVALID_REQUEST", "Use up to 80 unique question IDs.", {}, budget);
+      const columnIds = requestedColumns ?? [...definitions.keys()];
       const questionKeys = columnIds.map((key) => "cf:" + key);
 
       const headers = [

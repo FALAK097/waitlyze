@@ -238,3 +238,10 @@ Keep this PR in draft until deployment verification is complete. Apply migration
 - Verified all 30 legacy templates against the actual main-branch schema: parsed head snapshots previously failed that reader; serialized legacy snapshots pass. Configured calculations remain valid for the current reader.
 - Inline orchestration checks confirmed publish and rollback pass the compatible representation to storage, with mocked authorization/entitlement and database dependencies. Lint/format checks pass; no local production build was run.
 - This reduces unnecessary legacy publication breakage. It does not make new matrix/signature/calculation features readable by old runtimes or migrate respondent drafts across publication revisions. The rollout prerequisites remain in force.
+
+### Historical export provenance checkpoint
+
+- New public submissions and partial saves retain the trusted publication revision per answer; client-supplied revision metadata is ignored.
+- Added `format=csv&layout=answers`: a fixed-schema answer-per-row export, paginated by responses, with publication revision, saved question label/type and explicit unversioned status for earlier data. No 80-question column ceiling applies to this layout.
+- Wide export refuses historical/unversioned answers with a recovery error rather than silently joining reused IDs. Invalid question selectors retain the standard 400 error envelope.
+- Inline checks cover reused IDs across revisions, missing provenance, 150 questions, CSV formula protection, empty headers, trusted provenance and wide-layout guards. Lint, format and prose checks pass. End-to-end verification of the new export route remains to be completed before readiness.
