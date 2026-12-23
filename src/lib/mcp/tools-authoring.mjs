@@ -99,6 +99,11 @@ async function authoringRetry(workspaceId, creationKey, requestHash, userId) {
     id: existing.id,
     recovered: true,
     templateRevision: existing.templateRevision,
+    currentPreferences: {
+      fraudMode: existing.fraudMode,
+      sendEmailsToSubscribers: existing.sendEmailsToSubscribers,
+      showReferrals: existing.showReferrals,
+    },
     published: Boolean(existing.publishedRevision),
     recovery:
       "This is the original creation receipt. Read the current project before editing or publishing; later edits are preserved.",
@@ -415,7 +420,7 @@ export function registerAuthoringMcpTools(server, authContext) {
     {
       title: "Clone a Project as a Private Draft",
       description:
-        "Copies form/page configuration and email/fraud preferences, without responses, integrations or notification recipients. Reuse the same creationKey when retrying. Review copied dates and links before publishing.",
+        "Copies form/page configuration and email/fraud preferences, without responses, integrations or notification recipients. Reuse the same creationKey when retrying. expectedRevision checks only the form/page snapshot. Fraud, subscriber-email and referral preferences are copied from the current source row and returned separately; review them, dates and links before publishing.",
       inputSchema: {
         waitlistId: z.string().min(1),
         expectedRevision: z.number().int().positive(),
@@ -477,6 +482,13 @@ export function registerAuthoringMcpTools(server, authContext) {
         );
         return {
           ...result,
+          revisionScope:
+            "Form/page snapshot only; row-level preferences are current values outside this revision check.",
+          copiedPreferences: {
+            fraudMode: result.fraudMode,
+            sendEmailsToSubscribers: result.sendEmailsToSubscribers,
+            showReferrals: result.showReferrals,
+          },
           published: false,
           editorUrl: `${publicBaseUrl()}/projects/${result.id}`,
         };

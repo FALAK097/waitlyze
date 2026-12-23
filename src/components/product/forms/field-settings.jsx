@@ -153,12 +153,16 @@ function Choices({ field, update, isForm }) {
           )}
         </>
       )}
-      <Toggle
-        label="Randomize choice order"
-        checked={field.randomizeOptions === true}
-        hint='Shuffles choices per visitor. "Other" stays last.'
-        onChange={(randomizeOptions) => update({ randomizeOptions: randomizeOptions || undefined })}
-      />
+      {field.type !== "matrix" && (
+        <Toggle
+          label="Randomize choice order"
+          checked={field.randomizeOptions === true}
+          hint='Shuffles choices per visitor. "Other" stays last.'
+          onChange={(randomizeOptions) =>
+            update({ randomizeOptions: randomizeOptions || undefined })
+          }
+        />
+      )}
       <Disclosure title={<>Paste choices or CSV</>}>
         <div className="mt-2 grid gap-2">
           <Field

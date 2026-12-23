@@ -115,7 +115,8 @@ export function validatePhoneNumber(phone, form) {
 }
 
 // Address and date range answers arrive as objects; rules compare their text.
-function flattenStructured(value) {
+function flattenStructured(value, fieldType) {
+  if (fieldType === "matrix") return value;
   if (!value || typeof value !== "object" || Array.isArray(value) || value.key || value.url)
     return value;
   if ("line1" in value || "city" in value) {
@@ -127,7 +128,8 @@ function flattenStructured(value) {
   return value;
 }
 
-function buildValuesMap(answersOrMap, hiddenFieldsMap = {}) {
+function buildValuesMap(answersOrMap, hiddenFieldsMap = {}, fields = []) {
+  const types = new Map(fields.map((field) => [field.id.toLowerCase(), field.type]));
   const map = new Map();
   if (hiddenFieldsMap && typeof hiddenFieldsMap === "object") {
     for (const [k, v] of Object.entries(hiddenFieldsMap)) {
@@ -139,13 +141,13 @@ function buildValuesMap(answersOrMap, hiddenFieldsMap = {}) {
     for (const entry of answersOrMap) {
       if (entry && typeof entry === "object" && entry.id) {
         const key = String(entry.id).toLowerCase();
-        if (!seen.has(key)) map.set(key, flattenStructured(entry.value));
+        if (!seen.has(key)) map.set(key, flattenStructured(entry.value, types.get(key)));
         seen.add(key);
       }
     }
   } else if (answersOrMap && typeof answersOrMap === "object") {
     for (const [k, v] of Object.entries(answersOrMap)) {
-      map.set(String(k).toLowerCase(), flattenStructured(v));
+      map.set(String(k).toLowerCase(), flattenStructured(v, types.get(String(k).toLowerCase())));
     }
   }
   return map;
@@ -175,6 +177,10 @@ function matchesRule(rawVal, operator, expectedRaw, fieldType) {
   }
   if (operator === "is_not_empty") {
     if (Array.isArray(rawVal)) return rawVal.length > 0;
+    if (fieldType === "matrix" && rawVal && typeof rawVal === "object")
+      return Object.values(rawVal).some(
+        (selected) => Array.isArray(selected) && selected.length > 0,
+      );
     if (rawVal && typeof rawVal === "object") return Boolean(rawVal.key || rawVal.url);
     return String(rawVal ?? "").trim() !== "";
   }
@@ -285,7 +291,7 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
   const endings = Array.isArray(form?.endingScreens) ? form.endingScreens : [];
   const validEndingIds = new Set(endings.map((ending) => ending.id));
 
-  const values = buildValuesMap(answersOrMap, hiddenFieldsMap);
+  const values = buildValuesMap(answersOrMap, hiddenFieldsMap, form?.customFields || []);
   for (const def of form?.hiddenFields || []) {
     const key = def.paramName || def.id;
     const value = hiddenFieldsMap?.[key] ?? hiddenFieldsMap?.[def.id] ?? def.defaultValue;
@@ -544,7 +550,6 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
     return { error: "Reduce the number or size of your answers.", answers: [] };
   const rawList = Array.isArray(raw) ? raw.slice(0, MAX_CUSTOM_FIELDS) : [];
   const logic = evaluateFormLogic(form, rawList, options.hiddenFields || {});
-  if (fields.length === 0) return { error: null, answers: [], logic };
 
   const byId = new Map(fields.map((field) => [String(field.id).toLowerCase(), field]));
   const seen = new Set();

@@ -224,3 +224,10 @@ Keep this PR in draft until deployment verification is complete. Apply migration
 - Narrow acquisition panels now use a compact channel legend instead of clipped external doughnut labels. Mobile audience maps no longer reserve desktop-height blank space. Browser checks verified legend visibility and no page overflow.
 - Public low/high rating paths completed successfully and persisted calculated scores 40/100 with the conditional follow-up included/omitted respectively. Browser checks also verified blocked-date text drafts, invalid-date feedback and valid date-list commits.
 - CSV invalid-question-ID errors use the standard failed API envelope, preserving error code, message and rate-limit budget headers.
+
+### Matrix rules and contact-only calculations review
+
+- Matrix Has an answer rules recognize selected rows, preserve visible follow-ups, and keep empty matrices unanswered. Field-aware normalization prevents row IDs such as city/start from being mistaken for address/date structures.
+- Contact-only forms retain calculated answers; calculation-free forms still return empty custom answers, and invalid formulas fail validation. Unsupported matrix randomization is hidden.
+- MCP cloning explicitly limits expectedRevision to the page/form snapshot. New clones report copied row preferences; recovered receipts report current destination preferences. Creators must inspect these before publishing.
+- Inline regression checks, lint, format and prose checks passed. Historical question-ID reuse in CSV remains ambiguous and requires further work; deployment/downgrade compatibility remains a rollout prerequisite.

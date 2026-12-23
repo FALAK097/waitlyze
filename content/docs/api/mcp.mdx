@@ -107,7 +107,7 @@ Use `waitlyze_get_authoring_schema` to discover the current question, rule, endi
 
 `waitlyze_edit_project` accepts targeted add, update, remove and move operations. Read the project first and supply its `expectedRevision`. The default `dryRun: true` returns changes and diagnostics without saving. Set `dryRun: false` to save a valid draft. Publishing remains separate. A stale edit returns `currentRevision`; read the latest draft before retrying.
 
-`waitlyze_clone_project` creates a private copy without responses, connections or notification recipients. `waitlyze_import_form` validates a definition before creating a private draft. Reuse `creationKey` when retrying either operation to avoid duplicate projects.
+`waitlyze_clone_project` creates a private copy without responses, connections or notification recipients. Its revision check covers the form/page snapshot. Fraud, subscriber-email and referral preferences come from the current source row, outside that revision check, and are returned as `copiedPreferences`. Inspect the destination before publishing. `waitlyze_import_form` validates a definition before creating a private draft. Reuse `creationKey` when retrying either operation to avoid duplicate projects.
 
 `waitlyze_upload_brand_image` accepts raster image bytes encoded as base64, up to 4 MB decoded, and returns a public URL. Use it only for public brand assets. Respondent attachments belong in the form upload flow. Website branding extraction still requires the AI client's browsing or image capabilities.
 
