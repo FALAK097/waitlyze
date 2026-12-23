@@ -231,3 +231,10 @@ Keep this PR in draft until deployment verification is complete. Apply migration
 - Contact-only forms retain calculated answers; calculation-free forms still return empty custom answers, and invalid formulas fail validation. Unsupported matrix randomization is hidden.
 - MCP cloning explicitly limits expectedRevision to the page/form snapshot. New clones report copied row preferences; recovered receipts report current destination preferences. Creators must inspect these before publishing.
 - Inline regression checks, lint, format and prose checks passed. Historical question-ID reuse in CSV remains ambiguous and requires further work; deployment/downgrade compatibility remains a rollout prerequisite.
+
+### Legacy publication compatibility checkpoint
+
+- Publication serialization omits an unused empty calculations array in both publish and content rollback. Configured calculations and all other feature data are preserved.
+- Verified all 30 legacy templates against the actual main-branch schema: parsed head snapshots previously failed that reader; serialized legacy snapshots pass. Configured calculations remain valid for the current reader.
+- Inline orchestration checks confirmed publish and rollback pass the compatible representation to storage, with mocked authorization/entitlement and database dependencies. Lint/format checks pass; no local production build was run.
+- This reduces unnecessary legacy publication breakage. It does not make new matrix/signature/calculation features readable by old runtimes or migrate respondent drafts across publication revisions. The rollout prerequisites remain in force.

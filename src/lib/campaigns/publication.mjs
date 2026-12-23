@@ -1,5 +1,6 @@
 import { getWorkspaceEntitlements } from "../billing/plans.mjs";
 import { resolveEmailSender } from "../email/sender-resolution.mjs";
+import { publicationSnapshot } from "../forms/publication-snapshot.mjs";
 import { isTurnstileConfigured } from "../security/turnstile.mjs";
 import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "../templates/catalog.mjs";
 import { AccessError, campaignScope } from "../workspaces/service.mjs";
@@ -97,7 +98,7 @@ export async function publishCampaign(db, actorId, workspaceId, waitListId, expe
         waitListId,
         revision,
         templateRevision: page.templateRevision,
-        snapshot,
+        snapshot: publicationSnapshot(snapshot),
       },
     });
   } catch (error) {
@@ -191,7 +192,7 @@ export async function rollbackCampaign(db, actorId, workspaceId, waitListId) {
         waitListId,
         revision: (latest?.revision || 0) + 1,
         templateRevision: nextTemplateRevision,
-        snapshot: restoredSnapshot,
+        snapshot: publicationSnapshot(restoredSnapshot),
       },
     });
   } catch (error) {
