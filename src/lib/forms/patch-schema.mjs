@@ -14,6 +14,8 @@ export function withoutDefaults(schema) {
         ]),
       ),
     });
+  if (type === "record")
+    return schema.clone({ ...schema.def, valueType: withoutDefaults(schema.def.valueType) });
   if (type === "union")
     return schema.clone({ ...schema.def, options: schema.options.map(withoutDefaults) });
   return schema;
