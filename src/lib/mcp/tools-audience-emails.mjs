@@ -474,7 +474,7 @@ export function registerAudienceAndEmailMcpTools(server, authContext) {
     {
       title: "Filter Form Responses",
       description:
-        "Reads visible form responses using the dashboard's question, exact-answer, numeric, score, tag, date and My reviews filters. Returns saved answer labels and publication provenance. Includes only authorized review state/assignee, never private notes. Pagination counts responses. Use the same filters when exporting.",
+        'Reads visible form responses using the dashboard\'s question, exact-answer, numeric, score, tag, date and My reviews filters. Returns saved answer labels and publication provenance. Includes only authorized review state/assignee, never private notes. Pagination counts responses and lists newest first unless filters.sort is set; exports default to oldest first, so set filters.sort to "joined_asc" to page identically.',
       inputSchema: {
         waitlistId: z.string().min(1),
         filters: responseQuerySchema.optional(),
@@ -535,7 +535,7 @@ export function registerAudienceAndEmailMcpTools(server, authContext) {
               db: prisma,
               waitlist,
               userId: authContext.userId,
-              query: filters,
+              query: { ...filters, sort: filters.sort ?? "joined_asc" },
               limit,
               offset,
             })

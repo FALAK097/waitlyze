@@ -72,8 +72,9 @@ export function responseFilter(params, access, filters) {
       Prisma.sql`EXISTS(SELECT 1 FROM application_reviews r WHERE r.signupId=signup.id AND r.assigneeId=${access.reviewer.userId})`,
     );
   }
-  if (from) clauses.push(Prisma.sql`date(signup.createdAt)>=${from}`);
-  if (until) clauses.push(Prisma.sql`date(signup.createdAt)<=${until}`);
+  if (from) clauses.push(Prisma.sql`date(COALESCE(signup.submittedAt, signup.createdAt))>=${from}`);
+  if (until)
+    clauses.push(Prisma.sql`date(COALESCE(signup.submittedAt, signup.createdAt))<=${until}`);
   if (tag)
     clauses.push(
       Prisma.sql`EXISTS(SELECT 1 FROM json_each(signup.tags) WHERE lower(value)=lower(${tag}))`,
