@@ -1,12 +1,25 @@
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-export function SignatureInput({ id, field, value, onChange, error, describedBy }) {
+const ALLOWED_IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+
+export function SignatureInput({
+  id,
+  field,
+  value,
+  onChange,
+  error,
+  describedBy,
+  waitListId,
+  preview,
+}) {
   const raw = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  const method =
+    raw.method === "typed" ? "typed" : raw.method === "uploaded" ? "uploaded" : "drawn";
   const signature = {
-    method: raw.method === "typed" ? "typed" : "drawn",
+    method,
     name: typeof raw.name === "string" ? raw.name : "",
     strokes: Array.isArray(raw.strokes)
       ? raw.strokes
@@ -25,13 +38,102 @@ export function SignatureInput({ id, field, value, onChange, error, describedBy 
               ),
           )
       : [],
+    file:
+      raw.file && typeof raw.file === "object" && !Array.isArray(raw.file) && raw.file.key
+        ? raw.file
+        : null,
   };
+  const uploadId = useId();
   const active = useRef(null);
   const surface = useRef(null);
   const [drawing, setDrawing] = useState([]);
   const [notice, setNotice] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [uploadPreview, setUploadPreview] = useState("");
+  useEffect(() => {
+    return () => {
+      if (uploadPreview) URL.revokeObjectURL(uploadPreview);
+    };
+  }, [uploadPreview]);
   const count = signature.strokes?.reduce((n, s) => n + s.length, 0) || 0;
   const update = (patch) => onChange({ ...signature, ...patch });
+  async function handleFileChange(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || uploading) return;
+    const mime = String(file.type || "").toLowerCase();
+    if (!file.size || !ALLOWED_IMAGE_TYPES.has(mime)) {
+      setNotice("Choose a PNG, JPG, or WebP image.");
+      return;
+    }
+    const maxMb = Math.min(field.maxFileSizeMb || 5, 10);
+    if (file.size > maxMb * 1024 * 1024) {
+      setNotice(`Image must be smaller than ${maxMb}MB.`);
+      return;
+    }
+    setNotice("");
+    if (preview) {
+      const localUrl = URL.createObjectURL(file);
+      setUploadPreview(localUrl);
+      update({
+        method: "uploaded",
+        strokes: [],
+        file: {
+          key: "form-uploads/preview",
+          url: "",
+          name: file.name,
+          size: file.size,
+          type: mime,
+        },
+      });
+      return;
+    }
+    setUploading(true);
+    setProgress(0);
+    try {
+      const data = await new Promise((resolve, reject) => {
+        const fd = new FormData();
+        fd.set("waitListId", waitListId);
+        fd.set("fieldId", field.id);
+        fd.set("file", file);
+        const request = new XMLHttpRequest();
+        request.open("POST", "/api/forms/upload");
+        request.upload.onprogress = (ev) => {
+          if (ev.lengthComputable && ev.total > 0)
+            setProgress(Math.min(100, Math.round((ev.loaded / ev.total) * 100)));
+        };
+        request.onload = () => {
+          try {
+            const payload = JSON.parse(request.responseText || "{}");
+            if (request.status >= 200 && request.status < 300) resolve(payload);
+            else reject(new Error(payload.error || "Upload failed."));
+          } catch {
+            reject(new Error("Upload failed."));
+          }
+        };
+        request.onerror = () => reject(new Error("Upload failed."));
+        request.send(fd);
+      });
+      const localUrl = URL.createObjectURL(file);
+      setUploadPreview(localUrl);
+      update({
+        method: "uploaded",
+        strokes: [],
+        file: {
+          key: data.key,
+          url: data.url || "",
+          name: data.name || file.name,
+          size: data.size || file.size,
+          type: data.type || mime,
+        },
+      });
+    } catch (err) {
+      setNotice(err?.message || "Could not upload signature image.");
+    } finally {
+      setUploading(false);
+    }
+  }
   function point(event) {
     const box = surface.current.getBoundingClientRect();
     return [
@@ -71,20 +173,25 @@ export function SignatureInput({ id, field, value, onChange, error, describedBy 
         />
       </label>
       <div className="flex flex-wrap gap-2">
-        {["drawn", "typed"].map((method) => (
+        {[
+          { id: "drawn", label: "Draw signature" },
+          { id: "typed", label: "Type signature" },
+          { id: "uploaded", label: "Upload image" },
+        ].map((option) => (
           <Button
-            key={method}
+            key={option.id}
             type="button"
             size="sm"
-            variant={signature.method === method ? "default" : "outline"}
-            aria-pressed={signature.method === method}
+            variant={signature.method === option.id ? "default" : "outline"}
+            aria-pressed={signature.method === option.id}
             onClick={() => {
               active.current = null;
               setDrawing([]);
-              update({ method, strokes: [] });
+              setNotice("");
+              update({ method: option.id, strokes: [], file: null });
             }}
           >
-            {method === "drawn" ? "Draw signature" : "Type signature"}
+            {option.label}
           </Button>
         ))}
       </div>
@@ -153,6 +260,55 @@ export function SignatureInput({ id, field, value, onChange, error, describedBy 
             Clear signature
           </Button>
         </>
+      ) : signature.method === "uploaded" ? (
+        <div className="grid gap-2">
+          {signature.file ? (
+            <div className="grid gap-2 rounded-wl border border-wl-input-border bg-white p-3 text-[#182018]">
+              {(uploadPreview || signature.file.url) && (
+                <img
+                  src={uploadPreview || signature.file.url}
+                  alt={signature.name ? `Signature of ${signature.name}` : "Uploaded signature"}
+                  className="max-h-32 w-auto max-w-full object-contain"
+                />
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-wl-muted">
+                <span className="truncate">{signature.file.name}</span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setUploadPreview("");
+                    setNotice("");
+                    update({ file: null });
+                  }}
+                >
+                  Remove image
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <label
+              htmlFor={uploadId}
+              className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-wl border border-dashed border-wl-input-border px-4 py-6 text-center text-sm text-wl-muted transition hover:border-wl-text"
+            >
+              <span>
+                {uploading
+                  ? `Uploading signature… ${progress}%`
+                  : "Upload signature image (PNG, JPG, WebP)"}
+              </span>
+              <input
+                id={uploadId}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                disabled={uploading}
+                aria-busy={uploading}
+                className="sr-only"
+                onChange={handleFileChange}
+              />
+            </label>
+          )}
+        </div>
       ) : (
         <div
           className="rounded-wl border border-wl-input-border p-4 font-serif text-2xl italic"

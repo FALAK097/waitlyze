@@ -879,6 +879,22 @@ export async function POST(request, { params }) {
         const ids = rows.map((row) => row.id);
         const counts = needReferrals ? await getEligibleReferralCounts(prisma, id, ids) : new Map();
         for (const row of rows) {
+          if (
+            !normalized &&
+            access.kind === "FORM" &&
+            columns.some((col) => col.startsWith("cf:")) &&
+            Array.isArray(row.customFields) &&
+            row.customFields.some(
+              (entry) =>
+                entry &&
+                typeof entry === "object" &&
+                !["hidden", "statement"].includes(entry.type) &&
+                (!Number.isInteger(entry.sourceRevision) ||
+                  entry.sourceRevision !== (access.publishedRevision || 0)),
+            )
+          ) {
+            throw new Error("Question definitions changed during export.");
+          }
           if (filters.visibleOnly && row.referredBy?.[0]?.referredBy?.freeAudienceVisible === false)
             row.referredBy = [];
           const position = row.position ?? positions.get(row.id) ?? "";

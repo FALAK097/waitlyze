@@ -105,8 +105,10 @@ export async function handleApplicationReview({
     notesChanged: notes !== current.notes,
   };
   const history = JSON.stringify([...current.history, entry]);
-  const changed =
-    await db.$executeRaw`INSERT INTO application_reviews(signupId,state,assigneeId,notes,history,version)
+  const runInTx = (fn) => (typeof db.$transaction === "function" ? db.$transaction(fn) : fn(db));
+  const saved = await runInTx(async (tx) => {
+    const changed =
+      await tx.$executeRaw`INSERT INTO application_reviews(signupId,state,assigneeId,notes,history,version)
  SELECT s.id,${state},${assigneeId},${notes},${history},${version + 1}
  FROM sign_ups s JOIN wait_lists w ON w.id=s.waitListId
  WHERE s.id=${signupId} AND w.id=${id} AND w.workspaceId=${workspaceId} AND w.publishedRevision=${publishedRevision}
@@ -116,14 +118,17 @@ export async function handleApplicationReview({
  AND (${version}=0 OR EXISTS(SELECT 1 FROM application_reviews WHERE signupId=s.id))
  ON CONFLICT(signupId) DO UPDATE SET state=excluded.state,assigneeId=excluded.assigneeId,notes=excluded.notes,history=excluded.history,version=excluded.version
  WHERE application_reviews.version=${version}`;
-  if (!changed) return conflict();
-  if (state !== current.state && ["Approved", "Declined"].includes(state))
-    await enqueueWebhookEvent(db, {
-      waitListId: id,
-      signupId,
-      eventType: "response.reviewed",
-      eventId: "review." + signupId + "." + (version + 1),
-      extra: { decision: state, version: version + 1 },
-    });
+    if (!changed) return false;
+    if (state !== current.state && ["Approved", "Declined"].includes(state))
+      await enqueueWebhookEvent(tx, {
+        waitListId: id,
+        signupId,
+        eventType: "response.reviewed",
+        eventId: "review." + signupId + "." + (version + 1),
+        extra: { decision: state, version: version + 1 },
+      });
+    return true;
+  });
+  if (!saved) return conflict();
   return json({ saved: true });
 }

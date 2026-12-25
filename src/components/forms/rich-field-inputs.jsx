@@ -1230,6 +1230,8 @@ function FieldBody({
         onChange={onChange}
         error={error}
         describedBy={errorId}
+        waitListId={waitListId}
+        preview={preview}
       />
     );
   if (field.type === "matrix")

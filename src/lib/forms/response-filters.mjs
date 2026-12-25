@@ -77,31 +77,36 @@ export function responseFilter(params, access, filters) {
     clauses.push(Prisma.sql`date(COALESCE(signup.submittedAt, signup.createdAt))<=${until}`);
   if (tag)
     clauses.push(
-      Prisma.sql`EXISTS(SELECT 1 FROM json_each(signup.tags) WHERE lower(value)=lower(${tag}))`,
+      Prisma.sql`CASE WHEN json_type(signup.tags)='array' THEN EXISTS(SELECT 1 FROM json_each(signup.tags) WHERE lower(value)=lower(${tag})) ELSE 0 END`,
     );
   if (get("score")) clauses.push(Prisma.sql`signup.qualificationScore>=${Number(get("score"))}`);
   if (get("maxScore"))
     clauses.push(Prisma.sql`signup.qualificationScore<=${Number(get("maxScore"))}`);
   if (field) {
     const test = [
-      Prisma.sql`json_extract(a.value,'$.id')=${field}`,
-      Prisma.sql`coalesce(json_extract(a.value,'$.value'),'') NOT IN ('','[]')`,
+      Prisma.sql`json_type(a.value)='object'`,
+      Prisma.sql`CASE WHEN json_type(a.value)='object' THEN json_extract(a.value,'$.id') END=${field}`,
+      Prisma.sql`CASE WHEN json_type(a.value)='object' THEN coalesce(json_extract(a.value,'$.value'),'') END NOT IN ('','[]')`,
     ];
     if (answer)
       test.push(
-        Prisma.sql`EXISTS(SELECT 1 FROM json_each(a.value,'$.value') v WHERE lower(v.value)=lower(${answer}))`,
+        Prisma.sql`(CASE WHEN json_type(a.value)='object' THEN EXISTS(SELECT 1 FROM json_each(a.value,'$.value') v WHERE lower(v.value)=lower(${answer})) ELSE 0 END OR (CASE WHEN json_type(a.value)='object' THEN json_extract(a.value,'$.type') END='matrix' AND CASE WHEN json_type(a.value)='object' THEN json_type(a.value,'$.parts') END='object' AND EXISTS(SELECT 1 FROM json_each(a.value,'$.parts') r WHERE json_type(r.value)='array' AND EXISTS(SELECT 1 FROM json_each(r.value) v WHERE lower(v.value)=lower(${answer})))))`,
       );
     if (get("min") || get("max")) {
       test.push(
-        Prisma.sql`json_extract(a.value,'$.value')!='' AND json_extract(a.value,'$.type') IN ('number','nps','rating','scale')`,
+        Prisma.sql`CASE WHEN json_type(a.value)='object' THEN json_extract(a.value,'$.value') END!='' AND CASE WHEN json_type(a.value)='object' THEN json_extract(a.value,'$.type') END IN ('number','nps','rating','scale')`,
       );
       if (get("min"))
-        test.push(Prisma.sql`CAST(json_extract(a.value,'$.value') AS REAL)>=${Number(get("min"))}`);
+        test.push(
+          Prisma.sql`CASE WHEN json_type(a.value)='object' THEN CAST(json_extract(a.value,'$.value') AS REAL) END>=${Number(get("min"))}`,
+        );
       if (get("max"))
-        test.push(Prisma.sql`CAST(json_extract(a.value,'$.value') AS REAL)<=${Number(get("max"))}`);
+        test.push(
+          Prisma.sql`CASE WHEN json_type(a.value)='object' THEN CAST(json_extract(a.value,'$.value') AS REAL) END<=${Number(get("max"))}`,
+        );
     }
     clauses.push(
-      Prisma.sql`EXISTS(SELECT 1 FROM json_each(signup.customFields) a WHERE ${Prisma.join(test, " AND ")})`,
+      Prisma.sql`CASE WHEN json_type(signup.customFields)='array' THEN EXISTS(SELECT 1 FROM json_each(signup.customFields) a WHERE ${Prisma.join(test, " AND ")}) ELSE 0 END`,
     );
   }
   if (filters.status === "completed") {

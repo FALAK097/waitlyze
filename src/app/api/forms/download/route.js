@@ -33,9 +33,10 @@ export async function GET(request) {
     select: { customFields: true },
   });
   if (!Array.isArray(row?.customFields)) return missing();
-  const value = row.customFields.find(
-    (entry) => entry?.id === field && entry.type === "file",
-  )?.value;
+  const entry = row.customFields.find(
+    (item) => item?.id === field && (item.type === "file" || item.type === "signature"),
+  );
+  const value = entry?.type === "signature" ? entry?.parts?.file : entry?.value;
   const file = Array.isArray(value) ? value[Number(query.get("index"))] : value;
   const prefix = "form-uploads/private/" + id + "/" + field + "/";
   if (

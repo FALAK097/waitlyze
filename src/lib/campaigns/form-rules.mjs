@@ -574,14 +574,16 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
         value === "" ||
         (typeof value === "object" &&
           (value.name == null || (typeof value.name === "string" && !value.name.trim())) &&
-          (value.strokes == null || (Array.isArray(value.strokes) && !value.strokes.length)));
+          (value.strokes == null || (Array.isArray(value.strokes) && !value.strokes.length)) &&
+          value.file == null);
       if (empty) {
         if (logic.requiredOverrides.get(field.id) ?? field.required)
           return reject(field, `Sign “${field.label}”.`);
         continue;
       }
       const signature = normalizeSignature(value);
-      if (!signature) return reject(field, "Enter your full name and draw or type your signature.");
+      if (!signature)
+        return reject(field, "Enter your full name and draw, type, or upload your signature.");
       answers.push({
         id: field.id,
         label: field.label,

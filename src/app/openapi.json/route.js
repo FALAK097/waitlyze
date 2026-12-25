@@ -706,7 +706,23 @@ function buildSpec() {
             { name: "offset", in: "query", schema: { type: "integer", minimum: 0, default: 0 } },
           ],
           responses: {
-            200: { description: "Visible responses with pagination, or a fixed-schema CSV" },
+            200: {
+              description: "Visible responses with pagination, or a fixed-schema CSV",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      success: { type: "boolean", enum: [true] },
+                      data: { type: "array", items: { type: "object" } },
+                      pagination: { type: "object" },
+                    },
+                    required: ["success", "data"],
+                  },
+                },
+                "text/csv": { schema: { type: "string" } },
+              },
+            },
             400: errResp,
             401: errResp,
             403: errResp,

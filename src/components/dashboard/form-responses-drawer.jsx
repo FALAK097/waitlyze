@@ -38,6 +38,35 @@ function AnswerValue({ entry, def, responseId, index = 0 }) {
   if (entry.type === "signature") {
     const signature = normalizeSignature(entry.parts);
     if (!signature) return <span>{formatCellPreview(entry.value)}</span>;
+    if (signature.method === "uploaded" && signature.file) {
+      const privateSig =
+        typeof signature.file.key === "string" &&
+        signature.file.key.startsWith("form-uploads/private/");
+      const safeSigUrl = privateSig
+        ? "/api/forms/download?" +
+          new URLSearchParams({
+            project: signature.file.key.split("/")[2],
+            response: responseId,
+            field: entry.id,
+          })
+        : SAFE_DOWNLOAD_RE.test(String(signature.file.url))
+          ? String(signature.file.url)
+          : null;
+      return (
+        <div className="grid gap-2">
+          <span>{signature.name}</span>
+          {safeSigUrl ? (
+            <img
+              className="max-h-40 w-auto max-w-md rounded-lg border border-product-border-subtle bg-white object-contain p-2"
+              src={safeSigUrl}
+              alt={"Signature of " + signature.name}
+            />
+          ) : (
+            <span className="text-xs text-product-text-secondary">{signature.file.name}</span>
+          )}
+        </div>
+      );
+    }
     return (
       <div className="grid gap-2">
         <span>{signature.name}</span>
@@ -182,7 +211,7 @@ function AnswerValue({ entry, def, responseId, index = 0 }) {
   if ((entry.type || def?.type) === "scale") {
     return (
       <Badge variant="secondary">
-        {String(val)} / {def?.max ?? 5}
+        {def?.max != null ? `${String(val)} / ${def.max}` : String(val)}
       </Badge>
     );
   }
@@ -306,10 +335,26 @@ export function printFormResponse({ projectName, profile, fieldDefs = [] }) {
       const dd = doc.createElement("dd");
       dd.textContent = formatAnswerPlain(entry);
       if (entry.type === "signature") {
+        const sig = normalizeSignature(entry.parts);
         const svg = signatureSvg(entry.parts);
-        if (svg) {
+        const uploadedUrl =
+          sig?.method === "uploaded" && sig.file
+            ? sig.file.key?.startsWith("form-uploads/private/")
+              ? "/api/forms/download?" +
+                new URLSearchParams({
+                  project: sig.file.key.split("/")[2],
+                  response: profile.id,
+                  field: entry.id,
+                })
+              : SAFE_DOWNLOAD_RE.test(String(sig.file.url))
+                ? String(sig.file.url)
+                : ""
+            : "";
+        if (svg || uploadedUrl) {
           const img = doc.createElement("img");
-          img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+          img.src = svg
+            ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)
+            : uploadedUrl;
           img.alt = "Signature of " + String(entry.value || "respondent");
           img.style.cssText = "display:block;width:100%;max-width:600px;margin-top:8px";
           dd.appendChild(img);

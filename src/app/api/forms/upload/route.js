@@ -49,14 +49,17 @@ export async function POST(req) {
     ]);
 
     const field = formConfig?.customFields?.find(
-      (entry) => entry.id.toLowerCase() === fieldId.toLowerCase() && entry.type === "file",
+      (entry) =>
+        entry.id.toLowerCase() === fieldId.toLowerCase() &&
+        (entry.type === "file" || entry.type === "signature"),
     );
     if (!field) {
       return NextResponse.json({ error: "File upload field not found." }, { status: 400 });
     }
 
     const planMaxMb = entitlements.maxUploadMb || 10;
-    const fieldMaxMb = Math.min(field.maxFileSizeMb || 10, planMaxMb);
+    const defaultMaxMb = field.type === "signature" ? 5 : 10;
+    const fieldMaxMb = Math.min(field.maxFileSizeMb || defaultMaxMb, planMaxMb);
     const maxBytes = fieldMaxMb * 1024 * 1024;
     if (file.size <= 0 || file.size > maxBytes) {
       return NextResponse.json(
@@ -74,7 +77,14 @@ export async function POST(req) {
       );
     }
 
-    if (!acceptsUpload(field, mime)) {
+    if (field.type === "signature") {
+      if (!["image/png", "image/jpeg", "image/webp"].includes(mime)) {
+        return NextResponse.json(
+          { error: "Signature uploads must be PNG, JPG, or WebP." },
+          { status: 400 },
+        );
+      }
+    } else if (!acceptsUpload(field, mime)) {
       return NextResponse.json(
         { error: "File type is not allowed for this question." },
         { status: 400 },
