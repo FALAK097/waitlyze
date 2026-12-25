@@ -193,9 +193,10 @@ export function QuestionOutline({ form, active, select, children, update }) {
               </div>
             )}
           <div className="flex items-center">
-            <button
+            <Button
               type="button"
-              className="cursor-grab px-1 text-product-text-secondary"
+              variant="builder-drag-handle"
+              size="auto"
               aria-label={"Move " + field.label}
               title="Drag or use arrow keys"
               draggable
@@ -208,7 +209,7 @@ export function QuestionOutline({ form, active, select, children, update }) {
               }}
             >
               ⠿
-            </button>
+            </Button>
             {field.id === "$contact" ? (
               <div className="min-w-0 flex-1">
                 <div className="px-2 text-micro font-semibold text-product-text-secondary">
@@ -248,8 +249,10 @@ export function QuestionOutline({ form, active, select, children, update }) {
                       />{" "}
                       Required
                     </label>
-                    <button
+                    <Button
                       type="button"
+                      variant="product-inline-link"
+                      size="auto"
                       onClick={() =>
                         update({
                           collectEmail: false,
@@ -262,7 +265,7 @@ export function QuestionOutline({ form, active, select, children, update }) {
                       }
                     >
                       Remove email
-                    </button>
+                    </Button>
                   </div>
                 </details>
                 <details hidden={!phone} id="contact-phone" className="p-2">
@@ -277,13 +280,15 @@ export function QuestionOutline({ form, active, select, children, update }) {
                     />{" "}
                     Required
                   </label>
-                  <button
+                  <Button
+                    variant="product-inline-link"
+                    size="auto"
                     className="block"
                     type="button"
                     onClick={() => update({ collectPhone: false, requirePhone: false })}
                   >
                     Remove phone
-                  </button>
+                  </Button>
                 </details>
                 {form.requireConsent && <p className="p-2">Consent</p>}
               </div>
