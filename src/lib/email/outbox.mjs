@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { renderSubscriberVerification } from "../../emails/render.jsx";
 import { getWorkspaceEntitlements } from "../billing/plans.mjs";
 import { checkFormLifecycle, getPublishedFormConfig } from "../campaigns/form-rules.mjs";
+import { getEligibleReferralCounts } from "../campaigns/referral-position.mjs";
 import { notifyBroadcastSummary } from "../emails/founder-notifications.mjs";
 import {
   inactivityReminderEligible,
@@ -11,7 +12,14 @@ import {
 import { digest } from "../forms/access.mjs";
 import { deliverChatNotification } from "../integrations/chat-notifiers.mjs";
 import { deliverComposioAction } from "../integrations/composio-actions.mjs";
+import {
+  DESTINATION_RECONCILE_EVENT,
+  DESTINATION_SYNC_EVENT,
+  deliverDestinationSync,
+  queueDestinationSync,
+} from "../integrations/destination-sync.mjs";
 import { decryptIntegrationSecret } from "../integrations/secrets.mjs";
+import { getPublishedRewards } from "../referrals/rewards.mjs";
 import { dispatchAutomationStep, processAutomationTrigger } from "./automations.mjs";
 import { emailBrandFromSnapshot } from "./brand.mjs";
 import { queueDueBroadcasts } from "./broadcast-queue.mjs";
@@ -554,6 +562,15 @@ function safePayload(payload, eventType) {
   return payload;
 }
 
+function reconciliationPayload(payload) {
+  if (!payload || typeof payload !== "object") return null;
+  const waitListId = typeof payload.waitListId === "string" ? payload.waitListId : "";
+  const signupId = typeof payload.signupId === "string" ? payload.signupId : "";
+  const kind = typeof payload.kind === "string" ? payload.kind : "signup";
+  if (!waitListId || (kind === "signup" && !signupId)) return null;
+  return { ...payload, waitListId, ...(signupId ? { signupId } : {}), kind };
+}
+
 // Founder notice (us → our users) via the platform sender. No suppression or
 // eligibility checks: these recipients are workspace owners, not subscribers.
 // Retries mirror the subscriber paths; a missing platform sender requeues so
@@ -893,6 +910,252 @@ export async function dispatchPendingOutboxEvents(
       }
       if (outcome.ok) result.accepted++;
       else result.failed++;
+      return;
+    }
+    if (event.type === DESTINATION_SYNC_EVENT) {
+      const destinationId =
+        event.payload && typeof event.payload.destinationId === "string"
+          ? event.payload.destinationId
+          : "";
+      const destinationEventKey =
+        event.payload && typeof event.payload.eventKey === "string"
+          ? event.payload.eventKey
+          : "__missing_destination_event_key__";
+      let outcome;
+      if (event.status === "PROCESSING") {
+        outcome = { ok: false, errorCode: "DELIVERY_UNCERTAIN", retryable: false };
+      } else {
+        outcome = await deliverDestinationSync(db, event, now);
+      }
+      const retry = outcome.retryable === true && attempt < MAX_ATTEMPTS;
+      const skipped = outcome.skipped === true;
+      const nextAvailableAt = retry
+        ? new Date(now.getTime() + RETRY_BASE_MS * 2 ** (attempt - 1))
+        : null;
+      await db.$transaction([
+        db.outboxEvent.update({
+          where: { id: event.id },
+          data: {
+            status: retry ? "PENDING" : skipped || outcome.ok ? "DELIVERED" : "FAILED",
+            ...(nextAvailableAt ? { availableAt: nextAvailableAt } : {}),
+            processedAt: retry ? null : now,
+            lockedAt: null,
+            lastErrorCode: skipped
+              ? outcome.errorCode || "DESTINATION_SKIPPED"
+              : outcome.ok
+                ? null
+                : outcome.errorCode || "DESTINATION_SYNC_FAILED",
+            ...(outcome.ok || skipped
+              ? { payload: { destinationId, eventKey: destinationEventKey } }
+              : {}),
+          },
+        }),
+        ...(destinationId
+          ? [
+              db.integrationDelivery.updateMany({
+                where: { destinationId, eventKey: destinationEventKey },
+                data: {
+                  status: retry
+                    ? "PENDING"
+                    : skipped
+                      ? "SKIPPED"
+                      : outcome.ok
+                        ? "DELIVERED"
+                        : "FAILED",
+                  attempts: attempt,
+                  ...(nextAvailableAt ? { availableAt: nextAvailableAt } : {}),
+                  processedAt: retry ? null : now,
+                  lockedAt: null,
+                  providerRecordId: outcome.providerRecordId || null,
+                  lastErrorCode: skipped
+                    ? null
+                    : outcome.ok
+                      ? null
+                      : outcome.errorCode || "DESTINATION_SYNC_FAILED",
+                },
+              }),
+              db.integrationDestination.updateMany({
+                where: { id: destinationId },
+                data: skipped
+                  ? { lastErrorCode: null }
+                  : outcome.ok
+                    ? { lastTestedAt: now, lastErrorCode: null }
+                    : { lastErrorCode: outcome.errorCode || "DESTINATION_SYNC_FAILED" },
+              }),
+            ]
+          : []),
+      ]);
+      if (retry) result.retried++;
+      else if (skipped) result.skipped++;
+      else if (outcome.ok) result.accepted++;
+      else result.failed++;
+      return;
+    }
+    if (event.type === DESTINATION_RECONCILE_EVENT) {
+      const reconciliation = reconciliationPayload(event.payload);
+      const signupId = reconciliation?.signupId || "";
+      const waitListId = reconciliation?.waitListId || event.waitListId;
+      const kind = reconciliation?.kind || "signup";
+      const signup = signupId
+        ? await db.signUp.findFirst({
+            where: { id: signupId, waitListId },
+            select: { id: true, verifiedAt: true, waitList: { select: { workspaceId: true } } },
+          })
+        : null;
+      if (kind === "referral.approved") {
+        try {
+          const referral = await db.referral.findFirst({
+            where: { id: reconciliation.referralId, signUp: { waitListId } },
+            select: {
+              referredById: true,
+              signUp: { select: { id: true, verifiedAt: true } },
+            },
+          });
+          const workspace = await db.waitList.findUnique({
+            where: { id: waitListId },
+            select: { workspaceId: true },
+          });
+          if (!referral?.referredById || !referral.signUp?.verifiedAt || !workspace?.workspaceId)
+            throw new Error("REFERRAL_NOT_READY");
+          const { tiers } = await getPublishedRewards(db, waitListId);
+          await queueDestinationSync(db, {
+            workspaceId: workspace.workspaceId,
+            eventType: "referral.completed",
+            eventKey: `referral.completed:${referral.referredById}:${referral.signUp.id}`,
+            sourceId: referral.referredById,
+            payload: { waitListId, referredSignupId: referral.signUp.id },
+          });
+          const counts = await getEligibleReferralCounts(db, waitListId, [referral.referredById]);
+          const count = counts.get(referral.referredById) ?? 0;
+          for (const tier of tiers.filter((item) => item?.referrals <= count)) {
+            await queueDestinationSync(db, {
+              workspaceId: workspace.workspaceId,
+              eventType: "reward.unlocked",
+              eventKey: `reward.unlocked:${referral.referredById}:${tier.referrals}`,
+              sourceId: referral.referredById,
+              payload: { waitListId, reward: tier.reward, referrals: tier.referrals },
+            });
+          }
+          await db.outboxEvent.update({
+            where: { id: event.id },
+            data: {
+              status: "DELIVERED",
+              processedAt: now,
+              lockedAt: null,
+              payload: reconciliation,
+              lastErrorCode: null,
+            },
+          });
+          result.accepted++;
+        } catch (error) {
+          const canRetry = attempt < MAX_ATTEMPTS;
+          await db.outboxEvent.update({
+            where: { id: event.id },
+            data: {
+              status: canRetry ? "PENDING" : "FAILED",
+              availableAt: canRetry ? new Date(now.getTime() + RETRY_BASE_MS) : now,
+              processedAt: canRetry ? null : now,
+              lockedAt: null,
+              payload: reconciliation || { waitListId },
+              lastErrorCode: String(
+                error?.code || error?.message || "REFERRAL_RECONCILE_FAILED",
+              ).slice(0, 80),
+            },
+          });
+          if (canRetry) result.retried++;
+          else result.failed++;
+        }
+        return;
+      }
+      const signupForm = signup?.waitList?.workspaceId
+        ? await db.waitList.findUnique({ where: { id: waitListId }, select: { kind: true } })
+        : null;
+      if (!reconciliation || !signup || !signup.verifiedAt || !signup.waitList?.workspaceId) {
+        const canRetry = attempt < MAX_ATTEMPTS;
+        await db.outboxEvent.update({
+          where: { id: event.id },
+          data: {
+            status: canRetry ? "PENDING" : "FAILED",
+            availableAt: canRetry ? new Date(now.getTime() + RETRY_BASE_MS) : now,
+            processedAt: canRetry ? null : now,
+            lockedAt: null,
+            payload: reconciliation || { signupId, waitListId, kind },
+            lastErrorCode: signup ? "SIGNUP_NOT_VERIFIED" : "SIGNUP_NOT_FOUND",
+          },
+        });
+        if (canRetry) result.retried++;
+        else result.failed++;
+        return;
+      }
+      try {
+        await queueDestinationSync(db, {
+          workspaceId: signup.waitList.workspaceId,
+          eventType: "signup.verified",
+          eventKey: `signup.verified:${signup.id}`,
+          sourceId: signup.id,
+          payload: { waitListId },
+        });
+        if (signupForm?.kind === "FORM") {
+          await queueDestinationSync(db, {
+            workspaceId: signup.waitList.workspaceId,
+            eventType: "form.response.created",
+            eventKey: `form.response.created:${signup.id}`,
+            sourceId: signup.id,
+            payload: { waitListId },
+          });
+        }
+        const referral = await db.referral.findUnique({
+          where: { signUpId: signup.id },
+          select: { referredById: true, reviewStatus: true },
+        });
+        if (referral?.referredById && ["CLEAR", "APPROVED"].includes(referral.reviewStatus)) {
+          await queueDestinationSync(db, {
+            workspaceId: signup.waitList.workspaceId,
+            eventType: "referral.completed",
+            eventKey: `referral.completed:${referral.referredById}:${signup.id}`,
+            sourceId: referral.referredById,
+            payload: { waitListId, referredSignupId: signup.id },
+          });
+          const { tiers } = await getPublishedRewards(db, waitListId);
+          const counts = await getEligibleReferralCounts(db, waitListId, [referral.referredById]);
+          const count = counts.get(referral.referredById) ?? 0;
+          for (const tier of tiers.filter((item) => item?.referrals <= count)) {
+            await queueDestinationSync(db, {
+              workspaceId: signup.waitList.workspaceId,
+              eventType: "reward.unlocked",
+              eventKey: `reward.unlocked:${referral.referredById}:${tier.referrals}`,
+              sourceId: referral.referredById,
+              payload: { waitListId, reward: tier.reward, referrals: tier.referrals },
+            });
+          }
+        }
+        await db.outboxEvent.update({
+          where: { id: event.id },
+          data: {
+            status: "DELIVERED",
+            processedAt: now,
+            lockedAt: null,
+            payload: reconciliation,
+            lastErrorCode: null,
+          },
+        });
+        result.accepted++;
+      } catch (error) {
+        const canRetry = attempt < MAX_ATTEMPTS;
+        await db.outboxEvent.update({
+          where: { id: event.id },
+          data: {
+            status: canRetry ? "PENDING" : "FAILED",
+            availableAt: canRetry ? new Date(now.getTime() + RETRY_BASE_MS) : now,
+            processedAt: canRetry ? null : now,
+            lockedAt: null,
+            payload: reconciliation || { signupId, waitListId, kind },
+            lastErrorCode: String(error?.code || "DESTINATION_RECONCILE_FAILED").slice(0, 80),
+          },
+        });
+        if (canRetry) result.retried++;
+        else result.failed++;
+      }
       return;
     }
     if (event.type === "FOUNDER_NOTICE_REQUESTED") {

@@ -10,16 +10,16 @@ datasource db {
 
 model User {
   responseViews   ResponseView[]
-  id              String   @id @unique @default(cuid())
-  email           String   @unique
+  id              String         @id @unique @default(cuid())
+  email           String         @unique
   name            String?
-  emailVerified   Boolean  @default(false)
+  emailVerified   Boolean        @default(false)
   image           String?
   imageUrl        String?
-  isOnboarded     Boolean  @default(false)
+  isOnboarded     Boolean        @default(false)
   lastWorkspaceId String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   personalWorkspace            Workspace?            @relation("PersonalWorkspace")
   workspaceMemberships         WorkspaceMember[]
@@ -120,6 +120,7 @@ model WaitList {
   shareOnFacebook         Boolean  @default(false)
   shareOnEmail            Boolean  @default(false)
   shareOnReddit           Boolean  @default(false)
+  trackingConfig          Json?
 
   workspaceId String?
   workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
@@ -942,26 +943,27 @@ model OauthClientAssertion {
 
 // Additive tenancy: personalOwnerId provides an idempotent legacy mapping.
 model Workspace {
-  id                      String                 @id @default(cuid())
-  name                    String
-  personalOwnerId         String?                @unique
-  signupUsageCount        Int                    @default(0)
-  monthlySignupUsageCount Int                    @default(0)
-  signupUsageMonth        String?
-  personalOwner           User?                  @relation("PersonalWorkspace", fields: [personalOwnerId], references: [id], onDelete: Restrict)
-  createdAt         DateTime               @default(now())
-  updatedAt         DateTime               @updatedAt
-  members           WorkspaceMember[]
-  invitations       WorkspaceInvitation[]
-  waitLists         WaitList[]
-  apiKeys           ApiKey[]
-  emailSuppressions EmailSuppression[]
-  integrations      WorkspaceIntegration[]
-  customDomains     CustomDomain[]
-  auditEvents       WorkspaceAuditEvent[]
-  subscription      WorkspaceSubscription?
-  composioConnections WorkspaceComposioConnection[]
+  id                         String                        @id @default(cuid())
+  name                       String
+  personalOwnerId            String?                       @unique
+  signupUsageCount           Int                           @default(0)
+  monthlySignupUsageCount    Int                           @default(0)
+  signupUsageMonth           String?
+  personalOwner              User?                         @relation("PersonalWorkspace", fields: [personalOwnerId], references: [id], onDelete: Restrict)
+  createdAt                  DateTime                      @default(now())
+  updatedAt                  DateTime                      @updatedAt
+  members                    WorkspaceMember[]
+  invitations                WorkspaceInvitation[]
+  waitLists                  WaitList[]
+  apiKeys                    ApiKey[]
+  emailSuppressions          EmailSuppression[]
+  integrations               WorkspaceIntegration[]
+  customDomains              CustomDomain[]
+  auditEvents                WorkspaceAuditEvent[]
+  subscription               WorkspaceSubscription?
+  composioConnections        WorkspaceComposioConnection[]
   composioConnectionAttempts ComposioConnectionAttempt[]
+  integrationDestinations    IntegrationDestination[]
 
   @@map("workspaces")
 }
@@ -1149,21 +1151,75 @@ model WorkspaceIntegration {
 // connection. Secrets are AES-256-GCM encrypted; see sender-resolution.mjs
 // for the waitlist → workspace → deployment-default resolution order.
 model WorkspaceComposioConnection {
-  id                 String   @id @default(cuid())
+  id                 String                   @id @default(cuid())
   workspaceId        String
   toolkitSlug        String
-  connectedAccountId String   @unique
+  connectedAccountId String                   @unique
   accountLabel       String?
-  status             String   @default("ACTIVE")
+  status             String                   @default("ACTIVE")
   createdByUserId    String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
-  workspace          Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  workspace          Workspace                @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   actions            WaitlistComposioAction[]
+  destinations       IntegrationDestination[]
 
   @@unique([workspaceId, toolkitSlug, connectedAccountId])
   @@index([workspaceId, toolkitSlug, status])
   @@map("workspace_composio_connections")
+}
+
+// Provider-neutral sync configuration. A destination references a Composio
+// connection but deliberately does not store provider-specific credentials or
+// action arguments. Those belong to the adapter that implements the provider.
+model IntegrationDestination {
+  id              String                      @id @default(cuid())
+  workspaceId     String
+  connectionId    String
+  provider        String
+  name            String
+  status          String                      @default("ACTIVE")
+  eventTypes      Json                        @default("[]")
+  fieldMapping    Json                        @default("{}")
+  settings        Json                        @default("{}")
+  lastTestedAt    DateTime?
+  lastErrorCode   String?
+  createdByUserId String?
+  createdAt       DateTime                    @default(now())
+  updatedAt       DateTime                    @updatedAt
+  workspace       Workspace                   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  connection      WorkspaceComposioConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  deliveries      IntegrationDelivery[]
+
+  @@unique([workspaceId, name])
+  @@index([workspaceId, provider, status])
+  @@index([connectionId, status])
+  @@map("integration_destinations")
+}
+
+// One row per destination/event pair. OutboxEvent remains the worker queue;
+// this table is the durable, user-visible delivery history and idempotency
+// boundary for future provider adapters.
+model IntegrationDelivery {
+  id               String                 @id @default(cuid())
+  destinationId    String
+  eventKey         String
+  eventType        String
+  sourceId         String?
+  status           String                 @default("PENDING")
+  attempts         Int                    @default(0)
+  availableAt      DateTime               @default(now())
+  lockedAt         DateTime?
+  processedAt      DateTime?
+  providerRecordId String?
+  lastErrorCode    String?
+  createdAt        DateTime               @default(now())
+  destination      IntegrationDestination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@unique([destinationId, eventKey])
+  @@index([destinationId, createdAt])
+  @@index([status, availableAt])
+  @@map("integration_deliveries")
 }
 
 model ComposioConnectionAttempt {
@@ -1181,22 +1237,22 @@ model ComposioConnectionAttempt {
 }
 
 model WaitlistComposioAction {
-  id            String                      @id @default(cuid())
-  waitListId    String?
-  scopeKey      String                      @default("*")
-  workspaceId   String
-  connectionId  String
-  trigger       String
-  toolSlug      String
-  arguments     Json
-  enabled       Boolean                     @default(false)
-  requiresMarketingConsent Boolean          @default(false)
-  lastRunAt     DateTime?
-  lastErrorCode String?
-  createdAt     DateTime                    @default(now())
-  updatedAt     DateTime                    @updatedAt
-  waitList      WaitList?                   @relation(fields: [waitListId], references: [id], onDelete: Cascade)
-  connection    WorkspaceComposioConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  id                       String                      @id @default(cuid())
+  waitListId               String?
+  scopeKey                 String                      @default("*")
+  workspaceId              String
+  connectionId             String
+  trigger                  String
+  toolSlug                 String
+  arguments                Json
+  enabled                  Boolean                     @default(false)
+  requiresMarketingConsent Boolean                     @default(false)
+  lastRunAt                DateTime?
+  lastErrorCode            String?
+  createdAt                DateTime                    @default(now())
+  updatedAt                DateTime                    @updatedAt
+  waitList                 WaitList?                   @relation(fields: [waitListId], references: [id], onDelete: Cascade)
+  connection               WorkspaceComposioConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
 
   @@unique([workspaceId, scopeKey, connectionId, trigger, toolSlug])
   @@index([workspaceId, enabled, trigger])
@@ -1340,13 +1396,13 @@ model FormVisit {
 }
 
 model ApplicationReview {
-  signupId   String @id
+  signupId   String  @id
   state      String
   assigneeId String?
   notes      String
   history    Json
   version    Int
-  signup     SignUp @relation(fields: [signupId], references: [id], onDelete: Cascade)
+  signup     SignUp  @relation(fields: [signupId], references: [id], onDelete: Cascade)
 
   @@index([assigneeId])
   @@map("application_reviews")

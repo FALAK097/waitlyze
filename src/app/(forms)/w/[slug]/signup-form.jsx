@@ -6,6 +6,10 @@ import { toast } from "sonner";
 
 import { ConversationalForm } from "@/components/forms/conversational-form";
 import {
+  trackConversionEvent,
+  waitForConversionTracking,
+} from "@/components/forms/conversion-tracking";
+import {
   PrivateResponse,
   PrivateLink,
   DraftControls,
@@ -936,6 +940,13 @@ function SignupFormInner({
         throw new Error(data.message || "Couldn't submit your response. Try again.");
       }
 
+      if (data.signUp?.conversionEligible === true) {
+        trackConversionEvent(kind === "FORM" ? "form_submit" : "waitlist_signup", {
+          waitlist_id: waitListId,
+          kind: kind.toLowerCase(),
+        });
+      }
+
       completedDraftRef.current = true;
       sessionRef.current = null;
       reach.reset();
@@ -973,6 +984,7 @@ function SignupFormInner({
         typeof data.signUp?.redirectUrl === "string" &&
         data.signUp.redirectUrl
       ) {
+        await waitForConversionTracking();
         window.location.assign(data.signUp.redirectUrl);
         return;
       }

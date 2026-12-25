@@ -18,6 +18,10 @@ import { editableFields, privateKey } from "../forms/access.mjs";
 import { capacityConflict } from "../forms/availability.mjs";
 import { FraudLimitError, evaluateSignupFraud, silentSignupShape } from "../fraud/gates.mjs";
 import { queueVerifiedChatNotifications } from "../integrations/chat-notifiers.mjs";
+import {
+  queueDestinationReconciliation,
+  queueDestinationSync,
+} from "../integrations/destination-sync.mjs";
 import { normalizeSignupEmail } from "../normalize-email.mjs";
 import { POSTHOG_EVENTS } from "../posthog/events.mjs";
 import { trackServerEvent } from "../posthog/server.mjs";
@@ -138,6 +142,39 @@ async function recordVerifiedSignup(db, signup, now) {
     signupId: signup.id,
     now,
   });
+  let waitlist;
+  // Destination delivery is best-effort and asynchronous. A provider outage
+  // must never make verification fail or delay the public response.
+  try {
+    waitlist = await db.waitList.findUnique({
+      where: { id: signup.waitListId },
+      select: { workspaceId: true, kind: true },
+    });
+    if (waitlist?.workspaceId) {
+      await queueDestinationSync(db, {
+        workspaceId: waitlist.workspaceId,
+        eventType: "signup.verified",
+        eventKey: `signup.verified:${signup.id}`,
+        sourceId: signup.id,
+        payload: { waitListId: signup.waitListId },
+      });
+    }
+  } catch (error) {
+    console.error("Destination sync queue failed", error?.code || error?.name || "unknown");
+  }
+  if (waitlist?.kind === "FORM") {
+    try {
+      await queueDestinationSync(db, {
+        workspaceId: waitlist.workspaceId,
+        eventType: "form.response.created",
+        eventKey: `form.response.created:${signup.id}`,
+        sourceId: signup.id,
+        payload: { waitListId: signup.waitListId },
+      });
+    } catch (error) {
+      console.error("Form destination queue failed", error?.code || error?.name || "unknown");
+    }
+  }
   const { rewards, tiers } = await getPublishedRewards(db, signup.waitListId);
   if (!(await isFarmSuspect(db, signup.ipAddress, now))) {
     await awardPoints(db, {
@@ -160,6 +197,10 @@ async function recordVerifiedSignup(db, signup, now) {
       where: { signUpId: signup.id },
       select: { id: true, referredById: true, reviewStatus: true },
     });
+    const waitlistRecord = await db.waitList.findUnique({
+      where: { id: signup.waitListId },
+      select: { workspaceId: true },
+    });
     if (referral?.referredById && REFERRAL_CREDIT_STATUSES.includes(referral.reviewStatus)) {
       await awardPoints(db, {
         waitListId: signup.waitListId,
@@ -175,6 +216,22 @@ async function recordVerifiedSignup(db, signup, now) {
         extra: { referredSignupId: signup.id },
         now,
       });
+      if (waitlistRecord?.workspaceId) {
+        try {
+          await queueDestinationSync(db, {
+            workspaceId: waitlistRecord.workspaceId,
+            eventType: "referral.completed",
+            eventKey: `referral.completed:${referral.referredById}:${signup.id}`,
+            sourceId: referral.referredById,
+            payload: { waitListId: signup.waitListId, referredSignupId: signup.id },
+          });
+        } catch (error) {
+          console.error(
+            "Referral destination queue failed",
+            error?.code || error?.name || "unknown",
+          );
+        }
+      }
       const counts = await getEligibleReferralCounts(db, signup.waitListId, [
         referral.referredById,
       ]);
@@ -186,6 +243,12 @@ async function recordVerifiedSignup(db, signup, now) {
         tiers,
         now,
       });
+      const destinationTiers = tiers.filter(
+        (tier) =>
+          tier &&
+          Number.isSafeInteger(tier.referrals) &&
+          tier.referrals <= (counts.get(referral.referredById) ?? 0),
+      );
       chatUnlocks.push(
         ...unlocked.map((tier) => ({
           referrerId: referral.referredById,
@@ -193,11 +256,6 @@ async function recordVerifiedSignup(db, signup, now) {
           reward: tier.reward,
         })),
       );
-
-      const waitlistRecord = await db.waitList.findUnique({
-        where: { id: signup.waitListId },
-        select: { workspaceId: true },
-      });
 
       analyticsEvents.push({
         distinctId: `waitlist_${signup.waitListId}`,
@@ -210,8 +268,28 @@ async function recordVerifiedSignup(db, signup, now) {
         groups: waitlistRecord?.workspaceId ? { company: waitlistRecord.workspaceId } : {},
       });
 
-      if (unlocked.length > 0) {
-        for (const tier of unlocked) {
+      if (destinationTiers.length > 0) {
+        for (const tier of destinationTiers) {
+          if (waitlistRecord?.workspaceId) {
+            try {
+              await queueDestinationSync(db, {
+                workspaceId: waitlistRecord.workspaceId,
+                eventType: "reward.unlocked",
+                eventKey: `reward.unlocked:${referral.referredById}:${tier.referrals}`,
+                sourceId: referral.referredById,
+                payload: {
+                  waitListId: signup.waitListId,
+                  reward: tier.reward,
+                  referrals: tier.referrals,
+                },
+              });
+            } catch (error) {
+              console.error(
+                "Reward destination queue failed",
+                error?.code || error?.name || "unknown",
+              );
+            }
+          }
           analyticsEvents.push({
             distinctId: `waitlist_${signup.waitListId}`,
             event: POSTHOG_EVENTS.REFERRAL_REWARD_UNLOCKED,
@@ -433,6 +511,13 @@ export async function createCampaignSignup(
 
     if (existing) {
       if (existing.uniqueUserId === input.uniqueUserId) {
+        if (existing.verifiedAt) {
+          await queueDestinationReconciliation(db, {
+            waitListId: input.waitListId,
+            signupId: existing.id,
+            now,
+          }).catch(() => {});
+        }
         signUp = {
           ...existing,
           signupOutcome: "returning",
@@ -536,45 +621,7 @@ export async function createCampaignSignup(
                   ":" +
                   partial.draftState.visitId,
               );
-            createdSignup = await db.signUp.update({
-              where: {
-                id: partial.id,
-                submissionStatus: "PARTIAL",
-                resumeTokenHash: tokenDigest(input.resumeToken),
-              },
-              data: {
-                email: rawEmail,
-                emailNormalized,
-                dedupeKey,
-                submissionStatus,
-                submittedAt: now,
-                qualificationScore: logic.bonusPoints,
-                tags: tags.length ? tags : null,
-                hiddenFields: Object.keys(hiddenFields).length ? hiddenFields : null,
-                endingId: logic.endingId || null,
-                ...editAccess,
-                flowHash,
-                resumeTokenHash: null,
-                draftState: null,
-                draftExpiresAt: null,
-                phone: phoneForStorage(formConfig, input.phone),
-                customFields: fieldsResult.answers,
-                verifiedAt: requiresVerification ? null : now,
-                ...(input.marketingConsent === true ? { marketingConsentAt: now } : {}),
-              },
-            });
-          }
-        }
-
-        if (!createdSignup) {
-          const freeAudienceVisible =
-            (await reserveSignupVisibilitySlots(db, workspaceId, 1, now)) > 0;
-          reservedWorkspace = workspaceId;
-          createdSignup = await db.signUp.create({
-            data: {
-              ...editAccess,
-              flowHash,
-              uniqueUserId: input.uniqueUserId,
+            const partialUpdateData = {
               email: rawEmail,
               emailNormalized,
               dedupeKey,
@@ -584,34 +631,90 @@ export async function createCampaignSignup(
               tags: tags.length ? tags : null,
               hiddenFields: Object.keys(hiddenFields).length ? hiddenFields : null,
               endingId: logic.endingId || null,
-              waitListId: input.waitListId,
-              freeAudienceVisible,
-              deviceFingerprint:
-                typeof input.deviceFingerprint === "string" && input.deviceFingerprint
-                  ? input.deviceFingerprint.slice(0, 128)
-                  : null,
-              impressionId: input.impressionId || null,
-              device: input.device || null,
-              deviceType: input.deviceType || null,
-              city: input.city || null,
-              country: input.country || null,
-              timezone: input.timezone || null,
-              ipAddress: input.ipAddress || null,
-              latitude: input.latitude || null,
-              longitude: input.longitude || null,
-              referrer: input.referrer || null,
-              landingPage: input.landingPage || null,
-              utmSource: input.utmSource || null,
-              utmMedium: input.utmMedium || null,
-              utmCampaign: input.utmCampaign || null,
-              utmTerm: input.utmTerm || null,
-              utmContent: input.utmContent || null,
+              ...editAccess,
+              flowHash,
+              resumeTokenHash: null,
+              draftState: null,
+              draftExpiresAt: null,
               phone: phoneForStorage(formConfig, input.phone),
               customFields: fieldsResult.answers,
               verifiedAt: requiresVerification ? null : now,
               ...(input.marketingConsent === true ? { marketingConsentAt: now } : {}),
-            },
-          });
+            };
+            createdSignup = requiresVerification
+              ? await db.signUp.update({
+                  where: {
+                    id: partial.id,
+                    submissionStatus: "PARTIAL",
+                    resumeTokenHash: tokenDigest(input.resumeToken),
+                  },
+                  data: partialUpdateData,
+                })
+              : await persistSignupWithReconciliation(db, {
+                  updateWhere: {
+                    id: partial.id,
+                    submissionStatus: "PARTIAL",
+                    resumeTokenHash: tokenDigest(input.resumeToken),
+                  },
+                  updateData: partialUpdateData,
+                  waitListId: input.waitListId,
+                  now,
+                });
+          }
+        }
+
+        if (!createdSignup) {
+          const freeAudienceVisible =
+            (await reserveSignupVisibilitySlots(db, workspaceId, 1, now)) > 0;
+          reservedWorkspace = workspaceId;
+          const signupData = {
+            ...(!requiresVerification ? { id: randomUUID() } : {}),
+            ...editAccess,
+            flowHash,
+            uniqueUserId: input.uniqueUserId,
+            email: rawEmail,
+            emailNormalized,
+            dedupeKey,
+            submissionStatus,
+            submittedAt: now,
+            qualificationScore: logic.bonusPoints,
+            tags: tags.length ? tags : null,
+            hiddenFields: Object.keys(hiddenFields).length ? hiddenFields : null,
+            endingId: logic.endingId || null,
+            waitListId: input.waitListId,
+            freeAudienceVisible,
+            deviceFingerprint:
+              typeof input.deviceFingerprint === "string" && input.deviceFingerprint
+                ? input.deviceFingerprint.slice(0, 128)
+                : null,
+            impressionId: input.impressionId || null,
+            device: input.device || null,
+            deviceType: input.deviceType || null,
+            city: input.city || null,
+            country: input.country || null,
+            timezone: input.timezone || null,
+            ipAddress: input.ipAddress || null,
+            latitude: input.latitude || null,
+            longitude: input.longitude || null,
+            referrer: input.referrer || null,
+            landingPage: input.landingPage || null,
+            utmSource: input.utmSource || null,
+            utmMedium: input.utmMedium || null,
+            utmCampaign: input.utmCampaign || null,
+            utmTerm: input.utmTerm || null,
+            utmContent: input.utmContent || null,
+            phone: phoneForStorage(formConfig, input.phone),
+            customFields: fieldsResult.answers,
+            verifiedAt: requiresVerification ? null : now,
+            ...(input.marketingConsent === true ? { marketingConsentAt: now } : {}),
+          };
+          createdSignup = requiresVerification
+            ? await db.signUp.create({ data: signupData })
+            : await persistSignupWithReconciliation(db, {
+                createData: signupData,
+                waitListId: input.waitListId,
+                now,
+              });
         }
 
         reservedWorkspace = null;
@@ -833,6 +936,29 @@ async function queueReceipt(db, signUpId, waitListId, workspaceId) {
   }
 }
 
+async function persistSignupWithReconciliation(
+  db,
+  { createData, updateWhere, updateData, waitListId, now },
+) {
+  const signupId = createData?.id || updateWhere?.id;
+  const signupWrite = createData
+    ? db.signUp.create({ data: createData })
+    : db.signUp.update({ where: updateWhere, data: updateData });
+  const [signup] = await db.$transaction([
+    signupWrite,
+    db.outboxEvent.create({
+      data: {
+        eventKey: `destination.reconcile:${signupId}`,
+        type: "DESTINATION_SYNC_RECONCILE_REQUESTED",
+        waitListId,
+        availableAt: now,
+        payload: { signupId, waitListId },
+      },
+    }),
+  ]);
+  return signup;
+}
+
 export async function verifyCampaignSignup(db, token, { now = new Date() } = {}) {
   if (typeof token !== "string" || token.length < 32 || token.length > 128) return false;
   const verification = await db.signUpVerification.findUnique({
@@ -912,6 +1038,23 @@ export async function verifyCampaignSignup(db, token, { now = new Date() } = {})
           },
         ]
       : []),
+    {
+      sql: `INSERT INTO "outbox_events"
+              ("id", "eventKey", "type", "payload", "status", "attempts", "availableAt", "createdAt", "waitListId")
+            SELECT ?, ?, 'DESTINATION_SYNC_RECONCILE_REQUESTED', ?, 'PENDING', 0, ?, ?, ?
+            WHERE EXISTS (SELECT 1 FROM "sign_up_verifications" WHERE "id" = ? AND "usedAt" = ?)
+            ON CONFLICT("eventKey") DO NOTHING`,
+      params: [
+        randomUUID(),
+        `destination.reconcile:${signup.id}`,
+        JSON.stringify({ signupId: signup.id, waitListId: signup.waitListId }),
+        nowIso,
+        nowIso,
+        signup.waitListId,
+        verification.id,
+        nowIso,
+      ],
+    },
   ];
   const [claimResult] = await runAtomicSqlBatch(db, statements);
   if (claimResult.changes !== 1) return false;

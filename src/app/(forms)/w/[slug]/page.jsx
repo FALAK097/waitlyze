@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import { ConversionTracking } from "@/components/forms/conversion-tracking";
 import { PublishedWaitlistPage } from "@/components/product/published-waitlist-page";
 import { checkFormLifecycle } from "@/lib/campaigns/form-rules.mjs";
 import { resolvePublishedWaitlistPage } from "@/lib/campaigns/published-waitlist-page.mjs";
@@ -24,6 +25,7 @@ const publishedPage = cache(async function publishedPage(slug) {
       status: true,
       publishedRevision: true,
       showReferrals: true,
+      trackingConfig: true,
       _count: {
         select: { signUps: { where: { canceledAt: null, submissionStatus: { not: "PARTIAL" } } } },
       },
@@ -86,6 +88,7 @@ export default async function PublicWaitlistPage({ params }) {
       page={page}
       hideCounts={page.snapshot.rewards?.hideCounts === true}
       impressionTracker={<ImpressionTracker waitListId={page.waitList.id} />}
+      conversionTracking={<ConversionTracking config={page.waitList.trackingConfig} />}
       renderSignupForm={(_section, snapshot) => (
         <SignupForm
           slug={slug}

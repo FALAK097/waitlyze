@@ -24,19 +24,32 @@ export async function resolveReferralReview(
     select: { workspaceId: true },
   });
   const visibility = await audienceVisibility(db, waitlist?.workspaceId);
-  const update = await db.referral.updateMany({
-    where: {
-      id: referralId,
-      reviewStatus: "NEEDS_REVIEW",
-      signUp: { is: { waitListId, ...visibility.where } },
-      ...(visibility.unrestricted ? {} : { referredBy: { is: visibility.where } }),
-    },
-    data: {
-      reviewStatus: status,
-      resolution: resolution.trim(),
-      reviewedAt: new Date(),
-      reviewedById,
-    },
+  const update = await db.$transaction(async (tx) => {
+    const result = await tx.referral.updateMany({
+      where: {
+        id: referralId,
+        reviewStatus: "NEEDS_REVIEW",
+        signUp: { is: { waitListId, ...visibility.where } },
+        ...(visibility.unrestricted ? {} : { referredBy: { is: visibility.where } }),
+      },
+      data: {
+        reviewStatus: status,
+        resolution: resolution.trim(),
+        reviewedAt: new Date(),
+        reviewedById,
+      },
+    });
+    if (result.count === 1 && status === "APPROVED") {
+      await tx.outboxEvent.create({
+        data: {
+          eventKey: `destination.reconcile:referral:${referralId}`,
+          type: "DESTINATION_SYNC_RECONCILE_REQUESTED",
+          waitListId,
+          payload: { kind: "referral.approved", referralId, waitListId },
+        },
+      });
+    }
+    return result;
   });
   if (update.count !== 1)
     throw new Error("This referral has already been reviewed or is unavailable.");
