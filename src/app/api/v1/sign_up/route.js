@@ -37,6 +37,9 @@ const legacySignupResponse = (signUp, { includeReferralCode = false } = {}) => {
     rank: signUp.rank,
     verified: !!signUp.verifiedAt,
     outcome: signUp.signupOutcome || "created",
+    // Fraud-suppressed submissions keep the normal success shape, but must
+    // never become client-side conversion events.
+    conversionEligible: signUp.signupOutcome === "created" && signUp.silent !== true,
     calculations: Object.fromEntries(
       (Array.isArray(signUp.customFields) ? signUp.customFields : [])
         .filter((entry) => entry.type === "calculated" && entry.id?.startsWith("calc."))

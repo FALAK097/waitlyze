@@ -153,7 +153,15 @@ export async function syncGoogleSheetsDestination({ db, destination, connection,
     arguments_: {
       spreadsheetId,
       range,
-      values: [[signup.email, signup.waitList?.publicSlug || "", new Date().toISOString()]],
+      values: [
+        [
+          signup.email,
+          signup.waitList?.publicSlug || "",
+          event.type,
+          JSON.stringify(event.data || {}),
+          new Date().toISOString(),
+        ],
+      ],
       majorDimension: "ROWS",
       valueInputOption: "RAW",
       insertDataOption: "INSERT_ROWS",

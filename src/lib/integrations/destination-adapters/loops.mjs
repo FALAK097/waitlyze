@@ -1,5 +1,6 @@
 import { getComposio, isSafeComposioTool } from "../composio.mjs";
 import { DestinationSyncError } from "../destination-errors.mjs";
+import { loadConsentedSignup } from "./composio-runtime.mjs";
 
 const TOOLKIT = "loops_so";
 const UPDATE_CONTACT = "LOOPS_SO_UPDATE_CONTACT";
@@ -72,25 +73,8 @@ export async function syncLoopsDestination({ db, destination, connection, event 
   }
   if (!event.sourceId) throw new DestinationSyncError("SOURCE_RECORD_REQUIRED");
 
-  const signup = await db.signUp.findFirst({
-    where: { id: event.sourceId, waitList: { workspaceId: destination.workspaceId } },
-    select: {
-      email: true,
-      phone: true,
-      customFields: true,
-      marketingConsentAt: true,
-      marketingUnsubscribedAt: true,
-      utmSource: true,
-      referralCode: true,
-      points: true,
-      rank: true,
-      waitList: { select: { name: true, publicSlug: true } },
-    },
-  });
-  if (!signup?.email) throw new DestinationSyncError("CONTACT_EMAIL_REQUIRED");
-
-  const subscribed = Boolean(signup.marketingConsentAt && !signup.marketingUnsubscribedAt);
-  if (!subscribed) return { skipped: true };
+  const signup = await loadConsentedSignup(db, destination, event.sourceId);
+  if (signup.skipped) return signup;
 
   const name = customFieldValue(signup.customFields, ["name", "full name", "first name"]);
   const { firstName, lastName } = splitName(name);

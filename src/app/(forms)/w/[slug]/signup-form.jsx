@@ -937,10 +937,12 @@ function SignupFormInner({
         throw new Error(data.message || "Couldn't submit your response. Try again.");
       }
 
-      trackConversionEvent(kind === "FORM" ? "form_submit" : "waitlist_signup", {
-        waitlist_id: waitListId,
-        kind: kind.toLowerCase(),
-      });
+      if (data.signUp?.conversionEligible === true) {
+        trackConversionEvent(kind === "FORM" ? "form_submit" : "waitlist_signup", {
+          waitlist_id: waitListId,
+          kind: kind.toLowerCase(),
+        });
+      }
 
       completedDraftRef.current = true;
       sessionRef.current = null;

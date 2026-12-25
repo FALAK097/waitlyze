@@ -915,6 +915,7 @@ export async function dispatchPendingOutboxEvents(
         outcome = await deliverDestinationSync(db, event, now);
       }
       const retry = outcome.retryable === true && attempt < MAX_ATTEMPTS;
+      const skipped = outcome.skipped === true;
       const nextAvailableAt = retry
         ? new Date(now.getTime() + RETRY_BASE_MS * 2 ** (attempt - 1))
         : null;
@@ -922,12 +923,18 @@ export async function dispatchPendingOutboxEvents(
         db.outboxEvent.update({
           where: { id: event.id },
           data: {
-            status: retry ? "PENDING" : outcome.ok ? "DELIVERED" : "FAILED",
+            status: retry ? "PENDING" : skipped || outcome.ok ? "DELIVERED" : "FAILED",
             ...(nextAvailableAt ? { availableAt: nextAvailableAt } : {}),
             processedAt: retry ? null : now,
             lockedAt: null,
-            lastErrorCode: outcome.ok ? null : outcome.errorCode || "DESTINATION_SYNC_FAILED",
-            ...(outcome.ok ? { payload: { destinationId, eventKey: destinationEventKey } } : {}),
+            lastErrorCode: skipped
+              ? outcome.errorCode || "DESTINATION_SKIPPED"
+              : outcome.ok
+                ? null
+                : outcome.errorCode || "DESTINATION_SYNC_FAILED",
+            ...(outcome.ok || skipped
+              ? { payload: { destinationId, eventKey: destinationEventKey } }
+              : {}),
           },
         }),
         ...(destinationId
@@ -935,25 +942,38 @@ export async function dispatchPendingOutboxEvents(
               db.integrationDelivery.updateMany({
                 where: { destinationId, eventKey: destinationEventKey },
                 data: {
-                  status: retry ? "PENDING" : outcome.ok ? "DELIVERED" : "FAILED",
+                  status: retry
+                    ? "PENDING"
+                    : skipped
+                      ? "SKIPPED"
+                      : outcome.ok
+                        ? "DELIVERED"
+                        : "FAILED",
                   attempts: attempt,
                   ...(nextAvailableAt ? { availableAt: nextAvailableAt } : {}),
                   processedAt: retry ? null : now,
                   lockedAt: null,
                   providerRecordId: outcome.providerRecordId || null,
-                  lastErrorCode: outcome.ok ? null : outcome.errorCode || "DESTINATION_SYNC_FAILED",
+                  lastErrorCode: skipped
+                    ? null
+                    : outcome.ok
+                      ? null
+                      : outcome.errorCode || "DESTINATION_SYNC_FAILED",
                 },
               }),
               db.integrationDestination.updateMany({
                 where: { id: destinationId },
-                data: outcome.ok
-                  ? { lastTestedAt: now, lastErrorCode: null }
-                  : { lastErrorCode: outcome.errorCode || "DESTINATION_SYNC_FAILED" },
+                data: skipped
+                  ? { lastErrorCode: null }
+                  : outcome.ok
+                    ? { lastTestedAt: now, lastErrorCode: null }
+                    : { lastErrorCode: outcome.errorCode || "DESTINATION_SYNC_FAILED" },
               }),
             ]
           : []),
       ]);
       if (retry) result.retried++;
+      else if (skipped) result.skipped++;
       else if (outcome.ok) result.accepted++;
       else result.failed++;
       return;
