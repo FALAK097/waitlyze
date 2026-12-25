@@ -170,7 +170,10 @@ export async function createDraft(db, actorId, workspaceId, rawInput, options = 
     },
   });
   if (existing) {
-    if (!sameRequest(existing, effectiveInput, actorId)) {
+    if (
+      !sameRequest(existing, effectiveInput, actorId) ||
+      (options.creationRequestHash && existing.creationRequestHash !== options.creationRequestHash)
+    ) {
       throw new DraftCreationError("This creation request has changed. Start a new project.");
     }
     return existing;
@@ -211,6 +214,7 @@ export async function createDraft(db, actorId, workspaceId, rawInput, options = 
         description: input.description,
         publicSlug: input.publicSlug,
         creationKey: input.creationKey,
+        creationRequestHash: options.creationRequestHash ?? null,
         kind: resolvedKind,
         presentationMode,
         submissionPolicy,
@@ -241,7 +245,10 @@ export async function createDraft(db, actorId, workspaceId, rawInput, options = 
       },
     });
     if (raced) {
-      if (!sameRequest(raced, effectiveInput, actorId)) {
+      if (
+        !sameRequest(raced, effectiveInput, actorId) ||
+        (options.creationRequestHash && raced.creationRequestHash !== options.creationRequestHash)
+      ) {
         throw new DraftCreationError("This creation request has changed. Start a new project.");
       }
       return raced;

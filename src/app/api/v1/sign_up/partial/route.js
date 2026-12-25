@@ -13,6 +13,7 @@ import {
   sanitizeCustomFieldAnswers,
 } from "@/lib/campaigns/form-rules.mjs";
 import { privateKey, draftLifetime } from "@/lib/forms/access.mjs";
+import { normalizeSignature } from "@/lib/forms/signature.mjs";
 import { encryptIntegrationSecret } from "@/lib/integrations/secrets.mjs";
 import { normalizeSignupEmail } from "@/lib/normalize-email.mjs";
 import prisma from "@/lib/prisma";
@@ -118,6 +119,22 @@ export async function POST(req) {
       } = formConfig.customFields.find((f) => f.id === id);
       const invalid = () =>
         NextResponse.json({ message: "Check the draft answers." }, { status: 400 });
+      if (type === "signature") {
+        const signature = normalizeSignature(value, { partial: true });
+        if (!signature) return invalid();
+        answers.push({ id, type, label, value: signature.name, parts: signature });
+        continue;
+      }
+      if (type === "matrix") {
+        const field = formConfig.customFields.find((f) => f.id === id);
+        const checked = sanitizeCustomFieldAnswers(
+          { customFields: [{ ...field, required: false }] },
+          [{ id, value }],
+        );
+        if (checked.error) return invalid();
+        answers.push(...checked.answers);
+        continue;
+      }
       if (type === "group") {
         if (!Array.isArray(value) || value.length > group.maxRows) return invalid();
         cells += value.length * group.columns.length;
@@ -129,6 +146,7 @@ export async function POST(req) {
             ids.has(row.id) ||
             !row.values ||
             typeof row.values !== "object" ||
+            Array.isArray(row.values) ||
             Object.entries(row.values).some(
               ([key, v]) =>
                 !group.columns.some((c) => c.id === key) || typeof v !== "string" || v.length > 240,
@@ -221,7 +239,10 @@ export async function POST(req) {
     const data = {
       email: rawEmail,
       emailNormalized: normalizedEmail,
-      customFields: answers,
+      customFields: answers.map((answer) => ({
+        ...answer,
+        sourceRevision: formConfig.publicationRevision,
+      })),
       hiddenFields,
       phone: typeof body.phone === "string" ? body.phone.slice(0, 40) : null,
       resumeTokenHash: tokenDigest(token),

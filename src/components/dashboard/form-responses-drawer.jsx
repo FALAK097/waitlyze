@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { normalizeSignature, signatureSvg } from "@/lib/forms/signature.mjs";
 
 const SAFE_DOWNLOAD_RE = /^(?:https:\/\/|\/(?!\/))/i;
 
@@ -33,7 +34,88 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+const R2_PUBLIC_BASE = (
+  process.env.NEXT_PUBLIC_R2_PUBLIC_URL || "https://assets.waitlyze.com"
+).replace(/\/$/, "");
+
+function resolveUploadedSignatureUrl(file, { project, responseId, fieldId }) {
+  if (!file || typeof file.key !== "string") return null;
+  if (file.key.startsWith("form-uploads/private/")) {
+    return (
+      "/api/forms/download?" +
+      new URLSearchParams({
+        project: project || file.key.split("/")[2] || "",
+        response: responseId,
+        field: fieldId,
+      })
+    );
+  }
+  if (
+    R2_PUBLIC_BASE &&
+    file.key.startsWith("form-uploads/") &&
+    file.key !== "form-uploads/preview"
+  ) {
+    return `${R2_PUBLIC_BASE}/${file.key}`;
+  }
+  return null;
+}
+
 function AnswerValue({ entry, def, responseId, index = 0 }) {
+  if (entry.type === "signature") {
+    const signature = normalizeSignature(entry.parts);
+    if (!signature) return <span>{formatCellPreview(entry.value)}</span>;
+    if (signature.method === "uploaded" && signature.file) {
+      const safeSigUrl = resolveUploadedSignatureUrl(signature.file, {
+        responseId,
+        fieldId: entry.id,
+      });
+      return (
+        <div className="grid gap-2">
+          <span>{signature.name}</span>
+          {safeSigUrl ? (
+            <div className="grid max-w-md gap-2 rounded-lg border border-product-border-subtle bg-product-bg-inset p-2">
+              <img
+                className="max-h-40 w-auto max-w-full rounded bg-white object-contain p-2"
+                src={safeSigUrl}
+                alt={"Signature of " + signature.name}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-product-text-secondary">
+                <span className="truncate">
+                  {signature.file.name}
+                  {signature.file.size ? ` (${formatBytes(signature.file.size)})` : ""}
+                </span>
+                <a
+                  href={safeSigUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-product-accent font-medium hover:underline"
+                >
+                  Open
+                </a>
+              </div>
+            </div>
+          ) : (
+            <span className="text-xs text-product-text-secondary">{signature.file.name}</span>
+          )}
+        </div>
+      );
+    }
+    return (
+      <div className="grid gap-2">
+        <span>{signature.name}</span>
+        {signature.method === "drawn" ? (
+          <img
+            className="w-full max-w-md rounded-lg border border-product-border-subtle"
+            src={"data:image/svg+xml;charset=utf-8," + encodeURIComponent(signatureSvg(signature))}
+            alt={"Signature of " + signature.name}
+          />
+        ) : (
+          <span className="font-serif text-xl italic">{signature.name}</span>
+        )}
+      </div>
+    );
+  }
+
   if (entry.type === "file" && Array.isArray(entry.value))
     return (
       <div className="grid gap-2">
@@ -116,7 +198,7 @@ function AnswerValue({ entry, def, responseId, index = 0 }) {
     );
   }
 
-  if (def?.type === "ranking" && Array.isArray(val)) {
+  if ((entry.type || def?.type) === "ranking" && Array.isArray(val)) {
     if (val.length === 0) return <span className="text-product-text-secondary">-</span>;
     return (
       <ol className="m-0 flex list-none flex-wrap gap-1.5 p-0">
@@ -148,25 +230,26 @@ function AnswerValue({ entry, def, responseId, index = 0 }) {
     );
   }
 
-  if (def?.type === "select")
+  if ((entry.type || def?.type) === "select")
     return (
       <Badge variant="tag" className="wrap-anywhere">
         {String(val)}
       </Badge>
     );
-  if (def?.type === "number") return <span className="tabular-nums">{String(val)}</span>;
-  if (def?.type === "rating") {
+  if ((entry.type || def?.type) === "number")
+    return <span className="tabular-nums">{String(val)}</span>;
+  if ((entry.type || def?.type) === "rating") {
     return <Badge variant="secondary">{String(val)} stars</Badge>;
   }
-  if (def?.type === "scale") {
+  if ((entry.type || def?.type) === "scale") {
     return (
       <Badge variant="secondary">
-        {String(val)} / {def?.max ?? 5}
+        {def?.max != null ? `${String(val)} / ${def.max}` : String(val)}
       </Badge>
     );
   }
 
-  if (def?.type === "nps") {
+  if ((entry.type || def?.type) === "nps") {
     const score = Number(val);
     const segment = score >= 9 ? "Promoter" : score >= 7 ? "Passive" : "Detractor";
     return (
@@ -265,27 +348,45 @@ export function printFormResponse({ projectName, profile, fieldDefs = [] }) {
 
   const bodyNodes = [header];
   const recorded = Array.isArray(profile.customFields) ? profile.customFields : [];
-  const answered = new Set(recorded.map((answer) => String(answer.id).toLowerCase()));
+  const answered = new Set(recorded.map((answer) => String(answer.id)));
   const answers = [
     ...recorded,
     ...fieldDefs
-      .filter(
-        (def) => !answered.has(def.id.toLowerCase()) && !["hidden", "statement"].includes(def.type),
-      )
+      .filter((def) => !answered.has(def.id) && !["hidden", "statement"].includes(def.type))
       .map((def) => ({ id: def.id, value: null })),
   ];
-  const defMap = new Map(fieldDefs.map((def) => [def.id.toLowerCase(), def]));
+  const defMap = new Map(fieldDefs.map((def) => [def.id, def]));
 
   if (answers.length > 0) {
     const dl = doc.createElement("dl");
     answers.forEach((entry, idx) => {
-      const def = entry?.id ? defMap.get(String(entry.id).toLowerCase()) : null;
+      const def = entry?.id ? defMap.get(String(entry.id)) : null;
       const row = doc.createElement("div");
       row.className = "row";
       const dt = doc.createElement("dt");
-      dt.textContent = def?.label || entry?.label || entry?.id || `Question ${idx + 1}`;
+      dt.textContent = entry?.label || def?.label || entry?.id || `Question ${idx + 1}`;
       const dd = doc.createElement("dd");
       dd.textContent = formatAnswerPlain(entry);
+      if (entry.type === "signature") {
+        const sig = normalizeSignature(entry.parts);
+        const svg = signatureSvg(entry.parts);
+        const uploadedUrl =
+          sig?.method === "uploaded" && sig.file
+            ? resolveUploadedSignatureUrl(sig.file, {
+                responseId: profile.id,
+                fieldId: entry.id,
+              }) || ""
+            : "";
+        if (svg || uploadedUrl) {
+          const img = doc.createElement("img");
+          img.src = svg
+            ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)
+            : uploadedUrl;
+          img.alt = "Signature of " + String(entry.value || "respondent");
+          img.style.cssText = "display:block;width:100%;max-width:600px;margin-top:8px";
+          dd.appendChild(img);
+        }
+      }
       row.append(dt, dd);
       dl.appendChild(row);
     });
@@ -314,8 +415,15 @@ export function printFormResponse({ projectName, profile, fieldDefs = [] }) {
   }
 
   doc.body.replaceChildren(...bodyNodes);
-  win.focus();
-  win.print();
+  const print = () => {
+    if (!win.closed) {
+      win.focus();
+      win.print();
+    }
+  };
+  if (doc.images.length)
+    Promise.all(Array.from(doc.images, (img) => img.decode().catch(() => {}))).then(print);
+  else print();
   return true;
 }
 
@@ -325,13 +433,11 @@ export function printFormResponse({ projectName, profile, fieldDefs = [] }) {
  */
 export function FormResponsesDrawerSection({ projectName, profile, fieldDefs = [] }) {
   const recorded = Array.isArray(profile?.customFields) ? profile.customFields : [];
-  const answered = new Set(recorded.map((answer) => String(answer.id).toLowerCase()));
+  const answered = new Set(recorded.map((answer) => String(answer.id)));
   const answers = [
     ...recorded,
     ...fieldDefs
-      .filter(
-        (def) => !answered.has(def.id.toLowerCase()) && !["hidden", "statement"].includes(def.type),
-      )
+      .filter((def) => !answered.has(def.id) && !["hidden", "statement"].includes(def.type))
       .map((def) => ({ id: def.id, value: null })),
   ];
   const tags = Array.isArray(profile?.tags) ? profile.tags : [];
@@ -339,7 +445,7 @@ export function FormResponsesDrawerSection({ projectName, profile, fieldDefs = [
     profile?.hiddenFields && typeof profile.hiddenFields === "object"
       ? Object.entries(profile.hiddenFields).filter(([, value]) => value != null && value !== "")
       : [];
-  const defMap = new Map(fieldDefs.map((def) => [def.id.toLowerCase(), def]));
+  const defMap = new Map(fieldDefs.map((def) => [def.id, def]));
   const hasMetadata =
     profile?.submissionStatus && profile.submissionStatus !== "COMPLETED"
       ? true
@@ -400,11 +506,11 @@ export function FormResponsesDrawerSection({ projectName, profile, fieldDefs = [
       {answers.length > 0 && (
         <dl className="grid gap-4 text-sm">
           {answers.map((entry, idx) => {
-            const def = entry?.id ? defMap.get(String(entry.id).toLowerCase()) : null;
+            const def = entry?.id ? defMap.get(String(entry.id)) : null;
             return (
               <div key={`${entry?.id || idx}`} className="grid gap-1">
                 <dt className="text-xs font-medium text-product-text-secondary">
-                  {def?.label || entry?.label || entry?.id || `Question ${idx + 1}`}
+                  {entry?.label || def?.label || entry?.id || `Question ${idx + 1}`}
                 </dt>
                 <dd className="m-0 text-product-text-primary">
                   <AnswerValue responseId={profile.id} entry={entry} def={def} />

@@ -1,9 +1,10 @@
 import { getEmailDomain } from "@/utils/server/email-validation.mjs";
+
+import { calculateVariables } from "../forms/calculations.mjs";
 // Per-form join rules: allow/block lists, phone + custom fields, conditional
 // logic, lifecycle caps, redirect allowlist, and double opt-in effective flag.
 // Pure helpers shared by pre-DB validators, client form runtimes, and the signup
 // transaction so every path enforces identical rules.
-
 import {
   addressIsEmpty,
   formatAddress,
@@ -14,10 +15,12 @@ import {
   validateDateRange,
   validatePreset,
 } from "../forms/field-validation.mjs";
+import { normalizeSignature } from "../forms/signature.mjs";
 import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "../templates/catalog.mjs";
 import {
   SCORE_SOURCE_ID,
   controlsVisibility,
+  evaluateConditionGroup,
   ruleConditions,
   usesScoreSource,
 } from "./logic-review.mjs";
@@ -112,7 +115,8 @@ export function validatePhoneNumber(phone, form) {
 }
 
 // Address and date range answers arrive as objects; rules compare their text.
-function flattenStructured(value) {
+function flattenStructured(value, fieldType) {
+  if (fieldType === "matrix") return value;
   if (!value || typeof value !== "object" || Array.isArray(value) || value.key || value.url)
     return value;
   if ("line1" in value || "city" in value) {
@@ -124,7 +128,8 @@ function flattenStructured(value) {
   return value;
 }
 
-function buildValuesMap(answersOrMap, hiddenFieldsMap = {}) {
+function buildValuesMap(answersOrMap, hiddenFieldsMap = {}, fields = []) {
+  const types = new Map(fields.map((field) => [field.id.toLowerCase(), field.type]));
   const map = new Map();
   if (hiddenFieldsMap && typeof hiddenFieldsMap === "object") {
     for (const [k, v] of Object.entries(hiddenFieldsMap)) {
@@ -132,20 +137,25 @@ function buildValuesMap(answersOrMap, hiddenFieldsMap = {}) {
     }
   }
   if (Array.isArray(answersOrMap)) {
+    const seen = new Set();
     for (const entry of answersOrMap) {
       if (entry && typeof entry === "object" && entry.id) {
-        map.set(String(entry.id).toLowerCase(), flattenStructured(entry.value));
+        const key = String(entry.id).toLowerCase();
+        if (!seen.has(key)) map.set(key, flattenStructured(entry.value, types.get(key)));
+        seen.add(key);
       }
     }
   } else if (answersOrMap && typeof answersOrMap === "object") {
     for (const [k, v] of Object.entries(answersOrMap)) {
-      map.set(String(k).toLowerCase(), flattenStructured(v));
+      map.set(String(k).toLowerCase(), flattenStructured(v, types.get(String(k).toLowerCase())));
     }
   }
   return map;
 }
 
 function matchesRule(rawVal, operator, expectedRaw, fieldType) {
+  if (fieldType === "signature" && typeof rawVal !== "string")
+    rawVal = normalizeSignature(rawVal, { allowPreview: true })?.name || "";
   const expected = String(expectedRaw ?? "").trim();
   const expectedLower = expected.toLowerCase();
   const isTruthy = (v) => v === true || v === "true" || v === "on" || v === "yes";
@@ -167,6 +177,10 @@ function matchesRule(rawVal, operator, expectedRaw, fieldType) {
   }
   if (operator === "is_not_empty") {
     if (Array.isArray(rawVal)) return rawVal.length > 0;
+    if (fieldType === "matrix" && rawVal && typeof rawVal === "object")
+      return Object.values(rawVal).some(
+        (selected) => Array.isArray(selected) && selected.length > 0,
+      );
     if (rawVal && typeof rawVal === "object") return Boolean(rawVal.key || rawVal.url);
     return String(rawVal ?? "").trim() !== "";
   }
@@ -277,7 +291,7 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
   const endings = Array.isArray(form?.endingScreens) ? form.endingScreens : [];
   const validEndingIds = new Set(endings.map((ending) => ending.id));
 
-  const values = buildValuesMap(answersOrMap, hiddenFieldsMap);
+  const values = buildValuesMap(answersOrMap, hiddenFieldsMap, form?.customFields || []);
   for (const def of form?.hiddenFields || []) {
     const key = def.paramName || def.id;
     const value = hiddenFieldsMap?.[key] ?? hiddenFieldsMap?.[def.id] ?? def.defaultValue;
@@ -328,6 +342,7 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
     incoming.get(rule.targetId).push(rule);
   }
   const hiddenFieldIds = new Set();
+  const requiredOverrides = new Map();
   const visited = new Set();
   const visiting = new Set();
   function matchesCondition(condition) {
@@ -347,6 +362,7 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
     );
   }
   function matches(rule) {
+    if (rule.conditionGroup) return evaluateConditionGroup(rule.conditionGroup, matchesCondition);
     const conditions = ruleConditions(rule);
     return rule.match === "any"
       ? conditions.some(matchesCondition)
@@ -426,7 +442,9 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
       continue;
     if (!matches(rule)) continue;
     matchedIds.push(rule.id);
-    if (rule.action === "add_tag" && typeof rule.tag === "string" && rule.tag.trim()) {
+    if (["require_field", "optional_field"].includes(rule.action)) {
+      requiredOverrides.set(rule.targetId, rule.action === "require_field");
+    } else if (rule.action === "add_tag" && typeof rule.tag === "string" && rule.tag.trim()) {
       tags.add(rule.tag.trim().slice(0, 40));
     } else if (
       rule.action === "route_ending" &&
@@ -440,8 +458,24 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
     }
   }
 
+  const calculations = calculateVariables(form.calculations, (key) => {
+    const field = fieldById.get(key.toLowerCase());
+    if (!field && !values.has(key.toLowerCase())) throw new Error("Unknown answer reference.");
+    const value = visible(key) ? (values.get(key.toLowerCase()) ?? "") : "";
+    return ["number", "rating", "scale", "nps"].includes(field?.type)
+      ? Number(value || 0)
+      : Array.isArray(value)
+        ? value.join(", ")
+        : typeof value === "boolean"
+          ? String(value)
+          : typeof value === "string"
+            ? value
+            : "";
+  });
   return {
+    calculations,
     matchedIds,
+    requiredOverrides,
     hiddenFieldIds,
     bonusPoints,
     tags: [...tags].slice(0, 20),
@@ -516,7 +550,6 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
     return { error: "Reduce the number or size of your answers.", answers: [] };
   const rawList = Array.isArray(raw) ? raw.slice(0, MAX_CUSTOM_FIELDS) : [];
   const logic = evaluateFormLogic(form, rawList, options.hiddenFields || {});
-  if (fields.length === 0) return { error: null, answers: [], logic };
 
   const byId = new Map(fields.map((field) => [String(field.id).toLowerCase(), field]));
   const seen = new Set();
@@ -535,13 +568,92 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
 
     let value = entry.value;
     let parts;
+    if (field.type === "signature") {
+      const empty =
+        value == null ||
+        value === "" ||
+        (typeof value === "object" &&
+          (value.name == null || (typeof value.name === "string" && !value.name.trim())) &&
+          (value.strokes == null || (Array.isArray(value.strokes) && !value.strokes.length)) &&
+          value.file == null);
+      if (empty) {
+        if (logic.requiredOverrides.get(field.id) ?? field.required)
+          return reject(field, `Sign “${field.label}”.`);
+        continue;
+      }
+      const signature = normalizeSignature(value, { allowPreview: !options.waitListId });
+      if (!signature)
+        return reject(field, "Enter your full name and draw, type, or upload your signature.");
+      if (signature.method === "uploaded" && options.waitListId) {
+        const key = signature.file.key;
+        const isPrivate = field.privateUpload || key.startsWith("form-uploads/private/");
+        if (isPrivate) {
+          if (
+            !key.startsWith(`form-uploads/private/${options.waitListId}/${field.id}/`) ||
+            signature.file.url
+          )
+            return reject(field, "Upload your signature image again.");
+        } else if (!key.startsWith(`form-uploads/${options.waitListId}/`)) {
+          return reject(field, "Upload your signature image again.");
+        } else {
+          const base = (
+            process.env.NEXT_PUBLIC_R2_PUBLIC_URL || "https://assets.waitlyze.com"
+          ).replace(/\/$/, "");
+          signature.file.url = `${base}/${key}`;
+        }
+      }
+      answers.push({
+        id: field.id,
+        label: field.label,
+        type: field.type,
+        value: signature.name,
+        parts: signature,
+      });
+      continue;
+    }
+    if (field.type === "matrix") {
+      const input = value == null || value === "" ? {} : value;
+      if (
+        !input ||
+        typeof input !== "object" ||
+        Array.isArray(input) ||
+        Object.keys(input).some((key) => !field.matrixRows.some((r) => r.id === key))
+      )
+        return reject(field, "Check the matrix answers.");
+      const parts = Object.create(null);
+      for (const row of field.matrixRows) {
+        const selected = Object.hasOwn(input, row.id) ? input[row.id] : [];
+        if (
+          !Array.isArray(selected) ||
+          selected.length > (field.matrixMultiple ? field.options.length : 1) ||
+          new Set(selected).size !== selected.length ||
+          selected.some((v) => !field.options.includes(v))
+        )
+          return reject(field, `Check “${row.label}”.`);
+        if ((logic.requiredOverrides.get(field.id) ?? field.required) && !selected.length)
+          return reject(field, `Answer “${row.label}”.`);
+        parts[row.id] = selected;
+      }
+      answers.push({
+        id: field.id,
+        label: field.label,
+        type: field.type,
+        parts,
+        value: field.matrixRows
+          .filter((r) => parts[r.id].length)
+          .map((r) => r.label + ": " + parts[r.id].join(", "))
+          .join("; "),
+      });
+      continue;
+    }
     if (field.type === "group") {
       const { columns, minRows, maxRows } = field.group;
       const rows = value === "" ? [] : (value ?? []);
       if (
         !Array.isArray(rows) ||
         rows.length > maxRows ||
-        (rows.length < minRows && (field.required || rows.length))
+        (rows.length < minRows &&
+          ((logic.requiredOverrides.get(field.id) ?? field.required) || rows.length))
       )
         return reject(field, `Enter ${minRows}–${maxRows} rows for “${field.label}”.`);
       cells += rows.length * columns.length;
@@ -674,7 +786,8 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
             ? !answer.value || (Array.isArray(answer.value) && !answer.value.length)
             : answer.value === "");
 
-    if (field.required && empty) return reject(field, `“${field.label}” is required.`);
+    if ((logic.requiredOverrides.get(field.id) ?? field.required) && empty)
+      return reject(field, `“${field.label}” is required.`);
     if (empty) continue;
 
     if (field.type === "select" && !field.options.includes(answer.value)) {
@@ -683,6 +796,10 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
         return reject(field, `Use at most 200 characters for “${field.label}”.`);
     }
     if (field.type === "multiselect") {
+      if (answer.value.length < (field.minSelections ?? 0))
+        return reject(field, `Choose at least ${field.minSelections} options.`);
+      if (answer.value.length > (field.maxSelections ?? 40))
+        return reject(field, `Choose at most ${field.maxSelections} options.`);
       const extraChoices = answer.value.filter((choice) => !field.options.includes(choice));
       if (
         extraChoices.length > 0 &&
@@ -762,6 +879,14 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
       if (result.error) return reject(field, result.error);
       answer.value = result.value;
     }
+    if (
+      field.type === "file" &&
+      (Array.isArray(answer.value) ? answer.value.length : answer.value ? 1 : 0) <
+        (field.minFiles ?? 0)
+    )
+      return reject(field, `Upload at least ${field.minFiles} files.`);
+    if (field.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(answer.value))
+      return reject(field, `Enter a valid email address for “${field.label}”.`);
     if (field.type === "url") {
       let validUrl = false;
       try {
@@ -789,13 +914,29 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
       }
       answer.value = normalized;
     }
-    if (["text", "textarea", "number", "url", "phone"].includes(field.type)) {
+    if (["text", "textarea", "number", "url", "email", "phone"].includes(field.type)) {
       const error = validatePreset(field, answer.value);
       if (error) return reject(field, error);
     }
   }
 
-  return { error: null, answers, logic };
+  if (logic.calculations.errors.length)
+    return { error: "Check the answers used by calculated values.", answers: [], logic };
+  for (const item of form.calculations || [])
+    if (Object.hasOwn(logic.calculations.values, item.id))
+      answers.push({
+        id: "calc." + item.id,
+        label: item.label,
+        type: "calculated",
+        value: String(logic.calculations.values[item.id]),
+      });
+  return {
+    error: null,
+    answers: Number.isInteger(form.publicationRevision)
+      ? answers.map((answer) => ({ ...answer, sourceRevision: form.publicationRevision }))
+      : answers,
+    logic,
+  };
 }
 
 // Request-body sanitizer for public routes: caps counts/lengths while preserving
@@ -819,7 +960,7 @@ export function pickCustomFields(body) {
       };
     }
     if (val && typeof val === "object") {
-      if (!val.key && !val.url) return { id, value: val };
+      if (typeof val.key !== "string" && typeof val.url !== "string") return { id, value: val };
       return { id, value: sanitizeFileAnswer(val) };
     }
     if (typeof val === "number" && Number.isFinite(val)) {
@@ -827,7 +968,12 @@ export function pickCustomFields(body) {
     }
     return {
       id,
-      value: typeof val === "string" ? val.slice(0, MAX_CUSTOM_VALUE) : val === true ? "true" : "",
+      value:
+        typeof val === "string"
+          ? val.slice(0, MAX_CUSTOM_VALUE)
+          : typeof val === "boolean"
+            ? String(val)
+            : "",
     };
   });
 }
@@ -963,5 +1109,5 @@ export async function getPublishedFormConfig(db, waitListId) {
     sanitizeLegacySnapshotForRead(publication?.snapshot),
   );
   if (!parsed.success) throw new Error("Published waitlist has an invalid publication snapshot.");
-  return parsed.data.form;
+  return { ...parsed.data.form, publicationRevision: row.publishedRevision };
 }

@@ -167,9 +167,9 @@ export function registerWaitlyzeResources(server, authContext) {
           text: [
             "# Waitlyze End-to-End Agent Workflow",
             "",
-            "1. **Create**: Call `create_waitlist` with workspaceId, name, publicSlug, templateId.",
+            "1. **Create**: Call `waitlyze_create_waitlist` or `waitlyze_create_form` with workspaceId, name, publicSlug, templateId.",
             "2. **Design & Rules**: Customize sections/branding via `update_waitlist_page`, form fields & double opt-in via `configure_form_rules`, and referral tiers via `configure_rewards`.",
-            "3. **Emails & Integrations**: Configure your workspace or waitlist email sender, edit templates (`upsert_email_template`) and automations (`save_automation_recipe`, `set_automation_status`), and attach webhooks/Slack/Discord. Email tools are available on Free with your own sender.",
+            "3. **Emails & Integrations**: Configure your workspace or waitlist email sender, edit templates (`waitlyze_upsert_email_template`) and automations (`waitlyze_save_automation_recipe`, `waitlyze_set_automation_status`), and attach webhooks/Slack/Discord. Email tools are available on Free with your own sender.",
             "4. **Pre-flight & Launch**: Run `run_launch_rehearsal`, fix any blockers, then call `publish_waitlist`.",
             "5. **Operate**: Monitor live signups (`list_subscribers`, `get_waitlist_analytics`), review referral alerts (`list_referral_reviews`, `resolve_referral_review`), award custom points (`award_custom_points`), and send targeted broadcasts (`preview_broadcast_recipients` -> `send_test_email` -> `send_broadcast`).",
           ].join("\n"),

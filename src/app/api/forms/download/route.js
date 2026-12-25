@@ -33,9 +33,10 @@ export async function GET(request) {
     select: { customFields: true },
   });
   if (!Array.isArray(row?.customFields)) return missing();
-  const value = row.customFields.find(
-    (entry) => entry?.id === field && entry.type === "file",
-  )?.value;
+  const entry = row.customFields.find(
+    (item) => item?.id === field && (item.type === "file" || item.type === "signature"),
+  );
+  const value = entry?.type === "signature" ? entry?.parts?.file : entry?.value;
   const file = Array.isArray(value) ? value[Number(query.get("index"))] : value;
   const prefix = "form-uploads/private/" + id + "/" + field + "/";
   if (
@@ -51,15 +52,18 @@ export async function GET(request) {
       : await r2.send(new GetObjectCommand({ Bucket: bucket, Key: file.key }));
     if (!object) return missing();
     const body = privateBucket ? object.body : object.Body.transformToWebStream();
+    const sigMime =
+      entry?.type === "signature" &&
+      ["image/png", "image/jpeg", "image/webp"].includes(String(file.type || "").toLowerCase())
+        ? String(file.type).toLowerCase()
+        : null;
+    const safeName = String(file.name || "download").replace(/[^a-zA-Z0-9._-]/g, "_");
     return new Response(body, {
       headers: {
         "Cache-Control": "private, no-store",
-        "Content-Type": "application/octet-stream",
+        "Content-Type": sigMime || "application/octet-stream",
         "X-Content-Type-Options": "nosniff",
-        "Content-Disposition":
-          'attachment; filename="' +
-          String(file.name || "download").replace(/[^a-zA-Z0-9._-]/g, "_") +
-          '"',
+        "Content-Disposition": `${sigMime ? "inline" : "attachment"}; filename="${safeName}"`,
       },
     });
   } catch {

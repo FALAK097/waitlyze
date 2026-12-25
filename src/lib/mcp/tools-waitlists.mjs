@@ -53,10 +53,13 @@ export function registerWaitlistMcpTools(server, authContext) {
       inputSchema: {
         workspaceId: z.string().optional(),
         limit: z.number().int().min(1).max(100).optional().default(50),
+        cursor: z.string().min(1).optional(),
+        query: z.string().trim().max(120).optional(),
+        kind: z.enum(["FORM", "WAITLIST"]).optional(),
       },
       annotations: { readOnlyHint: true, idempotentHint: true },
     },
-    ({ workspaceId, limit }) =>
+    ({ workspaceId, limit, cursor, query, kind }) =>
       runTool(async () => {
         assertScope(authContext, "waitlist:read");
         const where = authContext.waitlistId
@@ -67,9 +70,18 @@ export function registerWaitlistMcpTools(server, authContext) {
               authContext.workspaceId || workspaceId || undefined,
             );
         const rows = await prisma.waitList.findMany({
-          where,
-          take: limit,
-          orderBy: { createdAt: "desc" },
+          where: {
+            AND: [
+              where,
+              ...(kind ? [{ kind }] : []),
+              ...(query
+                ? [{ OR: [{ name: { contains: query } }, { publicSlug: { contains: query } }] }]
+                : []),
+            ],
+          },
+          take: limit + 1,
+          ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
           select: {
             id: true,
             workspaceId: true,
@@ -91,7 +103,8 @@ export function registerWaitlistMcpTools(server, authContext) {
           },
         });
         return {
-          waitlists: rows.map((w) => {
+          nextCursor: rows.length > limit ? rows[limit - 1].id : null,
+          waitlists: rows.slice(0, limit).map((w) => {
             const host = w.customDomain?.status === "ACTIVE" ? w.customDomain.hostname : null;
             return {
               id: w.id,

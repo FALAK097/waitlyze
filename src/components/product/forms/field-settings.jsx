@@ -15,6 +15,44 @@ export const defaultGroup = () => ({
   columns: [{ id: uid(), label: "Name", type: "text" }],
 });
 
+function BlockedDates({ field, update }) {
+  const [draft, setDraft] = useState((field.blockedDates || []).join(", "));
+  const [error, setError] = useState("");
+  return (
+    <>
+      <Field
+        label="Blocked dates (comma separated)"
+        value={draft}
+        onChange={setDraft}
+        onBlur={() => {
+          const dates = draft
+            .split(",")
+            .map((v) => v.trim())
+            .filter(Boolean);
+          if (
+            dates.some(
+              (v) =>
+                !/^\d{4}-\d{2}-\d{2}$/.test(v) ||
+                !Number.isFinite(Date.parse(v)) ||
+                new Date(v).toISOString().slice(0, 10) !== v,
+            )
+          ) {
+            setError("Use dates in YYYY-MM-DD format.");
+            return;
+          }
+          setError("");
+          update({ blockedDates: dates });
+        }}
+      />
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
 function Choices({ field, update, isForm }) {
   const [paste, setPaste] = useState("");
   const [error, setError] = useState("");
@@ -27,7 +65,14 @@ function Choices({ field, update, isForm }) {
     const optionKeys = retained.map((old, i) =>
       old >= 0 ? keys[old] : !retained.includes(i) && keys[i] ? keys[i] : uid(),
     );
+    const renamedDefault = (value) =>
+      renamed ? options[field.options.indexOf(value)] : options.includes(value) ? value : undefined;
     update({
+      defaultValue: Array.isArray(field.defaultValue)
+        ? field.defaultValue.map(renamedDefault).filter((v) => v !== undefined)
+        : typeof field.defaultValue === "string"
+          ? renamedDefault(field.defaultValue)
+          : field.defaultValue,
       options,
       optionKeys,
       capacities: field.capacities
@@ -84,32 +129,40 @@ function Choices({ field, update, isForm }) {
         </Disclosure>
       )}
       <OptionList options={field.options} onChange={save} />
-      <Toggle
-        label='Allow "Other" option'
-        checked={field.allowOther === true}
-        hint="Lets respondents type a custom choice when none of the preset options fit."
-        onChange={(allowOther) =>
-          update({
-            allowOther: allowOther || undefined,
-            otherLabel: allowOther ? field.otherLabel : undefined,
-          })
-        }
-      />
-      {field.allowOther === true && (
-        <Field
-          label='"Other" option label'
-          maxLength={40}
-          placeholder="Other"
-          value={field.otherLabel ?? ""}
-          onChange={(otherLabel) => update({ otherLabel })}
+      {field.type !== "matrix" && (
+        <>
+          <Toggle
+            label='Allow "Other" option'
+            checked={field.allowOther === true}
+            hint="Lets respondents type a custom choice when none of the preset options fit."
+            onChange={(allowOther) =>
+              update({
+                allowOther: allowOther || undefined,
+                otherLabel: allowOther ? field.otherLabel : undefined,
+              })
+            }
+          />
+          {field.allowOther === true && (
+            <Field
+              label='"Other" option label'
+              maxLength={40}
+              placeholder="Other"
+              value={field.otherLabel ?? ""}
+              onChange={(otherLabel) => update({ otherLabel })}
+            />
+          )}
+        </>
+      )}
+      {field.type !== "matrix" && (
+        <Toggle
+          label="Randomize choice order"
+          checked={field.randomizeOptions === true}
+          hint='Shuffles choices per visitor. "Other" stays last.'
+          onChange={(randomizeOptions) =>
+            update({ randomizeOptions: randomizeOptions || undefined })
+          }
         />
       )}
-      <Toggle
-        label="Randomize choice order"
-        checked={field.randomizeOptions === true}
-        hint='Shuffles choices per visitor. "Other" stays last.'
-        onChange={(randomizeOptions) => update({ randomizeOptions: randomizeOptions || undefined })}
-      />
       <Disclosure title={<>Paste choices or CSV</>}>
         <div className="mt-2 grid gap-2">
           <Field
@@ -134,7 +187,7 @@ function Choices({ field, update, isForm }) {
     </>
   );
 }
-export function FieldSettings({ field, update, isForm }) {
+function SpecificFieldSettings({ field, update, isForm }) {
   const rules = field.validation || {};
   const change = (patch) => update({ validation: { ...rules, ...patch } });
   const number = (label, key, value, save) => (
@@ -146,6 +199,42 @@ export function FieldSettings({ field, update, isForm }) {
       onChange={(raw) => save({ [key]: raw === "" ? undefined : Number(raw) })}
     />
   );
+  if (field.type === "matrix")
+    return (
+      <div className="grid gap-3">
+        <Choices field={field} update={update} isForm={false} />
+        <OptionList
+          options={(field.matrixRows || []).map((r) => r.label)}
+          commitOnBlur
+          minOptions={1}
+          maxOptions={20}
+          onChange={(labels) =>
+            update({
+              matrixRows: labels.map((label, index) => ({
+                id:
+                  field.matrixRows?.find((r) => r.label === label)?.id ||
+                  (labels.length === field.matrixRows?.length
+                    ? field.matrixRows?.[index]?.id
+                    : undefined) ||
+                  uid(),
+                label,
+              })),
+            })
+          }
+        />
+        <Toggle
+          label="Allow multiple answers per row"
+          checked={field.matrixMultiple || false}
+          onChange={(matrixMultiple) => update({ matrixMultiple })}
+        />
+      </div>
+    );
+  if (field.type === "file")
+    return (
+      <div className="grid gap-3">
+        {number("Minimum files", "minFiles", field.minFiles, update)}
+      </div>
+    );
   if (field.type === "group") {
     const group = field.group;
     const set = (patch) => update({ group: { ...group, ...patch } });
@@ -204,7 +293,17 @@ export function FieldSettings({ field, update, isForm }) {
     );
   }
   if (["select", "multiselect"].includes(field.type))
-    return <Choices isForm={isForm} field={field} update={update} />;
+    return (
+      <div className="grid gap-3">
+        <Choices isForm={isForm} field={field} update={update} />
+        {field.type === "multiselect" && (
+          <>
+            {number("Minimum selections", "minSelections", field.minSelections, update)}
+            {number("Maximum selections", "maxSelections", field.maxSelections, update)}
+          </>
+        )}
+      </div>
+    );
   if (field.type === "ranking")
     return (
       <div className="grid gap-3">
@@ -283,18 +382,56 @@ export function FieldSettings({ field, update, isForm }) {
     );
   if (["date", "daterange"].includes(field.type))
     return (
-      <SelectField
-        label="Allowed dates"
-        value={field.dateLimit || "future"}
-        options={[
-          { id: "any", label: "Any date" },
-          { id: "past", label: "Today or earlier (UTC)" },
-          { id: "future", label: "Today or later (UTC)" },
-        ]}
-        onChange={(dateLimit) => update({ dateLimit })}
-      />
+      <div className="grid gap-3">
+        <SelectField
+          label="Allowed dates"
+          value={field.dateLimit || "future"}
+          options={[
+            { id: "any", label: "Any date" },
+            { id: "past", label: "Today or earlier (UTC)" },
+            { id: "future", label: "Today or later (UTC)" },
+          ]}
+          onChange={(dateLimit) => update({ dateLimit })}
+        />
+        <Field
+          label="Earliest date"
+          type="date"
+          value={field.minDate || ""}
+          onChange={(minDate) => update({ minDate: minDate || undefined })}
+        />
+        <Field
+          label="Latest date"
+          type="date"
+          value={field.maxDate || ""}
+          onChange={(maxDate) => update({ maxDate: maxDate || undefined })}
+        />
+        <BlockedDates
+          key={field.id + JSON.stringify(field.blockedDates)}
+          field={field}
+          update={update}
+        />
+        <fieldset className="grid gap-2">
+          <legend className="text-sm">Unavailable weekdays</legend>
+          {["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map(
+            (label, day) => (
+              <Toggle
+                key={day}
+                label={label}
+                checked={field.blockedWeekdays?.includes(day) || false}
+                onChange={(blocked) =>
+                  update({
+                    blockedWeekdays: blocked
+                      ? [...(field.blockedWeekdays || []), day]
+                      : (field.blockedWeekdays || []).filter((v) => v !== day),
+                  })
+                }
+              />
+            ),
+          )}
+        </fieldset>
+      </div>
     );
-  if (!["text", "textarea", "number"].includes(field.type)) return null;
+  if (!["text", "textarea", "number", "email", "url", "phone"].includes(field.type)) return null;
   return (
     <Disclosure title={<>Answer rules</>}>
       <div className="mt-3 grid gap-3">
@@ -352,5 +489,86 @@ export function FieldSettings({ field, update, isForm }) {
         />
       </div>
     </Disclosure>
+  );
+}
+
+export function FieldSettings(props) {
+  const { field, update } = props;
+  const supported = [
+    "text",
+    "textarea",
+    "number",
+    "email",
+    "url",
+    "phone",
+    "select",
+    "multiselect",
+    "checkbox",
+    "rating",
+    "nps",
+    "scale",
+  ].includes(field.type);
+  let control = null;
+  if (supported) {
+    if (field.type === "select")
+      control = (
+        <SelectField
+          label="Default answer"
+          value={field.defaultValue || ""}
+          options={[
+            { id: "", label: "No default" },
+            ...field.options.map((value) => ({ id: value, label: value })),
+          ]}
+          onChange={(defaultValue) => update({ defaultValue: defaultValue || undefined })}
+        />
+      );
+    else if (field.type === "multiselect")
+      control = (
+        <fieldset className="grid gap-2">
+          <legend className="text-caption">Default selections</legend>
+          {field.options.map((option) => (
+            <Toggle
+              key={option}
+              label={option}
+              checked={Array.isArray(field.defaultValue) && field.defaultValue.includes(option)}
+              onChange={(checked) => {
+                const current = Array.isArray(field.defaultValue) ? field.defaultValue : [];
+                update({
+                  defaultValue: checked
+                    ? [...current, option]
+                    : current.filter((v) => v !== option),
+                });
+              }}
+            />
+          ))}
+        </fieldset>
+      );
+    else if (field.type === "checkbox")
+      control = (
+        <Toggle
+          label="Checked by default"
+          checked={field.defaultValue === true}
+          onChange={(defaultValue) => update({ defaultValue })}
+        />
+      );
+    else {
+      const numeric = ["number", "rating", "nps", "scale"].includes(field.type);
+      control = (
+        <Field
+          label="Default answer"
+          type={numeric ? "number" : "text"}
+          value={field.defaultValue ?? ""}
+          onChange={(value) =>
+            update({ defaultValue: value === "" ? undefined : numeric ? Number(value) : value })
+          }
+        />
+      );
+    }
+  }
+  return (
+    <div className="grid gap-3">
+      {control}
+      <SpecificFieldSettings {...props} />
+    </div>
   );
 }

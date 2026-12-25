@@ -32,6 +32,9 @@ import { resolveReferralReview } from "@/lib/campaigns/referral-review.mjs";
 import { findSignupByEmail } from "@/lib/campaigns/signup-lookup.mjs";
 import { emailStatusLabel } from "@/lib/emails/status-label.mjs";
 import { getOrCreateTemplatesForCampaign } from "@/lib/emails/templates.mjs";
+import { answerExportRows, groupExportRows } from "@/lib/forms/answer-export.mjs";
+import { handleApplicationReview, reviewActionSchema } from "@/lib/forms/application-reviews.mjs";
+import { queryFormResponses, responseQuerySchema } from "@/lib/forms/response-query.mjs";
 import { requireWaitlistAccess, runTool } from "@/lib/mcp/tool-helpers.mjs";
 import { InputValidationError } from "@/lib/observability/input-validation-error.mjs";
 import prisma from "@/lib/prisma.js";
@@ -415,6 +418,152 @@ export function registerAudienceAndEmailMcpTools(server, authContext) {
           pointsOverride: points,
           idempotencyKey,
         });
+      }),
+  );
+
+  for (const write of [false, true])
+    server.registerTool(
+      write ? "waitlyze_review_response" : "waitlyze_get_response_review",
+      {
+        title: write ? "Update an Application Review" : "Read an Application Review",
+        description: write
+          ? "Updates state, assignee and private notes using the review and answer revisions read first. Does not email the respondent. Decision webhooks follow the existing workflow. Cancel releases a capacity reservation and invalidates correction access."
+          : "Reads review state, private notes, eligible assignees, decision history and concurrency revisions. Requires audience-management permission; locked and partial responses are excluded.",
+        inputSchema: {
+          waitlistId: z.string().min(1),
+          responseId: z.string().min(1),
+          ...(write ? { action: reviewActionSchema } : {}),
+        },
+        annotations: { readOnlyHint: !write, ...(write ? { destructiveHint: true } : {}) },
+      },
+      ({ waitlistId, responseId, action }) =>
+        runTool(async () => {
+          const { waitlist, scope } = await requireWaitlistAccess(
+            authContext,
+            waitlistId,
+            write ? "subscribers:write" : "subscribers:read",
+            "manageAudience",
+            { kind: true, workspaceId: true, publishedRevision: true },
+          );
+          const response = await handleApplicationReview({
+            db: prisma,
+            actorId: authContext.userId,
+            waitlist,
+            scope,
+            signupId: responseId,
+            id: waitlistId,
+            method: write ? "POST" : "GET",
+            input: action,
+          });
+          const data = await response.json();
+          if (!response.ok)
+            throw Object.assign(new Error(data.message || "Review unavailable."), {
+              code:
+                response.status === 409
+                  ? "CONFLICT"
+                  : response.status === 404
+                    ? "NOT_FOUND"
+                    : "INVALID_REQUEST",
+            });
+          return data;
+        }),
+    );
+
+  server.registerTool(
+    "waitlyze_list_form_responses",
+    {
+      title: "Filter Form Responses",
+      description:
+        'Reads visible form responses using the dashboard\'s question, exact-answer, numeric, score, tag, date and My reviews filters. Returns saved answer labels and publication provenance. Includes only authorized review state/assignee, never private notes. Pagination counts responses and lists newest first unless filters.sort is set; exports default to oldest first, so set filters.sort to "joined_asc" to page identically.',
+      inputSchema: {
+        waitlistId: z.string().min(1),
+        filters: responseQuerySchema.optional(),
+        limit: z.number().int().min(1).max(32).default(16),
+        offset: z.number().int().min(0).default(0),
+      },
+      annotations: { readOnlyHint: true, idempotentHint: true },
+    },
+    ({ waitlistId, filters, limit, offset }) =>
+      runTool(async () => {
+        const { waitlist } = await requireWaitlistAccess(
+          authContext,
+          waitlistId,
+          "subscribers:read",
+          "viewAudience",
+          { id: true, kind: true, workspaceId: true, publishedRevision: true },
+        );
+        return queryFormResponses({
+          db: prisma,
+          waitlist,
+          userId: authContext.userId,
+          query: filters,
+          limit,
+          offset,
+        });
+      }),
+  );
+
+  server.registerTool(
+    "waitlyze_export_form_answers",
+    {
+      title: "Export Form Answers and Repeating Groups",
+      description:
+        "Returns a fixed-schema CSV of visible answers or linked repeating-group cells. Includes publication provenance and explicit unversioned historical answers. Pagination counts responses, not CSV rows. Does not write files, send data to another service or change subscribers.",
+      inputSchema: {
+        waitlistId: z.string().min(1),
+        layout: z.enum(["answers", "groups"]).default("answers"),
+        status: z.enum(["ALL", "VERIFIED", "UNVERIFIED"]).default("ALL"),
+        filters: responseQuerySchema.optional(),
+        limit: z.number().int().min(1).max(32).default(16),
+        offset: z.number().int().min(0).default(0),
+      },
+      annotations: { readOnlyHint: true, idempotentHint: true },
+    },
+    ({ waitlistId, layout, status, filters, limit, offset }) =>
+      runTool(async () => {
+        const { waitlist } = await requireWaitlistAccess(
+          authContext,
+          waitlistId,
+          "subscribers:read",
+          "viewAudience",
+          { id: true, kind: true, workspaceId: true, publishedRevision: true, showReferrals: true },
+        );
+        if (filters && status !== "ALL")
+          throw new InputValidationError("Use filters.status when applying response filters.");
+        const filtered = filters
+          ? await queryFormResponses({
+              db: prisma,
+              waitlist,
+              userId: authContext.userId,
+              query: { ...filters, sort: filters.sort ?? "joined_asc" },
+              limit,
+              offset,
+            })
+          : null;
+        const result = filtered
+          ? { items: filtered.items, total: filtered.pagination.total }
+          : await listSubscribersOp({
+              waitlist,
+              includeAnswers: true,
+              status,
+              sortBy: "createdAt",
+              sortOrder: "asc",
+              limit,
+              offset,
+            });
+        const next = offset + result.items.length;
+        return {
+          layout,
+          csv: layout === "groups" ? groupExportRows(result.items) : answerExportRows(result.items),
+          pagination: {
+            unit: "responses",
+            total: result.total,
+            limit,
+            offset,
+            hasMore: next < result.total,
+            nextOffset: next < result.total ? next : null,
+          },
+        };
       }),
   );
 

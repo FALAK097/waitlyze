@@ -1,6 +1,7 @@
 import { audienceVisibility } from "../billing/audience-visibility.mjs";
 import { toSqliteIso } from "../db/sqlite-helpers.mjs";
 import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "../templates/catalog.mjs";
+import { createFormAnswerAccumulator } from "./form-answer-accumulator.mjs";
 import { formProgress } from "./form-progress.mjs";
 
 const MAX_DAYS = 90;
@@ -828,188 +829,64 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
   const parsed = templateSnapshotSchema.safeParse(sanitizeLegacySnapshotForRead(snapshot));
   const fieldDefs = parsed.success ? parsed.data.form.customFields : [];
 
-  const rows = await db.signUp.findMany({
-    where: {
-      waitListId,
-      createdAt: inRange,
-      ...visibility.where,
-    },
-    select: {
-      id: true,
-      customFields: true,
-      submissionStatus: true,
-      qualificationScore: true,
-      tags: true,
-      createdAt: true,
-    },
-    orderBy: { createdAt: "desc" },
-    take: 2500,
+  const accumulator = createFormAnswerAccumulator(fieldDefs);
+  const where = { waitListId, createdAt: inRange, ...visibility.where };
+  // Exact population totals are independent of the bounded answer-analysis window.
+  const statuses = await db.signUp.groupBy({
+    by: ["submissionStatus"],
+    where,
+    _count: { _all: true },
   });
-
-  let completed = 0;
-  let partial = 0;
-  let qualified = 0;
-  let disqualified = 0;
+  const countStatus = (status) =>
+    statuses.find((row) => row.submissionStatus === status)?._count._all || 0;
+  const totalRows = statuses.reduce((sum, row) => sum + row._count._all, 0);
+  const partial = countStatus("PARTIAL"),
+    completed = totalRows - partial;
+  const qualified = countStatus("QUALIFIED"),
+    disqualified = countStatus("DISQUALIFIED");
+  const rowLimit = 50000,
+    batchSize = 64;
+  let processedRows = 0;
   const tagCounts = new Map();
-
-  for (const row of rows) {
-    if (row.submissionStatus === "PARTIAL") partial += 1;
-    else completed += 1;
-    if (row.submissionStatus === "QUALIFIED") qualified += 1;
-    if (row.submissionStatus === "DISQUALIFIED") disqualified += 1;
-    if (Array.isArray(row.tags)) {
-      for (const tag of row.tags) {
-        if (typeof tag === "string" && tag) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+  let tagsTruncated = false;
+  let answerCursor;
+  while (processedRows < Math.min(totalRows, rowLimit)) {
+    const batch = await db.signUp.findMany({
+      where: {
+        waitListId,
+        createdAt: inRange,
+        ...visibility.where,
+      },
+      select: {
+        id: true,
+        customFields: true,
+        submissionStatus: true,
+        tags: true,
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: Math.min(batchSize, rowLimit - processedRows),
+      ...(answerCursor ? { cursor: { id: answerCursor }, skip: 1 } : {}),
+    });
+    for (const row of batch) {
+      processedRows++;
+      if (row.submissionStatus !== "PARTIAL") accumulator.addRow(row.customFields);
+      for (const tag of Array.isArray(row.tags) ? row.tags : []) {
+        if (typeof tag !== "string" || !tag) continue;
+        if (tag.length > 200) {
+          tagsTruncated = true;
+          continue;
+        }
+        if (!tagCounts.has(tag) && tagCounts.size >= 5000) {
+          tagsTruncated = true;
+          continue;
+        }
+        tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
       }
     }
+    if (batch.length < batchSize) break;
+    answerCursor = batch.at(-1).id;
   }
-
-  const completedRows = rows.filter((r) => r.submissionStatus !== "PARTIAL");
-  const questions = fieldDefs
-    .filter((f) => f.type !== "statement" && f.type !== "hidden")
-    .map((field) => {
-      const answers = [];
-      for (const row of completedRows) {
-        const list = Array.isArray(row.customFields) ? row.customFields : [];
-        const match = list.find(
-          (a) => String(a?.id || "").toLowerCase() === field.id.toLowerCase(),
-        );
-        if (!match || match.value == null || match.value === "") continue;
-        if (Array.isArray(match.value) && match.value.length === 0) continue;
-        answers.push({ value: match.value });
-      }
-
-      if (["select", "multiselect", "checkbox", "consent"].includes(field.type)) {
-        const optionCounts = new Map();
-        for (const opt of field.options || []) optionCounts.set(opt, 0);
-        const allowOther =
-          ["select", "multiselect"].includes(field.type) && field.allowOther === true;
-        const presetSet = new Set(field.options || []);
-        const rawOtherLabel = field.otherLabel?.trim() || "Other";
-        let otherBucketLabel = rawOtherLabel;
-        while (presetSet.has(otherBucketLabel)) otherBucketLabel += " (custom)";
-        if (allowOther) optionCounts.set(otherBucketLabel, 0);
-        for (const a of answers) {
-          const vals = Array.isArray(a.value) ? a.value : [String(a.value)];
-          for (const v of vals) {
-            if (optionCounts.has(v)) {
-              optionCounts.set(v, (optionCounts.get(v) || 0) + 1);
-            } else if (
-              ["checkbox", "consent"].includes(field.type) &&
-              /^(yes|no|true|false)$/i.test(v)
-            ) {
-              optionCounts.set(v, (optionCounts.get(v) || 0) + 1);
-            } else if (allowOther && String(v ?? "").trim() !== "") {
-              optionCounts.set(otherBucketLabel, (optionCounts.get(otherBucketLabel) || 0) + 1);
-            }
-          }
-        }
-        return {
-          id: field.id,
-          label: field.label,
-          type: field.type,
-          responseCount: answers.length,
-          options: Array.from(optionCounts.entries()).map(([label, count]) => ({
-            label,
-            count,
-            percent: answers.length > 0 ? Math.round((count / answers.length) * 1000) / 10 : 0,
-          })),
-        };
-      }
-
-      if (field.type === "rating" || field.type === "nps" || field.type === "scale") {
-        const nums = answers.map((a) => Number(a.value)).filter((n) => Number.isFinite(n));
-        const avg =
-          nums.length > 0
-            ? Math.round((nums.reduce((sum, n) => sum + n, 0) / nums.length) * 100) / 100
-            : null;
-        const min = field.type === "nps" ? 0 : Number.isInteger(field.min) ? field.min : 1;
-        const max = field.type === "nps" ? 10 : (field.max ?? 5);
-        const buckets = [];
-        for (let score = min; score <= max; score += 1) {
-          const count = nums.filter((n) => n === score).length;
-          buckets.push({
-            score,
-            count,
-            percent: nums.length > 0 ? Math.round((count / nums.length) * 1000) / 10 : 0,
-          });
-        }
-        let nps = null;
-        if (field.type === "nps" && nums.length > 0) {
-          const promoters = nums.filter((n) => n >= 9).length;
-          const detractors = nums.filter((n) => n <= 6).length;
-          const passives = nums.length - promoters - detractors;
-          nps = {
-            score: Math.round(((promoters - detractors) / nums.length) * 100),
-            promoters,
-            passives,
-            detractors,
-          };
-        }
-        return {
-          id: field.id,
-          label: field.label,
-          type: field.type,
-          responseCount: nums.length,
-          average: avg,
-          csat:
-            field.type === "rating" && min === 1 && max === 5 && nums.length
-              ? Math.round((100 * nums.filter((n) => n >= 4).length) / nums.length)
-              : null,
-          buckets,
-          nps,
-          ...(field.lowLabel ? { lowLabel: field.lowLabel } : {}),
-          ...(field.highLabel ? { highLabel: field.highLabel } : {}),
-        };
-      }
-
-      if (field.type === "ranking") {
-        const stats = new Map();
-        for (const opt of field.options || []) {
-          stats.set(opt, { label: opt, rankSum: 0, count: 0, firstPlace: 0 });
-        }
-        let validRows = 0;
-        for (const a of answers) {
-          const list = Array.isArray(a.value) ? a.value.filter((v) => stats.has(v)) : [];
-          if (list.length === 0) continue;
-          validRows += 1;
-          list.forEach((opt, idx) => {
-            const entry = stats.get(opt);
-            entry.rankSum += idx + 1;
-            entry.count += 1;
-            if (idx === 0) entry.firstPlace += 1;
-          });
-        }
-        const rankings = Array.from(stats.values())
-          .map((s) => ({
-            label: s.label,
-            avgRank: s.count > 0 ? Math.round((s.rankSum / s.count) * 100) / 100 : null,
-            firstPlaceCount: s.firstPlace,
-            percentFirst: validRows > 0 ? Math.round((s.firstPlace / validRows) * 1000) / 10 : 0,
-            count: s.count,
-          }))
-          .sort((a, b) => {
-            if (a.avgRank == null && b.avgRank == null) return 0;
-            if (a.avgRank == null) return 1;
-            if (b.avgRank == null) return -1;
-            return a.avgRank - b.avgRank;
-          });
-        return {
-          id: field.id,
-          label: field.label,
-          type: field.type,
-          responseCount: validRows,
-          rankings,
-        };
-      }
-
-      return {
-        id: field.id,
-        label: field.label,
-        type: field.type,
-        responseCount: answers.length,
-      };
-    });
+  const questions = accumulator.finish();
 
   return {
     progress:
@@ -1033,5 +910,15 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
       .map(([tag, count]) => ({ tag, count }))
       .sort((a, b) => b.count - a.count),
     questions,
+    questionCount: fieldDefs.filter((field) => !["hidden", "statement"].includes(field.type))
+      .length,
+    answerSample: {
+      rows: processedRows,
+      totalRows,
+      limit: rowLimit,
+      sampled: processedRows < totalRows,
+      appliesTo: ["questions", "tags"],
+    },
+    ...(tagsTruncated ? { tagsTruncated: true } : {}),
   };
 }

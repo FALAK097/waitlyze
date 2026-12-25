@@ -27,6 +27,8 @@ const operators = [
 const basicActions = [
   { id: "show_field", label: "Show a follow-up question" },
   { id: "hide_field", label: "Hide a question" },
+  { id: "require_field", label: "Require an answer" },
+  { id: "optional_field", label: "Make an answer optional" },
   { id: "route_ending", label: "Send to an ending" },
 ];
 const advancedActions = [
@@ -96,6 +98,86 @@ function defaultCondition(source) {
       source.type === "consent" ? "is_checked" : source.options?.length ? "equals" : "is_not_empty",
     value: source.options?.[0] || "",
   };
+}
+
+function ConditionGroupEditor({ group, fields, sources, onChange, depth = 0 }) {
+  const fresh = () =>
+    defaultCondition(fields.find((f) => f.id === sources[0]?.id) || { id: sources[0]?.id });
+  return (
+    <fieldset className="grid min-w-0 gap-3 rounded-lg border border-product-border-subtle p-3">
+      <legend className="px-1 text-caption">{depth ? "Condition group" : "Conditions"}</legend>
+      <SelectField
+        label="Match"
+        value={group.match}
+        options={[
+          { id: "all", label: "All (AND)" },
+          { id: "any", label: "Any (OR)" },
+        ]}
+        onChange={(match) => onChange({ ...group, match })}
+      />
+      {group.children.map((child, index) => (
+        <div className="grid min-w-0 gap-2" key={index}>
+          {child.children ? (
+            <ConditionGroupEditor
+              group={child}
+              depth={depth + 1}
+              fields={fields}
+              sources={sources}
+              onChange={(value) =>
+                onChange({ ...group, children: group.children.with(index, value) })
+              }
+            />
+          ) : (
+            <ConditionFields
+              labelPrefix="Question"
+              condition={child}
+              fields={fields}
+              sources={sources}
+              onChange={(patch) =>
+                onChange({ ...group, children: group.children.with(index, { ...child, ...patch }) })
+              }
+            />
+          )}
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            disabled={group.children.length === 1}
+            onClick={() => onChange({ ...group, children: group.children.toSpliced(index, 1) })}
+          >
+            Remove condition
+          </Button>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          disabled={group.children.length >= 8}
+          onClick={() => onChange({ ...group, children: [...group.children, fresh()] })}
+        >
+          Add condition
+        </Button>
+        {depth < 3 && (
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            disabled={group.children.length >= 8}
+            onClick={() =>
+              onChange({
+                ...group,
+                children: [...group.children, { match: "any", children: [fresh()] }],
+              })
+            }
+          >
+            Add group
+          </Button>
+        )}
+      </div>
+    </fieldset>
+  );
 }
 
 function ConditionFields({ labelPrefix, condition, fields, sources, onChange }) {
@@ -293,7 +375,9 @@ export function LogicRulesEditor({
     setEditing(id);
   }
   function changeAction(rule, action) {
-    const targetId = ["show_field", "hide_field"].includes(action)
+    const targetId = ["show_field", "hide_field", "require_field", "optional_field"].includes(
+      action,
+    )
       ? questions.find((f) => f.id !== rule.fieldId)?.id || ""
       : action === "route_ending"
         ? endingScreens[0]?.id || ""
@@ -442,92 +526,121 @@ export function LogicRulesEditor({
             )}
             {open && (
               <div className="grid gap-3 border-t border-product-border-subtle pt-3">
-                <ConditionFields
-                  labelPrefix="When someone answers"
-                  condition={rule}
-                  fields={fields}
-                  sources={
-                    rule.action === "add_points" && rule.fieldId !== SCORE_SOURCE_ID
-                      ? baseSources
-                      : sources
-                  }
-                  onChange={(update) =>
-                    patch(rule.id, {
-                      ...update,
-                      ...(update.fieldId && rule.targetId === update.fieldId
-                        ? { targetId: questions.find((q) => q.id !== update.fieldId)?.id || "" }
-                        : {}),
-                    })
-                  }
-                />
-                {extraConditions.length > 0 && (
-                  <SelectField
-                    label="Match"
-                    value={rule.match === "any" ? "any" : "all"}
-                    options={[
-                      { id: "all", label: "All conditions (AND)" },
-                      { id: "any", label: "Any condition (OR)" },
-                    ]}
-                    onChange={(match) => patch(rule.id, { match })}
+                {rule.conditionGroup ? (
+                  <ConditionGroupEditor
+                    group={rule.conditionGroup}
+                    fields={fields}
+                    sources={rule.action === "add_points" ? baseSources : sources}
+                    onChange={(conditionGroup) => patch(rule.id, { conditionGroup })}
                   />
-                )}
-                {extraConditions.map((condition, condIdx) => (
-                  <div
-                    key={`${rule.id}-cond-${condIdx}`}
-                    className="grid gap-3 rounded-lg bg-product-bg-inset/50 p-3"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-micro font-semibold text-product-text-secondary">
-                        {rule.match === "any" ? "Or" : "And"} · Condition {condIdx + 2}
-                      </span>
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="ghost"
-                        onClick={() => {
-                          const next = extraConditions.toSpliced(condIdx, 1);
-                          patch(rule.id, { conditions: next.length ? next : undefined });
-                        }}
-                      >
-                        Remove
-                      </Button>
-                    </div>
+                ) : (
+                  <>
                     <ConditionFields
-                      labelPrefix="Question or URL param"
-                      condition={condition}
+                      labelPrefix="When someone answers"
+                      condition={rule}
                       fields={fields}
                       sources={
-                        rule.action === "add_points" && condition.fieldId !== SCORE_SOURCE_ID
+                        rule.action === "add_points" && rule.fieldId !== SCORE_SOURCE_ID
                           ? baseSources
                           : sources
                       }
                       onChange={(update) =>
                         patch(rule.id, {
-                          conditions: extraConditions.with(condIdx, { ...condition, ...update }),
+                          ...update,
+                          ...(update.fieldId && rule.targetId === update.fieldId
+                            ? { targetId: questions.find((q) => q.id !== update.fieldId)?.id || "" }
+                            : {}),
                         })
                       }
                     />
-                  </div>
-                ))}
-                {extraConditions.length < 5 && baseSources.length > 0 && (
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    onClick={() => {
-                      const fallbackSource = fields.find(
-                        (f) => f.id === (baseSources[1]?.id || baseSources[0]?.id),
-                      ) ||
-                        questions[0] || { id: baseSources[0].id };
-                      patch(rule.id, {
-                        match: rule.match || "all",
-                        conditions: [...extraConditions, defaultCondition(fallbackSource)],
-                      });
-                    }}
-                  >
-                    <HugeiconsIcon icon={Add01Icon} className="size-3.5" />
-                    Add condition
-                  </Button>
+                    {extraConditions.length > 0 && (
+                      <SelectField
+                        label="Match"
+                        value={rule.match === "any" ? "any" : "all"}
+                        options={[
+                          { id: "all", label: "All conditions (AND)" },
+                          { id: "any", label: "Any condition (OR)" },
+                        ]}
+                        onChange={(match) => patch(rule.id, { match })}
+                      />
+                    )}
+                    {extraConditions.map((condition, condIdx) => (
+                      <div
+                        key={`${rule.id}-cond-${condIdx}`}
+                        className="grid gap-3 rounded-lg bg-product-bg-inset/50 p-3"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-micro font-semibold text-product-text-secondary">
+                            {rule.match === "any" ? "Or" : "And"} · Condition {condIdx + 2}
+                          </span>
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="ghost"
+                            onClick={() => {
+                              const next = extraConditions.toSpliced(condIdx, 1);
+                              patch(rule.id, { conditions: next.length ? next : undefined });
+                            }}
+                          >
+                            Remove
+                          </Button>
+                        </div>
+                        <ConditionFields
+                          labelPrefix="Question or URL param"
+                          condition={condition}
+                          fields={fields}
+                          sources={
+                            rule.action === "add_points" && condition.fieldId !== SCORE_SOURCE_ID
+                              ? baseSources
+                              : sources
+                          }
+                          onChange={(update) =>
+                            patch(rule.id, {
+                              conditions: extraConditions.with(condIdx, {
+                                ...condition,
+                                ...update,
+                              }),
+                            })
+                          }
+                        />
+                      </div>
+                    ))}
+                    {extraConditions.length < 5 && baseSources.length > 0 && (
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() => {
+                          const fallbackSource = fields.find(
+                            (f) => f.id === (baseSources[1]?.id || baseSources[0]?.id),
+                          ) ||
+                            questions[0] || { id: baseSources[0].id };
+                          patch(rule.id, {
+                            match: rule.match || "all",
+                            conditions: [...extraConditions, defaultCondition(fallbackSource)],
+                          });
+                        }}
+                      >
+                        <HugeiconsIcon icon={Add01Icon} className="size-3.5" />
+                        Add condition
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={() =>
+                        patch(rule.id, {
+                          conditionGroup: {
+                            match: rule.match || "all",
+                            children: ruleConditions(rule),
+                          },
+                        })
+                      }
+                    >
+                      Group conditions
+                    </Button>
+                  </>
                 )}
                 {!advanced && (
                   <SelectField
@@ -539,13 +652,15 @@ export function LogicRulesEditor({
                     onChange={(action) => changeAction(rule, action)}
                   />
                 )}
-                {["show_field", "hide_field"].includes(rule.action) && (
+                {["show_field", "hide_field", "require_field", "optional_field"].includes(
+                  rule.action,
+                ) && (
                   <>
                     <SelectField
                       label="This question"
                       value={rule.targetId}
                       options={questions
-                        .filter((f) => f.id !== rule.fieldId)
+                        .filter((f) => !ruleConditions(rule).some((c) => c.fieldId === f.id))
                         .map((f) => ({ id: f.id, label: f.label || "Untitled question" }))}
                       onChange={(targetId) => patch(rule.id, { targetId })}
                     />

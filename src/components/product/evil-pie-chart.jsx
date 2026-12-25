@@ -56,7 +56,7 @@ function PieLabel({ cx, cy, midAngle, outerRadius, payload }) {
   const ey = cy + end * sin;
   const right = cos >= 0;
   return (
-    <g pointerEvents="none">
+    <g pointerEvents="none" className="analytics-pie-label">
       <polyline
         points={`${sx},${sy} ${mx},${my} ${ex},${ey}`}
         fill="none"
@@ -100,8 +100,8 @@ export function EvilPieChart({ rows, metric = "visitors" }) {
     );
 
   return (
-    <div className="grid h-full place-items-center px-2.5 py-1.5">
-      <div className="relative h-full w-full max-w-95 [&_.recharts-surface]:pointer-events-auto [&_[data-chart]]:h-full [&_[data-chart]]:w-full">
+    <div className="analytics-pie grid h-full place-items-center gap-1 px-2.5 py-1.5">
+      <div className="relative h-full min-h-0 w-full max-w-95 [&_.recharts-surface]:pointer-events-auto [&_[data-chart]]:h-full [&_[data-chart]]:w-full">
         <ChartContainer config={{}} className="aspect-auto h-full w-full">
           <PieChart accessibilityLayer margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
             <Tooltip content={<ChannelTooltip />} cursor={false} />
@@ -145,6 +145,22 @@ export function EvilPieChart({ rows, metric = "visitors" }) {
           </div>
         )}
       </div>
+      <ul
+        className="analytics-pie-legend w-full grid-cols-2 gap-x-3 gap-y-1 text-micro"
+        aria-label="Acquisition channels"
+      >
+        {data.map((row) => (
+          <li key={row.label} className="flex min-w-0 items-start gap-1.5">
+            <i
+              className="mt-1 size-2 shrink-0 rounded-full bg-(--channel-color)"
+              style={{ "--channel-color": row.fill }}
+              aria-hidden="true"
+            />
+            <span className="min-w-0 flex-1 wrap-anywhere">{row.label}</span>
+            <span className="shrink-0 tabular-nums">{number.format(row.value)}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

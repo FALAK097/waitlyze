@@ -11,6 +11,7 @@ import {
   DraftControls,
   requestResponse,
   clearLocal,
+  LocalDraftRecovery,
 } from "@/components/forms/private-response";
 import { RichFieldInput } from "@/components/forms/rich-field-inputs";
 import { useFormVisit } from "@/components/forms/use-form-visit";
@@ -32,6 +33,7 @@ import {
 } from "@/lib/campaigns/form-rules.mjs";
 import { describeRule } from "@/lib/campaigns/logic-review.mjs";
 import { recallText } from "@/lib/forms/answer-recall.mjs";
+import { questionDefaults } from "@/lib/forms/defaults.mjs";
 import { focusField } from "@/lib/forms/focus-field.js";
 import { orderFieldOptions } from "@/lib/forms/option-order.mjs";
 import { cn } from "@/lib/utils";
@@ -502,11 +504,17 @@ function SignupFormInner({
   const [email, setEmail] = useState(initialDraft?.email || "");
   const [phone, setPhone] = useState(initialDraft?.phone || "");
   const [marketingConsent, setMarketingConsent] = useState(false);
-  const [answers, setAnswers] = useState(initialDraft?.answers || {});
+  const [storedAnswers, setAnswers] = useState(initialDraft?.answers || {});
+  const answers = useMemo(
+    () => questionDefaults(formConfig, storedAnswers),
+    [formConfig, storedAnswers],
+  );
   const [step, setStep] = useState(initialDraft?.step ?? 0);
   const pendingSave = useRef(null);
   const [resetKey, setResetKey] = useState(0);
   const [hydratedDraft, setHydratedDraft] = useState(false);
+  const [staleLocalDraft, setStaleLocalDraft] = useState(null);
+  const staleDraftRef = useRef(false);
 
   const submissionPolicy = formConfig.submissionPolicy || "unique_email";
   const collectEmail = submissionPolicy !== "anonymous" && formConfig.collectEmail !== false;
@@ -557,6 +565,12 @@ function SignupFormInner({
         const parsed = JSON.parse(raw);
         if (parsed?.updatedAt < Date.now() - 604800000) clearLocal(waitListId);
         else if (parsed && typeof parsed === "object") {
+          if (kind === "FORM" && Number.isInteger(revision) && parsed.revision !== revision) {
+            staleDraftRef.current = true;
+            setStaleLocalDraft(parsed);
+            setHydratedDraft(false);
+            return;
+          }
           if (Number.isInteger(parsed.step) && parsed.step >= 0) setStep(parsed.step);
           if (parsed.answers && typeof parsed.answers === "object")
             restoredAnswers = parsed.answers;
@@ -579,6 +593,8 @@ function SignupFormInner({
     for (const field of customFields) {
       if (
         field.type === "consent" ||
+        field.type === "signature" ||
+        field.type === "matrix" ||
         field.type === "file" ||
         field.type === "statement" ||
         field.type === "hidden"
@@ -618,7 +634,7 @@ function SignupFormInner({
     if (restoredPhone) setPhone(restoredPhone);
     if (restoredConsent) setMarketingConsent(restoredConsent);
     setHydratedDraft(true);
-  }, [preview, waitListId, searchParams, customFields, initialDraft]);
+  }, [preview, waitListId, searchParams, customFields, initialDraft, revision, kind]);
 
   const logic = useMemo(
     () => evaluateFormLogic(formConfig, answers, hiddenFieldsMap),
@@ -633,19 +649,16 @@ function SignupFormInner({
   );
 
   const displayText = (text, targetId, systemOverride) =>
-    recallText(
-      text,
-      formConfig,
-      answers,
-      hiddenFieldsMap,
-      logic.hiddenFieldIds,
-      targetId,
-      systemOverride ?? { score: logic.bonusPoints },
-    );
+    recallText(text, formConfig, answers, hiddenFieldsMap, logic.hiddenFieldIds, targetId, {
+      score: logic.bonusPoints,
+      calculations: logic.calculations.values,
+      ...systemOverride,
+    });
   const displayFields = visibleCustomFields.map((field) => {
     const ordered = orderFieldOptions(field, preview ? "" : optionSeed);
     return {
       ...ordered,
+      required: logic.requiredOverrides.get(ordered.id) ?? ordered.required,
       label: displayText(ordered.label, ordered.id) || "Question",
       description: ordered.description ? displayText(ordered.description, ordered.id) : "",
     };
@@ -691,13 +704,35 @@ function SignupFormInner({
   });
 
   useEffect(() => {
-    if (!hydratedDraft || busy || result || compact || typeof window === "undefined")
+    if (
+      !hydratedDraft ||
+      staleDraftRef.current ||
+      busy ||
+      result ||
+      compact ||
+      typeof window === "undefined"
+    )
       return undefined;
     const draftKey = `waitlyze:draft:${waitListId}`;
     try {
       localStorage.setItem(
         draftKey,
-        JSON.stringify({ step, answers, email, phone, marketingConsent, updatedAt: Date.now() }),
+        JSON.stringify({
+          revision,
+          step,
+          answers,
+          email,
+          phone,
+          marketingConsent,
+          updatedAt: Date.now(),
+          fields: customFields.map(({ id, label, type, group, matrixRows }) => ({
+            id,
+            label,
+            type,
+            group,
+            matrixRows,
+          })),
+        }),
       );
     } catch {
       // Ignore quota errors
@@ -742,6 +777,8 @@ function SignupFormInner({
     };
   }, [
     session,
+    revision,
+    customFields,
     step,
     hydratedDraft,
     busy,
@@ -952,6 +989,7 @@ function SignupFormInner({
       const summary = data.signUp ?? {};
       const matchedEnding = summary.endingScreen || null;
       const submittedScore = {
+        ...(returning ? { calculations: summary.calculations || {} } : {}),
         score:
           typeof summary.qualificationScore === "number"
             ? summary.qualificationScore
@@ -1159,6 +1197,17 @@ function SignupFormInner({
     <TurnstileWidget siteKey={turnstileSiteKeyResolved} onToken={setTurnstileToken} />
   ) : null;
 
+  if (staleLocalDraft)
+    return (
+      <LocalDraftRecovery
+        draft={staleLocalDraft}
+        onRestart={() => {
+          clearLocal(waitListId);
+          location.reload();
+        }}
+      />
+    );
+
   const draftControls =
     kind === "FORM" && !preview && !compact && formConfig.enablePartialSubmissions ? (
       <DraftControls
@@ -1211,6 +1260,7 @@ function SignupFormInner({
         {correctionLink}
         <ConversationalForm
           pageHeading={pageHeading}
+          preview={preview}
           onReach={reach}
           onActiveStep={setActiveStep}
           initialStep={step}
@@ -1351,6 +1401,7 @@ function SignupFormInner({
                 onChange={(val) => setAnswer(field.id, val)}
                 error={fieldError.id === field.id ? fieldError.message : undefined}
                 waitListId={waitListId}
+                preview={preview}
                 brand={brand}
                 controlClass={control}
               />

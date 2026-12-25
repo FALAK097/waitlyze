@@ -368,10 +368,21 @@ export function FormInsightsPanel({
     );
   return (
     <div className="grid min-w-0 gap-6">
+      {insights.answerSample?.sampled && (
+        <p
+          role="status"
+          className="rounded-lg border border-product-border-subtle p-3 text-sm text-product-text-secondary"
+        >
+          Answer breakdowns use the latest {insights.answerSample.rows.toLocaleString()} of{" "}
+          {insights.answerSample.totalRows.toLocaleString()} saved responses. Overall totals include
+          all eligible responses.
+        </p>
+      )}
+
       <Metrics
         items={[
           ["Visible responses", progress?.visible ?? funnel.completed ?? 0],
-          ["Questions", questions.length],
+          ["Questions", insights.questionCount ?? questions.length],
           ["Qualified", funnel.qualified || 0],
           ["Not qualified", funnel.disqualified || 0],
         ]}
@@ -382,9 +393,6 @@ export function FormInsightsPanel({
             <h3 id="answer-breakdowns" className="text-sm font-medium">
               Answer breakdowns
             </h3>
-            <p className="text-caption text-product-text-secondary">
-              Based on up to 2,500 visible responses.
-            </p>
           </div>
           {questions.length > 1 && (
             <ChoiceSelect

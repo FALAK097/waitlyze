@@ -10,6 +10,7 @@ const DESTRUCTIVE_TOOL_OVERRIDES = new Set([
 ]);
 
 const OPEN_WORLD_TOOLS = new Set([
+  "waitlyze_upload_brand_image",
   "waitlyze_manage_workspace_member",
   "waitlyze_manage_workspace_email_integration",
   "waitlyze_publish_waitlist",

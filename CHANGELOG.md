@@ -1,3 +1,26 @@
+## v1.7.0 · Dec 25, 2026
+
+### Richer forms, safer authoring
+
+Collect more precise answers, build connected logic and calculations, and make dependable edits through the builder and AI clients.
+
+#### Features
+
+- **Signature questions.** Collect a drawn or typed signature with a full name, inspect it in response details and include it in individual response PDFs.
+- **Useful question defaults.** Start supported questions with editable defaults while preserving saved answers and values supplied by form links.
+- **Complete API CSV exports.** Download custom answers and calculated values alongside subscriber details, including readable matrix responses.
+- **More capable form logic.** Combine nested AND/OR conditions, require answers conditionally, create named numeric or text calculations, and build matrix questions with validated choices.
+- **More precise questions.** Add separate email questions, limit checkbox selections and uploads, and configure specific date boundaries and exclusions.
+- **Safer AI editing.** Discover supported properties and templates, preview targeted edits, recover from revision conflicts, and clone or import private drafts through MCP.
+- **Larger answer datasets.** Analyze up to 50,000 recent saved responses, with a clear sampling notice for larger sets and exact overall totals.
+- **Complete response exports and reviews.** Filter responses across dashboards, REST and MCP using the same criteria, assign reviews and share decisions across views, and download historical linked answers and repeating-group CSV data.
+
+#### Fixes
+
+- **Saved answers stay recoverable.** If a form changes before a draft is resumed, saved answers remain available with clear recovery guidance. Older published forms keep working with compatible fields.
+- **Clearer insights on smaller screens.** Chart legends stay readable on narrow screens, mobile maps use less vertical space, and response drawers and filters fit the full width.
+- **Consistent response history.** Review decisions no longer include private notes in webhooks, cancelled corrections revoke access and release capacity, and exports keep a stable row order.
+
 ## v1.6.0 · Dec 19, 2026
 
 ### Better forms, clearer insights

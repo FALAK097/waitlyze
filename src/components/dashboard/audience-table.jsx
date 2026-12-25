@@ -348,11 +348,11 @@ export function AudienceTable({
     void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.analytics(waitlist.id) });
   }
 
-  async function exportCsv(groups = false) {
+  async function exportCsv(layout = "wide") {
     setExporting(true);
     try {
       const params = new URLSearchParams({
-        ...(groups === true ? { rows: "groups" } : {}),
+        ...(["groups", "answers"].includes(layout) ? { rows: layout } : {}),
         status,
         sort,
         delivery: deliveryFilter,
@@ -364,20 +364,22 @@ export function AudienceTable({
         `/api/wait-lists/${encodeURIComponent(waitlist.id)}/subscribers?${params}`,
         { method: "POST" },
       );
-      if (!response.ok) throw new Error("Unable to export signups.");
+      if (!response.ok) {
+        const error = await response.json().catch(() => null);
+        throw new Error(error?.error || "Unable to export responses.");
+      }
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download =
-        groups === true
-          ? "entries.csv"
-          : `${waitlist.name || "project"}-${isForm ? "responses" : "signups"}.csv`;
+      anchor.download = ["groups", "answers"].includes(layout)
+        ? `${waitlist.name || "form"}-${layout}.csv`
+        : `${waitlist.name || "project"}-${isForm ? "responses" : "signups"}.csv`;
       anchor.click();
       URL.revokeObjectURL(url);
       setSheet(null);
-    } catch {
-      toast.error("The export could not be created. Try again.");
+    } catch (error) {
+      toast.error(error.message || "The export could not be created. Try again.");
     } finally {
       setExporting(false);
     }
@@ -700,7 +702,7 @@ export function AudienceTable({
                       : null;
                     return (
                       <span className="truncate" key={field.id}>
-                        {field.label} · {formatCellPreview(answer?.value)}
+                        {answer?.label || field.label} · {formatCellPreview(answer?.value)}
                       </span>
                     );
                   })}
@@ -893,10 +895,10 @@ export function AudienceTable({
           meta: { className: "hidden max-w-48 px-4 py-3 md:table-cell" },
           cell: ({ row }) => {
             const list = Array.isArray(row.original.customFields) ? row.original.customFields : [];
-            const match = list.find(
-              (item) => String(item?.id || "").toLowerCase() === fieldDef.id.toLowerCase(),
-            );
-            const text = formatCellPreview(match?.value);
+            const match = list.find((item) => item?.id === fieldDef.id);
+            const value = formatCellPreview(match?.value);
+            const text =
+              match?.label && match.label !== fieldDef.label ? `${match.label}: ${value}` : value;
             return (
               <span
                 className="block max-w-44 truncate text-sm text-product-text-primary"
@@ -1480,7 +1482,7 @@ export function AudienceTable({
               }
             }}
           >
-            <SheetContent className="min-w-0 overflow-x-hidden overflow-y-auto">
+            <SheetContent className="min-w-0 overflow-x-hidden overflow-y-auto data-[side=right]:max-sm:w-full">
               {sheet?.type === "profile" && profile && (
                 <>
                   <SheetHeader>
@@ -1736,11 +1738,20 @@ export function AudienceTable({
                         Clear
                       </Button>
                     </div>
+                    {isForm && (
+                      <Button
+                        variant="outline"
+                        disabled={exporting}
+                        onClick={() => exportCsv("answers")}
+                      >
+                        Download answer history
+                      </Button>
+                    )}
                     {isForm && formFieldDefs.some((f) => f.type === "group") && (
                       <Button
                         variant="outline"
                         disabled={exporting}
-                        onClick={() => exportCsv(true)}
+                        onClick={() => exportCsv("groups")}
                       >
                         Download group entries
                       </Button>

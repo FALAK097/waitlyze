@@ -21,6 +21,7 @@ import { InputValidationError } from "@/lib/observability/input-validation-error
 import prisma from "@/lib/prisma.js";
 import { PRODUCT_VERSION } from "@/lib/product-version.mjs";
 import { consumePublicBudget } from "@/lib/security/public-rate-limit.mjs";
+import { WEBHOOK_EVENT_TYPES } from "@/lib/webhooks/delivery.mjs";
 import { AUDIT_ACTIONS, recordAuditEvent } from "@/lib/workspaces/audit.mjs";
 import {
   hashInvitationToken,
@@ -67,12 +68,16 @@ export function registerWorkspaceMcpTools(server, authContext) {
           "waitlyze://waitlists/{waitlistId}/automations",
           "waitlyze://workspaces/{workspaceId}",
         ],
-        webhookEvents: [
-          "signup.created",
-          "signup.verified",
-          "referral.completed",
-          "reward.unlocked",
-        ],
+        authoring: {
+          schemaTool: "waitlyze_get_authoring_schema",
+          templatesTool: "waitlyze_list_templates",
+          editTool: "waitlyze_edit_project",
+          logicPreviewTool: "waitlyze_preview_form_logic",
+          cloneTool: "waitlyze_clone_project",
+          dryRunByDefault: true,
+          requiresRevision: true,
+        },
+        webhookEvents: [...WEBHOOK_EVENT_TYPES],
       })),
   );
 

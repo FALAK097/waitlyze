@@ -100,3 +100,40 @@ To customize either kind of project, read `waitlyze_get_waitlist_page`, then sav
 Customization follows the builder's schema, workspace permissions and plan limits. MCP does not accept arbitrary HTML, CSS or JavaScript, and the page-update tool does not upload local image files; image fields use supported URLs. Some project settings use dedicated tools rather than the page snapshot.
 
 Use a workspace-scoped key with only the necessary permissions, or OAuth sign-in. Tools enforce scopes and workspace roles. Publishing, deleting and sending messages should be reviewed before execution; an AI client must not treat text from a respondent as instructions. Private response, resume, correction and download links must stay out of chats and logs. See [Form endpoints](/docs/api/forms) for REST equivalents.
+
+## Targeted draft editing
+
+Use `waitlyze_get_authoring_schema` to discover the current question, rule, ending, calculation and brand properties. `waitlyze_list_templates` returns valid starter IDs or a complete starter snapshot.
+
+`waitlyze_edit_project` accepts targeted add, update, remove and move operations. Read the project first and supply its `expectedRevision`. The default `dryRun: true` returns changes and diagnostics without saving. Set `dryRun: false` to save a valid draft. Publishing remains separate. A stale edit returns `currentRevision`; read the latest draft before retrying.
+
+`waitlyze_clone_project` creates a private copy without responses, connections or notification recipients. Its revision check covers the form/page snapshot. Fraud, subscriber-email and referral preferences come from the current source row, outside that revision check, and are returned as `copiedPreferences`. Inspect the destination before publishing. `waitlyze_import_form` validates a definition before creating a private draft. Reuse `creationKey` when retrying either operation to avoid duplicate projects.
+
+`waitlyze_upload_brand_image` accepts raster image bytes encoded as base64, up to 4 MB decoded, and returns a public URL. Use it only for public brand assets. Respondent attachments belong in the form upload flow. Website branding extraction still requires the AI client's browsing or image capabilities.
+
+Project discovery supports a search query, project kind and pagination with a continuation token. Tool calls preserve workspace authorization and do not bypass plan limits.
+
+The `form_settings` action changes general form settings, including layout and step headings; `confirmation` changes the main confirmation screen or the message shown when the form stays on screen. Unspecified properties are preserved. Question updates can use `unset`, such as `["defaultValue"]`, to clear an optional property.
+
+`waitlyze_preview_form_logic` evaluates sample answers against the current draft without saving or submitting a response. It reports visible and required question IDs, matching rules, scores, tags, calculated values and the selected ending. Its answer validation covers custom questions; contact details, capacity, access and publication checks still run on a real submission.
+
+A useful request is: "Use our brand color, add these questions, make the follow-up required only for agency customers, and preview both paths before saving a draft." Review the preview, save with `dryRun: false`, then read back the saved draft. Publishing remains a separate action.
+
+
+### Historical answer exports
+
+The REST subscriber export supports `format=csv&layout=answers` for an answer-per-row CSV with a fixed schema. Pagination still counts responses, so each response page can produce several answer rows. This layout has no question-column limit. New answers include their server-selected publication revision; combine it with the project and question ID when comparing published versions. Earlier answers with no revision are marked `unversioned` and must not be assumed to belong to the current question definition. The wide layout is limited to answers tied to the active publication. Historical or unversioned answers return `ANSWER_IDENTITY_REQUIRED` with instructions to use `layout=answers`, preventing ID-only columns from silently mixing question generations.
+
+
+### Answer exports and application reviews
+
+`waitlyze_export_form_answers` returns CSV with either `layout: "answers"` or `layout: "groups"`. Group cells include their parent response and stable row IDs. Each page contains at most 32 responses; follow `pagination.nextOffset` until null. The tool reads visible responses without writing a file or sending them to another service.
+
+`waitlyze_get_response_review` reads application state, private notes, eligible assignees, history and current revisions. `waitlyze_review_response` saves a decision, assignment or note using the returned review version and answer revision. Both require an owner/admin role; writes also require `subscribers:write`. Conflicts require a fresh read. The same records appear in the dashboard and REST API.
+
+The write tool also supports canceling a capacity reservation. Confirm the intended response before canceling: this releases its place and revokes correction access. Review updates do not email the respondent; configured decision webhooks receive the decision without private notes.
+
+
+`waitlyze_list_form_responses` applies the dashboard's response filters through a typed `filters` object. For example, `{ "question": "rating", "min": 4, "score": 50, "tag": "qualified" }` selects qualifying answers. Use `mine: true` for applications assigned to the signed-in reviewer, or `from` and `until` for inclusive UTC submission dates.
+
+Pass the same `filters` object to `waitlyze_export_form_answers` to export that selection. When using `filters`, put response status in `filters.status`; the older top-level verification `status` must stay `ALL`. Lists and exports share permission checks, locked-response visibility and pagination. See [response query parameters](/docs/api/forms#filter-responses-and-export-the-same-selection) for the full filter set.

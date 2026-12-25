@@ -757,7 +757,9 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
                   <div
                     className={cn(
                       PANEL_BODY,
-                      `h-auto max-h-none min-h-95 has-[data-analytics-map]:min-h-0`,
+                      audienceView === "map"
+                        ? "h-auto max-h-none overflow-visible"
+                        : "h-auto max-h-none min-h-95",
                     )}
                   >
                     {audienceView === "map" ? (

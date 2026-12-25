@@ -1219,3 +1219,20 @@ body {
   --color-analytics-blue-soft: #e2eaf3;
   --color-analytics-blue-ink: #35577d;
 }
+
+.analytics-pie {
+  grid-template-rows: minmax(0, 1fr) auto;
+  container-type: inline-size;
+  container-name: analytics-pie;
+}
+.analytics-pie-legend {
+  display: none;
+}
+@container analytics-pie (max-width: 380px) {
+  .analytics-pie-label {
+    display: none;
+  }
+  .analytics-pie-legend {
+    display: grid;
+  }
+}

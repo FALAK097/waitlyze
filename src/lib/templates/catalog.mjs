@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isSafePattern } from "../forms/field-validation.mjs";
+import { isSafePattern, isValidDateOnly } from "../forms/field-validation.mjs";
 import { FORM_STARTERS } from "./form-starters.mjs";
 import { TEMPLATE_IDS } from "./gallery.mjs";
 
@@ -281,7 +281,7 @@ const bodyPx = z.preprocess(
     typeof value === "string" ? ({ small: 14, medium: 16, large: 18 }[value] ?? value) : value,
   z.number().min(12).max(160).default(16),
 );
-const customFieldSchema = z.strictObject({
+export const customFieldSchema = z.strictObject({
   id: z
     .string()
     .min(1)
@@ -295,6 +295,8 @@ const customFieldSchema = z.strictObject({
     "number",
     "select",
     "multiselect",
+    "matrix",
+    "signature",
     "checkbox",
     "consent",
     "rating",
@@ -307,6 +309,7 @@ const customFieldSchema = z.strictObject({
     "group",
     "address",
     "url",
+    "email",
     "phone",
     "file",
     "hidden",
@@ -314,7 +317,21 @@ const customFieldSchema = z.strictObject({
   ]),
   required: z.boolean().default(false),
   placeholder: text(140).default(""),
+  defaultValue: z
+    .union([
+      z.string().max(10000),
+      z.number().finite(),
+      z.boolean(),
+      z.array(z.string().max(100)).max(40),
+    ])
+    .optional(),
   options: z.array(text(100)).max(40).default([]),
+  matrixRows: z
+    .array(z.strictObject({ id: z.string().regex(/^[a-z0-9-]{1,40}$/i), label: text(140) }))
+    .min(1)
+    .max(20)
+    .optional(),
+  matrixMultiple: z.boolean().optional(),
   allowOther: z.boolean().optional(),
   otherLabel: text(40).optional(),
   randomizeOptions: z.boolean().optional(),
@@ -362,6 +379,22 @@ const customFieldSchema = z.strictObject({
     .optional(),
   // Date and date range: limit picks to today or earlier / later.
   maxFiles: z.number().int().min(1).max(10).optional(),
+  minFiles: z.number().int().min(0).max(10).optional(),
+  minSelections: z.number().int().min(0).max(40).optional(),
+  maxSelections: z.number().int().min(1).max(40).optional(),
+  minDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  maxDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  blockedWeekdays: z.array(z.number().int().min(0).max(6)).max(7).optional(),
+  blockedDates: z
+    .array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/))
+    .max(366)
+    .optional(),
   dateLimit: z.enum(["any", "past", "future"]).optional(),
   // Plain-language presets for length, range, format and allowed values.
   validation: z
@@ -408,7 +441,27 @@ const logicConditionSchema = z.strictObject({
   anyOf: z.array(z.string().max(200)).max(60).optional(),
 });
 
-const logicRuleSchema = z.strictObject({
+let conditionGroupSchema = z.strictObject({
+  match: z.enum(["all", "any"]),
+  children: z.array(logicConditionSchema).min(1).max(8),
+});
+for (let depth = 0; depth < 3; depth++)
+  conditionGroupSchema = z.strictObject({
+    match: z.enum(["all", "any"]),
+    children: z
+      .array(z.union([logicConditionSchema, conditionGroupSchema]))
+      .min(1)
+      .max(8),
+  });
+
+export const calculationSchema = z.strictObject({
+  id: z.string().regex(/^[a-z][a-z0-9-]{0,39}$/),
+  label: text(120),
+  type: z.enum(["number", "text"]).default("number"),
+  expression: z.string().min(1).max(1000),
+});
+
+export const logicRuleSchema = z.strictObject({
   id: z.string().min(1).max(40),
   fieldId: z.string().min(1).max(40),
   operator: logicOperatorEnum,
@@ -416,9 +469,12 @@ const logicRuleSchema = z.strictObject({
   anyOf: z.array(z.string().max(200)).max(60).optional(),
   match: z.enum(["all", "any"]).default("all"),
   conditions: z.array(logicConditionSchema).max(5).optional(),
+  conditionGroup: conditionGroupSchema.optional(),
   action: z.enum([
     "show_field",
     "hide_field",
+    "require_field",
+    "optional_field",
     "add_points",
     "add_tag",
     "route_ending",
@@ -449,7 +505,7 @@ const redirectUrl = z
   .refine((value) => !/[\u0000-\u0020]/.test(value), {
     message: "Redirect URLs can't contain spaces or control characters.",
   });
-const endingScreenSchema = z.strictObject({
+export const endingScreenSchema = z.strictObject({
   id: z.string().min(1).max(40),
   title: text(140),
   body: text(600).default(""),
@@ -544,6 +600,7 @@ export const templateFormSchema = z
     requirePhone: z.boolean().default(false),
     customFields: z.array(customFieldSchema).max(60).default([]),
     hiddenFields: z.array(hiddenFieldSchema).max(20).default([]),
+    calculations: z.array(calculationSchema).max(20).default([]),
     logicRules: z.array(logicRuleSchema).max(50).default([]),
     endingScreens: z.array(endingScreenSchema).max(10).default([]),
     lifecycle: formLifecycleSchema.prefault({}),
@@ -562,6 +619,66 @@ export const templateFormSchema = z
           path: ["customFields", index, "id"],
         });
       ids.add(field.id.toLowerCase());
+      if (field.defaultValue !== undefined) {
+        const value = field.defaultValue;
+        const valid =
+          field.type === "select"
+            ? typeof value === "string" && field.options.includes(value)
+            : field.type === "multiselect"
+              ? Array.isArray(value) &&
+                new Set(value).size === value.length &&
+                value.every((v) => field.options.includes(v))
+              : field.type === "checkbox"
+                ? typeof value === "boolean"
+                : ["number", "rating", "nps", "scale"].includes(field.type)
+                  ? typeof value === "number" &&
+                    Number.isFinite(value) &&
+                    (field.type === "number" ||
+                      (Number.isInteger(value) &&
+                        value >= (field.type === "nps" ? 0 : (field.min ?? 1)) &&
+                        value <= (field.type === "nps" ? 10 : (field.max ?? 5))))
+                  : ["text", "textarea", "email", "phone", "url"].includes(field.type) &&
+                    typeof value === "string";
+        if (!valid)
+          ctx.addIssue({
+            code: "custom",
+            message: "Choose a default answer supported by this question.",
+            path: ["customFields", index, "defaultValue"],
+          });
+      }
+
+      if (
+        field.type === "matrix" &&
+        (!field.matrixRows?.length ||
+          field.options.length < 2 ||
+          new Set(field.matrixRows.map((r) => r.id)).size !== field.matrixRows.length)
+      )
+        ctx.addIssue({
+          code: "custom",
+          message: "A matrix needs unique rows and at least two choices.",
+          path: ["customFields", index],
+        });
+      if (
+        (field.minSelections ?? 0) > (field.maxSelections ?? 40) ||
+        (field.minFiles ?? 0) > (field.maxFiles ?? 1)
+      )
+        ctx.addIssue({
+          code: "custom",
+          message: "The minimum cannot exceed the maximum.",
+          path: ["customFields", index],
+        });
+      if (
+        (field.minDate && !isValidDateOnly(field.minDate)) ||
+        (field.maxDate && !isValidDateOnly(field.maxDate)) ||
+        field.blockedDates?.some((date) => !isValidDateOnly(date)) ||
+        (field.minDate && field.maxDate && field.minDate > field.maxDate)
+      )
+        ctx.addIssue({
+          code: "custom",
+          message: "Check the allowed date range and unavailable dates.",
+          path: ["customFields", index],
+        });
+
       if (
         field.type === "group" &&
         (!field.group ||
@@ -673,7 +790,7 @@ const hostOf = (value) => {
     return "";
   }
 };
-const brandSchema = z.strictObject({
+export const brandSchema = z.strictObject({
   headingFont: fontFamily,
   bodyFont: fontFamily,
   pageBackground: hex,
@@ -693,7 +810,7 @@ const brandSchema = z.strictObject({
   headingSize: headingPx,
   bodySize: bodyPx,
 });
-const statusPageSchema = z.strictObject({
+export const statusPageSchema = z.strictObject({
   heading: text(120),
   body: text(500),
   pendingHeading: text(120),

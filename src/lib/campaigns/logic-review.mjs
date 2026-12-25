@@ -1,9 +1,22 @@
+import { calculateExpression } from "../forms/calculations.mjs";
 export const SCORE_SOURCE_ID = "$score";
 
 export const controlsVisibility = (rule) => ["show_field", "hide_field"].includes(rule.action);
 
+export function evaluateConditionGroup(group, matchLeaf) {
+  return group.match === "any"
+    ? group.children.some((child) =>
+        child.children ? evaluateConditionGroup(child, matchLeaf) : matchLeaf(child),
+      )
+    : group.children.every((child) =>
+        child.children ? evaluateConditionGroup(child, matchLeaf) : matchLeaf(child),
+      );
+}
+const groupLeaves = (group) =>
+  group.children.flatMap((child) => (child.children ? groupLeaves(child) : [child]));
 export function ruleConditions(rule) {
   if (!rule || typeof rule !== "object") return [];
+  if (rule.conditionGroup) return groupLeaves(rule.conditionGroup);
   const primary = {
     anyOf: rule.anyOf,
     fieldId: rule.fieldId,
@@ -56,13 +69,27 @@ export function describeRule(form, rule) {
   };
   const typeOf = (id) => form.customFields?.find((field) => field.id === id)?.type;
   const joiner = rule.match === "any" ? " or " : " and ";
-  const conditionText = ruleConditions(rule)
-    .map((condition) => describeCondition(label, condition, typeOf(condition.fieldId)))
-    .join(joiner);
+  const describeGroup = (group) =>
+    "(" +
+    group.children
+      .map((child) =>
+        child.children
+          ? describeGroup(child)
+          : describeCondition(label, child, typeOf(child.fieldId)),
+      )
+      .join(group.match === "any" ? " or " : " and ") +
+    ")";
+  const conditionText = rule.conditionGroup
+    ? describeGroup(rule.conditionGroup)
+    : ruleConditions(rule)
+        .map((condition) => describeCondition(label, condition, typeOf(condition.fieldId)))
+        .join(joiner);
   const ending = form.endingScreens?.find((item) => item.id === rule.targetId);
   const outcome = {
     show_field: `show ${label(rule.targetId)}`,
     hide_field: `hide ${label(rule.targetId)}`,
+    require_field: `require ${label(rule.targetId)}`,
+    optional_field: `make ${label(rule.targetId)} optional`,
     add_tag: `add tag ${rule.tag}`,
     add_points: `add ${rule.points} points`,
     route_ending: `finish at ${ending?.title || rule.targetId}`,
@@ -76,6 +103,7 @@ export function reviewLogic({
   hiddenFields = [],
   logicRules = [],
   endingScreens = [],
+  calculations = [],
 } = {}) {
   const sources = new Set([
     SCORE_SOURCE_ID,
@@ -108,6 +136,49 @@ export function reviewLogic({
     }
   }
   const issues = [];
+  const seenCalculations = new Set();
+  for (const item of calculations) {
+    try {
+      if (seenCalculations.has(item.id)) throw new Error("Calculated values need unique IDs.");
+      let hasReferences = false;
+      const sample = calculateExpression(
+        item.expression,
+        (key) => {
+          hasReferences = true;
+          if (
+            key.startsWith("calc.")
+              ? !seenCalculations.has(key.slice(5))
+              : !customFields.some(
+                  (f) =>
+                    f.id === key &&
+                    ![
+                      "file",
+                      "group",
+                      "address",
+                      "daterange",
+                      "matrix",
+                      "signature",
+                      "statement",
+                    ].includes(f.type),
+                ) && !hiddenFields.some((f) => f.id === key || f.paramName === key)
+          )
+            throw new Error("Use an existing answer or earlier calculated value.");
+          const source = key.startsWith("calc.")
+            ? calculations.find((c) => c.id === key.slice(5))
+            : customFields.find((f) => f.id === key);
+          return ["number", "rating", "scale", "nps"].includes(source?.type) ? 0 : "";
+        },
+        { validateOnly: true },
+      );
+      if (!hasReferences) calculateExpression(item.expression);
+      if (item.type === "number" && typeof sample !== "number")
+        throw new Error("This calculation must return a number.");
+      seenCalculations.add(item.id);
+    } catch (error) {
+      issues.push({ id: item.id, message: error.message, blocking: true });
+    }
+  }
+
   const routes = new Set();
   const conditions = new Map();
   function dependsOn(id, target, visited = new Set()) {
@@ -127,7 +198,16 @@ export function reviewLogic({
     if (ruleConds.some((c) => !sources.has(c.fieldId)))
       report("Select an existing question or URL parameter.");
     const visibility = controlsVisibility(rule);
+    if (
+      ["require_field", "optional_field"].includes(rule.action) &&
+      !customFields.some(
+        (field) =>
+          field.id === rule.targetId && !["hidden", "statement", "consent"].includes(field.type),
+      )
+    )
+      report("Select an answerable question for the requirement action.");
     const routing = rule.action === "route_ending";
+    if (ruleConds.length > 40) report("Use at most 40 conditions in a rule.");
     if (usesScoreSource(rule)) {
       if (rule.action === "add_points") {
         report("Score rules cannot depend on total score.");
@@ -180,7 +260,26 @@ export function reviewLogic({
               .toLowerCase(),
       ])
       .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+    const canonicalGroup = (group) => [
+      group.match,
+      group.children
+        .map((child) =>
+          child.children
+            ? canonicalGroup(child)
+            : [
+                child.fieldId,
+                child.operator,
+                child.operator === "equals" && child.anyOf?.length
+                  ? [...new Set(child.anyOf.map((v) => String(v).trim().toLowerCase()))].sort()
+                  : String(child.value ?? "")
+                      .trim()
+                      .toLowerCase(),
+              ],
+        )
+        .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
+    ];
     const key = JSON.stringify([
+      rule.conditionGroup ? canonicalGroup(rule.conditionGroup) : null,
       ruleConds.length > 1 && rule.match === "any" ? "any" : "all",
       serializedConds,
       routing ? null : rule.targetId,

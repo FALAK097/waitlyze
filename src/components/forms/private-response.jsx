@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -31,6 +31,102 @@ export function clearLocal(id) {
   } catch {
     /* Storage may be blocked in embeds. */
   }
+}
+
+function savedAnswerText(value, field) {
+  if (value == null || value === "") return "";
+  if (Array.isArray(value)) {
+    if (value[0]?.values)
+      return value
+        .map(
+          (row, index) =>
+            `${index + 1}. ` +
+            Object.entries(row.values || {})
+              .map(
+                ([id, answer]) =>
+                  `${field?.group?.columns?.find((column) => column.id === id)?.label || "Answer"}: ${String(answer)}`,
+              )
+              .join("; "),
+        )
+        .join("\n");
+    return value
+      .map((item) => (typeof item === "object" ? item?.name || "Attachment" : String(item)))
+      .join(", ");
+  }
+  if (typeof value === "object") {
+    if (typeof value.name === "string") return value.name;
+    return Object.entries(value)
+      .map(([id, answer]) => {
+        const row = field?.matrixRows?.find((row) => row.id === id);
+        return row ? `${row.label}: ${savedAnswerText(answer)}` : savedAnswerText(answer);
+      })
+      .filter(Boolean)
+      .join(", ");
+  }
+  return typeof value === "boolean" ? (value ? "Yes" : "No") : String(value);
+}
+
+export function LocalDraftRecovery({ draft, onRestart }) {
+  const titleId = useId();
+  const answersRef = useRef(null);
+  const [copied, setCopied] = useState(false);
+  const fields = Array.isArray(draft.fields) ? draft.fields : [];
+  const answers =
+    draft.answers && typeof draft.answers === "object" && !Array.isArray(draft.answers)
+      ? Object.entries(draft.answers)
+      : [];
+  const text = [
+    draft.email ? `Email: ${draft.email}` : "",
+    draft.phone ? `Phone: ${draft.phone}` : "",
+    ...answers.map(([id, value], index) => {
+      const field = fields.find((field) => field.id === id);
+      if (field?.type === "hidden") return "";
+      const answer = savedAnswerText(value, field);
+      return answer ? `${field?.label || `Answer ${index + 1}`}\n${answer}` : "";
+    }),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  return (
+    <section
+      className="grid gap-4 text-left text-wl-text"
+      aria-labelledby={titleId}
+      data-ph-no-capture=""
+    >
+      <h2 id={titleId} className="text-xl font-bold">
+        This form has changed
+      </h2>
+      <p className="text-sm text-wl-muted">
+        Your saved answers belong to an earlier form. Keep a copy before starting again.
+      </p>
+      <Textarea
+        ref={answersRef}
+        aria-label="Earlier saved answers"
+        readOnly
+        value={text || "No saved answers."}
+        className="min-h-48 border-wl-input-border bg-wl-input text-wl-input-text"
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(text);
+              setCopied(true);
+            } catch {
+              answersRef.current?.select();
+            }
+          }}
+        >
+          {copied ? "Copied" : "Copy saved answers"}
+        </Button>
+        <Button type="button" onClick={onRestart}>
+          Start a new response
+        </Button>
+      </div>
+    </section>
+  );
 }
 
 export function PrivateLink({ slug, token, expires }) {

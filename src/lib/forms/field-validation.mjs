@@ -121,13 +121,27 @@ export function normalizeDateRange(raw) {
   return { start: clean(value.start), end: clean(value.end) };
 }
 
+export function dateAvailabilityError(field, value) {
+  if (field.minDate && value < field.minDate) return `Choose ${field.minDate} or later.`;
+  if (field.maxDate && value > field.maxDate) return `Choose ${field.maxDate} or earlier.`;
+  if (
+    field.blockedDates?.includes(value) ||
+    field.blockedWeekdays?.includes(new Date(value + "T00:00:00Z").getUTCDay())
+  )
+    return "This date is unavailable.";
+  return null;
+}
+
 export function validateDate(field, value, now, context = "question") {
   if (!isValidDateOnly(value)) return `Enter a valid date for “${field.label}”.`;
-  return checkDateLimit(
-    value,
-    field.dateLimit ?? (context === "group-column" ? "any" : "future"),
-    field.label,
-    now,
+  return (
+    dateAvailabilityError(field, value) ||
+    checkDateLimit(
+      value,
+      field.dateLimit ?? (context === "group-column" ? "any" : "future"),
+      field.label,
+      now,
+    )
   );
 }
 
@@ -138,6 +152,8 @@ export function validateDateRange(field, parts, now) {
   if (parts.end < parts.start)
     return { error: `The end date for “${label}” can't be before the start date.` };
   const limit =
+    dateAvailabilityError(field, parts.start) ||
+    dateAvailabilityError(field, parts.end) ||
     checkDateLimit(parts.start, field.dateLimit ?? "future", label, now) ||
     checkDateLimit(parts.end, field.dateLimit ?? "future", label, now);
   if (limit) return { error: limit };

@@ -69,6 +69,7 @@ model WaitList {
   publishedRevision         Int?
   publishedTemplateRevision Int?
   creationKey               String?
+  creationRequestHash       String?
 
   id                      String   @id @unique @default(cuid())
   createdAt               DateTime @default(now())

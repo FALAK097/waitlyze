@@ -41,7 +41,9 @@ import { addressCountries } from "@/lib/forms/field-validation.mjs";
 import { acceptsUpload } from "@/lib/forms/upload-types.mjs";
 import { cn } from "@/lib/utils";
 
+import { MatrixInput } from "./matrix-input";
 import { RepeatingGroup } from "./repeating-group";
+import { SignatureInput } from "./signature-input";
 
 const SAFE_URL_RE = /^(?:https?:\/\/|\/(?!\/))/i;
 
@@ -695,8 +697,8 @@ function useDateBounds(field) {
     noDay,
   );
   return {
-    earliest: limit === "future" ? today : undefined,
-    latest: limit === "past" ? today : undefined,
+    earliest: [limit === "future" ? today : "", field.minDate || ""].filter(Boolean).sort().at(-1),
+    latest: [limit === "past" ? today : "", field.maxDate || ""].filter(Boolean).sort().at(0),
   };
 }
 
@@ -1145,6 +1147,7 @@ function FieldBody({
   onChange,
   onCommit,
   waitListId,
+  preview = false,
   controlClass,
   choiceVariant = "select",
   autoFocus = false,
@@ -1218,6 +1221,31 @@ function FieldBody({
       </div>
     );
   }
+
+  if (field.type === "signature")
+    return (
+      <SignatureInput
+        id={baseId}
+        field={field}
+        value={value}
+        onChange={onChange}
+        error={error}
+        describedBy={errorId}
+        waitListId={waitListId}
+        preview={preview || waitListId === "preview"}
+      />
+    );
+  if (field.type === "matrix")
+    return (
+      <MatrixInput
+        id={baseId}
+        field={field}
+        value={value}
+        onChange={onChange}
+        error={error}
+        describedBy={errorId}
+      />
+    );
 
   const labelEl = (
     <div className="grid gap-0.5 text-left">
@@ -1539,7 +1567,14 @@ function FieldBody({
         </div>
       </div>
     );
-  const htmlType = field.type === "number" ? "number" : field.type === "phone" ? "tel" : "text";
+  const htmlType =
+    field.type === "number"
+      ? "number"
+      : field.type === "phone"
+        ? "tel"
+        : field.type === "email"
+          ? "email"
+          : "text";
   return (
     <div className="grid gap-1.5">
       {labelEl}

@@ -15,6 +15,7 @@ import { ruleConditions } from "@/lib/campaigns/logic-review.mjs";
 import { portableForm } from "@/lib/forms/portable.mjs";
 
 import { AnswerPicker } from "./forms/answer-picker";
+import { CalculationsEditor } from "./forms/calculations-editor";
 import { EndingsEditor } from "./forms/endings-editor";
 import { FieldSettings, defaultGroup } from "./forms/field-settings";
 import { LifecycleEditor } from "./forms/lifecycle-editor";
@@ -41,6 +42,8 @@ export const FIELD_TYPES = [
   { id: "number", label: "Number" },
   { id: "select", label: "Dropdown choice" },
   { id: "multiselect", label: "Checkboxes (multiple choices)" },
+  { id: "matrix", label: "Matrix / Likert grid" },
+  { id: "signature", label: "Signature" },
   { id: "checkbox", label: "Checkbox" },
   { id: "consent", label: "Legal consent checkbox" },
   { id: "rating", label: "Star rating" },
@@ -53,6 +56,7 @@ export const FIELD_TYPES = [
   { id: "address", label: "Address" },
   { id: "group", label: "Repeating group" },
   { id: "url", label: "Website URL" },
+  { id: "email", label: "Additional email address" },
   { id: "phone", label: "Phone number" },
   { id: "file", label: "File upload" },
   { id: "hidden", label: "Hidden URL param" },
@@ -458,6 +462,21 @@ export function FormPanel({
                   onChange={(nextType) => {
                     const patch = {
                       type: nextType,
+                      defaultValue: nextType === field.type ? field.defaultValue : undefined,
+                      ...(nextType === "matrix"
+                        ? {
+                            optionKeys: field.options.length >= 2 ? field.optionKeys : undefined,
+                            allowOther: undefined,
+                            otherLabel: undefined,
+                            matrixRows: field.matrixRows || [
+                              { id: "row-1", label: "First statement" },
+                            ],
+                            options:
+                              field.options.length >= 2
+                                ? field.options
+                                : ["Disagree", "Neutral", "Agree"],
+                          }
+                        : {}),
                       dateLimit: ["date", "time", "daterange"].includes(nextType)
                         ? "future"
                         : undefined,
@@ -771,6 +790,9 @@ export function FormPanel({
                 />
               </div>
             ))}
+          </Disclosure>
+          <Disclosure title="Calculated values" count={form.calculations?.length || 0}>
+            <CalculationsEditor form={form} update={update} />
           </Disclosure>
           {!settingsOnly && (
             <Disclosure title="Conditional logic" count={logicRules.length}>

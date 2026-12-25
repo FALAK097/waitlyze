@@ -659,7 +659,7 @@ export function SnapshotPageBuilder({
   const picker = (
     <QuestionPicker
       types={[
-        { id: "email", label: "Email address" },
+        { id: "contact-email", label: "Contact email address" },
         { id: "yesno", label: "Yes / No", disabled: fields.length >= 60 },
         ...FIELD_TYPES.map((type) => ({
           ...type,
@@ -667,10 +667,10 @@ export function SnapshotPageBuilder({
         })),
       ]}
       onAdd={(choice) => {
-        if (choice === "email" || choice === "phone") {
+        if (choice === "contact-email" || choice === "phone") {
           updateRoot(
             "form",
-            choice === "email"
+            choice === "contact-email"
               ? {
                   collectEmail: true,
                   submissionPolicy:
@@ -683,7 +683,9 @@ export function SnapshotPageBuilder({
           setCollapsed((prev) => ({ ...prev, left: false }));
           if (leftDrawer) setDrawer("left");
           requestAnimationFrame(() => {
-            const node = document.getElementById("contact-" + choice);
+            const node = document.getElementById(
+              "contact-" + (choice === "contact-email" ? "email" : choice),
+            );
             if (node) {
               node.open = true;
               node.scrollIntoView({ block: "nearest" });
@@ -700,6 +702,14 @@ export function SnapshotPageBuilder({
           label: "New question",
           dateLimit: ["date", "time", "daterange"].includes(type) ? "future" : undefined,
           type,
+          ...(type === "matrix"
+            ? {
+                matrixRows: [
+                  { id: "row-1", label: "First statement" },
+                  { id: "row-2", label: "Second statement" },
+                ],
+              }
+            : {}),
           required: false,
           description: "",
           placeholder: "",
@@ -726,6 +736,7 @@ export function SnapshotPageBuilder({
                 ? { min: 0, max: 10 }
                 : {}),
         };
+        if (type === "matrix") field.options = ["Disagree", "Neutral", "Agree"];
         updateRoot("form", { customFields: [...fields, field] });
         selectQuestion(id);
       }}

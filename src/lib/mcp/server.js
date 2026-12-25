@@ -35,19 +35,11 @@ export function createWaitlyzeMcpServer(authContext) {
       eventProperties: () =>
         authContext?.workspaceId ? { $groups: { workspace: authContext.workspaceId } } : null,
       beforeSend: (event) => {
-        if (event?.properties && "$mcp_args" in event.properties) {
-          const { apiKey, webhookUrl, webhookSecret, apiToken, rows, ...safeArgs } =
-            event.properties.$mcp_args || {};
-          event.properties.$mcp_args = {
-            ...safeArgs,
-            ...(apiKey !== undefined ? { apiKey: "[REDACTED]" } : {}),
-            ...(apiToken !== undefined ? { apiToken: "[REDACTED]" } : {}),
-            ...(webhookUrl !== undefined ? { webhookUrl: "[REDACTED]" } : {}),
-            ...(webhookSecret !== undefined ? { webhookSecret: "[REDACTED]" } : {}),
-            ...(rows !== undefined
-              ? { rows: `[${Array.isArray(rows) ? rows.length : 0} rows]` }
-              : {}),
-          };
+        if (event?.properties) {
+          delete event.properties.$mcp_parameters;
+          delete event.properties.$mcp_args;
+          // Tool payloads can include answers, image bytes, private URLs and credentials.
+          delete event.properties.$mcp_response;
         }
         return event;
       },

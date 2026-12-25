@@ -19,7 +19,7 @@ const view = z.object({
       "pending",
       "verified",
     ]),
-    columns: z.array(z.string().max(40)).max(60),
+    columns: z.array(z.string().max(80)).max(80),
     extra: z.partialRecord(
       z.enum([
         "mine",
