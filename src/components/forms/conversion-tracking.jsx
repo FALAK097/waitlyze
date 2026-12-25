@@ -3,17 +3,35 @@
 import { useEffect } from "react";
 
 const ID = /^[A-Za-z0-9_-]{3,120}$/;
+const scriptLoads = new Map();
 
 function loadScript(src, id) {
-  if (document.getElementById(id)) return Promise.resolve();
+  if (scriptLoads.has(id)) return scriptLoads.get(id);
+  const existing = document.getElementById(id);
+  if (existing) {
+    const pending =
+      existing.dataset.waitlyzeLoaded === "true"
+        ? Promise.resolve()
+        : new Promise((resolve) => {
+            existing.addEventListener("load", resolve, { once: true });
+            existing.addEventListener("error", resolve, { once: true });
+          });
+    scriptLoads.set(id, pending);
+    return pending;
+  }
   const script = document.createElement("script");
   script.id = id;
   script.async = true;
   script.src = src;
   const loaded = new Promise((resolve) => {
-    script.addEventListener("load", resolve, { once: true });
-    script.addEventListener("error", resolve, { once: true });
+    const settle = () => {
+      script.dataset.waitlyzeLoaded = "true";
+      resolve();
+    };
+    script.addEventListener("load", settle, { once: true });
+    script.addEventListener("error", settle, { once: true });
   });
+  scriptLoads.set(id, loaded);
   document.head.appendChild(script);
   return loaded;
 }

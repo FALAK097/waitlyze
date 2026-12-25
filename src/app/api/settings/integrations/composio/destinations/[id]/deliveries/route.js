@@ -64,48 +64,49 @@ export async function POST(request, { params }) {
   if (!delivery) return json({ error: "This delivery cannot be retried." }, 409);
   const outboxEventKey = `destination:${scoped.destination.id}:${delivery.eventKey}`;
   const now = new Date();
-  const deliveryReset = await prisma.integrationDelivery.updateMany({
-    where: {
-      id: delivery.id,
-      status: "FAILED",
-      attempts: delivery.attempts,
-      lastErrorCode: {
-        notIn: ["DELIVERY_UNCERTAIN", "SKIPPED_NO_MARKETING_CONSENT", "FREE_AUDIENCE_HIDDEN"],
-      },
-    },
-    data: {
-      status: "PENDING",
-      availableAt: now,
-      processedAt: null,
-      lockedAt: null,
-      lastErrorCode: null,
-    },
-  });
-  if (deliveryReset.count !== 1)
-    return json({ error: "Delivery already updated. Refresh the log." }, 409);
-  const outboxReset = await prisma.outboxEvent.updateMany({
-    where: {
-      eventKey: outboxEventKey,
-      status: "FAILED",
-      attempts: delivery.attempts,
-      lastErrorCode: {
-        notIn: ["DELIVERY_UNCERTAIN", "SKIPPED_NO_MARKETING_CONSENT", "FREE_AUDIENCE_HIDDEN"],
-      },
-    },
-    data: {
-      status: "PENDING",
-      availableAt: now,
-      processedAt: null,
-      lockedAt: null,
-      lastErrorCode: null,
-    },
-  });
-  if (outboxReset.count !== 1) {
-    await prisma.integrationDelivery.updateMany({
-      where: { id: delivery.id, status: "PENDING", attempts: delivery.attempts },
-      data: { status: "FAILED", lastErrorCode: delivery.lastErrorCode },
+  try {
+    await prisma.$transaction(async (tx) => {
+      const deliveryReset = await tx.integrationDelivery.updateMany({
+        where: {
+          id: delivery.id,
+          status: "FAILED",
+          attempts: delivery.attempts,
+          lastErrorCode: {
+            notIn: ["DELIVERY_UNCERTAIN", "SKIPPED_NO_MARKETING_CONSENT", "FREE_AUDIENCE_HIDDEN"],
+          },
+        },
+        data: {
+          status: "PENDING",
+          availableAt: now,
+          processedAt: null,
+          lockedAt: null,
+          lastErrorCode: null,
+        },
+      });
+      if (deliveryReset.count !== 1) throw new Error("DELIVERY_ALREADY_UPDATED");
+      const outboxReset = await tx.outboxEvent.updateMany({
+        where: {
+          eventKey: outboxEventKey,
+          status: "FAILED",
+          attempts: delivery.attempts,
+          lastErrorCode: {
+            notIn: ["DELIVERY_UNCERTAIN", "SKIPPED_NO_MARKETING_CONSENT", "FREE_AUDIENCE_HIDDEN"],
+          },
+        },
+        data: {
+          status: "PENDING",
+          availableAt: now,
+          processedAt: null,
+          lockedAt: null,
+          lastErrorCode: null,
+        },
+      });
+      if (outboxReset.count !== 1) throw new Error("DELIVERY_ALREADY_UPDATED");
     });
-    return json({ error: "Delivery already updated. Refresh the log." }, 409);
+  } catch (error) {
+    if (error?.message === "DELIVERY_ALREADY_UPDATED")
+      return json({ error: "Delivery already updated. Refresh the log." }, 409);
+    throw error;
   }
   await recordAuditEvent(prisma, {
     workspaceId: scoped.access.workspace.id,

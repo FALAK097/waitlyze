@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { renderSubscriberVerification } from "../../emails/render.jsx";
 import { getWorkspaceEntitlements } from "../billing/plans.mjs";
 import { checkFormLifecycle, getPublishedFormConfig } from "../campaigns/form-rules.mjs";
+import { getEligibleReferralCounts } from "../campaigns/referral-position.mjs";
 import { notifyBroadcastSummary } from "../emails/founder-notifications.mjs";
 import {
   inactivityReminderEligible,
@@ -18,6 +19,7 @@ import {
   queueDestinationSync,
 } from "../integrations/destination-sync.mjs";
 import { decryptIntegrationSecret } from "../integrations/secrets.mjs";
+import { getPublishedRewards } from "../referrals/rewards.mjs";
 import { dispatchAutomationStep, processAutomationTrigger } from "./automations.mjs";
 import { emailBrandFromSnapshot } from "./brand.mjs";
 import { queueDueBroadcasts } from "./broadcast-queue.mjs";
@@ -560,6 +562,15 @@ function safePayload(payload, eventType) {
   return payload;
 }
 
+function reconciliationPayload(payload) {
+  if (!payload || typeof payload !== "object") return null;
+  const waitListId = typeof payload.waitListId === "string" ? payload.waitListId : "";
+  const signupId = typeof payload.signupId === "string" ? payload.signupId : "";
+  const kind = typeof payload.kind === "string" ? payload.kind : "signup";
+  if (!waitListId || (kind === "signup" && !signupId)) return null;
+  return { ...payload, waitListId, ...(signupId ? { signupId } : {}), kind };
+}
+
 // Founder notice (us → our users) via the platform sender. No suppression or
 // eligibility checks: these recipients are workspace owners, not subscribers.
 // Retries mirror the subscriber paths; a missing platform sender requeues so
@@ -981,16 +992,85 @@ export async function dispatchPendingOutboxEvents(
       return;
     }
     if (event.type === DESTINATION_RECONCILE_EVENT) {
-      const signupId = typeof payload?.signupId === "string" ? payload.signupId : "";
-      const waitListId =
-        typeof payload?.waitListId === "string" ? payload.waitListId : event.waitListId;
+      const reconciliation = reconciliationPayload(event.payload);
+      const signupId = reconciliation?.signupId || "";
+      const waitListId = reconciliation?.waitListId || event.waitListId;
+      const kind = reconciliation?.kind || "signup";
       const signup = signupId
         ? await db.signUp.findFirst({
             where: { id: signupId, waitListId },
             select: { id: true, verifiedAt: true, waitList: { select: { workspaceId: true } } },
           })
         : null;
-      if (!signup || !signup.verifiedAt || !signup.waitList?.workspaceId) {
+      if (kind === "referral.approved") {
+        try {
+          const referral = await db.referral.findFirst({
+            where: { id: reconciliation.referralId, signUp: { waitListId } },
+            select: {
+              referredById: true,
+              signUp: { select: { id: true, verifiedAt: true } },
+            },
+          });
+          const workspace = await db.waitList.findUnique({
+            where: { id: waitListId },
+            select: { workspaceId: true },
+          });
+          if (!referral?.referredById || !referral.signUp?.verifiedAt || !workspace?.workspaceId)
+            throw new Error("REFERRAL_NOT_READY");
+          const { tiers } = await getPublishedRewards(db, waitListId);
+          await queueDestinationSync(db, {
+            workspaceId: workspace.workspaceId,
+            eventType: "referral.completed",
+            eventKey: `referral.completed:${referral.referredById}:${referral.signUp.id}`,
+            sourceId: referral.referredById,
+            payload: { waitListId, referredSignupId: referral.signUp.id },
+          });
+          const counts = await getEligibleReferralCounts(db, waitListId, [referral.referredById]);
+          const count = counts.get(referral.referredById) ?? 0;
+          for (const tier of tiers.filter((item) => item?.referrals <= count)) {
+            await queueDestinationSync(db, {
+              workspaceId: workspace.workspaceId,
+              eventType: "reward.unlocked",
+              eventKey: `reward.unlocked:${referral.referredById}:${tier.referrals}`,
+              sourceId: referral.referredById,
+              payload: { waitListId, reward: tier.reward, referrals: tier.referrals },
+            });
+          }
+          await db.outboxEvent.update({
+            where: { id: event.id },
+            data: {
+              status: "DELIVERED",
+              processedAt: now,
+              lockedAt: null,
+              payload: reconciliation,
+              lastErrorCode: null,
+            },
+          });
+          result.accepted++;
+        } catch (error) {
+          const canRetry = attempt < MAX_ATTEMPTS;
+          await db.outboxEvent.update({
+            where: { id: event.id },
+            data: {
+              status: canRetry ? "PENDING" : "FAILED",
+              availableAt: canRetry ? new Date(now.getTime() + RETRY_BASE_MS) : now,
+              processedAt: canRetry ? null : now,
+              lockedAt: null,
+              payload: reconciliation || { waitListId },
+              lastErrorCode: String(
+                error?.code || error?.message || "REFERRAL_RECONCILE_FAILED",
+              ).slice(0, 80),
+            },
+          });
+          if (canRetry) result.retried++;
+          else result.failed++;
+        }
+        return;
+      }
+      const signupForm = signup?.waitList?.workspaceId
+        ? await db.waitList.findUnique({ where: { id: waitListId }, select: { kind: true } })
+        : null;
+      if (!reconciliation || !signup || !signup.verifiedAt || !signup.waitList?.workspaceId) {
         const canRetry = attempt < MAX_ATTEMPTS;
         await db.outboxEvent.update({
           where: { id: event.id },
@@ -999,7 +1079,7 @@ export async function dispatchPendingOutboxEvents(
             availableAt: canRetry ? new Date(now.getTime() + RETRY_BASE_MS) : now,
             processedAt: canRetry ? null : now,
             lockedAt: null,
-            payload: { signupId, waitListId },
+            payload: reconciliation || { signupId, waitListId, kind },
             lastErrorCode: signup ? "SIGNUP_NOT_VERIFIED" : "SIGNUP_NOT_FOUND",
           },
         });
@@ -1015,13 +1095,47 @@ export async function dispatchPendingOutboxEvents(
           sourceId: signup.id,
           payload: { waitListId },
         });
+        if (signupForm?.kind === "FORM") {
+          await queueDestinationSync(db, {
+            workspaceId: signup.waitList.workspaceId,
+            eventType: "form.response.created",
+            eventKey: `form.response.created:${signup.id}`,
+            sourceId: signup.id,
+            payload: { waitListId },
+          });
+        }
+        const referral = await db.referral.findUnique({
+          where: { signUpId: signup.id },
+          select: { referredById: true, reviewStatus: true },
+        });
+        if (referral?.referredById && ["CLEAR", "APPROVED"].includes(referral.reviewStatus)) {
+          await queueDestinationSync(db, {
+            workspaceId: signup.waitList.workspaceId,
+            eventType: "referral.completed",
+            eventKey: `referral.completed:${referral.referredById}:${signup.id}`,
+            sourceId: referral.referredById,
+            payload: { waitListId, referredSignupId: signup.id },
+          });
+          const { tiers } = await getPublishedRewards(db, waitListId);
+          const counts = await getEligibleReferralCounts(db, waitListId, [referral.referredById]);
+          const count = counts.get(referral.referredById) ?? 0;
+          for (const tier of tiers.filter((item) => item?.referrals <= count)) {
+            await queueDestinationSync(db, {
+              workspaceId: signup.waitList.workspaceId,
+              eventType: "reward.unlocked",
+              eventKey: `reward.unlocked:${referral.referredById}:${tier.referrals}`,
+              sourceId: referral.referredById,
+              payload: { waitListId, reward: tier.reward, referrals: tier.referrals },
+            });
+          }
+        }
         await db.outboxEvent.update({
           where: { id: event.id },
           data: {
             status: "DELIVERED",
             processedAt: now,
             lockedAt: null,
-            payload: { signupId, waitListId },
+            payload: reconciliation,
             lastErrorCode: null,
           },
         });
@@ -1035,7 +1149,7 @@ export async function dispatchPendingOutboxEvents(
             availableAt: canRetry ? new Date(now.getTime() + RETRY_BASE_MS) : now,
             processedAt: canRetry ? null : now,
             lockedAt: null,
-            payload: { signupId, waitListId },
+            payload: reconciliation || { signupId, waitListId, kind },
             lastErrorCode: String(error?.code || "DESTINATION_RECONCILE_FAILED").slice(0, 80),
           },
         });

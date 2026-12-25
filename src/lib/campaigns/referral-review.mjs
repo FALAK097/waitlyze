@@ -1,6 +1,5 @@
 import { audienceVisibility } from "../billing/audience-visibility.mjs";
 import { queueVerifiedChatNotifications } from "../integrations/chat-notifiers.mjs";
-import { queueDestinationSync } from "../integrations/destination-sync.mjs";
 import { awardPoints, isFarmSuspect, referralEventKey } from "../referrals/points.mjs";
 import { checkRewardTierUnlocks, getPublishedRewards } from "../referrals/rewards.mjs";
 import { getEligibleReferralCounts } from "./referral-position.mjs";
@@ -25,19 +24,32 @@ export async function resolveReferralReview(
     select: { workspaceId: true },
   });
   const visibility = await audienceVisibility(db, waitlist?.workspaceId);
-  const update = await db.referral.updateMany({
-    where: {
-      id: referralId,
-      reviewStatus: "NEEDS_REVIEW",
-      signUp: { is: { waitListId, ...visibility.where } },
-      ...(visibility.unrestricted ? {} : { referredBy: { is: visibility.where } }),
-    },
-    data: {
-      reviewStatus: status,
-      resolution: resolution.trim(),
-      reviewedAt: new Date(),
-      reviewedById,
-    },
+  const update = await db.$transaction(async (tx) => {
+    const result = await tx.referral.updateMany({
+      where: {
+        id: referralId,
+        reviewStatus: "NEEDS_REVIEW",
+        signUp: { is: { waitListId, ...visibility.where } },
+        ...(visibility.unrestricted ? {} : { referredBy: { is: visibility.where } }),
+      },
+      data: {
+        reviewStatus: status,
+        resolution: resolution.trim(),
+        reviewedAt: new Date(),
+        reviewedById,
+      },
+    });
+    if (result.count === 1 && status === "APPROVED") {
+      await tx.outboxEvent.create({
+        data: {
+          eventKey: `destination.reconcile:referral:${referralId}`,
+          type: "DESTINATION_SYNC_RECONCILE_REQUESTED",
+          waitListId,
+          payload: { kind: "referral.approved", referralId, waitListId },
+        },
+      });
+    }
+    return result;
   });
   if (update.count !== 1)
     throw new Error("This referral has already been reviewed or is unavailable.");
@@ -66,22 +78,6 @@ export async function resolveReferralReview(
         points: rewards.pointsReferral,
         eventKey: referralEventKey(referralId),
       });
-      if (waitlist?.workspaceId) {
-        try {
-          await queueDestinationSync(db, {
-            workspaceId: waitlist.workspaceId,
-            eventType: "referral.completed",
-            eventKey: `referral.completed:${referral.referredById}:${referral.signUp.id}`,
-            sourceId: referral.referredById,
-            payload: { waitListId, referredSignupId: referral.signUp.id },
-          });
-        } catch (error) {
-          console.error(
-            "Referral destination queue failed",
-            error?.code || error?.name || "unknown",
-          );
-        }
-      }
       const counts = await getEligibleReferralCounts(db, waitListId, [referral.referredById]);
       const unlocked = await checkRewardTierUnlocks(db, {
         waitListId,
@@ -97,24 +93,6 @@ export async function resolveReferralReview(
           reward: tier.reward,
         })),
       );
-      if (waitlist?.workspaceId) {
-        for (const tier of unlocked) {
-          try {
-            await queueDestinationSync(db, {
-              workspaceId: waitlist.workspaceId,
-              eventType: "reward.unlocked",
-              eventKey: `reward.unlocked:${referral.referredById}:${referral.signUp.id}:${tier.referrals}`,
-              sourceId: referral.referredById,
-              payload: { waitListId, reward: tier.reward, referrals: tier.referrals },
-            });
-          } catch (error) {
-            console.error(
-              "Reward destination queue failed",
-              error?.code || error?.name || "unknown",
-            );
-          }
-        }
-      }
     }
   }
 
