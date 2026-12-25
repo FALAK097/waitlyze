@@ -109,6 +109,36 @@ export default function ComparePage() {
           </div>
         </section>
 
+        <section className="compare-wrap compare-section" aria-labelledby="choose-platform">
+          <div className="compare-section-heading">
+            <h2 id="choose-platform">Which waitlist platform should you choose?</h2>
+            <p>
+              Choose Waitlyze for a hosted launch workspace, verified referrals, analytics, and flat
+              $15/month or $119/year Pro pricing. Choose another platform when its primary
+              strength—such as a widget-only setup, contest mechanics, or controlled beta
+              invitations—matches your next launch job better.
+            </p>
+          </div>
+          <div className="compare-prose-grid">
+            <article>
+              <h3>Choose Waitlyze when</h3>
+              <p>
+                You want to start free, publish a hosted page or embed a form, keep collecting
+                responses without an automatic shutdown, and manage referrals, analytics, email, API
+                access, and MCP from one workspace.
+              </p>
+            </article>
+            <article>
+              <h3>Choose a specialist when</h3>
+              <p>
+                You already have the page and only need a widget, run a giveaway or sweepstakes, or
+                need a mature invite-code and cohort system for a controlled beta. Check each
+                vendor’s current plan page before buying because limits and prices change.
+              </p>
+            </article>
+          </div>
+        </section>
+
         <section className="compare-wrap compare-section" aria-labelledby="quick-read">
           <div className="compare-section-heading">
             <h2 id="quick-read">The quick read</h2>
