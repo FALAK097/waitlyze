@@ -5,12 +5,17 @@ import { useEffect } from "react";
 const ID = /^[A-Za-z0-9_-]{3,120}$/;
 
 function loadScript(src, id) {
-  if (document.getElementById(id)) return;
+  if (document.getElementById(id)) return Promise.resolve();
   const script = document.createElement("script");
   script.id = id;
   script.async = true;
   script.src = src;
+  const loaded = new Promise((resolve) => {
+    script.addEventListener("load", resolve, { once: true });
+    script.addEventListener("error", resolve, { once: true });
+  });
   document.head.appendChild(script);
+  return loaded;
 }
 
 function track(config, name, params = {}, { xConversion = false } = {}) {
@@ -25,13 +30,18 @@ function track(config, name, params = {}, { xConversion = false } = {}) {
 
 export function ConversionTracking({ config, eventName = "waitlist_view" }) {
   useEffect(() => {
-    if (!config || typeof window === "undefined") return;
+    if (typeof window === "undefined") return;
+    if (!config) {
+      window.__WAITLYZE_TRACKING_READY__ = Promise.resolve();
+      return;
+    }
     const ga4 = ID.test(String(config.ga4 || "")) ? String(config.ga4) : "";
     const meta = ID.test(String(config.meta || "")) ? String(config.meta) : "";
     const x = ID.test(String(config.x || "")) ? String(config.x) : "";
     const xEventId = ID.test(String(config.xEventId || "")) ? String(config.xEventId) : "";
     const safe = { ga4, meta, x, xEventId };
     window.__WAITLYZE_TRACKING__ = safe;
+    const scripts = [];
     if (ga4) {
       window.dataLayer = window.dataLayer || [];
       window.gtag =
@@ -41,9 +51,11 @@ export function ConversionTracking({ config, eventName = "waitlist_view" }) {
         };
       window.gtag("js", new Date());
       window.gtag("config", ga4, { send_page_view: false });
-      loadScript(
-        `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4)}`,
-        "wl-ga4",
+      scripts.push(
+        loadScript(
+          `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4)}`,
+          "wl-ga4",
+        ),
       );
     }
     if (meta) {
@@ -58,7 +70,7 @@ export function ConversionTracking({ config, eventName = "waitlist_view" }) {
       window.fbq.version = "2.0";
       window.fbq.queue = [];
       window.fbq("init", meta);
-      loadScript("https://connect.facebook.net/en_US/fbevents.js", "wl-meta");
+      scripts.push(loadScript("https://connect.facebook.net/en_US/fbevents.js", "wl-meta"));
     }
     if (x) {
       window.twq =
@@ -70,11 +82,20 @@ export function ConversionTracking({ config, eventName = "waitlist_view" }) {
       window.twq.version = "1.1";
       window.twq.queue = [];
       window.twq("config", x);
-      loadScript("https://static.ads-twitter.com/uwt.js", "wl-x");
+      scripts.push(loadScript("https://static.ads-twitter.com/uwt.js", "wl-x"));
     }
     track(safe, eventName);
+    window.__WAITLYZE_TRACKING_READY__ = Promise.all(scripts);
   }, [config, eventName]);
   return null;
+}
+
+export async function waitForConversionTracking(timeoutMs = 750) {
+  if (typeof window === "undefined" || !window.__WAITLYZE_TRACKING_READY__) return;
+  await Promise.race([
+    window.__WAITLYZE_TRACKING_READY__,
+    new Promise((resolve) => window.setTimeout(resolve, timeoutMs)),
+  ]);
 }
 
 export function trackConversionEvent(eventName, params = {}) {

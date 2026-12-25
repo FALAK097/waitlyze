@@ -12,8 +12,10 @@ import { digest } from "../forms/access.mjs";
 import { deliverChatNotification } from "../integrations/chat-notifiers.mjs";
 import { deliverComposioAction } from "../integrations/composio-actions.mjs";
 import {
+  DESTINATION_RECONCILE_EVENT,
   DESTINATION_SYNC_EVENT,
   deliverDestinationSync,
+  queueDestinationSync,
 } from "../integrations/destination-sync.mjs";
 import { decryptIntegrationSecret } from "../integrations/secrets.mjs";
 import { dispatchAutomationStep, processAutomationTrigger } from "./automations.mjs";
@@ -976,6 +978,70 @@ export async function dispatchPendingOutboxEvents(
       else if (skipped) result.skipped++;
       else if (outcome.ok) result.accepted++;
       else result.failed++;
+      return;
+    }
+    if (event.type === DESTINATION_RECONCILE_EVENT) {
+      const signupId = typeof payload?.signupId === "string" ? payload.signupId : "";
+      const waitListId =
+        typeof payload?.waitListId === "string" ? payload.waitListId : event.waitListId;
+      const signup = signupId
+        ? await db.signUp.findFirst({
+            where: { id: signupId, waitListId },
+            select: { id: true, verifiedAt: true, waitList: { select: { workspaceId: true } } },
+          })
+        : null;
+      if (!signup || !signup.verifiedAt || !signup.waitList?.workspaceId) {
+        const canRetry = attempt < MAX_ATTEMPTS;
+        await db.outboxEvent.update({
+          where: { id: event.id },
+          data: {
+            status: canRetry ? "PENDING" : "FAILED",
+            availableAt: canRetry ? new Date(now.getTime() + RETRY_BASE_MS) : now,
+            processedAt: canRetry ? null : now,
+            lockedAt: null,
+            payload: { signupId, waitListId },
+            lastErrorCode: signup ? "SIGNUP_NOT_VERIFIED" : "SIGNUP_NOT_FOUND",
+          },
+        });
+        if (canRetry) result.retried++;
+        else result.failed++;
+        return;
+      }
+      try {
+        await queueDestinationSync(db, {
+          workspaceId: signup.waitList.workspaceId,
+          eventType: "signup.verified",
+          eventKey: `signup.verified:${signup.id}`,
+          sourceId: signup.id,
+          payload: { waitListId },
+        });
+        await db.outboxEvent.update({
+          where: { id: event.id },
+          data: {
+            status: "DELIVERED",
+            processedAt: now,
+            lockedAt: null,
+            payload: { signupId, waitListId },
+            lastErrorCode: null,
+          },
+        });
+        result.accepted++;
+      } catch (error) {
+        const canRetry = attempt < MAX_ATTEMPTS;
+        await db.outboxEvent.update({
+          where: { id: event.id },
+          data: {
+            status: canRetry ? "PENDING" : "FAILED",
+            availableAt: canRetry ? new Date(now.getTime() + RETRY_BASE_MS) : now,
+            processedAt: canRetry ? null : now,
+            lockedAt: null,
+            payload: { signupId, waitListId },
+            lastErrorCode: String(error?.code || "DESTINATION_RECONCILE_FAILED").slice(0, 80),
+          },
+        });
+        if (canRetry) result.retried++;
+        else result.failed++;
+      }
       return;
     }
     if (event.type === "FOUNDER_NOTICE_REQUESTED") {

@@ -1,5 +1,6 @@
 import { audienceVisibility } from "../billing/audience-visibility.mjs";
 import { queueVerifiedChatNotifications } from "../integrations/chat-notifiers.mjs";
+import { queueDestinationSync } from "../integrations/destination-sync.mjs";
 import { awardPoints, isFarmSuspect, referralEventKey } from "../referrals/points.mjs";
 import { checkRewardTierUnlocks, getPublishedRewards } from "../referrals/rewards.mjs";
 import { getEligibleReferralCounts } from "./referral-position.mjs";
@@ -65,6 +66,22 @@ export async function resolveReferralReview(
         points: rewards.pointsReferral,
         eventKey: referralEventKey(referralId),
       });
+      if (waitlist?.workspaceId) {
+        try {
+          await queueDestinationSync(db, {
+            workspaceId: waitlist.workspaceId,
+            eventType: "referral.completed",
+            eventKey: `referral.completed:${referral.referredById}:${referral.signUp.id}`,
+            sourceId: referral.referredById,
+            payload: { waitListId, referredSignupId: referral.signUp.id },
+          });
+        } catch (error) {
+          console.error(
+            "Referral destination queue failed",
+            error?.code || error?.name || "unknown",
+          );
+        }
+      }
       const counts = await getEligibleReferralCounts(db, waitListId, [referral.referredById]);
       const unlocked = await checkRewardTierUnlocks(db, {
         waitListId,
@@ -80,6 +97,24 @@ export async function resolveReferralReview(
           reward: tier.reward,
         })),
       );
+      if (waitlist?.workspaceId) {
+        for (const tier of unlocked) {
+          try {
+            await queueDestinationSync(db, {
+              workspaceId: waitlist.workspaceId,
+              eventType: "reward.unlocked",
+              eventKey: `reward.unlocked:${referral.referredById}:${referral.signUp.id}:${tier.referrals}`,
+              sourceId: referral.referredById,
+              payload: { waitListId, reward: tier.reward, referrals: tier.referrals },
+            });
+          } catch (error) {
+            console.error(
+              "Reward destination queue failed",
+              error?.code || error?.name || "unknown",
+            );
+          }
+        }
+      }
     }
   }
 

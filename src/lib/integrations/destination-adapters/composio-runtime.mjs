@@ -74,7 +74,12 @@ export function contactParts(signup) {
   return { firstName: firstName || "", lastName: rest.join(" ") };
 }
 
-export async function loadConsentedSignup(db, destination, sourceId) {
+export async function loadConsentedSignup(
+  db,
+  destination,
+  sourceId,
+  eventType = "signup.verified",
+) {
   if (!sourceId) throw new DestinationSyncError("SOURCE_RECORD_REQUIRED");
   const signup = await db.signUp.findFirst({
     where: { id: sourceId, waitList: { workspaceId: destination.workspaceId } },
@@ -84,6 +89,7 @@ export async function loadConsentedSignup(db, destination, sourceId) {
       customFields: true,
       marketingConsentAt: true,
       marketingUnsubscribedAt: true,
+      verifiedAt: true,
       freeAudienceVisible: true,
       waitList: { select: { id: true, name: true, publicSlug: true } },
     },
@@ -91,6 +97,9 @@ export async function loadConsentedSignup(db, destination, sourceId) {
   if (!signup?.email) throw new DestinationSyncError("CONTACT_EMAIL_REQUIRED");
   if (!(await canExposeSignup(db, signup.waitList.id, sourceId))) {
     return { skipped: true, reason: "FREE_AUDIENCE_HIDDEN" };
+  }
+  if (eventType === "referral.completed" && !signup.verifiedAt) {
+    return { skipped: true, reason: "REFERRER_UNVERIFIED" };
   }
   if (!signup.marketingConsentAt || signup.marketingUnsubscribedAt) return { skipped: true };
   return signup;

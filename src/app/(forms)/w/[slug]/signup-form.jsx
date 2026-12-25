@@ -5,7 +5,10 @@ import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } fr
 import { toast } from "sonner";
 
 import { ConversationalForm } from "@/components/forms/conversational-form";
-import { trackConversionEvent } from "@/components/forms/conversion-tracking";
+import {
+  trackConversionEvent,
+  waitForConversionTracking,
+} from "@/components/forms/conversion-tracking";
 import {
   PrivateResponse,
   PrivateLink,
@@ -981,6 +984,7 @@ function SignupFormInner({
         typeof data.signUp?.redirectUrl === "string" &&
         data.signUp.redirectUrl
       ) {
+        await waitForConversionTracking();
         window.location.assign(data.signUp.redirectUrl);
         return;
       }

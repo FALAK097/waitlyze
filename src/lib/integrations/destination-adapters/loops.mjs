@@ -73,7 +73,7 @@ export async function syncLoopsDestination({ db, destination, connection, event 
   }
   if (!event.sourceId) throw new DestinationSyncError("SOURCE_RECORD_REQUIRED");
 
-  const signup = await loadConsentedSignup(db, destination, event.sourceId);
+  const signup = await loadConsentedSignup(db, destination, event.sourceId, event.type);
   if (signup.skipped) return signup;
 
   const name = customFieldValue(signup.customFields, ["name", "full name", "first name"]);

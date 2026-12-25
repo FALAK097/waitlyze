@@ -32,7 +32,7 @@ function sheetEventData(event) {
 export async function syncResendDestination({ db, destination, connection, event }) {
   if (!["signup.verified", "referral.completed", "reward.unlocked"].includes(event.type))
     throw new DestinationSyncError("RESEND_EVENT_UNSUPPORTED");
-  const signup = await loadConsentedSignup(db, destination, event.sourceId);
+  const signup = await loadConsentedSignup(db, destination, event.sourceId, event.type);
   if (signup.skipped) return signup;
   const { firstName, lastName } = contactParts(signup);
   const base = {
@@ -69,7 +69,7 @@ export async function syncResendDestination({ db, destination, connection, event
 export async function syncKitDestination({ db, destination, connection, event }) {
   if (!["signup.verified", "referral.completed", "reward.unlocked"].includes(event.type))
     throw new DestinationSyncError("KIT_EVENT_UNSUPPORTED");
-  const signup = await loadConsentedSignup(db, destination, event.sourceId);
+  const signup = await loadConsentedSignup(db, destination, event.sourceId, event.type);
   if (signup.skipped) return signup;
   const { firstName } = contactParts(signup);
   const result = await executeComposioDestinationTool({
@@ -88,7 +88,7 @@ export async function syncKitDestination({ db, destination, connection, event })
 export async function syncAttioDestination({ db, destination, connection, event }) {
   if (!["signup.verified", "referral.completed", "reward.unlocked"].includes(event.type))
     throw new DestinationSyncError("ATTIO_EVENT_UNSUPPORTED");
-  const signup = await loadConsentedSignup(db, destination, event.sourceId);
+  const signup = await loadConsentedSignup(db, destination, event.sourceId, event.type);
   if (signup.skipped) return signup;
   const { firstName, lastName } = contactParts(signup);
   const fullName = [firstName, lastName].filter(Boolean).join(" ") || signup.email;
@@ -111,7 +111,7 @@ export async function syncAttioDestination({ db, destination, connection, event 
 export async function syncHubSpotDestination({ db, destination, connection, event }) {
   if (!["signup.verified", "referral.completed", "reward.unlocked"].includes(event.type))
     throw new DestinationSyncError("HUBSPOT_EVENT_UNSUPPORTED");
-  const signup = await loadConsentedSignup(db, destination, event.sourceId);
+  const signup = await loadConsentedSignup(db, destination, event.sourceId, event.type);
   if (signup.skipped) return signup;
   const { firstName, lastName } = contactParts(signup);
   const workspaceId = destination.workspaceId;
@@ -119,9 +119,18 @@ export async function syncHubSpotDestination({ db, destination, connection, even
     connection,
     workspaceId,
     toolSlug: "HUBSPOT_SEARCH_CONTACTS_BY_CRITERIA",
-    arguments_: { query: signup.email, limit: 1 },
+    arguments_: {
+      filterGroups: [{ filters: [{ propertyName: "email", operator: "EQ", value: signup.email }] }],
+      properties: ["email"],
+      limit: 1,
+    },
   });
-  const match = search?.data?.results?.[0] || search?.data?.data?.results?.[0];
+  const candidate = search?.data?.results?.[0] || search?.data?.data?.results?.[0];
+  const match =
+    typeof candidate?.properties?.email === "string" &&
+    candidate.properties.email.toLowerCase() === signup.email.toLowerCase()
+      ? candidate
+      : null;
   const properties = {
     email: signup.email,
     ...(firstName ? { firstname: firstName } : {}),
@@ -155,7 +164,7 @@ export async function syncGoogleSheetsDestination({ db, destination, connection,
   const settings = settingsFor(destination);
   const spreadsheetId = requiredSetting(settings, "spreadsheetId");
   const range = requiredSetting(settings, "range");
-  const signup = await loadConsentedSignup(db, destination, event.sourceId);
+  const signup = await loadConsentedSignup(db, destination, event.sourceId, event.type);
   if (signup.skipped) return signup;
   const result = await executeComposioDestinationTool({
     connection,
@@ -188,7 +197,7 @@ export async function syncAirtableDestination({ db, destination, connection, eve
   const settings = settingsFor(destination);
   const baseId = requiredSetting(settings, "baseId");
   const tableId = requiredSetting(settings, "tableId");
-  const signup = await loadConsentedSignup(db, destination, event.sourceId);
+  const signup = await loadConsentedSignup(db, destination, event.sourceId, event.type);
   if (signup.skipped) return signup;
   const result = await executeComposioDestinationTool({
     connection,
@@ -210,7 +219,7 @@ export async function syncNotionDestination({ db, destination, connection, event
     throw new DestinationSyncError("NOTION_EVENT_UNSUPPORTED");
   }
   const databaseId = requiredSetting(settingsFor(destination), "databaseId");
-  const signup = await loadConsentedSignup(db, destination, event.sourceId);
+  const signup = await loadConsentedSignup(db, destination, event.sourceId, event.type);
   if (signup.skipped) return signup;
   const result = await executeComposioDestinationTool({
     connection,

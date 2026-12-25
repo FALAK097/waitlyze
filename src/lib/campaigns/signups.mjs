@@ -18,7 +18,10 @@ import { editableFields, privateKey } from "../forms/access.mjs";
 import { capacityConflict } from "../forms/availability.mjs";
 import { FraudLimitError, evaluateSignupFraud, silentSignupShape } from "../fraud/gates.mjs";
 import { queueVerifiedChatNotifications } from "../integrations/chat-notifiers.mjs";
-import { queueDestinationSync } from "../integrations/destination-sync.mjs";
+import {
+  queueDestinationReconciliation,
+  queueDestinationSync,
+} from "../integrations/destination-sync.mjs";
 import { normalizeSignupEmail } from "../normalize-email.mjs";
 import { POSTHOG_EVENTS } from "../posthog/events.mjs";
 import { trackServerEvent } from "../posthog/server.mjs";
@@ -139,12 +142,13 @@ async function recordVerifiedSignup(db, signup, now) {
     signupId: signup.id,
     now,
   });
+  let waitlist;
   // Destination delivery is best-effort and asynchronous. A provider outage
   // must never make verification fail or delay the public response.
   try {
-    const waitlist = await db.waitList.findUnique({
+    waitlist = await db.waitList.findUnique({
       where: { id: signup.waitListId },
-      select: { workspaceId: true },
+      select: { workspaceId: true, kind: true },
     });
     if (waitlist?.workspaceId) {
       await queueDestinationSync(db, {
@@ -157,6 +161,19 @@ async function recordVerifiedSignup(db, signup, now) {
     }
   } catch (error) {
     console.error("Destination sync queue failed", error?.code || error?.name || "unknown");
+  }
+  if (waitlist?.kind === "FORM") {
+    try {
+      await queueDestinationSync(db, {
+        workspaceId: waitlist.workspaceId,
+        eventType: "form.response.created",
+        eventKey: `form.response.created:${signup.id}`,
+        sourceId: signup.id,
+        payload: { waitListId: signup.waitListId },
+      });
+    } catch (error) {
+      console.error("Form destination queue failed", error?.code || error?.name || "unknown");
+    }
   }
   const { rewards, tiers } = await getPublishedRewards(db, signup.waitListId);
   if (!(await isFarmSuspect(db, signup.ipAddress, now))) {
@@ -671,6 +688,13 @@ export async function createCampaignSignup(
 
         reservedWorkspace = null;
         candidateAnswers = null;
+        if (!requiresVerification) {
+          await queueDestinationReconciliation(db, {
+            waitListId: input.waitListId,
+            signupId: createdSignup.id,
+            now,
+          });
+        }
         await enqueueWebhookEvent(db, {
           waitListId: input.waitListId,
           eventType: "signup.created",
@@ -967,6 +991,23 @@ export async function verifyCampaignSignup(db, token, { now = new Date() } = {})
           },
         ]
       : []),
+    {
+      sql: `INSERT INTO "outbox_events"
+              ("id", "eventKey", "type", "payload", "status", "attempts", "availableAt", "createdAt", "waitListId")
+            SELECT ?, ?, 'DESTINATION_SYNC_RECONCILE_REQUESTED', ?, 'PENDING', 0, ?, ?, ?
+            WHERE EXISTS (SELECT 1 FROM "sign_up_verifications" WHERE "id" = ? AND "usedAt" = ?)
+            ON CONFLICT("eventKey") DO NOTHING`,
+      params: [
+        randomUUID(),
+        `destination.reconcile:${signup.id}`,
+        JSON.stringify({ signupId: signup.id, waitListId: signup.waitListId }),
+        nowIso,
+        nowIso,
+        signup.waitListId,
+        verification.id,
+        nowIso,
+      ],
+    },
   ];
   const [claimResult] = await runAtomicSqlBatch(db, statements);
   if (claimResult.changes !== 1) return false;

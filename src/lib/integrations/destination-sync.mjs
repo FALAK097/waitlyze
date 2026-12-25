@@ -22,6 +22,7 @@ export { DestinationSyncError } from "./destination-errors.mjs";
  */
 
 export const DESTINATION_SYNC_EVENT = "DESTINATION_SYNC_REQUESTED";
+export const DESTINATION_RECONCILE_EVENT = "DESTINATION_SYNC_RECONCILE_REQUESTED";
 
 export const DESTINATION_EVENTS = Object.freeze([
   "signup.created",
@@ -176,19 +177,49 @@ export async function queueDestinationSync(
   return { queued, eligible: eligible.length };
 }
 
+/**
+ * Persist a small, retryable intent before any best-effort destination fan-out.
+ * The worker can replay the normalized event after a transient database or
+ * connection failure without requiring the user to verify twice.
+ */
+export async function queueDestinationReconciliation(
+  db,
+  { waitListId, signupId, now = new Date() },
+) {
+  if (!waitListId || !signupId) return;
+  await db.outboxEvent
+    .create({
+      data: {
+        eventKey: `destination.reconcile:${signupId}`,
+        type: DESTINATION_RECONCILE_EVENT,
+        waitListId,
+        availableAt: now,
+        payload: { waitListId, signupId },
+      },
+    })
+    .catch((error) => {
+      if (error?.code !== "P2002" && error?.code !== "SQLITE_CONSTRAINT_UNIQUE") throw error;
+    });
+}
+
 export async function deliverDestinationSync(db, event, now = new Date()) {
   const payload = isPlainObject(event?.payload) ? event.payload : {};
   const destinationId = typeof payload.destinationId === "string" ? payload.destinationId : "";
   if (!destinationId) return { ok: false, errorCode: "DESTINATION_NOT_AVAILABLE" };
 
-  const destination = await db.integrationDestination.findFirst({
-    where: {
-      id: destinationId,
-      status: "ACTIVE",
-      connection: { status: "ACTIVE" },
-    },
-    include: { connection: true },
-  });
+  let destination;
+  try {
+    destination = await db.integrationDestination.findFirst({
+      where: {
+        id: destinationId,
+        status: "ACTIVE",
+        connection: { status: "ACTIVE" },
+      },
+      include: { connection: true },
+    });
+  } catch {
+    return { ok: false, errorCode: "DESTINATION_PREFLIGHT_FAILED", retryable: true };
+  }
   if (!destination) {
     return { ok: false, errorCode: "DESTINATION_NOT_AVAILABLE" };
   }
@@ -222,7 +253,9 @@ export async function deliverDestinationSync(db, event, now = new Date()) {
         result?.skipped === true
           ? result.reason === "FREE_AUDIENCE_HIDDEN"
             ? "FREE_AUDIENCE_HIDDEN"
-            : "SKIPPED_NO_MARKETING_CONSENT"
+            : result.reason === "REFERRER_UNVERIFIED"
+              ? "REFERRER_UNVERIFIED"
+              : "SKIPPED_NO_MARKETING_CONSENT"
           : null,
     };
   } catch (error) {
