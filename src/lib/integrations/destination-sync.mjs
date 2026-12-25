@@ -1,3 +1,17 @@
+import { syncLoopsDestination } from "./destination-adapters/loops.mjs";
+import {
+  syncAttioDestination,
+  syncAirtableDestination,
+  syncGoogleSheetsDestination,
+  syncHubSpotDestination,
+  syncKitDestination,
+  syncNotionDestination,
+  syncResendDestination,
+} from "./destination-adapters/providers.mjs";
+import { DestinationSyncError } from "./destination-errors.mjs";
+
+export { DestinationSyncError } from "./destination-errors.mjs";
+
 /**
  * Provider-neutral destination sync primitives.
  *
@@ -25,15 +39,6 @@ const adapters = new Map();
 const MAX_EVENT_KEY_LENGTH = 180;
 const MAX_PAYLOAD_BYTES = 64 * 1024;
 
-export class DestinationSyncError extends Error {
-  constructor(code, message = code, { retryable = false } = {}) {
-    super(message);
-    this.name = "DestinationSyncError";
-    this.code = code;
-    this.retryable = retryable;
-  }
-}
-
 export function registerDestinationAdapter(provider, adapter) {
   if (typeof provider !== "string" || !/^[a-z0-9_-]{2,80}$/.test(provider)) {
     throw new TypeError("Destination provider must be a normalized slug.");
@@ -47,6 +52,26 @@ export function registerDestinationAdapter(provider, adapter) {
 
 export function getDestinationAdapter(provider) {
   return adapters.get(provider) || null;
+}
+
+function registerBuiltInAdapters() {
+  // Lazy registration keeps the provider adapter isolated from the queue
+  // contract and makes adding a new provider a self-contained change.
+  if (!adapters.has("loops_so")) {
+    registerDestinationAdapter("loops_so", { sync: syncLoopsDestination });
+  }
+  const builtIns = {
+    resend: syncResendDestination,
+    hubspot: syncHubSpotDestination,
+    kit: syncKitDestination,
+    attio: syncAttioDestination,
+    googlesheets: syncGoogleSheetsDestination,
+    airtable: syncAirtableDestination,
+    notion: syncNotionDestination,
+  };
+  for (const [provider, sync] of Object.entries(builtIns)) {
+    if (!adapters.has(provider)) registerDestinationAdapter(provider, { sync });
+  }
 }
 
 function isPlainObject(value) {
@@ -169,12 +194,14 @@ export async function deliverDestinationSync(db, event, now = new Date()) {
   }
 
   const adapter = getDestinationAdapter(destination.provider);
-  if (!adapter) {
+  if (!adapter) registerBuiltInAdapters();
+  const resolvedAdapter = getDestinationAdapter(destination.provider);
+  if (!resolvedAdapter) {
     return { ok: false, errorCode: "DESTINATION_ADAPTER_NOT_CONFIGURED" };
   }
 
   try {
-    const result = await adapter.sync({
+    const result = await resolvedAdapter.sync({
       db,
       destination,
       connection: destination.connection,

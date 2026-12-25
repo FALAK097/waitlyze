@@ -4,6 +4,7 @@ export function PublishedWaitlistPage({
   page,
   hideCounts = false,
   impressionTracker,
+  conversionTracking,
   renderSignupForm,
 }) {
   if (page.paused) {
@@ -27,6 +28,7 @@ export function PublishedWaitlistPage({
   return (
     <main className="product-ui">
       {impressionTracker}
+      {conversionTracking}
       <WaitlistPageContent
         snapshot={page.snapshot}
         name={page.waitList.name}

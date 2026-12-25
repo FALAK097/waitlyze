@@ -1,0 +1,79 @@
+"use client";
+
+import { useEffect } from "react";
+
+const ID = /^[A-Za-z0-9_-]{3,120}$/;
+
+function loadScript(src, id) {
+  if (document.getElementById(id)) return;
+  const script = document.createElement("script");
+  script.id = id;
+  script.async = true;
+  script.src = src;
+  document.head.appendChild(script);
+}
+
+function track(config, name, params = {}) {
+  if (config.ga4 && window.gtag) window.gtag("event", name, params);
+  if (config.meta && window.fbq) window.fbq("trackCustom", name, params);
+  if (config.x && window.twq) window.twq("event", name, params);
+}
+
+export function ConversionTracking({ config, eventName = "waitlist_view" }) {
+  useEffect(() => {
+    if (!config || typeof window === "undefined") return;
+    const ga4 = ID.test(String(config.ga4 || "")) ? String(config.ga4) : "";
+    const meta = ID.test(String(config.meta || "")) ? String(config.meta) : "";
+    const x = ID.test(String(config.x || "")) ? String(config.x) : "";
+    const safe = { ga4, meta, x };
+    window.__WAITLYZE_TRACKING__ = safe;
+    if (ga4) {
+      window.dataLayer = window.dataLayer || [];
+      window.gtag =
+        window.gtag ||
+        function gtag() {
+          window.dataLayer.push(arguments);
+        };
+      window.gtag("js", new Date());
+      window.gtag("config", ga4, { send_page_view: false });
+      loadScript(
+        `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4)}`,
+        "wl-ga4",
+      );
+    }
+    if (meta) {
+      window.fbq =
+        window.fbq ||
+        function fbq() {
+          if (window.fbq.callMethod) window.fbq.callMethod.apply(window.fbq, arguments);
+          else window.fbq.queue.push(arguments);
+        };
+      window.fbq.push = window.fbq;
+      window.fbq.loaded = true;
+      window.fbq.version = "2.0";
+      window.fbq.queue = [];
+      window.fbq("init", meta);
+      loadScript("https://connect.facebook.net/en_US/fbevents.js", "wl-meta");
+    }
+    if (x) {
+      window.twq =
+        window.twq ||
+        function twq() {
+          if (window.twq.exe) window.twq.exe.apply(window.twq, arguments);
+          else window.twq.queue.push(arguments);
+        };
+      window.twq.version = "1.1";
+      window.twq.queue = [];
+      window.twq("config", x);
+      loadScript("https://static.ads-twitter.com/uwt.js", "wl-x");
+    }
+    track(safe, eventName);
+  }, [config, eventName]);
+  return null;
+}
+
+export function trackConversionEvent(eventName, params = {}) {
+  if (typeof window === "undefined") return;
+  const config = window.__WAITLYZE_TRACKING__;
+  if (config) track(config, eventName, params);
+}

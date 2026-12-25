@@ -18,6 +18,7 @@ import { editableFields, privateKey } from "../forms/access.mjs";
 import { capacityConflict } from "../forms/availability.mjs";
 import { FraudLimitError, evaluateSignupFraud, silentSignupShape } from "../fraud/gates.mjs";
 import { queueVerifiedChatNotifications } from "../integrations/chat-notifiers.mjs";
+import { queueDestinationSync } from "../integrations/destination-sync.mjs";
 import { normalizeSignupEmail } from "../normalize-email.mjs";
 import { POSTHOG_EVENTS } from "../posthog/events.mjs";
 import { trackServerEvent } from "../posthog/server.mjs";
@@ -138,6 +139,25 @@ async function recordVerifiedSignup(db, signup, now) {
     signupId: signup.id,
     now,
   });
+  // Destination delivery is best-effort and asynchronous. A provider outage
+  // must never make verification fail or delay the public response.
+  try {
+    const waitlist = await db.waitList.findUnique({
+      where: { id: signup.waitListId },
+      select: { workspaceId: true },
+    });
+    if (waitlist?.workspaceId) {
+      await queueDestinationSync(db, {
+        workspaceId: waitlist.workspaceId,
+        eventType: "signup.verified",
+        eventKey: `signup.verified:${signup.id}`,
+        sourceId: signup.id,
+        payload: { waitListId: signup.waitListId },
+      });
+    }
+  } catch (error) {
+    console.error("Destination sync queue failed", error?.code || error?.name || "unknown");
+  }
   const { rewards, tiers } = await getPublishedRewards(db, signup.waitListId);
   if (!(await isFarmSuspect(db, signup.ipAddress, now))) {
     await awardPoints(db, {
@@ -160,6 +180,10 @@ async function recordVerifiedSignup(db, signup, now) {
       where: { signUpId: signup.id },
       select: { id: true, referredById: true, reviewStatus: true },
     });
+    const waitlistRecord = await db.waitList.findUnique({
+      where: { id: signup.waitListId },
+      select: { workspaceId: true },
+    });
     if (referral?.referredById && REFERRAL_CREDIT_STATUSES.includes(referral.reviewStatus)) {
       await awardPoints(db, {
         waitListId: signup.waitListId,
@@ -175,6 +199,22 @@ async function recordVerifiedSignup(db, signup, now) {
         extra: { referredSignupId: signup.id },
         now,
       });
+      if (waitlistRecord?.workspaceId) {
+        try {
+          await queueDestinationSync(db, {
+            workspaceId: waitlistRecord.workspaceId,
+            eventType: "referral.completed",
+            eventKey: `referral.completed:${referral.referredById}:${signup.id}`,
+            sourceId: referral.referredById,
+            payload: { waitListId: signup.waitListId, referredSignupId: signup.id },
+          });
+        } catch (error) {
+          console.error(
+            "Referral destination queue failed",
+            error?.code || error?.name || "unknown",
+          );
+        }
+      }
       const counts = await getEligibleReferralCounts(db, signup.waitListId, [
         referral.referredById,
       ]);
@@ -194,11 +234,6 @@ async function recordVerifiedSignup(db, signup, now) {
         })),
       );
 
-      const waitlistRecord = await db.waitList.findUnique({
-        where: { id: signup.waitListId },
-        select: { workspaceId: true },
-      });
-
       analyticsEvents.push({
         distinctId: `waitlist_${signup.waitListId}`,
         event: POSTHOG_EVENTS.REFERRAL_CONVERSION_RECEIVED,
@@ -212,6 +247,26 @@ async function recordVerifiedSignup(db, signup, now) {
 
       if (unlocked.length > 0) {
         for (const tier of unlocked) {
+          if (waitlistRecord?.workspaceId) {
+            try {
+              await queueDestinationSync(db, {
+                workspaceId: waitlistRecord.workspaceId,
+                eventType: "reward.unlocked",
+                eventKey: `reward.unlocked:${referral.referredById}:${signup.id}:${tier.referrals}`,
+                sourceId: referral.referredById,
+                payload: {
+                  waitListId: signup.waitListId,
+                  reward: tier.reward,
+                  referrals: tier.referrals,
+                },
+              });
+            } catch (error) {
+              console.error(
+                "Reward destination queue failed",
+                error?.code || error?.name || "unknown",
+              );
+            }
+          }
           analyticsEvents.push({
             distinctId: `waitlist_${signup.waitListId}`,
             event: POSTHOG_EVENTS.REFERRAL_REWARD_UNLOCKED,

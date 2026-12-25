@@ -120,6 +120,7 @@ model WaitList {
   shareOnFacebook         Boolean  @default(false)
   shareOnEmail            Boolean  @default(false)
   shareOnReddit           Boolean  @default(false)
+  trackingConfig          Json?
 
   workspaceId String?
   workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
