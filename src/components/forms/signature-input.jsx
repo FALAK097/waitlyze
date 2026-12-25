@@ -47,13 +47,15 @@ export function SignatureInput({
   const active = useRef(null);
   const surface = useRef(null);
   const latestRef = useRef(signature);
-  latestRef.current = signature;
   const uploadSeqRef = useRef(0);
   const [drawing, setDrawing] = useState([]);
   const [notice, setNotice] = useState("");
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [uploadPreview, setUploadPreview] = useState("");
+  useEffect(() => {
+    latestRef.current = signature;
+  });
   useEffect(() => {
     return () => {
       if (uploadPreview) URL.revokeObjectURL(uploadPreview);

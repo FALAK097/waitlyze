@@ -34,7 +34,9 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-const R2_PUBLIC_BASE = (process.env.NEXT_PUBLIC_R2_PUBLIC_URL || "").replace(/\/$/, "");
+const R2_PUBLIC_BASE = (
+  process.env.NEXT_PUBLIC_R2_PUBLIC_URL || "https://assets.waitlyze.com"
+).replace(/\/$/, "");
 
 function resolveUploadedSignatureUrl(file, { project, responseId, fieldId }) {
   if (!file || typeof file.key !== "string") return null;

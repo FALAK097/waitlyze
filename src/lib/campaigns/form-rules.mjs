@@ -155,7 +155,7 @@ function buildValuesMap(answersOrMap, hiddenFieldsMap = {}, fields = []) {
 
 function matchesRule(rawVal, operator, expectedRaw, fieldType) {
   if (fieldType === "signature" && typeof rawVal !== "string")
-    rawVal = normalizeSignature(rawVal)?.name || "";
+    rawVal = normalizeSignature(rawVal, { allowPreview: true })?.name || "";
   const expected = String(expectedRaw ?? "").trim();
   const expectedLower = expected.toLowerCase();
   const isTruthy = (v) => v === true || v === "true" || v === "on" || v === "yes";
@@ -596,8 +596,10 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
         } else if (!key.startsWith(`form-uploads/${options.waitListId}/`)) {
           return reject(field, "Upload your signature image again.");
         } else {
-          const base = process.env.NEXT_PUBLIC_R2_PUBLIC_URL?.replace(/\/$/, "") || "";
-          signature.file.url = base ? `${base}/${key}` : "";
+          const base = (
+            process.env.NEXT_PUBLIC_R2_PUBLIC_URL || "https://assets.waitlyze.com"
+          ).replace(/\/$/, "");
+          signature.file.url = `${base}/${key}`;
         }
       }
       answers.push({
