@@ -937,10 +937,7 @@ function SignupFormInner({
         throw new Error(data.message || "Couldn't submit your response. Try again.");
       }
 
-      // Returning signups are not new conversions. Fraud-suppressed signups
-      // intentionally keep the same public success shape as real signups so
-      // the response cannot be used as a fraud-decision oracle.
-      if (data.signUp?.outcome !== "returning") {
+      if (data.signUp?.conversionEligible === true) {
         trackConversionEvent(kind === "FORM" ? "form_submit" : "waitlist_signup", {
           waitlist_id: waitListId,
           kind: kind.toLowerCase(),

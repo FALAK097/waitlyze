@@ -28,7 +28,7 @@ export async function PATCH(request, { params }) {
   if (!body || typeof body !== "object" || Array.isArray(body))
     return json({ error: "Enter tracking settings." }, 400);
   const data = {};
-  for (const key of ["ga4", "meta", "x"]) {
+  for (const key of ["ga4", "meta", "x", "xEventId"]) {
     if (body[key] === undefined || body[key] === null || body[key] === "") continue;
     if (typeof body[key] !== "string" || !ID.test(body[key].trim()))
       return json({ error: `${key} must be a valid pixel ID.` }, 400);
