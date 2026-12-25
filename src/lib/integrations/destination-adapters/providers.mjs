@@ -18,6 +18,17 @@ function requiredSetting(settings, key) {
   return value;
 }
 
+function sheetEventData(event) {
+  if (event.type === "reward.unlocked") {
+    return {
+      reward: typeof event.data?.reward === "string" ? event.data.reward : "",
+      referrals: Number.isInteger(event.data?.referrals) ? event.data.referrals : null,
+    };
+  }
+  if (event.type === "referral.completed") return {};
+  return {};
+}
+
 export async function syncResendDestination({ db, destination, connection, event }) {
   if (!["signup.verified", "referral.completed", "reward.unlocked"].includes(event.type))
     throw new DestinationSyncError("RESEND_EVENT_UNSUPPORTED");
@@ -158,7 +169,7 @@ export async function syncGoogleSheetsDestination({ db, destination, connection,
           signup.email,
           signup.waitList?.publicSlug || "",
           event.type,
-          JSON.stringify(event.data || {}),
+          JSON.stringify(sheetEventData(event)),
           new Date().toISOString(),
         ],
       ],
