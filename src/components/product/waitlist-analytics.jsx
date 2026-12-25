@@ -616,15 +616,16 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
             className="flex flex-wrap gap-x-6 gap-y-1 border-b border-product-border-subtle"
           >
             {views.map((label) => (
-              <button
+              <Button
                 key={label}
                 type="button"
+                variant="filter"
+                size="filter"
                 aria-pressed={activeView === label}
                 onClick={() => setView(label)}
-                className="cursor-pointer border-b-2 border-transparent py-3 text-sm font-medium text-product-text-secondary aria-pressed:border-product-text-primary aria-pressed:text-product-text-primary"
               >
                 {label}
-              </button>
+              </Button>
             ))}
           </div>
           {activeView === "Traffic" || activeView === "Audience" ? (
