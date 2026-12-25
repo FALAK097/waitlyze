@@ -30,6 +30,7 @@ const OPEN_WORLD_TOOLS = new Set([
   "waitlyze_schedule_broadcast",
   "waitlyze_set_automation_status",
   "waitlyze_send_test_email",
+  "waitlyze_review_response",
   "waitlyze_manage_chat_notifications",
 ]);
 

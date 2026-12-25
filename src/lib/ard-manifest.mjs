@@ -3,7 +3,7 @@ import { PRODUCT_VERSION } from "@/lib/product-version.mjs";
 // Shared by /.well-known/ard.json and /.well-known/ai-catalog.json.
 import { SITE_URL } from "@/lib/site-metadata";
 
-const UPDATED_AT = "2026-12-11T00:00:00.000Z";
+const UPDATED_AT = "2026-12-25T00:00:00.000Z";
 
 export function buildArdManifest() {
   return {
