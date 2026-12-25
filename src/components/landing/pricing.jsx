@@ -57,7 +57,7 @@ export default function Pricing({
 }) {
   const sectionRef = useRef(null);
   const trackedPricingViewRef = useRef(false);
-  const [interval, setInterval] = useState("annual");
+  const [interval, setInterval] = useState("monthly");
   const [clientRegionalPricing, setClientRegionalPricing] = useState(null);
   const [showLocalCurrency, setShowLocalCurrency] = useState(true);
   const proCardRef = useRef(null);
