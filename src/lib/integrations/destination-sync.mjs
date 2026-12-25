@@ -214,9 +214,16 @@ export async function deliverDestinationSync(db, event, now = new Date()) {
       now,
     });
     return {
-      ok: true,
+      ok: result?.skipped !== true,
+      skipped: result?.skipped === true,
       providerRecordId:
         typeof result?.providerRecordId === "string" ? result.providerRecordId : null,
+      errorCode:
+        result?.skipped === true
+          ? result.reason === "FREE_AUDIENCE_HIDDEN"
+            ? "FREE_AUDIENCE_HIDDEN"
+            : "SKIPPED_NO_MARKETING_CONSENT"
+          : null,
     };
   } catch (error) {
     return {

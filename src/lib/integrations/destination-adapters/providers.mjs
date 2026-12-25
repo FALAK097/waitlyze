@@ -19,7 +19,8 @@ function requiredSetting(settings, key) {
 }
 
 export async function syncResendDestination({ db, destination, connection, event }) {
-  if (event.type !== "signup.verified") throw new DestinationSyncError("RESEND_EVENT_UNSUPPORTED");
+  if (!["signup.verified", "referral.completed", "reward.unlocked"].includes(event.type))
+    throw new DestinationSyncError("RESEND_EVENT_UNSUPPORTED");
   const signup = await loadConsentedSignup(db, destination, event.sourceId);
   if (signup.skipped) return signup;
   const { firstName, lastName } = contactParts(signup);
@@ -48,9 +49,6 @@ export async function syncResendDestination({ db, destination, connection, event
         first_name: firstName,
         last_name: lastName,
         unsubscribed: false,
-        segments: Array.isArray(settingsFor(destination).segments)
-          ? settingsFor(destination).segments
-          : [],
       },
     });
   }
@@ -58,7 +56,8 @@ export async function syncResendDestination({ db, destination, connection, event
 }
 
 export async function syncKitDestination({ db, destination, connection, event }) {
-  if (event.type !== "signup.verified") throw new DestinationSyncError("KIT_EVENT_UNSUPPORTED");
+  if (!["signup.verified", "referral.completed", "reward.unlocked"].includes(event.type))
+    throw new DestinationSyncError("KIT_EVENT_UNSUPPORTED");
   const signup = await loadConsentedSignup(db, destination, event.sourceId);
   if (signup.skipped) return signup;
   const { firstName } = contactParts(signup);
@@ -70,16 +69,14 @@ export async function syncKitDestination({ db, destination, connection, event })
       email_address: signup.email,
       first_name: firstName,
       state: "active",
-      fields: {
-        waitlyze_source: signup.waitList?.publicSlug || "Waitlyze",
-      },
     },
   });
   return { providerRecordId: providerRecordId(result) };
 }
 
 export async function syncAttioDestination({ db, destination, connection, event }) {
-  if (event.type !== "signup.verified") throw new DestinationSyncError("ATTIO_EVENT_UNSUPPORTED");
+  if (!["signup.verified", "referral.completed", "reward.unlocked"].includes(event.type))
+    throw new DestinationSyncError("ATTIO_EVENT_UNSUPPORTED");
   const signup = await loadConsentedSignup(db, destination, event.sourceId);
   if (signup.skipped) return signup;
   const { firstName, lastName } = contactParts(signup);
@@ -101,7 +98,8 @@ export async function syncAttioDestination({ db, destination, connection, event 
 }
 
 export async function syncHubSpotDestination({ db, destination, connection, event }) {
-  if (event.type !== "signup.verified") throw new DestinationSyncError("HUBSPOT_EVENT_UNSUPPORTED");
+  if (!["signup.verified", "referral.completed", "reward.unlocked"].includes(event.type))
+    throw new DestinationSyncError("HUBSPOT_EVENT_UNSUPPORTED");
   const signup = await loadConsentedSignup(db, destination, event.sourceId);
   if (signup.skipped) return signup;
   const { firstName, lastName } = contactParts(signup);
@@ -137,7 +135,11 @@ export async function syncHubSpotDestination({ db, destination, connection, even
 }
 
 export async function syncGoogleSheetsDestination({ db, destination, connection, event }) {
-  if (!["signup.verified", "form.response.created"].includes(event.type))
+  if (
+    !["signup.verified", "form.response.created", "referral.completed", "reward.unlocked"].includes(
+      event.type,
+    )
+  )
     throw new DestinationSyncError("SHEETS_EVENT_UNSUPPORTED");
   const settings = settingsFor(destination);
   const spreadsheetId = requiredSetting(settings, "spreadsheetId");
@@ -153,7 +155,7 @@ export async function syncGoogleSheetsDestination({ db, destination, connection,
       range,
       values: [[signup.email, signup.waitList?.publicSlug || "", new Date().toISOString()]],
       majorDimension: "ROWS",
-      valueInputOption: "USER_ENTERED",
+      valueInputOption: "RAW",
       insertDataOption: "INSERT_ROWS",
       includeValuesInResponse: false,
     },
@@ -162,7 +164,7 @@ export async function syncGoogleSheetsDestination({ db, destination, connection,
 }
 
 export async function syncAirtableDestination({ db, destination, connection, event }) {
-  if (event.type !== "signup.verified")
+  if (!["signup.verified", "referral.completed", "reward.unlocked"].includes(event.type))
     throw new DestinationSyncError("AIRTABLE_EVENT_UNSUPPORTED");
   const settings = settingsFor(destination);
   const baseId = requiredSetting(settings, "baseId");
@@ -185,7 +187,9 @@ export async function syncAirtableDestination({ db, destination, connection, eve
 }
 
 export async function syncNotionDestination({ db, destination, connection, event }) {
-  if (event.type !== "signup.verified") throw new DestinationSyncError("NOTION_EVENT_UNSUPPORTED");
+  if (!["signup.verified", "referral.completed", "reward.unlocked"].includes(event.type)) {
+    throw new DestinationSyncError("NOTION_EVENT_UNSUPPORTED");
+  }
   const databaseId = requiredSetting(settingsFor(destination), "databaseId");
   const signup = await loadConsentedSignup(db, destination, event.sourceId);
   if (signup.skipped) return signup;

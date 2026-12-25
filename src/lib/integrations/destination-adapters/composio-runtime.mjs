@@ -1,3 +1,4 @@
+import { canExposeSignup } from "../../billing/audience-visibility.mjs";
 import { getComposio, isSafeComposioTool } from "../composio.mjs";
 import { DestinationSyncError } from "../destination-errors.mjs";
 
@@ -83,10 +84,14 @@ export async function loadConsentedSignup(db, destination, sourceId) {
       customFields: true,
       marketingConsentAt: true,
       marketingUnsubscribedAt: true,
-      waitList: { select: { name: true, publicSlug: true } },
+      freeAudienceVisible: true,
+      waitList: { select: { id: true, name: true, publicSlug: true } },
     },
   });
   if (!signup?.email) throw new DestinationSyncError("CONTACT_EMAIL_REQUIRED");
+  if (!(await canExposeSignup(db, signup.waitList.id, sourceId))) {
+    return { skipped: true, reason: "FREE_AUDIENCE_HIDDEN" };
+  }
   if (!signup.marketingConsentAt || signup.marketingUnsubscribedAt) return { skipped: true };
   return signup;
 }

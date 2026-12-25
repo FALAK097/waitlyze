@@ -16,7 +16,9 @@ function loadScript(src, id) {
 function track(config, name, params = {}) {
   if (config.ga4 && window.gtag) window.gtag("event", name, params);
   if (config.meta && window.fbq) window.fbq("trackCustom", name, params);
-  if (config.x && window.twq) window.twq("event", name, params);
+  // X Ads custom events require an event ID issued by X Ads Manager. Never
+  // send the human-readable event name as the ID; that silently drops events.
+  if (config.x && config.xEventId && window.twq) window.twq("event", config.xEventId, params);
 }
 
 export function ConversionTracking({ config, eventName = "waitlist_view" }) {
@@ -25,7 +27,8 @@ export function ConversionTracking({ config, eventName = "waitlist_view" }) {
     const ga4 = ID.test(String(config.ga4 || "")) ? String(config.ga4) : "";
     const meta = ID.test(String(config.meta || "")) ? String(config.meta) : "";
     const x = ID.test(String(config.x || "")) ? String(config.x) : "";
-    const safe = { ga4, meta, x };
+    const xEventId = ID.test(String(config.xEventId || "")) ? String(config.xEventId) : "";
+    const safe = { ga4, meta, x, xEventId };
     window.__WAITLYZE_TRACKING__ = safe;
     if (ga4) {
       window.dataLayer = window.dataLayer || [];

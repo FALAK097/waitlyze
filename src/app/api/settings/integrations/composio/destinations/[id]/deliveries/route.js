@@ -51,7 +51,14 @@ export async function POST(request, { params }) {
   const deliveryId = typeof body?.deliveryId === "string" ? body.deliveryId : "";
   if (!deliveryId) return json({ error: "Select a delivery." }, 400);
   const delivery = await prisma.integrationDelivery.findFirst({
-    where: { id: deliveryId, destinationId: scoped.destination.id, status: "FAILED" },
+    where: {
+      id: deliveryId,
+      destinationId: scoped.destination.id,
+      status: "FAILED",
+      lastErrorCode: {
+        notIn: ["DELIVERY_UNCERTAIN", "SKIPPED_NO_MARKETING_CONSENT", "FREE_AUDIENCE_HIDDEN"],
+      },
+    },
     select: { id: true, eventKey: true, attempts: true },
   });
   if (!delivery) return json({ error: "This delivery cannot be retried." }, 409);

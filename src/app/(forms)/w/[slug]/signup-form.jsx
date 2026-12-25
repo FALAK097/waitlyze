@@ -5,6 +5,7 @@ import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } fr
 import { toast } from "sonner";
 
 import { ConversationalForm } from "@/components/forms/conversational-form";
+import { trackConversionEvent } from "@/components/forms/conversion-tracking";
 import {
   PrivateResponse,
   PrivateLink,
@@ -935,6 +936,11 @@ function SignupFormInner({
         }
         throw new Error(data.message || "Couldn't submit your response. Try again.");
       }
+
+      trackConversionEvent(kind === "FORM" ? "form_submit" : "waitlist_signup", {
+        waitlist_id: waitListId,
+        kind: kind.toLowerCase(),
+      });
 
       completedDraftRef.current = true;
       sessionRef.current = null;
