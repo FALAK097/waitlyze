@@ -110,8 +110,8 @@ export function ConnectAiButton({ className = "" }) {
               Connect your AI agent to Waitlyze
             </DialogTitle>
             <DialogDescription className="mt-1 text-xs leading-relaxed text-neutral-500">
-              Manage waitlists, evaluate viral referrals, and inspect signups directly from your
-              favorite AI assistant.
+              Install the ChatGPT app directly, or follow the coding-agent guide for Cursor, Claude
+              Code, and Codex.
             </DialogDescription>
           </DialogHeader>
 
