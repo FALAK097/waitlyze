@@ -22,7 +22,7 @@ Highest-impression pages:
 | `/blog/how-long-should-a-waitlist-run`              |              9 |         0 |
 | `/blog/best-waitlist-software-for-startup-founders` |              6 |         0 |
 | `/blog/milestone-referral-program-guide`            |              6 |         0 |
-| `/`                                                 |              5 |         0 |
+| `/`                                                 |              4 |         0 |
 | `/pricing`                                          |              5 |         0 |
 | `/blog/waitlist-email-templates`                    |              5 |         0 |
 | `/blog/waitlist-landing-page-examples`              |              5 |         0 |
@@ -33,11 +33,11 @@ impressions.
 
 ## Latest 28 days vs previous 28 days
 
-Comparison: 2026-11-27–2026-12-23 versus 2026-10-30–2026-11-26. Both windows
-use settled dates for a like-for-like comparison.
+Comparison: 2026-11-26–2026-12-23 versus 2026-10-29–2026-11-25. Both windows
+contain 28 calendar days and use settled dates for a like-for-like comparison.
 
 - New AI-visible pages include the founder software guide (+6 impressions),
-  milestone referral guide (+6), homepage (+5), and pricing (+5).
+  milestone referral guide (+6), homepage (+4), and pricing (+5).
 - `/blog/how-long-should-a-waitlist-run` increased from 3 to 6 impressions.
 - `/blog/waitlist-email-sequence` increased from 1 to 3 impressions.
 - `/blog/waitlist-email-templates` fell from 4 to 1 impression.

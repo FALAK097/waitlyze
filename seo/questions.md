@@ -26,6 +26,7 @@ conversation, a support thread, autocomplete, or a public community.
 - Does Waitlyze support email broadcasts and automations?
 - Does Waitlyze have an API, webhooks, or MCP?
 - What integrations does Waitlyze support?
+- Can I use a custom domain for my waitlist?
 
 ## Research rule
 
