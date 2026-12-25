@@ -93,6 +93,70 @@ export default function PricingPage() {
               collection). Upgrade to Pro at $15/mo or $119/yr for unlimited projects, visible
               responses, members, partial saves, and custom domains.
             </p>
+            <p className="mt-4 text-sm text-product-text-secondary">
+              <strong>Pricing last reviewed:</strong> December 25, 2026. Prices are in USD; country
+              adjustments and applicable taxes appear at checkout.
+            </p>
+          </div>
+        </section>
+
+        <section className="wl-section pt-4" aria-labelledby="pricing-at-a-glance-title">
+          <div className="wl-section-heading">
+            <p className="wl-eyebrow">PLAIN-TEXT PRICE SUMMARY</p>
+            <h2 id="pricing-at-a-glance-title">How much does Waitlyze cost?</h2>
+            <p>
+              Waitlyze has two plans: Free costs $0, and Pro costs $15 per month or $119 per year
+              per workspace. There are no per-response overage charges or per-seat fees.
+            </p>
+          </div>
+          <div className="mt-8 overflow-x-auto rounded-2xl border border-product-border-subtle bg-product-bg-surface">
+            <table className="w-full border-collapse text-left text-sm">
+              <caption className="sr-only">Waitlyze pricing plans and limits</caption>
+              <thead>
+                <tr className="border-b border-product-border-subtle text-xs text-product-text-secondary uppercase">
+                  <th scope="col" className="px-5 py-3.5 font-semibold">
+                    Plan
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 font-semibold">
+                    Price
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 font-semibold">
+                    What is included
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 font-semibold">
+                    Main limit
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-product-border-subtle">
+                <tr>
+                  <th scope="row" className="px-5 py-3.5 font-semibold">
+                    Free
+                  </th>
+                  <td className="px-5 py-3.5">$0 forever</td>
+                  <td className="px-5 py-3.5">
+                    1 workspace, 1 waitlist, 3 forms, all 18 field types, logic, analytics, API, and
+                    email tools with your own sender
+                  </td>
+                  <td className="px-5 py-3.5">
+                    500 visible responses per UTC calendar month; collection continues
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row" className="px-5 py-3.5 font-semibold">
+                    Pro
+                  </th>
+                  <td className="px-5 py-3.5">$15/month or $119/year</td>
+                  <td className="px-5 py-3.5">
+                    Unlimited workspaces, waitlists, forms, responses, members, custom domains, and
+                    branding removal
+                  </td>
+                  <td className="px-5 py-3.5">
+                    Your own verified email sender is still required for subscriber email
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </section>
 
