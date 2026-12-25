@@ -32,10 +32,9 @@ Follow https://waitlyze.com/docs/api/mcp for this client's setup. Use OAuth and 
 
 Once connected, ask what form or waitlist I want to manage or analyze. Keep new changes as a draft for my review. Ask before publishing or deleting a project.`;
 
-// The published ChatGPT app is the primary connection path. Keep the
-// environment override for preview or workspace-specific listings.
+// Keep the published ChatGPT app URL canonical so a stale deployment
+// environment variable cannot send visitors back to the setup documentation.
 const CHATGPT_PLUGIN_URL =
-  process.env.NEXT_PUBLIC_CHATGPT_PLUGIN_URL ||
   "https://chatgpt.com/plugins/plugin_asdk_app_6afd52b1b0b88191909f9dce4b695620";
 const CLAUDE_CONNECTOR_URL =
   process.env.NEXT_PUBLIC_CLAUDE_CONNECTOR_URL || "/docs/api/mcp#chatgpt-and-claude";
