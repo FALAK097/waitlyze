@@ -36,8 +36,6 @@ Once connected, ask what form or waitlist I want to manage or analyze. Keep new 
 // environment variable cannot send visitors back to the setup documentation.
 const CHATGPT_PLUGIN_URL =
   "https://chatgpt.com/plugins/plugin_asdk_app_6afd52b1b0b88191909f9dce4b695620";
-const CLAUDE_CONNECTOR_URL =
-  process.env.NEXT_PUBLIC_CLAUDE_CONNECTOR_URL || "/docs/api/mcp#chatgpt-and-claude";
 
 export function ConnectAiButton({ className = "" }) {
   const [open, setOpen] = useState(false);
@@ -106,7 +104,7 @@ export function ConnectAiButton({ className = "" }) {
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[92vh] w-[calc(100vw-2rem)] min-w-0 overflow-y-auto rounded-2xl border border-neutral-200/90 bg-white p-5 text-neutral-900 shadow-xl sm:w-full sm:max-w-xl sm:p-6">
+        <DialogContent className="my-2 max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] min-w-0 overflow-y-auto overscroll-contain rounded-2xl border border-neutral-200/90 bg-white p-4 text-neutral-900 shadow-xl sm:w-full sm:max-w-xl sm:p-6">
           <DialogHeader className="text-left">
             <DialogTitle className="text-lg font-bold tracking-tight text-neutral-900 sm:text-xl">
               Connect your AI agent to Waitlyze
@@ -120,7 +118,7 @@ export function ConnectAiButton({ className = "" }) {
           {view === "main" ? (
             <div className="mt-4 min-w-0 space-y-3">
               {/* Top Options: ChatGPT & Coding Agents Drilldown */}
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <a
                   href={CHATGPT_PLUGIN_URL}
                   target="_blank"
@@ -142,11 +140,7 @@ export function ConnectAiButton({ className = "" }) {
                       <div className="text-xs font-semibold text-neutral-900 group-hover:text-black">
                         ChatGPT
                       </div>
-                      <div className="text-[11px] text-neutral-500">
-                        {process.env.NEXT_PUBLIC_CHATGPT_PLUGIN_URL
-                          ? "Open listing"
-                          : "Setup guide"}
-                      </div>
+                      <div className="text-[11px] text-neutral-500">Install plugin</div>
                     </div>
                   </div>
                   <HugeiconsIcon
@@ -155,35 +149,6 @@ export function ConnectAiButton({ className = "" }) {
                     className="text-neutral-400 transition-colors group-hover:text-neutral-900"
                     aria-hidden="true"
                   />
-                </a>
-
-                <a
-                  href={CLAUDE_CONNECTOR_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Connect Waitlyze to Claude (opens in new tab)"
-                  onClick={() =>
-                    trackClientEvent("mcp_claude_connect_clicked", { source: "connect_ai_modal" })
-                  }
-                  className="group flex cursor-pointer items-center justify-between rounded-xl border border-neutral-200/90 bg-white p-3.5 transition-all hover:border-neutral-900 hover:shadow-2xs"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <img
-                      src="/assets/icons/claude.svg"
-                      alt=""
-                      className="h-5 w-5 shrink-0 object-contain"
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <div className="text-xs font-semibold text-neutral-900">Claude</div>
-                      <div className="text-[11px] text-neutral-500">
-                        {process.env.NEXT_PUBLIC_CLAUDE_CONNECTOR_URL
-                          ? "Open listing"
-                          : "Setup guide"}
-                      </div>
-                    </div>
-                  </div>
-                  <HugeiconsIcon icon={ArrowRight01Icon} size={15} aria-hidden="true" />
                 </a>
 
                 <Button
@@ -217,7 +182,7 @@ export function ConnectAiButton({ className = "" }) {
 
               {/* Conversational Auto-Connect Box */}
               <div className="rounded-xl border border-neutral-200/90 bg-neutral-50/60 p-3.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <span className="text-xs font-semibold text-neutral-900">
                     Auto-connect via prompt
                   </span>
