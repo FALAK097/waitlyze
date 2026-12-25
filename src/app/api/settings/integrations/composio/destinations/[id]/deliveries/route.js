@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { integrationAccess } from "@/lib/integrations/access";
 import prisma from "@/lib/prisma";
+import { AUDIT_ACTIONS, recordAuditEvent } from "@/lib/workspaces/audit.mjs";
 
 const noStore = { "Cache-Control": "private, no-store" };
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: noStore });
@@ -80,5 +81,13 @@ export async function POST(request, { params }) {
   ]);
   if (updated[0]?.count !== 1 || updated[1]?.count !== 1)
     return json({ error: "Delivery already updated. Refresh the log." }, 409);
+  await recordAuditEvent(prisma, {
+    workspaceId: scoped.access.workspace.id,
+    userId: scoped.access.user.id,
+    action: AUDIT_ACTIONS.COMPOSIO_DESTINATION_RETRIED,
+    resourceType: "integration_delivery",
+    resourceId: delivery.id,
+    resourceName: scoped.destination.id,
+  });
   return json({ queued: true });
 }

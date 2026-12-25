@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { integrationAccess } from "@/lib/integrations/access";
 import { DESTINATION_EVENTS } from "@/lib/integrations/destination-sync.mjs";
 import prisma from "@/lib/prisma";
+import { AUDIT_ACTIONS, recordAuditEvent } from "@/lib/workspaces/audit.mjs";
 
 const noStore = { "Cache-Control": "private, no-store" };
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: noStore });
@@ -93,6 +94,18 @@ export async function POST(request) {
         createdByUserId: access.user.id,
       },
       select: { id: true, name: true, provider: true, status: true, eventTypes: true },
+    });
+    await recordAuditEvent(prisma, {
+      workspaceId: access.workspace.id,
+      userId: access.user.id,
+      action: AUDIT_ACTIONS.COMPOSIO_DESTINATION_CREATED,
+      resourceType: "integration_destination",
+      resourceId: destination.id,
+      resourceName: destination.name,
+      detail: JSON.stringify({
+        provider: destination.provider,
+        eventTypes: destination.eventTypes,
+      }),
     });
     return json({ data: destination }, 201);
   } catch (error) {

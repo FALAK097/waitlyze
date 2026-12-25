@@ -927,6 +927,7 @@ export async function dispatchPendingOutboxEvents(
             processedAt: retry ? null : now,
             lockedAt: null,
             lastErrorCode: outcome.ok ? null : outcome.errorCode || "DESTINATION_SYNC_FAILED",
+            ...(outcome.ok ? { payload: { destinationId, eventKey: destinationEventKey } } : {}),
           },
         }),
         ...(destinationId

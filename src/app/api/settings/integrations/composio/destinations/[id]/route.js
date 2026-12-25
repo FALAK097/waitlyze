@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { integrationAccess } from "@/lib/integrations/access";
 import { DESTINATION_EVENTS } from "@/lib/integrations/destination-sync.mjs";
 import prisma from "@/lib/prisma";
+import { AUDIT_ACTIONS, recordAuditEvent } from "@/lib/workspaces/audit.mjs";
 
 const noStore = { "Cache-Control": "private, no-store" };
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: noStore });
@@ -53,6 +54,14 @@ export async function PATCH(request, { params }) {
       data,
     });
     if (destination.count !== 1) return json({ error: "Destination not found." }, 404);
+    await recordAuditEvent(prisma, {
+      workspaceId: access.workspace.id,
+      userId: access.user.id,
+      action: AUDIT_ACTIONS.COMPOSIO_DESTINATION_UPDATED,
+      resourceType: "integration_destination",
+      resourceId: id,
+      detail: JSON.stringify({ changed: Object.keys(data) }),
+    });
     return json({ ok: true });
   } catch (error) {
     if (error?.code === "P2002" || error?.code === "SQLITE_CONSTRAINT_UNIQUE")
@@ -69,5 +78,13 @@ export async function DELETE(request, { params }) {
   const result = await prisma.integrationDestination.deleteMany({
     where: { id, workspaceId: access.workspace.id },
   });
-  return result.count ? json({ ok: true }) : json({ error: "Destination not found." }, 404);
+  if (!result.count) return json({ error: "Destination not found." }, 404);
+  await recordAuditEvent(prisma, {
+    workspaceId: access.workspace.id,
+    userId: access.user.id,
+    action: AUDIT_ACTIONS.COMPOSIO_DESTINATION_DELETED,
+    resourceType: "integration_destination",
+    resourceId: id,
+  });
+  return json({ ok: true });
 }
