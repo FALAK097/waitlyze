@@ -13,12 +13,14 @@ function loadScript(src, id) {
   document.head.appendChild(script);
 }
 
-function track(config, name, params = {}) {
+function track(config, name, params = {}, { xConversion = false } = {}) {
   if (config.ga4 && window.gtag) window.gtag("event", name, params);
   if (config.meta && window.fbq) window.fbq("trackCustom", name, params);
   // X Ads custom events require an event ID issued by X Ads Manager. Never
-  // send the human-readable event name as the ID; that silently drops events.
-  if (config.x && config.xEventId && window.twq) window.twq("event", config.xEventId, params);
+  // reuse the signup conversion ID for page views; doing so would count every
+  // page view as a signup and double-count real submissions.
+  if (xConversion && config.x && config.xEventId && window.twq)
+    window.twq("event", config.xEventId, params);
 }
 
 export function ConversionTracking({ config, eventName = "waitlist_view" }) {
@@ -78,5 +80,5 @@ export function ConversionTracking({ config, eventName = "waitlist_view" }) {
 export function trackConversionEvent(eventName, params = {}) {
   if (typeof window === "undefined") return;
   const config = window.__WAITLYZE_TRACKING__;
-  if (config) track(config, eventName, params);
+  if (config) track(config, eventName, params, { xConversion: true });
 }
