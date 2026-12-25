@@ -72,6 +72,10 @@ export function SignatureInput({
       setNotice(`Image must be smaller than ${maxMb}MB.`);
       return;
     }
+    if (!preview && !waitListId) {
+      setNotice("Upload is unavailable in this preview.");
+      return;
+    }
     setNotice("");
     if (preview) {
       const localUrl = URL.createObjectURL(file);

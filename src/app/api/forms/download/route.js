@@ -52,15 +52,18 @@ export async function GET(request) {
       : await r2.send(new GetObjectCommand({ Bucket: bucket, Key: file.key }));
     if (!object) return missing();
     const body = privateBucket ? object.body : object.Body.transformToWebStream();
+    const sigMime =
+      entry?.type === "signature" &&
+      ["image/png", "image/jpeg", "image/webp"].includes(String(file.type || "").toLowerCase())
+        ? String(file.type).toLowerCase()
+        : null;
+    const safeName = String(file.name || "download").replace(/[^a-zA-Z0-9._-]/g, "_");
     return new Response(body, {
       headers: {
         "Cache-Control": "private, no-store",
-        "Content-Type": "application/octet-stream",
+        "Content-Type": sigMime || "application/octet-stream",
         "X-Content-Type-Options": "nosniff",
-        "Content-Disposition":
-          'attachment; filename="' +
-          String(file.name || "download").replace(/[^a-zA-Z0-9._-]/g, "_") +
-          '"',
+        "Content-Disposition": `${sigMime ? "inline" : "attachment"}; filename="${safeName}"`,
       },
     });
   } catch {

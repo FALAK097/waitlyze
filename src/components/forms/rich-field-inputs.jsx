@@ -1147,6 +1147,7 @@ function FieldBody({
   onChange,
   onCommit,
   waitListId,
+  preview = false,
   controlClass,
   choiceVariant = "select",
   autoFocus = false,
@@ -1231,7 +1232,7 @@ function FieldBody({
         error={error}
         describedBy={errorId}
         waitListId={waitListId}
-        preview={preview}
+        preview={preview || waitListId === "preview"}
       />
     );
   if (field.type === "matrix")

@@ -56,11 +56,27 @@ function AnswerValue({ entry, def, responseId, index = 0 }) {
         <div className="grid gap-2">
           <span>{signature.name}</span>
           {safeSigUrl ? (
-            <img
-              className="max-h-40 w-auto max-w-md rounded-lg border border-product-border-subtle bg-white object-contain p-2"
-              src={safeSigUrl}
-              alt={"Signature of " + signature.name}
-            />
+            <div className="grid max-w-md gap-2 rounded-lg border border-product-border-subtle bg-product-bg-inset p-2">
+              <img
+                className="max-h-40 w-auto max-w-full rounded bg-white object-contain p-2"
+                src={safeSigUrl}
+                alt={"Signature of " + signature.name}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-product-text-secondary">
+                <span className="truncate">
+                  {signature.file.name}
+                  {signature.file.size ? ` (${formatBytes(signature.file.size)})` : ""}
+                </span>
+                <a
+                  href={safeSigUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-product-accent font-medium hover:underline"
+                >
+                  Open
+                </a>
+              </div>
+            </div>
           ) : (
             <span className="text-xs text-product-text-secondary">{signature.file.name}</span>
           )}
