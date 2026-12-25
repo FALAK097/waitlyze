@@ -32,6 +32,7 @@ export function ConversationalForm({
   onActiveStep,
   onReach,
   waitListId,
+  preview = false,
   formConfig,
   displayFields,
   brand,
@@ -421,6 +422,7 @@ export function ConversationalForm({
                 : undefined
             }
             waitListId={waitListId}
+            preview={preview}
             brand={brand}
             choiceVariant="cards"
             showShortcuts={mode === "conversational"}

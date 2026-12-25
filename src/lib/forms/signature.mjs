@@ -2,10 +2,10 @@ const SIGNATURE_UPLOAD_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]
 const SIGNATURE_KEY_RE =
   /^form-uploads\/(private\/)?[a-zA-Z0-9_-]+\/(?:[a-zA-Z0-9_-]+\/)?[a-zA-Z0-9_-]{21}\.(png|jpg|jpeg|webp)$/;
 
-function normalizeUploadedSignatureFile(raw) {
+function normalizeUploadedSignatureFile(raw, { allowPreview = false } = {}) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const key = typeof raw.key === "string" ? raw.key.trim() : "";
-  if (key !== "form-uploads/preview" && !SIGNATURE_KEY_RE.test(key)) return null;
+  if (!(allowPreview && key === "form-uploads/preview") && !SIGNATURE_KEY_RE.test(key)) return null;
   const url = typeof raw.url === "string" ? raw.url.trim() : "";
   if (url && (url.length > 500 || !/^(https?:\/\/|\/)/i.test(url))) return null;
   const name = typeof raw.name === "string" ? raw.name.trim() : "";
@@ -18,7 +18,7 @@ function normalizeUploadedSignatureFile(raw) {
   return { key, url, name, size, type };
 }
 
-export function normalizeSignature(raw, { partial = false } = {}) {
+export function normalizeSignature(raw, { partial = false, allowPreview = false } = {}) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const name = typeof raw.name === "string" ? raw.name.trim() : "";
   // oxlint-disable-next-line no-control-regex -- reject non-printing characters in signer names.
@@ -28,7 +28,7 @@ export function normalizeSignature(raw, { partial = false } = {}) {
   if (raw.method === "uploaded") {
     if (raw.file == null)
       return partial ? { method: "uploaded", name, strokes: [], file: null } : null;
-    const file = normalizeUploadedSignatureFile(raw.file);
+    const file = normalizeUploadedSignatureFile(raw.file, { allowPreview });
     return file ? { method: "uploaded", name, strokes: [], file } : null;
   }
   if (

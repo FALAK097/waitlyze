@@ -34,24 +34,39 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+const R2_PUBLIC_BASE = (process.env.NEXT_PUBLIC_R2_PUBLIC_URL || "").replace(/\/$/, "");
+
+function resolveUploadedSignatureUrl(file, { project, responseId, fieldId }) {
+  if (!file || typeof file.key !== "string") return null;
+  if (file.key.startsWith("form-uploads/private/")) {
+    return (
+      "/api/forms/download?" +
+      new URLSearchParams({
+        project: project || file.key.split("/")[2] || "",
+        response: responseId,
+        field: fieldId,
+      })
+    );
+  }
+  if (
+    R2_PUBLIC_BASE &&
+    file.key.startsWith("form-uploads/") &&
+    file.key !== "form-uploads/preview"
+  ) {
+    return `${R2_PUBLIC_BASE}/${file.key}`;
+  }
+  return null;
+}
+
 function AnswerValue({ entry, def, responseId, index = 0 }) {
   if (entry.type === "signature") {
     const signature = normalizeSignature(entry.parts);
     if (!signature) return <span>{formatCellPreview(entry.value)}</span>;
     if (signature.method === "uploaded" && signature.file) {
-      const privateSig =
-        typeof signature.file.key === "string" &&
-        signature.file.key.startsWith("form-uploads/private/");
-      const safeSigUrl = privateSig
-        ? "/api/forms/download?" +
-          new URLSearchParams({
-            project: signature.file.key.split("/")[2],
-            response: responseId,
-            field: entry.id,
-          })
-        : SAFE_DOWNLOAD_RE.test(String(signature.file.url))
-          ? String(signature.file.url)
-          : null;
+      const safeSigUrl = resolveUploadedSignatureUrl(signature.file, {
+        responseId,
+        fieldId: entry.id,
+      });
       return (
         <div className="grid gap-2">
           <span>{signature.name}</span>
@@ -355,16 +370,10 @@ export function printFormResponse({ projectName, profile, fieldDefs = [] }) {
         const svg = signatureSvg(entry.parts);
         const uploadedUrl =
           sig?.method === "uploaded" && sig.file
-            ? sig.file.key?.startsWith("form-uploads/private/")
-              ? "/api/forms/download?" +
-                new URLSearchParams({
-                  project: sig.file.key.split("/")[2],
-                  response: profile.id,
-                  field: entry.id,
-                })
-              : SAFE_DOWNLOAD_RE.test(String(sig.file.url))
-                ? String(sig.file.url)
-                : ""
+            ? resolveUploadedSignatureUrl(sig.file, {
+                responseId: profile.id,
+                fieldId: entry.id,
+              }) || ""
             : "";
         if (svg || uploadedUrl) {
           const img = doc.createElement("img");

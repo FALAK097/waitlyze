@@ -58,8 +58,10 @@ export async function POST(req) {
     }
 
     const planMaxMb = entitlements.maxUploadMb || 10;
-    const defaultMaxMb = field.type === "signature" ? 5 : 10;
-    const fieldMaxMb = Math.min(field.maxFileSizeMb || defaultMaxMb, planMaxMb);
+    const fieldMaxMb =
+      field.type === "signature"
+        ? Math.min(field.maxFileSizeMb || 5, planMaxMb, 10)
+        : Math.min(field.maxFileSizeMb || 10, planMaxMb);
     const maxBytes = fieldMaxMb * 1024 * 1024;
     if (file.size <= 0 || file.size > maxBytes) {
       return NextResponse.json(

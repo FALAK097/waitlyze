@@ -46,6 +46,9 @@ export function SignatureInput({
   const uploadId = useId();
   const active = useRef(null);
   const surface = useRef(null);
+  const latestRef = useRef(signature);
+  latestRef.current = signature;
+  const uploadSeqRef = useRef(0);
   const [drawing, setDrawing] = useState([]);
   const [notice, setNotice] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -77,10 +80,12 @@ export function SignatureInput({
       return;
     }
     setNotice("");
+    const seq = ++uploadSeqRef.current;
     if (preview) {
       const localUrl = URL.createObjectURL(file);
       setUploadPreview(localUrl);
-      update({
+      onChange({
+        ...latestRef.current,
         method: "uploaded",
         strokes: [],
         file: {
@@ -104,7 +109,7 @@ export function SignatureInput({
         const request = new XMLHttpRequest();
         request.open("POST", "/api/forms/upload");
         request.upload.onprogress = (ev) => {
-          if (ev.lengthComputable && ev.total > 0)
+          if (uploadSeqRef.current === seq && ev.lengthComputable && ev.total > 0)
             setProgress(Math.min(100, Math.round((ev.loaded / ev.total) * 100)));
         };
         request.onload = () => {
@@ -119,9 +124,11 @@ export function SignatureInput({
         request.onerror = () => reject(new Error("Upload failed."));
         request.send(fd);
       });
+      if (uploadSeqRef.current !== seq || latestRef.current.method !== "uploaded") return;
       const localUrl = URL.createObjectURL(file);
       setUploadPreview(localUrl);
-      update({
+      onChange({
+        ...latestRef.current,
         method: "uploaded",
         strokes: [],
         file: {
@@ -133,9 +140,10 @@ export function SignatureInput({
         },
       });
     } catch (err) {
-      setNotice(err?.message || "Could not upload signature image.");
+      if (uploadSeqRef.current === seq)
+        setNotice(err?.message || "Could not upload signature image.");
     } finally {
-      setUploading(false);
+      if (uploadSeqRef.current === seq) setUploading(false);
     }
   }
   function point(event) {
@@ -189,6 +197,8 @@ export function SignatureInput({
             variant={signature.method === option.id ? "default" : "outline"}
             aria-pressed={signature.method === option.id}
             onClick={() => {
+              uploadSeqRef.current++;
+              setUploading(false);
               active.current = null;
               setDrawing([]);
               setNotice("");
@@ -282,6 +292,8 @@ export function SignatureInput({
                   size="sm"
                   variant="outline"
                   onClick={() => {
+                    uploadSeqRef.current++;
+                    setUploading(false);
                     setUploadPreview("");
                     setNotice("");
                     update({ file: null });

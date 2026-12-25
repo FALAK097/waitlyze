@@ -581,9 +581,25 @@ export function sanitizeCustomFieldAnswers(form, raw, options = {}) {
           return reject(field, `Sign “${field.label}”.`);
         continue;
       }
-      const signature = normalizeSignature(value);
+      const signature = normalizeSignature(value, { allowPreview: !options.waitListId });
       if (!signature)
         return reject(field, "Enter your full name and draw, type, or upload your signature.");
+      if (signature.method === "uploaded" && options.waitListId) {
+        const key = signature.file.key;
+        const isPrivate = field.privateUpload || key.startsWith("form-uploads/private/");
+        if (isPrivate) {
+          if (
+            !key.startsWith(`form-uploads/private/${options.waitListId}/${field.id}/`) ||
+            signature.file.url
+          )
+            return reject(field, "Upload your signature image again.");
+        } else if (!key.startsWith(`form-uploads/${options.waitListId}/`)) {
+          return reject(field, "Upload your signature image again.");
+        } else {
+          const base = process.env.NEXT_PUBLIC_R2_PUBLIC_URL?.replace(/\/$/, "") || "";
+          signature.file.url = base ? `${base}/${key}` : "";
+        }
+      }
       answers.push({
         id: field.id,
         label: field.label,

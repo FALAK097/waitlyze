@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
+
 import { z } from "zod";
 
 import { audienceVisibility } from "../billing/audience-visibility.mjs";
-import { enqueueWebhookEvent } from "../webhooks/delivery.mjs";
+import { parseJsonStringArray } from "../db/sqlite-helpers.mjs";
 import { reviewStates } from "./review-states.mjs";
 const json = (body, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -105,11 +107,9 @@ export async function handleApplicationReview({
     notesChanged: notes !== current.notes,
   };
   const history = JSON.stringify([...current.history, entry]);
-  const runInTx = (fn) => (typeof db.$transaction === "function" ? db.$transaction(fn) : fn(db));
-  const saved = await runInTx(async (tx) => {
-    const changed =
-      await tx.$executeRaw`INSERT INTO application_reviews(signupId,state,assigneeId,notes,history,version)
- SELECT s.id,${state},${assigneeId},${notes},${history},${version + 1}
+  const nextVersion = version + 1;
+  const reviewUpsert = db.$executeRaw`INSERT INTO application_reviews(signupId,state,assigneeId,notes,history,version)
+ SELECT s.id,${state},${assigneeId},${notes},${history},${nextVersion}
  FROM sign_ups s JOIN wait_lists w ON w.id=s.waitListId
  WHERE s.id=${signupId} AND w.id=${id} AND w.workspaceId=${workspaceId} AND w.publishedRevision=${publishedRevision}
  AND s.editRevision=${editRevision} AND s.submissionStatus!='PARTIAL' AND (${visibility.unrestricted} OR s.freeAudienceVisible=1)
@@ -118,17 +118,38 @@ export async function handleApplicationReview({
  AND (${version}=0 OR EXISTS(SELECT 1 FROM application_reviews WHERE signupId=s.id))
  ON CONFLICT(signupId) DO UPDATE SET state=excluded.state,assigneeId=excluded.assigneeId,notes=excluded.notes,history=excluded.history,version=excluded.version
  WHERE application_reviews.version=${version}`;
-    if (!changed) return false;
-    if (state !== current.state && ["Approved", "Declined"].includes(state))
-      await enqueueWebhookEvent(tx, {
-        waitListId: id,
-        signupId,
-        eventType: "response.reviewed",
-        eventId: "review." + signupId + "." + (version + 1),
-        extra: { decision: state, version: version + 1 },
+
+  const ops = [reviewUpsert];
+  if (state !== current.state && ["Approved", "Declined"].includes(state)) {
+    const allSubs = await db.webhookSubscription.findMany({
+      where: { waitListId: id, enabled: true },
+      select: { id: true, eventTypes: true },
+    });
+    const subs = allSubs.filter((sub) =>
+      parseJsonStringArray(sub.eventTypes).includes("response.reviewed"),
+    );
+    if (subs.length) {
+      const now = new Date();
+      const eventId = `review.${signupId}.${nextVersion}`;
+      const payload = JSON.stringify({
+        id: eventId,
+        type: "response.reviewed",
+        version: 1,
+        occurredAt: now.toISOString(),
+        waitlistId: id,
+        data: { signupId, decision: state, version: nextVersion },
       });
-    return true;
-  });
-  if (!saved) return conflict();
+      for (const sub of subs) {
+        ops.push(
+          db.$executeRaw`INSERT OR IGNORE INTO webhook_deliveries(id,subscriptionId,eventId,eventKey,eventType,payload,availableAt)
+ SELECT ${randomUUID()},${sub.id},${eventId},${`${sub.id}:${eventId}`},${"response.reviewed"},${payload},${now}
+ WHERE EXISTS(SELECT 1 FROM application_reviews WHERE signupId=${signupId} AND version=${nextVersion})`,
+        );
+      }
+    }
+  }
+  const results =
+    typeof db.$transaction === "function" ? await db.$transaction(ops) : [await reviewUpsert];
+  if (!results[0]) return conflict();
   return json({ saved: true });
 }

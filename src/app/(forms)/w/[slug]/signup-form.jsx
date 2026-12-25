@@ -1260,6 +1260,7 @@ function SignupFormInner({
         {correctionLink}
         <ConversationalForm
           pageHeading={pageHeading}
+          preview={preview}
           onReach={reach}
           onActiveStep={setActiveStep}
           initialStep={step}
@@ -1400,6 +1401,7 @@ function SignupFormInner({
                 onChange={(val) => setAnswer(field.id, val)}
                 error={fieldError.id === field.id ? fieldError.message : undefined}
                 waitListId={waitListId}
+                preview={preview}
                 brand={brand}
                 controlClass={control}
               />
