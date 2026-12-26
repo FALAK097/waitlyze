@@ -3,7 +3,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { isUniqueConstraintError } from "@/lib/db/sqlite-helpers.mjs";
-import { dispatchVerificationNow } from "@/lib/email/dispatch-now.mjs";
+import { scheduleVerificationDispatch } from "@/lib/email/dispatch-now.mjs";
 import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import { requireAuth, requireCampaign } from "@/lib/workspaces/authorize";
@@ -115,7 +115,7 @@ export async function retryFailedVerification({ waitListId, signupIds }) {
       results.push({ id: signupId, queued: false });
       continue;
     }
-    await dispatchVerificationNow(eventKey);
+    scheduleVerificationDispatch(eventKey);
     results.push({ id: signupId, queued: true });
   }
   const queued = results.filter((item) => item.queued).length;
