@@ -161,6 +161,9 @@
   background: oklch(0.995 0.002 245);
   box-shadow: 0 24px 60px oklch(0.25 0.02 245 / 0.2);
 }
+.wl-product-window picture {
+  display: contents;
+}
 .wl-product-window img,
 .wl-product-window video {
   display: block;

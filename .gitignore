@@ -21,7 +21,8 @@
 /coverage
 /playwright-report/
 /test-results/
-/public/images/showcase/
+/public/images/showcase/*
+!/public/images/showcase/optimized/
 lighthouse*.json
 /video/
 /artifacts/
