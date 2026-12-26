@@ -7,13 +7,32 @@ const PUBLIC_DOCUMENTS = new Set([
   "/about",
   "/pricing",
   "/compare",
+  "/compare/forms",
   "/alternatives",
   "/templates",
   "/blog",
   "/tools",
+  "/docs",
+  "/glossary",
+  "/use-cases",
   "/research/waitlist-benchmarks",
+  "/demo",
+  "/site-map",
+  "/privacy",
+  "/terms",
+  "/refund-policy",
+  "/support",
 ]);
-const PUBLIC_PREFIXES = ["/alternatives/", "/templates/", "/blog/", "/tools/"];
+const PUBLIC_PREFIXES = [
+  "/alternatives/",
+  "/templates/",
+  "/blog/",
+  "/tools/",
+  "/docs/",
+  "/features/",
+  "/glossary/",
+  "/use-cases/",
+];
 const PUBLIC_CACHE_TTL_SECONDS = 24 * 60 * 60;
 const PUBLIC_CLIENT_CACHE_CONTROL =
   "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400";
