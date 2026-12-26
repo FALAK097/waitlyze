@@ -1,6 +1,5 @@
 "use client";
 
-import { env } from "../env.mjs";
 import { POSTHOG_RELAY_PREFIX } from "./proxy.mjs";
 
 let clientInitialized = false;
@@ -58,8 +57,8 @@ function resolveUiHost(configuredHost) {
 export async function initClientPostHog() {
   if (typeof window === "undefined" || clientInitialized) return posthogInstance;
 
-  const token = env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
-  const configuredHost = env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
+  const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
+  const configuredHost = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
 
   if (!token) return posthogInstance;
 
