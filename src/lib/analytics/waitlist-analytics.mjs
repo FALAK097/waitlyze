@@ -775,13 +775,16 @@ export async function getWaitlistAnalytics(
       "Signups held for fraud review or excluded by a reviewer are omitted from signup, verification, conversion, and breakdown totals until a reviewer approves them.",
       "Referral counts include only referred signups whose referral credit is clear or approved.",
     ],
-    formInsights: await computeFormInsights(db, {
-      waitListId,
-      waitlist,
-      visibility,
-      inRange,
-      visitors,
-    }),
+    formInsights:
+      waitlist?.kind === "FORM"
+        ? await computeFormInsights(db, {
+            waitListId,
+            waitlist,
+            visibility,
+            inRange,
+            visitors,
+          })
+        : null,
   };
 }
 
