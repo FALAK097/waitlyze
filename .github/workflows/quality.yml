@@ -54,7 +54,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      # OpenNext runs the production Next.js build as part of its worker build.
+      # Keep one authoritative build so the same output is validated and bundled
+      # without compiling the application twice on every pull request.
       - run: pnpm build:worker
 
   migrations:
