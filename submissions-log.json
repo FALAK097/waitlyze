@@ -4824,5 +4824,15 @@
     "liveOrPrUrl": null,
     "submittedAt": null,
     "notes": "ToastLaunch emailed a scheduled launch date of January 25, 2027. Its badge and verification attribute are live on Waitlyze. The public outbound link is pending launch."
+  },
+  {
+    "name": "selfh.st",
+    "url": "https://selfh.st/",
+    "submissionUrl": "https://selfh.st/submit/",
+    "wave": "SideSk launch kit",
+    "status": "submitted_pending_review",
+    "liveOrPrUrl": null,
+    "submittedAt": "2026-12-26T09:15:56Z",
+    "notes": "Free editorial launch pitch submitted with support@waitlyze.com. The form confirmed receipt. Publication and link attributes are pending."
   }
 ]
