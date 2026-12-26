@@ -188,9 +188,35 @@ export async function getSpotsForNewSignup(db, waitListId) {
   return Number.isSafeInteger(spots) ? Math.max(spots, 1) : 0;
 }
 
-export async function getEligibleReferralCounts(db, waitListId, signUpIds) {
+// Eligible referral counts keyed by referrer signup id. Passing null/undefined
+// aggregates the whole waitlist in one query (sparse: only referrers with >=1
+// eligible referral) so large audiences never hit bound-parameter limits.
+export async function getEligibleReferralCounts(db, waitListId, signUpIds = null) {
+  if (!waitListId) return new Map();
+
+  if (signUpIds === null || signUpIds === undefined) {
+    const rows = await db.$queryRaw`
+      SELECT referral."referredById" AS "referrerId", COUNT(*) AS "count"
+      FROM "referrals" AS referral
+      INNER JOIN "sign_ups" AS referred
+        ON referred."id" = referral."signUpId"
+      INNER JOIN "sign_ups" AS referrer
+        ON referrer."id" = referral."referredById"
+       AND referrer."waitListId" = referred."waitListId"
+      WHERE referred."waitListId" = ${waitListId}
+        AND referred."verifiedAt" IS NOT NULL
+        AND referrer."verifiedAt" IS NOT NULL
+        AND referral."reviewStatus" IN ('CLEAR', 'APPROVED')
+        AND referral."referredById" IS NOT NULL
+      GROUP BY referral."referredById"
+    `;
+    return new Map(
+      rows.filter((row) => row?.referrerId).map((row) => [row.referrerId, Number(row.count ?? 0)]),
+    );
+  }
+
   const ids = [...new Set((signUpIds ?? []).filter((id) => typeof id === "string" && id))];
-  if (!waitListId || ids.length === 0) return new Map();
+  if (ids.length === 0) return new Map();
 
   const groups = await db.referral.groupBy({
     by: ["referredById"],
