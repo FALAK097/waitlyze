@@ -1,26 +1,8 @@
+import { isUniqueConstraintError } from "@/lib/db/sqlite-helpers.mjs";
 import prisma from "@/lib/prisma";
 
 export const createImpression = async (data) => {
-  const waitList = await prisma.waitList.findUnique({
-    where: {
-      id: data.waitListId,
-      status: "PUBLISHED",
-    },
-  });
-  if (!waitList) {
-    throw new Error("Invalid WaitList ID");
-  }
-  // Check if impression already exists for this user and waitlist
-  const existingImpression = await prisma.impression.findFirst({
-    where: {
-      AND: [{ uniqueUserId: data.uniqueUserId }, { waitListId: data.waitListId }],
-    },
-  });
-
-  if (existingImpression) {
-    return existingImpression;
-  }
-  // Remove waitListId from data
+  // Remove waitListId from data and attach it via the relation below.
   const finalData = Object.fromEntries(
     Object.entries(data).filter(([key]) => key !== "waitListId"),
   );
@@ -38,11 +20,16 @@ export const createImpression = async (data) => {
   } catch (error) {
     // A concurrent request (double-fired tracker, retry) may win the insert
     // race; the unique [waitListId, uniqueUserId] pair makes this idempotent.
-    if (error?.code !== "P2002") throw error;
-    return prisma.impression.findFirst({
+    if (!isUniqueConstraintError(error)) throw error;
+    const existingImpression = await prisma.impression.findUnique({
       where: {
-        AND: [{ uniqueUserId: data.uniqueUserId }, { waitListId: data.waitListId }],
+        waitListId_uniqueUserId: {
+          waitListId: data.waitListId,
+          uniqueUserId: data.uniqueUserId,
+        },
       },
     });
+    if (existingImpression) return existingImpression;
+    throw error;
   }
 };

@@ -2,17 +2,7 @@ import { NextResponse } from "next/server";
 
 import prisma from "@/lib/prisma";
 
-const checkIfImpressionExists = async (waitListId, hypeSession) => {
-  const signUp = await prisma.impression.findFirst({
-    where: {
-      uniqueUserId: hypeSession,
-      waitListId,
-    },
-  });
-  return signUp;
-};
-
-const checkIfRequestIsValid = async (body) => {
+const checkRequest = async (body) => {
   if (
     !body ||
     typeof body !== "object" ||
@@ -37,13 +27,16 @@ const checkIfRequestIsValid = async (body) => {
       { status: 400 },
     );
   }
-  const isValidWaitList = await prisma.waitList.findUnique({
-    where: {
-      id: body.waitListId,
-      status: "PUBLISHED",
-    },
-  });
-  if (!isValidWaitList) {
+  const rows = await prisma.$queryRaw`
+    SELECT w."id" AS "waitListId", i."id" AS "impressionId"
+    FROM "wait_lists" w
+    LEFT JOIN "impressions" i
+      ON i."waitListId" = w."id"
+     AND i."uniqueUserId" = ${body.hypeSession}
+    WHERE w."id" = ${body.waitListId}
+      AND w."status" = 'PUBLISHED'
+    LIMIT 1`;
+  if (!rows.length) {
     return NextResponse.json(
       {
         message: "Invalid WaitList ID",
@@ -51,13 +44,7 @@ const checkIfRequestIsValid = async (body) => {
       { status: 400 },
     );
   }
-};
-
-export const validateRequest = async (body) => {
-  let validator = await checkIfRequestIsValid(body);
-  if (validator) return validator;
-  validator = await checkIfImpressionExists(body.waitListId, body.hypeSession);
-  if (validator) {
+  if (rows[0].impressionId) {
     return NextResponse.json(
       {
         message: "You have already signed up!",
@@ -68,3 +55,5 @@ export const validateRequest = async (body) => {
     );
   }
 };
+
+export const validateRequest = async (body) => checkRequest(body);
