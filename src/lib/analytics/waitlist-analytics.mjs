@@ -67,6 +67,54 @@ function toGroupRows(rows) {
   }));
 }
 
+function coarseDateBounds(startIso, endIso) {
+  return {
+    lower: addDaysToIsoDate(startIso.slice(0, 10), -1),
+    upper: addDaysToIsoDate(endIso.slice(0, 10), 1),
+  };
+}
+
+function compareSqliteValues(left, right) {
+  if (left === right) return 0;
+  if (left == null) return -1;
+  if (right == null) return 1;
+  if (typeof left === "number" && typeof right === "number") return left - right;
+  const leftText = String(left);
+  const rightText = String(right);
+  let leftIndex = 0;
+  let rightIndex = 0;
+  while (leftIndex < leftText.length && rightIndex < rightText.length) {
+    const leftCodePoint = leftText.codePointAt(leftIndex);
+    const rightCodePoint = rightText.codePointAt(rightIndex);
+    if (leftCodePoint !== rightCodePoint) return leftCodePoint - rightCodePoint;
+    leftIndex += leftCodePoint > 0xffff ? 2 : 1;
+    rightIndex += rightCodePoint > 0xffff ? 2 : 1;
+  }
+  return leftText.length - rightText.length;
+}
+
+function aggregateGroupRows(rows, keys) {
+  const grouped = new Map();
+  for (const row of rows) {
+    const key = JSON.stringify(keys.map((field) => row[field] ?? null));
+    const existing = grouped.get(key);
+    if (existing) {
+      existing.count += number(row.count);
+      continue;
+    }
+    const entry = { count: number(row.count) };
+    for (const field of keys) entry[field] = row[field];
+    grouped.set(key, entry);
+  }
+  return Array.from(grouped.values()).sort((left, right) => {
+    for (const field of keys) {
+      const order = compareSqliteValues(left[field], right[field]);
+      if (order !== 0) return order;
+    }
+    return 0;
+  });
+}
+
 function validTimeZone(timeZone) {
   if (typeof timeZone !== "string" || timeZone.length > 64)
     throw new TypeError("Choose a valid time zone.");
@@ -214,6 +262,8 @@ export async function getWaitlistAnalytics(
   const prevStartIso = toSqliteIso(previousStartUtc);
   const startIso = toSqliteIso(startUtc);
   const endIso = toSqliteIso(endUtc);
+  const previousDateBounds = coarseDateBounds(prevStartIso, endIso);
+  const currentDateBounds = coarseDateBounds(startIso, endIso);
   const inRange = { gte: startUtc, lt: endUtc };
   const waitlist = await db.waitList.findUnique({
     where: { id: waitListId },
@@ -237,31 +287,29 @@ export async function getWaitlistAnalytics(
     convertedWindowRows,
     referralPeriodRows,
     pointsPeriodRows,
-    impressionSourceRows,
-    impressionGeoRows,
-    impressionTechRows,
-    signupSourceRows,
-    signupGeoRows,
-    signupTechRows,
+    impressionBreakdownRows,
+    signupBreakdownRows,
     broadcasts,
     topReferrerRows,
     shareCount,
     linkVisitCount,
   ] = await Promise.all([
     db.$queryRaw`
-      SELECT strftime('%Y-%m-%dT%H:', REPLACE("createdAt", ' ', 'T')) ||
-               printf('%02d:00Z', (CAST(strftime('%M', REPLACE("createdAt", ' ', 'T')) AS INTEGER) / 15) * 15) AS hour_utc,
+      SELECT substr(REPLACE("createdAt", ' ', 'T'), 1, 14) ||
+               printf('%02d:00Z', (CAST(substr(REPLACE("createdAt", ' ', 'T'), 15, 2) AS INTEGER) / 15) * 15) AS hour_utc,
              COUNT(*) AS count
       FROM "impressions"
       WHERE "waitListId" = ${waitListId}
         AND "uniqueUserId" <> ''
+        AND "createdAt" >= ${previousDateBounds.lower}
+        AND "createdAt" < ${previousDateBounds.upper}
         AND julianday("createdAt") >= julianday(${prevStartIso})
         AND julianday("createdAt") < julianday(${endIso})
       GROUP BY hour_utc
     `,
     db.$queryRaw`
-      SELECT strftime('%Y-%m-%dT%H:', REPLACE(signup."createdAt", ' ', 'T')) ||
-               printf('%02d:00Z', (CAST(strftime('%M', REPLACE(signup."createdAt", ' ', 'T')) AS INTEGER) / 15) * 15) AS hour_utc,
+      SELECT substr(REPLACE(signup."createdAt", ' ', 'T'), 1, 14) ||
+               printf('%02d:00Z', (CAST(substr(REPLACE(signup."createdAt", ' ', 'T'), 15, 2) AS INTEGER) / 15) * 15) AS hour_utc,
              CASE WHEN EXISTS (
                SELECT 1 FROM "referrals" AS held_referral
                WHERE held_referral."signUpId" = signup."id"
@@ -279,6 +327,8 @@ export async function getWaitlistAnalytics(
       LEFT JOIN "impressions" AS imp ON imp."id" = signup."impressionId"
       WHERE signup."waitListId" = ${waitListId}
         AND signup."submissionStatus" != 'PARTIAL'
+        AND signup."createdAt" >= ${previousDateBounds.lower}
+        AND signup."createdAt" < ${previousDateBounds.upper}
         AND julianday(signup."createdAt") >= julianday(${prevStartIso})
         AND julianday(signup."createdAt") < julianday(${endIso})
       GROUP BY hour_utc, is_held
@@ -305,6 +355,8 @@ export async function getWaitlistAnalytics(
       LEFT JOIN "impressions" AS imp ON imp."id" = signup."impressionId"
       WHERE signup."waitListId" = ${waitListId}
         AND signup."submissionStatus" != 'PARTIAL'
+        AND signup."createdAt" >= ${previousDateBounds.lower}
+        AND signup."createdAt" < ${previousDateBounds.upper}
         AND julianday(signup."createdAt") >= julianday(${prevStartIso})
         AND julianday(signup."createdAt") < julianday(${endIso})
         AND NOT EXISTS (
@@ -322,6 +374,8 @@ export async function getWaitlistAnalytics(
            AND referred."submissionStatus" != 'PARTIAL'
            AND referral."referredById" IS NOT NULL
            AND referral."reviewStatus" IN ('CLEAR', 'APPROVED')
+           AND referred."createdAt" >= ${currentDateBounds.lower}
+           AND referred."createdAt" < ${currentDateBounds.upper}
            AND julianday(referred."createdAt") >= julianday(${startIso})
            AND julianday(referred."createdAt") < julianday(${endIso})) AS referred,
         (SELECT COUNT(DISTINCT referral."referredById")
@@ -331,6 +385,8 @@ export async function getWaitlistAnalytics(
            AND referred."submissionStatus" != 'PARTIAL'
            AND referral."referredById" IS NOT NULL
            AND referral."reviewStatus" IN ('CLEAR', 'APPROVED')
+           AND referred."createdAt" >= ${currentDateBounds.lower}
+           AND referred."createdAt" < ${currentDateBounds.upper}
            AND julianday(referred."createdAt") >= julianday(${startIso})
            AND julianday(referred."createdAt") < julianday(${endIso})) AS referrers
     `,
@@ -340,38 +396,35 @@ export async function getWaitlistAnalytics(
         COALESCE(SUM(CASE WHEN ledger."kind" = 'REFERRAL_CREDIT' THEN ledger."points" ELSE 0 END), 0) AS referral_points
       FROM "point_ledger" AS ledger
       WHERE ledger."waitListId" = ${waitListId}
+        AND ledger."createdAt" >= ${currentDateBounds.lower}
+        AND ledger."createdAt" < ${currentDateBounds.upper}
         AND julianday(ledger."createdAt") >= julianday(${startIso})
         AND julianday(ledger."createdAt") < julianday(${endIso})
     `,
     db.$queryRaw`
-      SELECT "utmMedium", "utmSource", "utmCampaign", "referrer", COUNT(*) AS "count"
+      SELECT "utmMedium", "utmSource", "utmCampaign", "referrer",
+             "country", "region", "city", "deviceType", "device",
+             COUNT(*) AS "count"
       FROM "impressions"
       WHERE "waitListId" = ${waitListId}
+        AND "createdAt" >= ${currentDateBounds.lower}
+        AND "createdAt" < ${currentDateBounds.upper}
         AND julianday("createdAt") >= julianday(${startIso})
         AND julianday("createdAt") < julianday(${endIso})
-      GROUP BY "utmMedium", "utmSource", "utmCampaign", "referrer"
+      GROUP BY "utmMedium", "utmSource", "utmCampaign", "referrer",
+               "country", "region", "city", "deviceType", "device"
     `,
     db.$queryRaw`
-      SELECT "country", "region", "city", COUNT(*) AS "count"
-      FROM "impressions"
-      WHERE "waitListId" = ${waitListId}
-        AND julianday("createdAt") >= julianday(${startIso})
-        AND julianday("createdAt") < julianday(${endIso})
-      GROUP BY "country", "region", "city"
-    `,
-    db.$queryRaw`
-      SELECT "deviceType", "device", COUNT(*) AS "count"
-      FROM "impressions"
-      WHERE "waitListId" = ${waitListId}
-        AND julianday("createdAt") >= julianday(${startIso})
-        AND julianday("createdAt") < julianday(${endIso})
-      GROUP BY "deviceType", "device"
-    `,
-    db.$queryRaw`
-      SELECT "utmMedium", "utmSource", "utmCampaign", "referrer", COUNT(*) AS "count"
+      SELECT signup."utmMedium" AS "utmMedium", signup."utmSource" AS "utmSource",
+             signup."utmCampaign" AS "utmCampaign", signup."referrer" AS "referrer",
+             signup."country" AS "country", signup."city" AS "city",
+             signup."deviceType" AS "deviceType", signup."device" AS "device",
+             COUNT(*) AS "count"
       FROM "sign_ups" AS signup
       WHERE signup."waitListId" = ${waitListId}
         AND signup."submissionStatus" != 'PARTIAL'
+        AND signup."createdAt" >= ${currentDateBounds.lower}
+        AND signup."createdAt" < ${currentDateBounds.upper}
         AND julianday(signup."createdAt") >= julianday(${startIso})
         AND julianday(signup."createdAt") < julianday(${endIso})
         AND NOT EXISTS (
@@ -379,35 +432,8 @@ export async function getWaitlistAnalytics(
           WHERE held_referral."signUpId" = signup."id"
             AND held_referral."reviewStatus" IN ('NEEDS_REVIEW', 'EXCLUDED')
         )
-      GROUP BY "utmMedium", "utmSource", "utmCampaign", "referrer"
-    `,
-    db.$queryRaw`
-      SELECT "country", "city", COUNT(*) AS "count"
-      FROM "sign_ups" AS signup
-      WHERE signup."waitListId" = ${waitListId}
-        AND signup."submissionStatus" != 'PARTIAL'
-        AND julianday(signup."createdAt") >= julianday(${startIso})
-        AND julianday(signup."createdAt") < julianday(${endIso})
-        AND NOT EXISTS (
-          SELECT 1 FROM "referrals" AS held_referral
-          WHERE held_referral."signUpId" = signup."id"
-            AND held_referral."reviewStatus" IN ('NEEDS_REVIEW', 'EXCLUDED')
-        )
-      GROUP BY "country", "city"
-    `,
-    db.$queryRaw`
-      SELECT "deviceType", "device", COUNT(*) AS "count"
-      FROM "sign_ups" AS signup
-      WHERE signup."waitListId" = ${waitListId}
-        AND signup."submissionStatus" != 'PARTIAL'
-        AND julianday(signup."createdAt") >= julianday(${startIso})
-        AND julianday(signup."createdAt") < julianday(${endIso})
-        AND NOT EXISTS (
-          SELECT 1 FROM "referrals" AS held_referral
-          WHERE held_referral."signUpId" = signup."id"
-            AND held_referral."reviewStatus" IN ('NEEDS_REVIEW', 'EXCLUDED')
-        )
-      GROUP BY "deviceType", "device"
+      GROUP BY signup."utmMedium", signup."utmSource", signup."utmCampaign", signup."referrer",
+               signup."country", signup."city", signup."deviceType", signup."device"
     `,
     db.marketingBroadcast.findMany({
       where: { waitListId, status: "SENT", sentAt: inRange },
@@ -428,6 +454,8 @@ export async function getWaitlistAnalytics(
         AND (${visibility.unrestricted} OR referrer."freeAudienceVisible" = 1)
         AND referral."referredById" IS NOT NULL
         AND referral."reviewStatus" IN ('CLEAR', 'APPROVED')
+        AND referred."createdAt" >= ${currentDateBounds.lower}
+        AND referred."createdAt" < ${currentDateBounds.upper}
         AND julianday(referred."createdAt") >= julianday(${startIso})
         AND julianday(referred."createdAt") < julianday(${endIso})
       GROUP BY referral."referredById", referrer."email"
@@ -447,6 +475,27 @@ export async function getWaitlistAnalytics(
   const startMs = startUtc.getTime();
   const endMs = endUtc.getTime();
   const prevStartMs = previousStartUtc.getTime();
+
+  const impressionSourceRows = aggregateGroupRows(impressionBreakdownRows, [
+    "utmMedium",
+    "utmSource",
+    "utmCampaign",
+    "referrer",
+  ]);
+  const impressionGeoRows = aggregateGroupRows(impressionBreakdownRows, [
+    "country",
+    "region",
+    "city",
+  ]);
+  const impressionTechRows = aggregateGroupRows(impressionBreakdownRows, ["deviceType", "device"]);
+  const signupSourceRows = aggregateGroupRows(signupBreakdownRows, [
+    "utmMedium",
+    "utmSource",
+    "utmCampaign",
+    "referrer",
+  ]);
+  const signupGeoRows = aggregateGroupRows(signupBreakdownRows, ["country", "city"]);
+  const signupTechRows = aggregateGroupRows(signupBreakdownRows, ["deviceType", "device"]);
 
   const dailyBuckets = new Map(
     calendarDates.map((date) => [
@@ -828,6 +877,8 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
   }
   const parsed = templateSnapshotSchema.safeParse(sanitizeLegacySnapshotForRead(snapshot));
   const fieldDefs = parsed.success ? parsed.data.form.customFields : [];
+  const questionFields = fieldDefs.filter((field) => !["hidden", "statement"].includes(field.type));
+  const hasAnswerableFields = questionFields.length > 0;
 
   const accumulator = createFormAnswerAccumulator(fieldDefs);
   const where = { waitListId, createdAt: inRange, ...visibility.where };
@@ -845,7 +896,7 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
   const qualified = countStatus("QUALIFIED"),
     disqualified = countStatus("DISQUALIFIED");
   const rowLimit = 50000,
-    batchSize = 64;
+    batchSize = 2000;
   let processedRows = 0;
   const tagCounts = new Map();
   let tagsTruncated = false;
@@ -859,7 +910,7 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
       },
       select: {
         id: true,
-        customFields: true,
+        ...(hasAnswerableFields ? { customFields: true } : {}),
         submissionStatus: true,
         tags: true,
       },
@@ -869,7 +920,8 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
     });
     for (const row of batch) {
       processedRows++;
-      if (row.submissionStatus !== "PARTIAL") accumulator.addRow(row.customFields);
+      if (hasAnswerableFields && row.submissionStatus !== "PARTIAL")
+        accumulator.addRow(row.customFields);
       for (const tag of Array.isArray(row.tags) ? row.tags : []) {
         if (typeof tag !== "string" || !tag) continue;
         if (tag.length > 200) {
@@ -910,8 +962,7 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
       .map(([tag, count]) => ({ tag, count }))
       .sort((a, b) => b.count - a.count),
     questions,
-    questionCount: fieldDefs.filter((field) => !["hidden", "statement"].includes(field.type))
-      .length,
+    questionCount: questionFields.length,
     answerSample: {
       rows: processedRows,
       totalRows,
