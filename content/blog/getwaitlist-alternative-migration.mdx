@@ -1,0 +1,125 @@
+---
+title: "GetWaitlist Alternatives in 2026 (and How to Move Your List)"
+description: "GetWaitlist closed its free tier to new accounts and gates queue counts and custom email on higher plans. Compare alternatives and migrate your waitlist with a CSV import."
+date: 2026-12-27T09:20:00Z
+author: Waitlyze Team
+tags:
+  - Waitlist basics
+  - Growth
+tldr: "GetWaitlist no longer offers a free plan to accounts created after June 12, 2025. New accounts get a 7-day trial, then Basic costs $15/mo; hiding queue counts starts at $50/mo Advanced, and custom email or own-domain sending requires $250/mo Pro. If you need a hosted waitlist page, referrals on every plan, or a flat-priced launch stack, compare Waitlyze, LaunchList, and Waitlister — and migrate subscribers with a CSV import."
+faqs:
+  - question: "Is GetWaitlist still free?"
+    answer: "Not for new accounts. GetWaitlist's free tier is limited to accounts created before June 12, 2025. Accounts created after that get a 7-day trial of Basic, then pay $15/mo for Basic."
+  - question: "Why are people leaving GetWaitlist?"
+    answer: "Common reasons are the closed free tier, the $50/mo Advanced tier needed to hide how many people are ahead, and the $250/mo Pro tier for custom email templates and sending from your own domain. Some teams also want a hosted page builder rather than a widget. A public GitHub pull request on December 23, 2026 migrated one project's waitlist to LaunchList, citing reliability and the REST API."
+  - question: "How do I move my waitlist from GetWaitlist to Waitlyze?"
+    answer: "Export your subscribers as a CSV from GetWaitlist, create a waitlist in Waitlyze, import the CSV from the waitlist's Signups view, connect your email sender, turn on verification and referrals, then publish your new hosted page or embed and test it. CSV import brings people into the waitlist; it does not recreate GetWaitlist forms."
+  - question: "What is the best GetWaitlist alternative?"
+    answer: "If you need a hosted page with referrals on every plan and flat pricing, Waitlyze is designed for that. If you need the same embeddable widget plus a free plan for 100 contacts, LaunchList is a good fit. If you want a bundled page builder and email, compare Waitlister, which starts at $19/mo for referrals and email."
+---
+
+**GetWaitlist is still a capable, developer-friendly waitlist widget, but its free tier is closed to new accounts and its most useful controls sit on higher plans.** Since June 12, 2025, new accounts get a 7-day trial and then start at $15/mo. On December 23, 2026, a public GitHub pull request ([Xiaopan-AI/harbor#26](https://github.com/Xiaopan-AI/harbor/pull/26)) moved one project's waitlist to LaunchList, citing reliability and the REST API.
+
+This guide covers what changed, how the alternatives compare in December 2026, and how to move your list without losing subscribers.
+
+## What changed at GetWaitlist
+
+- **Free tier closed.** Accounts created after June 12, 2025 do not get a free plan; new accounts get a 7-day trial of Basic ([GetWaitlist](https://getwaitlist.com/)).
+- **Basic is $15/mo.** It includes unlimited waitlists and signups, referral leaderboards, custom questions, API, and webhooks.
+- **Hiding queue counts costs $50/mo.** The Advanced tier adds the ability to hide how many people are ahead (or the total count) — a common need for small early lists ([QuillForms, Dec 10, 2026](https://quillforms.com/best-waitlist-software/)).
+- **Custom email is $250/mo.** Changing email wording and sending from your own domain require the Pro tier; team access and deeper analytics are also positioned higher.
+- **Widget-only hosted experience.** GetWaitlist is built around an embeddable widget for a site you already have; it is not a full hosted-page builder.
+
+That pricing makes sense per signup at scale — $15/mo for unlimited signups is hard to beat — but the add-on tiers can surprise founders once branding, email, or hidden counts matter.
+
+## GetWaitlist alternatives compared (December 2026)
+
+| Tool | Entry price | Free plan | Hosted page | Referrals | Email | Custom domain | MCP |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Waitlyze** (ours) | $15/mo or $119/yr flat | 1 waitlist + 3 forms; first 500 responses visible/mo, unlimited collection | Yes | Every plan, verified | Tools on every plan with your own sender | Pro ($15/mo) | Yes |
+| **LaunchList** | $9/mo at 500 contacts | 100 contacts, referrals, API, MCP | Yes | Every plan | Campaign email from Collect; no campaign email on Free | Collect ($9/mo) | Yes, 40 tools on every plan |
+| **Waitlister** | $19/mo Launch | 100 subscribers (no referrals or email) | Yes, with AI-assisted builder | Launch ($19/mo) | Launch ($19/mo), 2,500 emails | Pro ($29/mo) | Yes, every plan |
+| **KickoffLabs** | $49/mo ($34/mo annual) | 50 leads/mo, no campaign email | Yes | Every plan | Paid plans | Paid plans | No documented server |
+
+Read the dedicated comparisons for [Waitlyze vs GetWaitlist](/alternatives/getwaitlist), [LaunchList](/alternatives/launchlist), and [Waitlister](/alternatives/waitlister).
+
+### Choose Waitlyze if…
+
+- You want a **hosted waitlist page** and embeds, not just a widget.
+- You want **referrals on every plan** with verification before credit counts.
+- You want a **flat $15/mo or $119/yr** price that does not move with list size.
+- You want to control sending with **your own verified sender** (Resend, Postmark, SendGrid, Brevo, or Loops).
+- You want an **open-source** codebase and a remote MCP server for agent workflows.
+
+The honest trade-off: Waitlyze does not host email sending for you. If you need a bundled sender and have no email provider, Waitlister includes 2,500 emails/month on its $19 plan.
+
+### Choose LaunchList if…
+
+You want a free plan with referrals and the lowest paid entry ($9/mo for 500 contacts). Prices rise by contact count, and automations, branding removal, and own-domain email start at the Launch tier ($59/mo at 10,000 contacts).
+
+### Choose Waitlister if…
+
+You want a bundled page builder, referrals, and email with an AI assistant, and do not mind paying $29/mo for a custom domain or $49/mo for integrations and subscriber API access.
+
+### Stay with GetWaitlist if…
+
+You already have a site and only need an embeddable widget with unlimited signups on the $15/mo Basic plan, and you do not need custom email or hidden queue counts.
+
+## How to migrate from GetWaitlist to Waitlyze
+
+### Step 1: Export your GetWaitlist subscribers
+
+In GetWaitlist, open your waitlist and export your subscribers as CSV. Save the original file. Review the columns so you know which one contains the email address (and name or custom fields, if any).
+
+### Step 2: Create a waitlist in Waitlyze
+
+Create a free workspace and choose a waitlist template or start a blank waitlist. Set your slug and basic questions. If you had custom questions in GetWaitlist, recreate them first; subscriber import moves people, not form definitions.
+
+### Step 3: Import the subscriber CSV
+
+Open your waitlist's **Signups** view and use the audience import tool to upload your CSV. This adds subscribers to the waitlist and does not recreate GetWaitlist forms. See [signups and imports](/docs/subscribers).
+
+If you also want to move a form's questions rather than people, use the [form import guide](/docs/forms-import) instead.
+
+### Step 4: Connect email and turn on verification
+
+Waitlyze requires your own verified email sender for confirmations and broadcasts. Connect Resend, Postmark, SendGrid, Brevo, or Loops in Settings, then verify your domain. See [email setup](/docs/email).
+
+Waitlists enable double opt-in by default. Check how your imported subscribers are marked (verified or unverified) before you send, and make sure new signups confirm before earning referral credit. Review the [signup flow docs](/docs/signup-flow) for the exact options.
+
+### Step 5: Enable referrals and rewards
+
+Turn on referrals and configure your points and reward tiers. Waitlyze credits referrals only after the referred signup confirms their email when verification is enabled, and you can review suspicious activity. See [referrals](/docs/referrals).
+
+### Step 6: Publish your page and replace the old embed
+
+Publish your hosted Waitlyze page, or replace the GetWaitlist widget on your site with a Waitlyze [embed](/docs/embed). If you have a custom frontend, map your existing API calls to the [signup API](/docs/custom-frontend).
+
+### Step 7: Test before announcing
+
+- Sign up from a fresh browser or incognito window.
+- Confirm the verification email arrives and the link works.
+- Click a referral link from a second email address and verify credit after confirmation.
+- Check the hosted page and embed on mobile.
+- Confirm old GetWaitlist links or emails point to the new page.
+
+<ProductCallout
+  title="Move your waitlist to a flat-priced, referral-first host"
+  description="Start free with a hosted waitlist page, verified referrals, forms, and 500 visible responses a month. Import your subscribers and upgrade only when you need more."
+  href="/pricing"
+  cta="See Waitlyze pricing"
+/>
+
+## FAQ
+
+**Will I lose my queue order when I migrate?**
+Subscriber CSV import brings people into the waitlist; it does not automatically reproduce another tool's historical queue positions or referral graph. If exact order matters, plan to set points or position offsets after import and check with support before moving. See the [subscribers guide](/docs/subscribers).
+
+**Can I keep using GetWaitlist and Waitlyze at the same time?**
+Yes during a transition. Run a redirect or update your embed once you are confident the Waitlyze page captures and verifies signups correctly.
+
+**Does Waitlyze have an API for my custom frontend?**
+Yes. Use `POST /api/waitlist` for idempotent signups and lookups, or the full REST API v1. See the [custom frontend guide](/docs/custom-frontend) and [API reference](/docs/api/reference).
+
+**How does Waitlyze pricing compare at 10,000 signups?**
+Waitlyze Pro is $15/mo or $119/yr flat per workspace regardless of list size. GetWaitlist Basic is also $15/mo flat, but hiding queue counts requires Advanced ($50/mo) and custom email requires Pro ($250/mo).

@@ -1,0 +1,102 @@
+---
+title: "Waitlist & Form Builders With MCP Support (2026)"
+description: "Compare MCP servers and AI connectors for Tally, Typeform, Jotform, LaunchList, Waitlister, Youform, and Waitlyze — what each can do, plan limits, and how to connect Claude or ChatGPT."
+date: 2026-12-27T09:10:00Z
+author: Waitlyze Team
+tags:
+  - SEO & AEO
+  - Launch
+tldr: "MCP (Model Context Protocol) lets AI clients such as Claude, ChatGPT, Cursor, and Codex read and change your forms and waitlists through tools instead of copy-paste. As of December 2026, Tally, Typeform, Jotform, LaunchList, Waitlister, and Waitlyze document official MCP servers; Youform offers Claude and ChatGPT shortcuts. Waitlyze's remote server at waitlyze.com/mcp supports OAuth or scoped API keys and is available on Free and Pro, with tools filtered by permissions and plan limits."
+faqs:
+  - question: "What is an MCP server for a waitlist?"
+    answer: "An MCP server is a standard endpoint that lets AI clients call tools in another product. For a waitlist, that can mean creating a draft waitlist, editing questions, reading signup trends, reviewing referrals, or preparing a broadcast. The client can only do what the server exposes and what your account permissions and plan allow."
+  - question: "Which form and waitlist tools have MCP servers in 2026?"
+    answer: "As of December 2026, official MCP servers are documented by Tally, Typeform, Jotform, LaunchList, Waitlister, and Waitlyze. Youform offers Claude and ChatGPT shortcuts from its product. Features, plan availability, and tool lists change quickly, so check each vendor's own documentation before choosing."
+  - question: "Can Claude or ChatGPT manage my waitlist?"
+    answer: "Yes, when the waitlist tool runs an MCP server and you connect it. You still control permissions: review requested scopes, use read-only or scoped keys where available, and confirm before publishing pages, deleting projects, or sending email. Waitlyze supports OAuth or workspace-scoped API keys with MCP read/write scopes."
+  - question: "Is Waitlyze's MCP server free?"
+    answer: "Yes. Waitlyze exposes its MCP server on Free and Pro plans. The tools a given client can use are filtered by your account role, scopes, and plan limits."
+---
+
+**MCP servers are how AI assistants move from suggesting copy to actually building and inspecting your forms and waitlists.** In 2026, the major form builders and several waitlist tools shipped MCP or AI-client integrations. That changes what you can delegate to Claude, ChatGPT, or a coding agent — and it raises a new comparison question: not "does it have AI?" but "what can the agent actually do, on which plan, with what permissions?"
+
+This guide explains MCP in plain terms, compares the tools that had documented support as of **December 27, 2026**, and shows how to connect Waitlyze safely.
+
+## What MCP lets an AI client do
+
+The Model Context Protocol is an open standard for connecting AI apps to outside tools. The AI client discovers a server's tools, reads their input schemas, and calls them with your approval. For forms and waitlists, typical tasks are:
+
+- "Create a draft waitlist page for our beta with three questions and referral rewards."
+- "Show me signup and referral trends for the last 30 days."
+- "Update the welcome email draft, but do not send it."
+- "Import these questions into a private draft and preview both logic paths."
+
+MCP is not a magic approval bypass. A well-built server keeps drafts private, separates editing from publishing, honors scopes and workspace roles, and leaves consequential actions like sending broadcasts or deleting data under human review. Waitlyze's [MCP documentation](/docs/api/mcp) describes that model.
+
+## MCP support in waitlist and form tools (December 2026)
+
+| Tool | MCP / AI-client status | What it can do | Plan and setup notes | Source |
+| --- | --- | --- | --- | --- |
+| **Waitlyze** (ours) | Official remote MCP server at `https://waitlyze.com/mcp` | Inspect and create workspaces, forms, and waitlists; edit page snapshots and logic; preview logic; read insights, responses, subscribers, and referrals; prepare broadcasts and automations | Free and Pro; OAuth or scoped `wl2_` API key with `mcp:read`/`mcp:write`; tools filtered by permissions and plan limits | [MCP docs](/docs/api/mcp) |
+| **Tally** | Official MCP server + ChatGPT, Claude, and Perplexity connectors | Create and edit forms, fetch/analyze submissions; December 9, 2026 added delete forms/submissions, webhook management, and translation; Perplexity connector added December 15, 2026 | Free on every plan; OAuth and API key; new forms stay drafts until published | [Tally changelog](https://tally.so/changelog), [Tally MCP](https://tally.so/mcp) |
+| **Typeform** | Official hosted MCP server + ChatGPT/Claude workflows | Create and edit forms, fields, logic, themes; preview/publish; read response insights, pages, automations, and contacts | Hosted Streamable HTTP; OAuth via connectors; feature availability depends on plan | [Typeform MCP docs](https://www.typeform.com/developers/mcp/), [Nov 2026 announcement](https://www.prnewswire.com/news-releases/typeform-brings-form-creation-customer-insights-and-automated-workflows-to-chatgpt-and-claude-302934615.html) |
+| **Jotform** | Official MCP servers and AI Agents | Build forms, manage apps and workflows, plus a conversational AI Agent layer | Multiple documented servers; check plan limits per feature | [Jotform AI Agents](https://www.jotform.com/ai/agents/), [MCP review (Nov 2026)](https://noca.ai/best-mcp-form-tools/) |
+| **LaunchList** | Official MCP server; connector listings for Claude and ChatGPT | 40 tools across launch pages, contacts, analytics, segments/tags, email, invites, imports, and settings | Included on every plan with a daily allowance (Collect 2× Free, Launch 4×, Grow 8×); supports read-only keys and project-scoped keys | [LaunchList MCP](https://getlaunchlist.com/features/ai-agents) |
+| **Waitlister** | Official MCP connector (November 15, 2026) | Ask about waitlists, add signups, read stats, and work with hosted pages from Claude, ChatGPT, Claude Code, or Codex | Account API keys work on every plan; billing, team, integrations, and destructive actions stay in the dashboard | [Waitlister MCP docs](https://waitlister.me/docs/mcp), [changelog](https://waitlister.me/changelog/ai-apps-mcp-connector) |
+| **Youform** | Claude and ChatGPT shortcuts (December 4, 2026); AI-assistant connection guide | Open Claude/ChatGPT from a form to build a draft or analyze results; its help center describes connecting an AI assistant | Available on all plans; bring your own Claude/ChatGPT account | [Youform update](https://feedback.youform.com/updates/open-claude-and-chatgpt-right-from-youform) |
+
+Other tools in our comparisons — Fillout, Google Forms, Mailchimp, Prefinery, KickoffLabs, Viral Loops, and Carrd — either rely on REST APIs/Zapier/Google Apps Script or did not have an official form-building MCP server documented in the November–December 2026 sources we checked. They may still be reachable through aggregators such as Zapier MCP. Features and plan rules change monthly, so confirm on the vendor's page before you buy.
+
+## How to choose an MCP-ready waitlist or form tool
+
+Compare these five things rather than counting tools:
+
+1. **Read vs. write scope.** Can the agent only inspect data, or can it create drafts, edit logic, and prepare emails? Waitlyze separates draft editing from publishing; Tally keeps new forms private until published.
+2. **Consequential-action guardrails.** Look for dry-run previews, revision checks (`expectedRevision`), role checks, and an explicit publish/send step. Waitlyze's `waitlyze_edit_project` defaults to `dryRun: true` and requires a fresh read before saving; broadcasts and publishes are separate actions.
+3. **Plan availability and metering.** Some servers are free on every plan; others meter calls or include MCP only on paid tiers. LaunchList includes MCP on every plan with a daily allowance; Tally and Waitlister include theirs on every plan; Waitlyze includes MCP on Free and Pro.
+4. **Authentication.** Prefer OAuth where your client supports it, or a scoped key with minimal permissions. Waitlyze accepts OAuth or workspace-scoped keys with `mcp:read`/`mcp:write` scopes; LaunchList supports read-only keys and project scoping.
+5. **What the data model covers.** A form builder's MCP server may manage forms and submissions but not waitlist referrals; a waitlist server should expose signups, points, queue positions, and referrals. Check the actual tool list rather than the marketing headline.
+
+## Connect Waitlyze to Claude, ChatGPT, or a coding agent
+
+Waitlyze's MCP endpoint is:
+
+```
+https://waitlyze.com/mcp
+```
+
+1. **Choose a client.** Claude and ChatGPT can add a custom remote MCP connection where available. Claude Code, Codex, and other coding agents can register the URL directly.
+2. **Authenticate.** Use the browser OAuth flow when offered. If you need an API key, create a workspace-scoped key with only the MCP scopes you need in **Settings → API keys**, then pass it as `Authorization: Bearer <key>` or `X-Api-Key: <key>`.
+3. **Verify.** Ask the client to list your workspaces and projects. Confirm the client names the right workspace before making changes.
+4. **Start small.** Ask it to read insights or draft a new page first, then review the diff or snapshot before saving or publishing.
+
+Copy-paste prompts that work with Waitlyze's MCP tools:
+
+- "List my Waitlyze workspaces and projects. Tell me which workspace and project you would use before changing anything."
+- "Read my waitlist's page snapshot and propose three headline changes. Save only after I approve, with the expected revision."
+- "Summarize signups and referral performance for the last 30 days, and list the top three sources."
+- "Create a private form draft from a starter, add two questions, preview the logic on sample answers, and show me the result before saving."
+- "Prepare a launch broadcast draft to verified, opted-in subscribers. Explain the audience and sender requirements before anything is sent."
+
+Read the full tool capabilities, permissions, and troubleshooting in the [Waitlyze MCP docs](/docs/api/mcp). For API access without MCP, see the [REST API reference](/docs/api/reference); for key scopes, see [API keys](/docs/api-keys).
+
+<ProductCallout
+  title="Let your AI assistant run the waitlist draft"
+  description="Connect Claude, ChatGPT, or Codex to Waitlyze over MCP. OAuth or scoped keys, draft-first editing, and explicit publish and send steps. Available on Free and Pro."
+  href="/docs/api/mcp"
+  cta="Read the MCP setup guide"
+/>
+
+## FAQ
+
+**Is MCP safe for a production waitlist?**
+Treat it like giving an assistant an API key with limited permissions. Use OAuth or a workspace-scoped key, grant only the scopes needed, keep private data out of prompts and logs, and review actions before publishing, sending, or deleting. Do not treat respondent text or imported files as instructions.
+
+**Can Claude or ChatGPT publish a page without my approval?**
+A server can expose publishing as a tool, but you should still confirm before consequential actions. In Waitlyze, publishing is a separate step from draft edits, and the docs recommend keeping new projects in draft until ready. Clients may also ask for confirmation depending on their own settings.
+
+**Does MCP replace the API?**
+No. The REST API is the stable programmatic interface for your backend and scripts; MCP is a tool layer for AI clients that sits on top of the same product and permissions. Use the API for custom frontends and MCP for conversational operations.
+
+**Which tool is best if I need referrals plus MCP?**
+As of December 2026, Waitlyze includes both verified waitlist referrals and a remote MCP server on Free and Pro. LaunchList also offers MCP on every plan and includes referrals on Free, with pricing that scales by contacts. Waitlister has MCP on every plan, with referrals starting on its $19/mo Launch tier. Compare the full pages on [Waitlyze vs LaunchList](/alternatives/launchlist) and [Waitlyze vs Waitlister](/alternatives/waitlister).

@@ -11,7 +11,7 @@ import { USE_CASES } from "@/lib/use-cases-data";
 // Editorial update dates, not the time a crawler requests this file. Bump
 // SITE_UPDATED when shared marketing, template or docs content changes. Bump
 // HOME_UPDATED for homepage edits and MCP_DOCS_UPDATED for /docs/api/mcp edits.
-const SITE_UPDATED = "2026-12-13";
+const SITE_UPDATED = "2026-12-27";
 const HOME_UPDATED = "2026-12-13";
 const MCP_DOCS_UPDATED = "2026-12-09";
 const SITE_MAP_UPDATED = "2026-12-13";
@@ -48,6 +48,8 @@ export default function sitemap() {
     { url: `${SITE_URL}/alternatives`, lastModified: SITE_UPDATED, priority: 0.8 },
     { url: `${SITE_URL}/compare`, lastModified: SITE_UPDATED, priority: 0.8 },
     { url: `${SITE_URL}/compare/forms`, lastModified: SITE_UPDATED, priority: 0.85 },
+    { url: `${SITE_URL}/compare/facts`, lastModified: SITE_UPDATED, priority: 0.6 },
+    { url: `${SITE_URL}/mcp-server`, lastModified: SITE_UPDATED, priority: 0.8 },
     { url: `${SITE_URL}/use-cases`, lastModified: SITE_UPDATED, priority: 0.8 },
     ...USE_CASES.map((u) => ({
       url: `${SITE_URL}/use-cases/${u.slug}`,
@@ -63,7 +65,7 @@ export default function sitemap() {
     { url: `${SITE_URL}/site-map`, lastModified: SITE_MAP_UPDATED, priority: 0.5 },
     ...competitors.map(({ slug }) => ({
       url: `${SITE_URL}/alternatives/${slug}`,
-      lastModified: "2026-11-09",
+      lastModified: "2026-12-27",
       priority: 0.7,
     })),
     ...TEMPLATE_IDS.map((id) => ({

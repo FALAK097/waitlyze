@@ -77,6 +77,8 @@ ${useCasesList}
 
 - [Form Builder Comparison Matrix](${SITE_URL}/compare/forms): Waitlyze vs Typeform, Jotform, Fillout, Tally, Youform, and Google Forms
 - [Waitlist Software Comparison](${SITE_URL}/compare): Compare Waitlyze vs dedicated waitlist platforms
+- [Source-Linked Facts Sheet](${SITE_URL}/compare/facts): Pricing, free-plan limits, and December 2026 changes for 15 waitlist and form tools with a source link per row (verified 2026-12-27; CC BY 4.0)
+- [Waitlyze MCP Server Landing](${SITE_URL}/mcp-server): How Claude, ChatGPT, and Codex use the Waitlyze MCP server — capabilities, setup, guardrails, and comparison
 - [All Alternatives (${competitors.length})](${SITE_URL}/alternatives): Side-by-side waitlist and form alternative guides
 ${comparisons}
 
@@ -92,6 +94,7 @@ ${tools}
 ## AI Agents & Developers
 
 - [MCP Server](${SITE_URL}/mcp): Streamable HTTP Model Context Protocol (MCP) server (available tools depend on permissions; OAuth 2.0 via \`/.well-known/oauth-protected-resource\` or \`wl2_\` API key)
+- [MCP Server Overview](${SITE_URL}/mcp-server): Human-readable guide to Waitlyze's MCP capabilities, setup, example prompts, and guardrails
 - [MCP Documentation](${SITE_URL}/docs/api/mcp): Complete agent connection instructions, tool references, and schemas
 - [API Overview & Reference](${SITE_URL}/docs/api/reference): Full REST API v1 (/api/v1/forms, /api/v1/waitlists, /api/v1/sign_up, /api/v1/sign_up/partial, /api/forms/upload) and public signup/lookup endpoints
 - [API Keys & Scopes](${SITE_URL}/docs/api-keys): Workspace-scoped and waitlist-scoped \`wl2_\` API keys
