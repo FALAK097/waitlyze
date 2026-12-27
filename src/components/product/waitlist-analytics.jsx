@@ -389,11 +389,11 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
   const [{ range, from, to }, setRangeState] = useQueryStates(rangeQueryOptions, {
     history: "push",
   });
-  const [view, setView] = useState("Overview");
+  const [view, setView] = useState(isForm ? "Answers" : "Overview");
   const [mode, setMode] = useState("chart");
-  const [acquisitionMetric, setAcquisitionMetric] = useState("visitors");
-  const [audienceMetric, setAudienceMetric] = useState("visitors");
-  const [technologyMetric, setTechnologyMetric] = useState("visitors");
+  const [acquisitionMetric, setAcquisitionMetric] = useState(null);
+  const [audienceMetric, setAudienceMetric] = useState(null);
+  const [technologyMetric, setTechnologyMetric] = useState(null);
   const [acquisitionView, setAcquisitionView] = useState("channels");
   const [audienceView, setAudienceView] = useState("map");
   const [technologyView, setTechnologyView] = useState("browsers");
@@ -449,6 +449,12 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
   const currentAnalytics = requestValid ? analytics : null;
   const error = requestValid ? queryError?.message || "" : "";
   const summary = currentAnalytics?.summary;
+  const defaultMetric =
+    summary && summary.visitors === 0 && summary.signups > 0 ? "signups" : "visitors";
+  const effectiveAcquisitionMetric = acquisitionMetric ?? defaultMetric;
+  const effectiveAudienceMetric = audienceMetric ?? defaultMetric;
+  const effectiveTechnologyMetric = technologyMetric ?? defaultMetric;
+  const responseLabel = isForm ? "Responses" : "Signups";
   const referrals = currentAnalytics?.referrals;
   const kFactor = currentAnalytics?.kFactor;
   const series = currentAnalytics?.series ?? [];
@@ -524,7 +530,7 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
   const referralShareLabel =
     referrals?.share == null ? "No signups yet" : `${referrals.share}% of signups`;
   const views = isForm
-    ? ["Audience", "Results", "Completion"]
+    ? ["Answers", "Visits", "Drop-offs"]
     : [
         "Overview",
         "Traffic",
@@ -532,7 +538,6 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
         ...(emailsEnabled ? ["Email"] : []),
       ];
   const activeView = views.includes(view) ? view : views[0];
-  const topSource = currentAnalytics?.sources.channels.toSorted((a, b) => b.signups - a.signups)[0];
   const funnelSteps = summary
     ? [
         {
@@ -628,36 +633,16 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
               </Button>
             ))}
           </div>
-          {activeView === "Traffic" || activeView === "Audience" ? (
+          {activeView === "Traffic" || activeView === "Visits" ? (
             <>
               {isForm && (
                 <FormInsightsPanel
-                  view="Audience"
+                  view="Visits"
                   insights={currentAnalytics.formInsights}
                   series={series}
                   formatDate={formatDate}
                   waitListId={waitListId}
-                  timeZone={timeZone}
                 />
-              )}
-              {!isForm && (
-                <header className="rounded-xl bg-product-bg-inset p-5">
-                  <h3 className="font-medium">
-                    {topSource?.signups
-                      ? topSource.label + " brought the most " + (isForm ? "responses" : "signups")
-                      : "Traffic sources"}
-                  </h3>
-                  <p className="mt-1 text-sm text-product-text-secondary">
-                    {topSource?.signups
-                      ? number.format(topSource.signups) +
-                        " " +
-                        (isForm ? "responses" : "signups") +
-                        " · " +
-                        number.format(topSource.visitors) +
-                        " visitors from this channel"
-                      : "Share a link with UTM tags to compare campaigns here."}
-                  </p>
-                </header>
               )}
               <div className="grid grid-cols-2 gap-4 max-[840px]:grid-cols-1">
                 <section className={DATA_PANEL} aria-labelledby="waitlist-sources-title">
@@ -667,7 +652,7 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
                     </h3>
                     <PanelMetricSwitch
                       isForm={isForm}
-                      metric={acquisitionMetric}
+                      metric={effectiveAcquisitionMetric}
                       onChange={setAcquisitionMetric}
                     />
                   </header>
@@ -686,14 +671,15 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
                     {acquisitionView === "channels" ? (
                       <EvilPieChart
                         rows={currentAnalytics.sources.channels}
-                        metric={acquisitionMetric}
+                        metric={effectiveAcquisitionMetric}
+                        responseLabel={responseLabel}
                       />
                     ) : (
                       <RankedBars
                         rows={acquisition.rows}
                         empty={acquisition.empty}
                         kind="acquisition"
-                        metric={acquisitionMetric}
+                        metric={effectiveAcquisitionMetric}
                       />
                     )}
                   </div>
@@ -706,7 +692,7 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
                     </h3>
                     <PanelMetricSwitch
                       isForm={isForm}
-                      metric={technologyMetric}
+                      metric={effectiveTechnologyMetric}
                       onChange={setTechnologyMetric}
                     />
                   </header>
@@ -725,7 +711,7 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
                       rows={technology.rows}
                       empty={technology.empty}
                       kind="technology"
-                      metric={technologyMetric}
+                      metric={effectiveTechnologyMetric}
                     />
                   </div>
                 </section>
@@ -740,7 +726,7 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
                     </h3>
                     <PanelMetricSwitch
                       isForm={isForm}
-                      metric={audienceMetric}
+                      metric={effectiveAudienceMetric}
                       onChange={setAudienceMetric}
                     />
                   </header>
@@ -768,7 +754,8 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
                         countries={
                           currentAnalytics.geo.mapCountries ?? currentAnalytics.geo.countries
                         }
-                        metric={audienceMetric}
+                        metric={effectiveAudienceMetric}
+                        responseLabel={responseLabel}
                       />
                     ) : (
                       <RankedBars
@@ -781,7 +768,7 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
                               ? "region"
                               : "city"
                         }
-                        metric={audienceMetric}
+                        metric={effectiveAudienceMetric}
                       />
                     )}
                   </div>
@@ -796,7 +783,6 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
                 series={series}
                 formatDate={formatDate}
                 waitListId={waitListId}
-                timeZone={timeZone}
               />
             </>
           ) : (

@@ -1347,9 +1347,11 @@ function SignupFormInner({
               aria-describedby={emailError ? `${emailId}-error` : undefined}
               value={email}
               onChange={(event) => {
+                reach("email");
                 setEmail(event.target.value);
                 setEmailError("");
               }}
+              onFocus={() => reach("email")}
               maxLength={320}
             />
             {visibleCustomFields.length === 0 || compact ? (
@@ -1375,12 +1377,17 @@ function SignupFormInner({
         </>
       ) : null}
       {collectPhone ? (
-        <PhoneField
-          idBase={emailId}
-          formConfig={formConfig}
-          phone={phone}
-          onPhoneChange={setPhone}
-        />
+        <div onFocusCapture={() => reach("phone")} onClickCapture={() => reach("phone")}>
+          <PhoneField
+            idBase={emailId}
+            formConfig={formConfig}
+            phone={phone}
+            onPhoneChange={(next) => {
+              reach("phone");
+              setPhone(next);
+            }}
+          />
+        </div>
       ) : null}
     </div>
   );
@@ -1406,17 +1413,25 @@ function SignupFormInner({
         <div className="mt-4 grid gap-4">
           {displayFields
             .map((field) => (
-              <RichFieldInput
+              <div
                 key={`${field.id}:${resetKey}`}
-                field={field}
-                value={answers[field.id]}
-                onChange={(val) => setAnswer(field.id, val)}
-                error={fieldError.id === field.id ? fieldError.message : undefined}
-                waitListId={waitListId}
-                preview={preview}
-                brand={brand}
-                controlClass={control}
-              />
+                onFocusCapture={() => reach(field.id)}
+                onClickCapture={() => reach(field.id)}
+              >
+                <RichFieldInput
+                  field={field}
+                  value={answers[field.id]}
+                  onChange={(val) => {
+                    reach(field.id);
+                    setAnswer(field.id, val);
+                  }}
+                  error={fieldError.id === field.id ? fieldError.message : undefined}
+                  waitListId={waitListId}
+                  preview={preview}
+                  brand={brand}
+                  controlClass={control}
+                />
+              </div>
             ))
             .toSpliced(position, 0, collectEmail || collectPhone ? contact : null)}
         </div>

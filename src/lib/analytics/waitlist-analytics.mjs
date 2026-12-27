@@ -950,10 +950,39 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
   }
   const questions = accumulator.finish();
 
+  const formContactRows =
+    waitlist?.kind === "FORM"
+      ? await db.$queryRaw`
+          SELECT
+            COALESCE(SUM(CASE WHEN "email" != '' THEN 1 ELSE 0 END), 0) AS "emails",
+            COALESCE(SUM(CASE WHEN "phone" IS NOT NULL AND "phone" != '' THEN 1 ELSE 0 END), 0) AS "phones",
+            COUNT(DISTINCT COALESCE(NULLIF("emailNormalized", ''), "uniqueUserId")) AS "uniqueTotal"
+          FROM "sign_ups"
+          WHERE "waitListId" = ${waitListId}
+            AND "submissionStatus" != 'PARTIAL'
+            AND julianday(COALESCE("submittedAt", "createdAt")) >= julianday(${inRange.gte.toISOString()})
+            AND julianday(COALESCE("submittedAt", "createdAt")) < julianday(${inRange.lt.toISOString()})
+            AND (${visibility.unrestricted} OR "freeAudienceVisible" = 1)
+        `
+      : [{ emails: 0, phones: 0, uniqueTotal: 0 }];
+  const completedEmailCount = Number(formContactRows?.[0]?.emails || 0);
+  const completedPhoneCount = Number(formContactRows?.[0]?.phones || 0);
+  const uniqueRespondents = Number(formContactRows?.[0]?.uniqueTotal || 0);
+
   return {
     progress:
       waitlist?.kind === "FORM"
-        ? await formProgress(db, { waitListId, waitlist, inRange, visibility })
+        ? await formProgress(db, {
+            waitListId,
+            waitlist,
+            inRange,
+            visibility,
+            visitors,
+            questions,
+            contactCounts: { email: completedEmailCount, phone: completedPhoneCount },
+            uniqueRespondents,
+            currentSnapshot: parsed.success ? parsed.data : null,
+          })
         : undefined,
     projectKind: waitlist?.kind || "WAITLIST",
     funnel: {
