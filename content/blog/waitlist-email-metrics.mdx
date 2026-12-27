@@ -1,0 +1,123 @@
+---
+title: "Waitlist Email Metrics That Actually Matter"
+description: "Track waitlist email metrics that tie to launch outcomes: delivered, verified, clicked, replied, converted and unsubscribed, with clear denominator rules."
+date: 2027-01-14T09:00:00Z
+author: Waitlyze Team
+tags:
+  - Email
+  - Analytics
+tldr: "Track waitlist email performance with honest denominators: delivered rate, unique click rate, confirmed signups, replies, and unsubscribes. Because Apple Mail Privacy Protection and link scanners distort opens, use clicks, confirmed actions, and replies to judge engagement."
+faqs:
+  - question: "Which email metrics matter most for a waitlist?"
+    answer: "Track delivered rate, unique click rate, confirmed signups, replies, and unsubscribes by cohort and source. Opens are a weak proxy because privacy features can preload messages. Confirmed activation and replies are closer to real intent."
+  - question: "What is a good delivered rate?"
+    answer: "A high delivered rate means your sending domain is configured correctly and your list is valid. Investigate spikes in bounces, rejections, or spam complaints right away; do not judge the program by delivered rate alone, because a clean send to the wrong audience can still be a waste."
+  - question: "Why are email open rates unreliable now?"
+    answer: "Apple Mail Privacy Protection and other privacy tools can load or cache email images before a person opens the message, and security scanners may prefetch links. Use clicks, confirmed actions, replies, and signups as your primary signals."
+  - question: "How do I calculate unique click rate?"
+    answer: "Divide the number of unique subscribers who clicked at least one link in the email by the number of emails delivered. Use unique clickers where possible, not total clicks, and state your denominator so you can compare periods consistently."
+---
+
+**Track waitlist email metrics with a clear numerator, denominator, and time window.** A percentage without those three pieces is a number that invites bad decisions. The five metrics below connect email activity to launch outcomes, and they avoid relying on opens that privacy features have made unreliable.
+
+<ImageZoom src="/blog/waitlist-email-metrics/infographic.svg" width={1200} height={675} alt="Three email metrics with honest denominators: delivered rate is delivered divided by sent, click rate is unique clicks divided by delivered, and confirmed rate is confirmed signups divided by delivered" />
+
+## The five waitlist email metrics
+
+| Metric | Formula | Denominator | Watch out for |
+| --- | --- | --- | --- |
+| Delivered rate | Delivered ÷ sent | Emails attempted | Bounces, blocks, sender setup failures |
+| Unique click rate | Unique clickers ÷ delivered | Delivered emails | Link scanners and prefetching |
+| Confirmation rate | Confirmed signups ÷ delivered signup emails | Delivered confirmation emails | Unconfirmed addresses already counted |
+| Reply rate | Replies ÷ delivered | Delivered emails | Auto-replies and out-of-office messages |
+| Unsubscribe rate | Unsubscribes ÷ delivered | Delivered emails | List quality and message frequency |
+
+Add activation and revenue metrics downstream so email is not judged in isolation.
+
+## Delivered rate: start with the plumbing
+
+Delivered means the receiving mail server accepted your message. It does not mean the message reached the inbox instead of spam or promotions.
+
+To calculate: take the count your provider marks as delivered (not sent), and divide by all emails attempted for that send. Report bounces separately: hard bounces are permanent failures such as an invalid address; soft bounces are temporary and should be retried or reviewed.
+
+If delivered rate drops, check sender authentication and list hygiene before rewriting the message. Gmail's [bulk sender guidelines](https://support.google.com/mail/answer/81126) cover SPF, DKIM, DMARC, one-click unsubscribe, and complaint thresholds for high-volume senders. Your connected sender and the Waitlyze [Resend setup](/docs/resend) or other provider setup supply the authentication records.
+
+## Unique click rate: closer to intent
+
+Unique click rate is the number of subscribers who clicked at least one link divided by delivered emails. Use unique clickers, not raw clicks, or one excited person clicking five links will distort the number.
+
+Link scanners add noise: corporate security tools and privacy features may pre-fetch URLs. If a click goes directly to a page, that is usually safe. If conversion depends on someone "clicking" a link without opening it, interpret high click rates with caution and compare with a landing page event.
+
+For a waitlist, segment clicks by link:
+
+- Confirmation link clicks show whether people try to verify.
+- Status or queue page clicks show interest in progress.
+- Referral link clicks show share flow engagement.
+- Launch or invite link clicks show whether access emails work.
+
+## Confirmation rate: signup quality
+
+Confirmation rate is confirmed signups divided by delivered confirmation requests, measured within a stated window such as 72 hours. Do not count "pending" emails as confirmed users when you calculate conversion.
+
+Example: 2,000 signup emails sent, 1,920 delivered, 1,440 confirmed within 72 hours. Delivered rate is 1,920 ÷ 2,000 = 96%. Confirmation rate is 1,440 ÷ 1,920 = 75%. The raw-to-confirmed rate is 72%, but separating the two steps tells you whether the loss comes from delivery or from user behavior.
+
+Track by source. A community burst might bring high confirmation, while a paid placement could bring many typos or uninterested emails. Read [waitlist metrics that matter](/blog/waitlist-metrics-that-matter) for the rest of the funnel.
+
+<ProductCallout
+  title="See visitor, signup, and source analytics in one place"
+  description="Waitlyze tracks views, signups, and conversions by project and source so you can tie email outcomes to channel quality."
+  href="/features/form-analytics"
+  cta="Explore form analytics"
+/>
+
+## Why open rate is a weak proxy now
+
+Apple Mail Privacy Protection (MPP) can preload remote content, including tracking pixels, which may mark an email as opened even when a person has not read it. Learn how Apple describes the feature in its [Mail Privacy Protection guide](https://support.apple.com/guide/iphone/use-mail-privacy-protection-iphf084865c7/ios). Other mail clients and security products may prefetch content too.
+
+This does not make opens useless for general trends like subject-line testing, but it makes them unreliable as the primary success metric. Use them as a diagnostic, not a verdict:
+
+- **Opens look high, clicks are low:** the subject is interesting but the content or offer is not.
+- **Opens look low, clicks are steady:** MPP or image blocking may be hiding opens, or your audience reads without images.
+- **Clicks are high but confirmations are low:** the landing or confirmation step has friction.
+- **Clicks and confirmations are both low:** the message or audience does not match.
+
+## Reply rate: an underused quality signal
+
+Reply rate is replies divided by delivered, excluding automated responses. It works especially well for a founder-led waitlist because replies tell you what subscribers actually think.
+
+To measure fairly, ask one clear question in the email:
+
+> "Reply with one word: what is the main thing you want this product to handle first?"
+
+Count substantive replies within 7 days. Report replies per 100 delivered emails, plus a short summary of themes. A 3% reply rate means 3 replies per 100 delivered; on small lists, use raw counts too.
+
+## Unsubscribe rate and list hygiene
+
+Unsubscribe rate is unsubscribes divided by delivered emails for a specific send. A healthy list still has some unsubscribes after a campaign; a sudden spike usually means a mismatch in expectation, frequency, or consent.
+
+Investigate when unsubscribes rise:
+
+1. Did you email a segment that had not explicitly opted in to marketing?
+2. Did you send more often than promised?
+3. Was the offer or update off-topic for that segment?
+4. Did a referral or import add people who thought they joined a different list?
+
+Record why people joined and what they expect, then honor it. Suppression must apply before the next send, not after an angry reply.
+
+## Put the metrics in a weekly table
+
+A simple weekly report beats a busy dashboard. Columns: send name, segment, sent, delivered, delivered rate, unique clicks, click rate, confirmed, confirmation rate, replies, unsubscribes, and source notes.
+
+| Week | Email | Segment | Delivered | Click rate | Confirmed | Unsubscribes |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| 1 | Welcome | All new | 314 | 41% | 210 | 2 |
+| 2 | Progress update | Confirmed, opted in | 280 | 12% | 14 | 3 |
+| 4 | Beta invite | Qualified cohort | 45 | 64% | 34 activated | 0 |
+
+These are illustrative numbers, not benchmarks. Compare your own weeks and cohorts. Track what happens after click: did the person confirm, activate, or reply? An email that gets clicks but zero downstream action is a leak to fix.
+
+## How to run a clean A/B test on email
+
+Test one variable at a time: subject line, send time, single CTA wording, or a short vs long update. Randomly split a sufficiently large audience, keep the segment and send date the same, and use a metric that matches the goal (clicks or confirmations, not opens alone). With small lists, prefer sequential comparisons over splitting a tiny group into two noisy halves.
+
+Pair this measurement guide with the [email marketing mistakes checklist](/blog/email-marketing-mistakes-waitlist) before your next campaign. For definitions of the full waitlist funnel, see [waitlist metrics that matter](/blog/waitlist-metrics-that-matter).
