@@ -369,7 +369,7 @@ You may quote this sheet under CC BY 4.0 with a link to ${canonical("/compare/fa
 - **Signups and referrals:** look up and manage subscribers, review referrals, and award configured points within role and scope limits.
 - **Email and operations:** draft broadcasts and templates, review automations, senders, webhooks, and delivery logs before sending.
 
-The server exposes tools, resources, prompts, and their input schemas. Available tools are filtered by account role, scopes, and plan; the live tool list returned by the server is the source of truth.
+The server exposes tools, resources, prompts, and their input schemas. Account role, scopes, and plan limits are enforced when each tool runs, not when tools are listed.
 
 ## Connect in three steps
 1. Add the remote server URL: \`https://waitlyze.com/mcp\`. Claude and ChatGPT can use a custom remote connection where available; coding agents can register the URL directly.

@@ -220,7 +220,7 @@ export const competitors = [
     summary:
       "LaunchList is a broad waitlist builder with deep referral mechanics and many integrations. Waitlyze trades some of that breadth for a calmer workflow and a flat workspace price that doesn’t climb with every new contact.",
     pricingStory:
-      "Plans are sized by contacts: Free covers 100 contacts, Collect starts at $9/mo for 500 contacts and reaches $19/mo for 2,000–10,000 contacts (5,000 emails/mo on Collect), while Launch ($59/mo at 10,000 contacts) adds automations, a custom email domain, and branding removal. Free-plan pages stay live but ask search engines not to index them.",
+      "Plans are sized by contacts: Free covers 100 contacts, Collect starts at $9/mo for 500 contacts and reaches $19/mo for 2,000–10,000 contacts (campaign emails up to 1× your contacts per month, capped at 5,000 on Collect), while Launch ($59/mo at 10,000 contacts) adds automations, a custom email domain, and branding removal. Free-plan pages stay live but ask search engines not to index them.",
     bestFor:
       "Launches that need deep referral mechanics, trust scoring, and many integration options.",
     verdict:
@@ -274,7 +274,7 @@ export const competitors = [
     summary:
       "Prefinery is a mature referral campaign platform aimed at established teams with larger budgets. Waitlyze is built for founders who want a complete hosted launch page and a meaningful free plan.",
     pricingStory:
-      "No permanent free plan: a 14-day trial (capped at 100 people) precedes Lite at $49/mo ($39 billed every six months) for 1,000 users, with $5/mo per additional 1,000 users. API, webhooks, branding removal, and team features start on Essentials at $249/mo for 10,000 users.",
+      "No permanent free plan: a 14-day trial (capped at 100 people) precedes Lite at $49/mo ($39/mo billed every six months) for 1,000 users, with $5/mo per additional 1,000 users. API, webhooks, branding removal, and team features start on Essentials at $249/mo for 10,000 users.",
     bestFor: "Established teams running referral-first campaigns with larger budgets.",
     verdict:
       "Choose Waitlyze when you need a complete hosted launch page and a meaningful free starting point.",
@@ -312,7 +312,7 @@ export const competitors = [
     price: "$49/mo billed monthly",
     freePlan: "50 new leads per month",
     freePlanAnswer:
-      "Yes, with limits: KickoffLabs’ free plan allows 50 new leads per month, but campaign email sending is turned off on Free.",
+      "Yes, with limits: KickoffLabs’ free plan allows 50 new leads per month and hides extra leads from lists and exports until you upgrade, while campaign email sending is turned off on Free.",
     model: "Priced by new monthly leads",
     entryMonthly: 49,
     features: {
@@ -326,7 +326,7 @@ export const competitors = [
     summary:
       "KickoffLabs is a campaign builder for giveaways, contests, and viral launches, with scoring and experimentation. Waitlyze is a simpler, product-first waitlist with lower, predictable workspace pricing.",
     pricingStory:
-      "Plans are sized by new leads each month: Free covers 50 leads, Starter is $49/mo ($34/mo billed annually) for 1,000 new leads, Growth is $99/mo for 5,000, Business $179/mo for 10,000, and Enterprise $289/mo for 25,000. Going over the lead allowance moves you to the next plan.",
+      "Plans are sized by new leads each month: Free covers 50 leads and keeps collecting beyond the allowance, but extra leads stay hidden from dashboard lists and exports until you upgrade, and campaign email sending is off on Free. Starter is $49/mo ($34/mo billed annually) for 1,000 new leads, Growth is $99/mo for 5,000, Business $179/mo for 10,000, and Enterprise $289/mo for 25,000. Starter, Growth, and Business move up a plan automatically if you exceed the lead allowance; Enterprise pays per extra 1,000 leads.",
     bestFor: "Giveaways, contests, and campaign teams that need scoring and experimentation.",
     verdict:
       "Choose Waitlyze for a simpler product waitlist with lower, predictable workspace pricing.",
@@ -348,7 +348,7 @@ export const competitors = [
     ],
     tradeoffs: [
       "Paid plans begin at $49/mo ($34/mo annual); 10,000 new leads a month costs $179/mo on Business",
-      "Allowance is based on new leads each month, and overage can move you up a tier",
+      "Allowance is based on new leads each month; paid plans move up automatically, while Free hides extra leads until you upgrade",
       "Free plan turns off campaign email sending",
     ],
   },

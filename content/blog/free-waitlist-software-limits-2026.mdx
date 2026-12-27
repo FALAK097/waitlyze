@@ -30,11 +30,11 @@ We checked the vendors' own pricing and documentation pages on **December 27, 20
 | **GetWaitlist** | None for accounts created after June 12, 2025; 7-day trial | Upgrades to Basic $15/mo | Paid plans | Paid blast | [GetWaitlist](https://getwaitlist.com/) |
 | **LaunchList** | 100 contacts | Saved but hidden until you move up a tier | Yes | No campaign email on Free | [LaunchList pricing](https://getlaunchlist.com/pricing) |
 | **Waitlister** | 100 subscribers | Unlimited subscribers from $19/mo Launch | No (Launch $19/mo) | No (Launch $19/mo) | [Waitlister pricing](https://waitlister.me/pricing) |
-| **KickoffLabs** | 50 new leads per month | Moves you up a plan; campaign email is off on Free | Yes | No campaign sending | [KickoffLabs](https://kickofflabs.com/pricing/) |
+| **KickoffLabs** | 50 new leads per month | Still collects; extra leads stay hidden from lists and exports on Free until upgrade; paid plans move up automatically; campaign email is off on Free | Yes | No campaign sending | [KickoffLabs](https://kickofflabs.com/pricing/) |
 | **Tally** | Unlimited forms & responses under fair use | Fair use; custom plan for sustained very high volume | No | Notifications only | [Tally pricing](https://tally.so/pricing) |
 | **Youform** | Unlimited forms & responses under fair use (1 user) | Pro needed for custom domain, branding removal, payments | No | Notifications only | [Youform pricing](https://youform.com/pricing) |
 | **Typeform** | 10 responses per month, account-wide | Responses stop; paid plans priced by responses | No | Basic notifications | [Typeform pricing](https://www.typeform.com/pricing) |
-| **Fillout** | 1,000 responses/mo, unlimited seats | Stops at the monthly cap; Starter from $15–$19/mo | No | Receipts only | [Fillout pricing](https://www.fillout.com/pricing) |
+| **Fillout** | 1,000 responses/mo, unlimited seats | Keeps collecting past the cap; upgrade or wait for the monthly reset (Starter from $15–$19/mo) | No | Receipts only | [Fillout pricing](https://www.fillout.com/pricing) |
 | **Google Forms** | Free, unlimited basic forms | No waitlist, referrals, or broadcast features | No | Notifications only | [Google Forms](https://www.google.com/forms/about/) |
 | **Mailchimp** | 250 contacts, 500 sends per month | Paid contact-band pricing; Essentials from $13/mo | No | Yes (hosted email) | [Mailchimp pricing](https://mailchimp.com/pricing/marketing/) |
 
@@ -51,7 +51,7 @@ Notes on the table:
 
 ### 1. Collection vs. visibility
 
-Some plans stop accepting responses at the limit; others keep collecting and only hide the extra responses until you pay. Waitlyze's free plan keeps collecting after the first 500 visible responses each UTC month. Typeform stops at 10 responses a month, Fillout stops at 1,000, and KickoffLabs moves you up a plan when your lead volume passes the cap.
+Some plans stop accepting responses at the limit; others keep collecting and only hide the extra responses until you pay. Waitlyze's free plan keeps collecting after the first 500 visible responses each UTC month. Typeform stops at 10 responses a month. Fillout keeps collecting past 1,000 responses and lets you upgrade or wait for the monthly count to reset. KickoffLabs Free keeps collecting past 50 leads but hides extra leads from dashboard lists and exports until you upgrade, while its paid Starter, Growth, and Business plans move up a plan automatically when you exceed the lead allowance.
 
 Ask: "If my launch goes viral on a Friday, will my form still accept signups on Saturday?"
 
@@ -80,7 +80,7 @@ AI features are showing up in free tiers, with different limits:
 - **Tally AI** is free on every plan, with no AI usage cap according to Tally; Tally's MCP server is free on every plan, and a Perplexity connector arrived on December 15, 2026.
 - **Fillout** offers AI form generation on its own plan terms; check Fillout's pricing and AI page for current limits.
 - **Typeform** launched AI Landing Pages in October 2026 and gates some AI features by plan.
-- **Waitlyze** does not generate pages from a prompt. It exposes its workspace through a remote [MCP server](/docs/api/mcp), so Claude, ChatGPT, or Codex can create and edit projects within permissions. MCP access is included on Free and Pro, with tools filtered by permissions and plan limits.
+- **Waitlyze** does not generate pages from a prompt. It exposes its workspace through a remote [MCP server](/docs/api/mcp), so Claude, ChatGPT, or Codex can create and edit projects within permissions. MCP access is included on Free and Pro, with permissions and plan limits enforced when tools run.
 
 ## When a free form builder is enough
 
@@ -112,7 +112,7 @@ Yes. Free includes 500 visible responses per UTC calendar month, and the product
 Pro is $15/mo or $119/yr. It unlocks unlimited workspaces, waitlists, forms, and responses, plus custom domains, partial draft capture, 50 MB uploads, and branding removal.
 
 **Do I need my own email provider?**
-Yes for subscriber email. Waitlyze connects to providers such as Resend, Postmark, SendGrid, Brevo, or Loops; there is no shared platform sender. Signup verification email is separate from marketing consent. Setup steps are in the [email docs](/docs/email).
+Yes for subscriber email. Waitlyze connects to Resend, Postmark, SendGrid, or Brevo for confirmations, broadcasts, and automations, and to Loops for transactional email only; there is no shared platform sender. Signup verification email is separate from marketing consent. Setup steps are in the [email docs](/docs/email).
 
 **How long is this pricing good for?**
 This snapshot was verified on December 27, 2026. Vendors change plans often, so follow the linked source pages and check before you buy.

@@ -102,14 +102,14 @@ const COMPARE_ROWS = [
   [
     "LaunchList",
     "Official MCP server",
-    "Every plan with daily allowance",
+    "Included on every plan; plan actions apply",
     "40 tools across pages, contacts, analytics, email",
   ],
   [
     "Waitlister",
     "Official MCP connector",
-    "Every plan with account API keys",
-    "Waitlists, signups, stats, pages",
+    "Every plan; browser sign-in (no key)",
+    "Waitlists, subscribers, tags, pages",
   ],
   [
     "Jotform",
@@ -130,7 +130,7 @@ const FAQS = [
   ],
   [
     "Is the Waitlyze MCP server free?",
-    "Yes. MCP is available on Free and Pro. The tools a client can use are filtered by your account role, API key scopes, and plan limits. All 18 field types and core features are on Free; Pro unlocks unlimited projects, custom domains, partial capture, and 50 MB uploads.",
+    "Yes. MCP is available on Free and Pro. Your account role, API key scopes, and plan limits are enforced when tools run, so a client may see tools it cannot use. All 18 field types and core features are on Free; Pro unlocks unlimited projects, custom domains, partial capture, and 50 MB uploads.",
   ],
   [
     "Can an AI client publish a page or send email without approval?",
@@ -201,9 +201,9 @@ export default function McpServerPage() {
           <div className="compare-section-heading">
             <h2 id="mcp-capabilities-heading">What an AI client can do with Waitlyze</h2>
             <p>
-              The server exposes tools, resources, prompts, and their input schemas. Available tools
-              are filtered by your account role, scopes, and plan, and the live tool list returned
-              by the server is the source of truth.
+              The server exposes tools, resources, prompts, and their input schemas. Account role,
+              API key scopes, and plan limits are enforced when a tool runs, not when tools are
+              listed, so a client may discover tools it cannot use.
             </p>
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

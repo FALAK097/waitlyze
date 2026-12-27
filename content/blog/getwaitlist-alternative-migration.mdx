@@ -48,7 +48,7 @@ Read the dedicated comparisons for [Waitlyze vs GetWaitlist](/alternatives/getwa
 - You want a **hosted waitlist page** and embeds, not just a widget.
 - You want **referrals on every plan** with verification before credit counts.
 - You want a **flat $15/mo or $119/yr** price that does not move with list size.
-- You want to control sending with **your own verified sender** (Resend, Postmark, SendGrid, Brevo, or Loops).
+- You want to control sending with **your own verified sender** (Resend, Postmark, SendGrid, or Brevo; Loops supports transactional email only).
 - You want an **open-source** codebase and a remote MCP server for agent workflows.
 
 The honest trade-off: Waitlyze does not host email sending for you. If you need a bundled sender and have no email provider, Waitlister includes 2,500 emails/month on its $19 plan.
@@ -83,9 +83,9 @@ If you also want to move a form's questions rather than people, use the [form im
 
 ### Step 4: Connect email and turn on verification
 
-Waitlyze requires your own verified email sender for confirmations and broadcasts. Connect Resend, Postmark, SendGrid, Brevo, or Loops in Settings, then verify your domain. See [email setup](/docs/email).
+Waitlyze requires your own verified email sender. Connect Resend, Postmark, SendGrid, or Brevo in Settings for confirmations, broadcasts, and automations; Loops works for transactional email only. Then verify your domain. See [email setup](/docs/email).
 
-Waitlists enable double opt-in by default for new signups. CSV import does not carry marketing consent and never sends confirmation emails, and broadcasts and automations require both a verified address and marketing consent, so imported contacts are not eligible until you confirm the address and collect fresh, documented opt-in. After both steps (for example, an email confirmation click plus a recorded opt-in), mark the subscriber with `PATCH /api/v1/waitlists/{id}/subscribers/{subscriberId}` and body `{"marketingConsent": true, "verified": true}` using a key with `subscribers:write`; a repeat public signup will not record consent for an imported address. Until then, keep emailing those contacts through the tool where you collected permission. Check how imported subscribers are marked (verified or unverified) before you send, and make sure new signups confirm before earning referral credit. Review the [signup flow docs](/docs/signup-flow) for the exact options.
+Waitlists enable double opt-in by default for new signups. CSV import does not carry marketing consent and never sends confirmation emails, and broadcasts require both a verified address and marketing consent, so imported contacts are not eligible until you confirm the address and collect fresh, documented opt-in. After both steps (for example, an email confirmation click plus a recorded opt-in), mark the subscriber with `PATCH /api/v1/waitlists/{id}/subscribers/{subscriberId}` and body `{"marketingConsent": true, "verified": true}` using a key with `subscribers:write`; a repeat public signup will not record consent for an imported address. This PATCH makes the contact eligible for Broadcasts, not Automations: automation recipes start when a new signup verifies, so imported contacts do not begin welcome, referral, or countdown sequences. Use a Broadcast for imported contacts, and check the audience preview count before sending. Until then, keep emailing those contacts through the tool where you collected permission. Check how imported subscribers are marked (verified or unverified) before you send, and make sure new signups confirm before earning referral credit. Review the [signup flow docs](/docs/signup-flow) for the exact options.
 
 ### Step 5: Enable referrals and rewards
 
