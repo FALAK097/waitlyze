@@ -1,0 +1,122 @@
+---
+title: "Waitlist First, Ship Second: Launch Strategy"
+description: "Use a waitlist-first launch sequence to validate demand, recruit beta users and build an audience before you finish the product."
+date: 2027-01-09T09:00:00Z
+author: Waitlyze Team
+tags:
+  - Launch
+  - Growth
+tldr: "Launch the promise before the product: publish a clear waitlist page, collect verified signups, interview your earliest subscribers, and run a manual beta before opening access. Set stage gates so the waitlist becomes evidence to build, not an excuse to keep validating forever."
+faqs:
+  - question: "What does waitlist first mean?"
+    answer: "Waitlist first means publishing a clear promise and collecting early signups before you finish building the product. The list becomes your first audience, your research panel, and your first beta cohort, so you can validate demand while writing less code."
+  - question: "How do I know when to stop validating and build?"
+    answer: "Set stage gates in advance. Move forward when you have a usable promise, a minimum number of confirmed signups from the target audience, and several people who complete a manual concierge test. If the gate fails after a defined number of interviews, change the promise or stop rather than building on hope."
+  - question: "Should I offer a discount or reward on a waitlist-first launch?"
+    answer: "Rewards can help sharing, but avoid pre-selling a product that does not exist. Early access, a founding-user plan, or a small utility reward is usually safer. If you collect payment, treat it as a real pre-order with refund terms and delivery commitments."
+  - question: "What should I build before launching the waitlist?"
+    answer: "Only what you need for a credible promise: a hosted waitlist page, a verified signup flow, a confirmation message, and a way to contact early users. Use a template and a form tool before writing custom software."
+---
+
+**A waitlist-first launch means proving demand and recruiting early users before you finish the product.** You publish a specific promise, collect verified signups, talk to the people who join, and let a small manual beta test the core value. If the evidence is weak, you learn before writing the full codebase.
+
+The risk is turning validation into a permanent hobby. This sequence uses four stage gates so you know when to build, when to narrow, and when to stop.
+
+<ImageZoom src="/blog/waitlist-first-product-launch-strategy/infographic.svg" width={1200} height={675} alt="Four stage gates in a waitlist-first product launch: promise, waitlist, beta, and launch" />
+
+## The waitlist-first sequence
+
+| Stage | Question | What you build | Gate to pass |
+| --- | --- | --- | --- |
+| 1. Promise | Is the problem real and specific? | One landing page with one promise | Five target conversations describe the same painful workaround |
+| 2. Waitlist | Do people want the outcome? | Verified signup form and confirmation | A minimum number of confirmed signups from the target audience |
+| 3. Manual beta | Can we deliver the value? | Concierge or rough prototype for 5 to 10 people | Most testers complete the key task and want to continue |
+| 4. Launch | Can we serve more people reliably? | Repeatable onboarding and self-serve path | Activation works without the founder doing every step |
+
+Write down your thresholds before collecting data. If your gate is "100 confirmed signups from founders of 2-to-10 person agencies in two weeks," you will know whether the promise worked. If the gate is "enough interest," you will rationalize any result.
+
+## Gate 1: publish a promise that can be wrong
+
+A good promise names the audience, the outcome, and the old alternative. For example:
+
+> "Appointment confirmations for solo physios who lose hours to no-shows. Replace the phone-tag reminders you run from your calendar."
+
+Compare that with "The future of scheduling." The first sentence could be disproved by a target user who says, "No-shows aren't my problem, my problem is insurance billing." The second cannot be disproved because it means nothing.
+
+Put the promise on a real page with an email field and a clear description of what happens after signup. Waitlyze's [SaaS template](/templates/saas) or [simple template](/templates/simple) gives you a credible page in minutes. Describe early access honestly; do not promise a delivery date just to support the gate.
+
+## Gate 2: collect verified demand
+
+Turn on email confirmation so you know signups are real. A page with 300 raw emails and 80 confirmations needs different follow-up than 250 confirmations.
+
+During this stage:
+
+- **Track every source.** Use separate links for your network, a community post, a partner, and any paid test. The [UTM guide](/blog/utm-tracking-for-waitlist-campaigns) shows the naming pattern. A channel that brings 50 wrong-fit signups is worse than one that brings 10 right-fit ones.
+- **Interview within 48 hours.** Pick five confirmed signups who match the target and ask what they tried last time the problem happened. Use the [pre-launch survey questions](/blog/pre-launch-survey-questions) only after a conversation, not as a replacement for one.
+- **Offer a narrow next step.** Ask if they want to try a manual version with you this week. That separates curious signups from early adopters.
+
+If you want the full page checklist before you share the link, read [how to build a waitlist](/blog/how-to-build-a-waitlist). If the signup rate is fine but the interviews feel off, revisit [validating a startup idea with a waitlist](/blog/validate-startup-idea-with-waitlist).
+
+<ProductCallout
+  title="Test the promise before you build the product"
+  description="Publish a Waitlyze waitlist page with verified signups, UTM tracking, and referral links to measure which message and source attract real buyers."
+  href="/templates"
+  cta="Browse waitlist templates"
+/>
+
+## Gate 3: run a manual beta before scaling engineering
+
+The fastest way to test value is to deliver the outcome for a small group by hand. The founders of Airbnb hosted guests in their own home before building a marketplace; the company's own [timeline describes hosting their first guests in October 2007](https://news.airbnb.com/about-us/). A concierge test is not a failure to build a product. It is how you discover what the product must automate.
+
+For your manual beta:
+
+1. **Pick 5 to 10 users** from confirmed signups who match your target. [How to choose 25 beta testers from 200 signups](/blog/choose-beta-testers) shows a selection rubric you can scale down.
+2. **Do the work alongside them.** If you are building a reporting tool, generate the first report manually. If you are building a scheduling tool, help set up the first calendar.
+3. **Ask one question after the task:** "What would have happened if I had not been here?" The answer tells you what to automate first. Look at [beta tester feedback questions](/blog/beta-tester-feedback-questions) for follow-ups.
+4. **Track completion, not applause.** Did they finish the real task? Did they ask to do it again next week? Did they refer a peer unprompted?
+
+If nobody completes the task even with your help, do not move to Gate 4. Narrow the audience or change the promise. If completion is high and people ask for more, you have evidence to build the smallest repeatable version.
+
+## Gate 4: open access in waves
+
+A public launch is not the first time you learn whether the product works. It is when you repeat the onboarding you have already tested. Before opening access:
+
+- Write and test the first-run experience with a new user who has never seen the product.
+- Make the promised action obvious: what to do first, what to expect, how to get help.
+- Set up email delivery from your own verified sender so invitations and confirmations actually arrive. Use [Waitlyze email tools](/docs/email) and a connected provider.
+- Send invitations in waves so you can fix the most common blocker before the next group arrives. The [launch day playbook](/blog/waitlist-launch-day-playbook) covers testing and wave timing.
+
+## What to build versus what to fake
+
+Build only the parts of the experience that must be reliable for the promise to be true: signup, verification, contact, and the core outcome handoff. Use manual work or off-the-shelf tools for everything else during validation.
+
+| Build now | Use a manual or hosted stand-in |
+| --- | --- |
+| Verified signup and confirmation | A custom referral or rewards backend |
+| A way to send and receive email | An analytics warehouse |
+| The one core action you are testing | An admin dashboard for every edge case |
+| A simple status or waitlist page | Automated billing and tax systems |
+
+This is the same principle behind [what each MVP example actually tested](/blog/mvp-examples-what-they-tested). A rough process can validate demand; a polished façade without real delivery cannot.
+
+## When to stop the waitlist-first experiment
+
+Set a review date before you start. On that date, look at the gate evidence:
+
+- **Promising:** people use the target workaround, confirm signups from one channel, and complete the manual beta. Continue to a small launch.
+- **Mixed:** signups arrive but interviews do not match the problem. Narrow the audience or rewrite the promise and run one more cycle.
+- **Negative:** the target group prefers its current workaround or will not commit time to a beta. Stop building and preserve your optionality.
+
+Avoid the trap of moving the goalposts: if 10 interviews show the problem is billing, not scheduling, do not build the scheduling app anyway because the landing page got clicks.
+
+## The smallest version of this plan
+
+You can complete a waitlist-first cycle without a product at all:
+
+1. Build one page with one promise.
+2. Share it with 15 relevant people and track confirmations.
+3. Interview 5 confirmed signups about the last time the problem occurred.
+4. Offer 3 people a manual version of the outcome this week.
+5. Decide: build the narrowest tool that completes the gate, or stop.
+
+The waitlist is not the finish line. It is how you earn the right to build the next version.
