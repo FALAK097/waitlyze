@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="Three edits that change what the page proves">
+<rect width="1200" height="675" fill="#f9faf6"/>
+<rect x="1180" y="0" width="20" height="675" fill="#c8f93f"/>
+<rect x="56.0" y="30.0" width="26.0" height="26.0" rx="7" fill="#071b12"/>
+<text x="69.0" y="48.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#c8f93f" text-anchor="middle">W</text>
+<text x="92.0" y="48.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="800" fill="#071b12" letter-spacing="2.2">WAITLYZE</text>
+<text x="1128.0" y="48.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="500" fill="#42634e" text-anchor="end">waitlyze.com/blog/waitlist-page-teardown-examples</text>
+<rect x="56.0" y="72.0" width="148.0" height="27.0" rx="6" fill="#e7f8b8"/>
+<text x="69.0" y="90.5" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#193422" letter-spacing="1.4">WEAK VS IMPROVED</text>
+<text x="56.0" y="144.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="42" font-weight="750" fill="#071b12">Three edits that change what the page proves</text>
+<rect x="56.0" y="172.0" width="128.0" height="28.0" rx="7" fill="#fde8e6" stroke="#f3c1bc" stroke-width="1.5"/>
+<text x="70.0" y="191.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#9e2a21" letter-spacing="1.1">WEAKER MOVE</text>
+<rect x="634.0" y="172.0" width="148.0" height="28.0" rx="7" fill="#e7f8b8" stroke="#cfd9c9" stroke-width="1.5"/>
+<text x="648.0" y="191.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#193422" letter-spacing="1.1">STRONGER MOVE</text>
+<rect x="56.0" y="216.0" width="494.0" height="88.5" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<rect x="56.0" y="216.0" width="7.0" height="88.5" rx="4" fill="#e58378"/>
+<text x="82.0" y="266.2" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="600" fill="#5b2a25">Vague promise</text>
+<rect x="634.0" y="216.0" width="494.0" height="88.5" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<rect x="634.0" y="216.0" width="7.0" height="88.5" rx="4" fill="#8ec21f"/>
+<text x="660.0" y="266.2" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="650" fill="#071b12">One outcome + audience</text>
+<circle cx="592.0" cy="260.2" r="18" fill="#071b12"/>
+<text x="592.0" y="266.2" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#c8f93f" text-anchor="middle">→</text>
+<rect x="56.0" y="316.5" width="494.0" height="88.5" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<rect x="56.0" y="316.5" width="7.0" height="88.5" rx="4" fill="#e58378"/>
+<text x="82.0" y="366.8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="600" fill="#5b2a25">Feature list first</text>
+<rect x="634.0" y="316.5" width="494.0" height="88.5" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<rect x="634.0" y="316.5" width="7.0" height="88.5" rx="4" fill="#8ec21f"/>
+<text x="660.0" y="366.8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="650" fill="#071b12">Proof before form</text>
+<circle cx="592.0" cy="360.8" r="18" fill="#071b12"/>
+<text x="592.0" y="366.8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#c8f93f" text-anchor="middle">→</text>
+<rect x="56.0" y="417.0" width="494.0" height="88.5" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<rect x="56.0" y="417.0" width="7.0" height="88.5" rx="4" fill="#e58378"/>
+<text x="82.0" y="467.2" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="600" fill="#5b2a25">Generic button</text>
+<rect x="634.0" y="417.0" width="494.0" height="88.5" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<rect x="634.0" y="417.0" width="7.0" height="88.5" rx="4" fill="#8ec21f"/>
+<text x="660.0" y="467.2" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="650" fill="#071b12">Specific CTA</text>
+<circle cx="592.0" cy="461.2" r="18" fill="#071b12"/>
+<text x="592.0" y="467.2" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#c8f93f" text-anchor="middle">→</text>
+<rect x="56.0" y="517.5" width="494.0" height="88.5" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<rect x="56.0" y="517.5" width="7.0" height="88.5" rx="4" fill="#e58378"/>
+<text x="82.0" y="567.8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="600" fill="#5b2a25">Dead thank-you page</text>
+<rect x="634.0" y="517.5" width="494.0" height="88.5" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<rect x="634.0" y="517.5" width="7.0" height="88.5" rx="4" fill="#8ec21f"/>
+<text x="660.0" y="567.8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="650" fill="#071b12">Share/referral next step</text>
+<circle cx="592.0" cy="561.8" r="18" fill="#071b12"/>
+<text x="592.0" y="567.8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#c8f93f" text-anchor="middle">→</text>
+<line x1="56" y1="622" x2="1128" y2="622" stroke="#cfd9c9" stroke-width="1.2"/>
+<text x="56.0" y="646.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="600" fill="#42634e" letter-spacing="0.6">Waitlyze Launch Notes</text>
+<text x="1128.0" y="646.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#42634e" text-anchor="end">Editable templates, embeds, referrals &amp; analytics</text>
+</svg>

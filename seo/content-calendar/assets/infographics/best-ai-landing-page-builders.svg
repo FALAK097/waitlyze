@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="Choose by where the signup has to go">
+<rect width="1200" height="675" fill="#f9faf6"/>
+<rect x="1180" y="0" width="20" height="675" fill="#c8f93f"/>
+<rect x="56.0" y="30.0" width="26.0" height="26.0" rx="7" fill="#071b12"/>
+<text x="69.0" y="48.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#c8f93f" text-anchor="middle">W</text>
+<text x="92.0" y="48.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="800" fill="#071b12" letter-spacing="2.2">WAITLYZE</text>
+<text x="1128.0" y="48.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="500" fill="#42634e" text-anchor="end">waitlyze.com/blog/best-ai-landing-page-builders</text>
+<rect x="56.0" y="72.0" width="148.0" height="27.0" rx="6" fill="#e7f8b8"/>
+<text x="69.0" y="90.5" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#193422" letter-spacing="1.4">AI PAGE BUILDERS</text>
+<text x="56.0" y="144.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="42" font-weight="750" fill="#071b12">Choose by where the signup has to go</text>
+<defs><clipPath id="tbl"><rect x="56" y="174.0" width="1072" height="282.0" rx="14"/></clipPath></defs>
+<g clip-path="url(#tbl)">
+<rect x="56.0" y="174.0" width="1072.0" height="282.0" rx="0" fill="#ffffff"/>
+<rect x="56.0" y="174.0" width="1072.0" height="42.0" rx="0" fill="#071b12"/>
+<text x="72.0" y="201.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#e7f8b8" letter-spacing="0.8">BUILDER TYPE</text>
+<text x="292.2" y="201.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#e7f8b8" letter-spacing="0.8">EXAMPLES</text>
+<text x="613.6" y="201.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#e7f8b8" letter-spacing="0.8">BEST FOR</text>
+<text x="878.8" y="201.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#e7f8b8" letter-spacing="0.8">SIGNUP DESTINATION</text>
+<rect x="56.0" y="216.0" width="1072.0" height="60.0" rx="0" fill="#ffffff"/>
+<line x1="56" y1="216.0" x2="1128" y2="216.0" stroke="#cfd9c9" stroke-width="1"/>
+<text x="71.0" y="252.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19.0" font-weight="700" fill="#071b12">Form-first</text>
+<text x="291.2" y="252.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Tally, Fillout, Youform</text>
+<text x="612.6" y="252.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Collect responses</text>
+<text x="877.8" y="252.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">App + Sheets/CRM</text>
+<rect x="56.0" y="276.0" width="1072.0" height="60.0" rx="0" fill="#eff4ea"/>
+<line x1="56" y1="276.0" x2="1128" y2="276.0" stroke="#cfd9c9" stroke-width="1"/>
+<text x="71.0" y="312.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19.0" font-weight="700" fill="#071b12">Page-first</text>
+<text x="291.2" y="312.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Jotform, Framer</text>
+<text x="612.6" y="312.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Launch page + form</text>
+<text x="877.8" y="312.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Built-in / embed</text>
+<rect x="56.0" y="336.0" width="1072.0" height="60.0" rx="0" fill="#ffffff"/>
+<line x1="56" y1="336.0" x2="1128" y2="336.0" stroke="#cfd9c9" stroke-width="1"/>
+<text x="71.0" y="372.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19.0" font-weight="700" fill="#071b12">App builder</text>
+<text x="291.2" y="372.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">v0</text>
+<text x="612.6" y="372.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Custom product UI</text>
+<text x="877.8" y="372.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Your backend</text>
+<rect x="56.0" y="396.0" width="1072.0" height="60.0" rx="0" fill="#eff4ea"/>
+<line x1="56" y1="396.0" x2="1128" y2="396.0" stroke="#cfd9c9" stroke-width="1"/>
+<text x="71.0" y="432.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19.0" font-weight="700" fill="#071b12">Waitlist-first</text>
+<text x="291.2" y="432.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Waitlyze</text>
+<text x="612.6" y="432.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Verified referrals</text>
+<text x="877.8" y="432.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Waitlyze API/UI</text>
+</g>
+<rect x="56.0" y="174.0" width="1072.0" height="282.0" rx="14" fill="none" stroke="#cfd9c9" stroke-width="1.5"/>
+<line x1="56" y1="622" x2="1128" y2="622" stroke="#cfd9c9" stroke-width="1.2"/>
+<text x="56.0" y="646.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="600" fill="#42634e" letter-spacing="0.6">Waitlyze Launch Notes</text>
+<text x="1128.0" y="646.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#42634e" text-anchor="end">Editable templates, embeds, referrals &amp; analytics</text>
+</svg>

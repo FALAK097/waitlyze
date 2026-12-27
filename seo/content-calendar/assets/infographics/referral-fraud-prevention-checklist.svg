@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="Eight controls that make rewards harder to game">
+<rect width="1200" height="675" fill="#f9faf6"/>
+<rect x="1180" y="0" width="20" height="675" fill="#c8f93f"/>
+<rect x="56.0" y="30.0" width="26.0" height="26.0" rx="7" fill="#071b12"/>
+<text x="69.0" y="48.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#c8f93f" text-anchor="middle">W</text>
+<text x="92.0" y="48.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="800" fill="#071b12" letter-spacing="2.2">WAITLYZE</text>
+<text x="1128.0" y="48.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="500" fill="#42634e" text-anchor="end">waitlyze.com/blog/referral-fraud-prevention-checklist</text>
+<rect x="56.0" y="72.0" width="132.8" height="27.0" rx="6" fill="#e7f8b8"/>
+<text x="69.0" y="90.5" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#193422" letter-spacing="1.4">REFERRAL TRUST</text>
+<text x="56.0" y="144.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="38" font-weight="750" fill="#071b12">Eight controls that make rewards harder to game</text>
+<rect x="56.0" y="174.0" width="525.0" height="96.0" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<circle cx="86.0" cy="222.0" r="16" fill="#071b12"/>
+<text x="86.0" y="227.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#c8f93f" text-anchor="middle">01</text>
+<text x="114.0" y="208.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#071b12">Verify both sides</text>
+<text x="114.0" y="229.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#42634e">Require email confirmation for referrer and referred signup</text>
+<rect x="603.0" y="174.0" width="525.0" height="96.0" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<circle cx="633.0" cy="222.0" r="16" fill="#071b12"/>
+<text x="633.0" y="227.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#c8f93f" text-anchor="middle">02</text>
+<text x="661.0" y="208.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#071b12">Block self-referral</text>
+<text x="661.0" y="229.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#42634e">Reject same normalized address and plus-alias variants</text>
+<rect x="56.0" y="282.0" width="525.0" height="96.0" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<circle cx="86.0" cy="330.0" r="16" fill="#071b12"/>
+<text x="86.0" y="335.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#c8f93f" text-anchor="middle">03</text>
+<text x="114.0" y="316.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#071b12">Rate-limit bursts</text>
+<text x="114.0" y="337.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#42634e">Cap signups per IP and device fingerprint per hour</text>
+<rect x="603.0" y="282.0" width="525.0" height="96.0" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<circle cx="633.0" cy="330.0" r="16" fill="#071b12"/>
+<text x="633.0" y="335.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#c8f93f" text-anchor="middle">04</text>
+<text x="661.0" y="316.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#071b12">Screen disposable domains</text>
+<text x="661.0" y="337.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#42634e">Flag high-risk domains; route uncertain cases to review</text>
+<rect x="56.0" y="390.0" width="525.0" height="96.0" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<circle cx="86.0" cy="438.0" r="16" fill="#071b12"/>
+<text x="86.0" y="443.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#c8f93f" text-anchor="middle">05</text>
+<text x="114.0" y="424.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#071b12">Use Turnstile selectively</text>
+<text x="114.0" y="445.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#42634e">Add bot checks to high-value reward campaigns</text>
+<rect x="603.0" y="390.0" width="525.0" height="96.0" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<circle cx="633.0" cy="438.0" r="16" fill="#071b12"/>
+<text x="633.0" y="443.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#c8f93f" text-anchor="middle">06</text>
+<text x="661.0" y="424.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#071b12">Hold rewards</text>
+<text x="661.0" y="445.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#42634e">Pay only after the qualifying action and hold window</text>
+<rect x="56.0" y="498.0" width="525.0" height="96.0" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<circle cx="86.0" cy="546.0" r="16" fill="#071b12"/>
+<text x="86.0" y="551.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#c8f93f" text-anchor="middle">07</text>
+<text x="114.0" y="532.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#071b12">Review unusual graphs</text>
+<text x="114.0" y="553.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#42634e">Inspect clusters, rapid chains and mismatched locations</text>
+<rect x="603.0" y="498.0" width="525.0" height="96.0" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<circle cx="633.0" cy="546.0" r="16" fill="#071b12"/>
+<text x="633.0" y="551.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#c8f93f" text-anchor="middle">08</text>
+<text x="661.0" y="532.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#071b12">Keep an audit trail</text>
+<text x="661.0" y="553.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#42634e">Record points, reversals, reasons and reviewer decisions</text>
+<line x1="56" y1="622" x2="1128" y2="622" stroke="#cfd9c9" stroke-width="1.2"/>
+<text x="56.0" y="646.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="600" fill="#42634e" letter-spacing="0.6">Waitlyze Launch Notes</text>
+<text x="1128.0" y="646.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#42634e" text-anchor="end">Editable templates, embeds, referrals &amp; analytics</text>
+</svg>
