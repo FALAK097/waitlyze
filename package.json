@@ -38,7 +38,7 @@
     "@better-auth/oauth-provider": "1.7.25",
     "@composio/core": "0.31.0",
     "@dicebear/core": "^10.7.0",
-    "@dicebear/styles": "^10.6.0",
+    "@dicebear/styles": "^11.2.0",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
