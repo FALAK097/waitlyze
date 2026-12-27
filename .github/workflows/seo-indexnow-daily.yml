@@ -1,0 +1,33 @@
+name: Daily Blog IndexNow Ping
+
+on:
+  schedule:
+    # 10:00 UTC, one hour after the 09:00 UTC scheduled blog publication.
+    - cron: "0 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow-daily
+  cancel-in-progress: false
+
+jobs:
+  indexnow:
+    name: Submit newly published blog URL to IndexNow
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d11d84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Submit due blog URLs to IndexNow
+        run: node scripts/indexnow.mjs --due
