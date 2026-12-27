@@ -762,6 +762,9 @@ function SignupFormInner({
           hypeSession,
           resumeToken,
           visitId,
+          ...(kind === "FORM" && Number.isInteger(revision) && revision > 0
+            ? { visitRevision: revision }
+            : {}),
           phone,
           step,
           email: email.trim(),
