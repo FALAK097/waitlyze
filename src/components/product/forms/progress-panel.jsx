@@ -192,7 +192,7 @@ export function ProgressPanel({ progress }) {
             >
               <span className="inline-flex items-center gap-1.5">
                 <span className="size-2 rounded-full bg-analytics-blue" />
-                Answered
+                Submitted answers
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="size-2 rounded-full bg-analytics-blue-soft" />
@@ -250,14 +250,15 @@ export function ProgressPanel({ progress }) {
 
         <div className="form-progress-columns hidden items-center gap-4 border-b border-product-border-subtle pb-2 text-xs font-medium text-product-text-secondary md:grid">
           <span>Question</span>
-          <span>Retention</span>
+          <span>Views &amp; outcomes</span>
           <span className="text-right">Views</span>
-          <span className="text-right">Answered</span>
+          <span className="text-right">Submitted answers</span>
           <span className="text-right">Drop-off</span>
         </div>
 
         <p className="text-xs text-product-text-secondary">
-          Bars share the same scale. A visit can include both an answer and a drop-off.
+          Bars share the same scale. Answers count visible submitted responses only; unfinished
+          answers are not included.
         </p>
         <ul className="m-0 list-none divide-y divide-product-border-subtle p-0">
           {steps.map((step) => {
@@ -270,8 +271,6 @@ export function ProgressPanel({ progress }) {
             const viewsPct = Math.min(100, Math.max(0, (views / maxViews) * 100));
             const answeredPct = Math.min(viewsPct, Math.max(0, (answers / maxViews) * 100));
             const dropPct = Math.min(viewsPct, Math.max(0, (dropOffs / maxViews) * 100));
-            const answerRate =
-              views > 0 ? Math.min(100, Math.round((answers / views) * 100)) : null;
             const isWorst = Boolean(worstStep && step.id === worstStep.id);
 
             const labelContent = (
@@ -319,7 +318,7 @@ export function ProgressPanel({ progress }) {
 
                 <div
                   role="img"
-                  aria-label={`${step.label}: ${views.toLocaleString()} views, ${answers.toLocaleString()} answered, ${dropOffs.toLocaleString()} dropped off`}
+                  aria-label={`${step.label}: ${views.toLocaleString()} views, ${answers.toLocaleString()} submitted answers, ${dropOffs.toLocaleString()} dropped off`}
                   className="grid w-full gap-1"
                 >
                   {[
@@ -347,12 +346,9 @@ export function ProgressPanel({ progress }) {
                 </div>
 
                 <div className="flex items-center justify-between gap-2 text-xs tabular-nums md:block md:text-right">
-                  <span className="text-product-text-secondary md:hidden">Answered</span>
+                  <span className="text-product-text-secondary md:hidden">Submitted answers</span>
                   <span className="text-product-text-primary">
                     <span className="font-medium">{answers.toLocaleString()}</span>
-                    {answerRate !== null && (
-                      <span className="ml-1 text-product-text-muted">({answerRate}%)</span>
-                    )}
                   </span>
                 </div>
 
