@@ -53,7 +53,8 @@ function aggregateAnswersByRevision(rows) {
       if (!id || seen.has(id)) continue;
       const answered =
         hasNonEmptyValue(entry?.value) ||
-        (entry?.parts &&
+        (entry?.type === "matrix" &&
+          entry?.parts &&
           typeof entry.parts === "object" &&
           Object.values(entry.parts).some(hasNonEmptyValue));
       if (!answered) continue;
@@ -98,17 +99,20 @@ function buildQuestionSteps({
     const pageExits = isFirstOnPage ? Number(pageRow?.exits || 0) : 0;
     const dropOffs = directExits + pageExits;
 
+    const directReached = Number(directRow?.reached || 0);
+    const pageReached = Number(pageRow?.reached || 0);
     let rawViews = 0;
-    if (directRow && Number(directRow.reached || 0) > 0) {
-      rawViews = Number(directRow.reached);
-    } else if (!hasQuestionVisits && pageRow && Number(pageRow.reached || 0) > 0) {
-      rawViews = Number(pageRow.reached);
-    } else if (
-      pageRow &&
-      Number(pageRow.reached || 0) > 0 &&
-      question.pageId === "q-" + question.id
-    ) {
-      rawViews = Number(pageRow.reached);
+    if (directReached > 0) {
+      rawViews = directReached + pageExits;
+      if (question.pageId === "q-" + question.id && pageReached > rawViews) {
+        rawViews = pageReached;
+      }
+    } else if (!hasQuestionVisits && pageReached > 0) {
+      rawViews = pageReached;
+    } else if (pageReached > 0 && question.pageId === "q-" + question.id) {
+      rawViews = pageReached;
+    } else if (pageExits > 0) {
+      rawViews = pageExits;
     }
 
     const views = Math.max(rawViews, answers, dropOffs);
