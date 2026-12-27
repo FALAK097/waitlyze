@@ -16,6 +16,7 @@ import { TurnstileVerificationError } from "@/lib/campaigns/turnstile.mjs";
 import { scheduleVerificationDispatch } from "@/lib/email/dispatch-now.mjs";
 import { CustomerSenderNotConnectedError } from "@/lib/email/sender-resolution.mjs";
 import { fingerprintSignupDevice } from "@/lib/fraud/gates.mjs";
+import { ensureImpressionForSignup } from "@/lib/impressions/record-impression.mjs";
 import { captureServerException } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
 import { summarizeSignupRewards } from "@/lib/referrals/rewards.mjs";
@@ -194,12 +195,15 @@ export const POST = async (req) => {
       return NextResponse.json({ message: "Unique User ID is required" }, { status: 400 });
     }
 
-    const impression = await prisma.impression.findFirst({
-      where: {
-        waitListId: body.waitListId,
-        uniqueUserId: hypeSession,
-      },
-    });
+    const impression = await ensureImpressionForSignup(prisma, {
+      waitListId: body.waitListId,
+      uniqueUserId: hypeSession,
+      device,
+      deviceType,
+      ipAddress: ip,
+      geo,
+      attribution: pickAttribution(body),
+    }).catch(() => null);
 
     let data = {
       uniqueUserId: hypeSession,

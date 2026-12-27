@@ -28,13 +28,10 @@ const checkRequest = async (body) => {
     );
   }
   const rows = await prisma.$queryRaw`
-    SELECT w."id" AS "waitListId", i."id" AS "impressionId"
-    FROM "wait_lists" w
-    LEFT JOIN "impressions" i
-      ON i."waitListId" = w."id"
-     AND i."uniqueUserId" = ${body.hypeSession}
-    WHERE w."id" = ${body.waitListId}
-      AND w."status" = 'PUBLISHED'
+    SELECT "id"
+    FROM "wait_lists"
+    WHERE "id" = ${body.waitListId}
+      AND "status" = 'PUBLISHED'
     LIMIT 1`;
   if (!rows.length) {
     return NextResponse.json(
@@ -42,16 +39,6 @@ const checkRequest = async (body) => {
         message: "Invalid WaitList ID",
       },
       { status: 400 },
-    );
-  }
-  if (rows[0].impressionId) {
-    return NextResponse.json(
-      {
-        message: "You have already signed up!",
-      },
-      {
-        status: 403,
-      },
     );
   }
 };

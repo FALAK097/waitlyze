@@ -11,7 +11,7 @@ const MAX_SLICES = 8;
 const LABEL_COLOR = "var(--product-text-secondary, #5b6b7a)";
 const LINE_COLOR = "var(--product-border-control, #b6c2cc)";
 
-function ChannelTooltip({ active, payload }) {
+function ChannelTooltip({ active, payload, responseLabel = "Signups" }) {
   const row = payload?.[0]?.payload;
   if (!active || !row) return null;
   return (
@@ -34,7 +34,7 @@ function ChannelTooltip({ active, payload }) {
           data-series="signups"
           aria-hidden="true"
         />
-        <span className="min-w-0 flex-1">Signups</span>
+        <span className="min-w-0 flex-1">{responseLabel}</span>
         <strong className="shrink-0 tabular-nums">{number.format(row.signups)}</strong>
       </div>
     </div>
@@ -78,7 +78,7 @@ function PieLabel({ cx, cy, midAngle, outerRadius, payload }) {
   );
 }
 
-export function EvilPieChart({ rows, metric = "visitors" }) {
+export function EvilPieChart({ rows, metric = "visitors", responseLabel = "Signups" }) {
   const [active, setActive] = useState(null);
   const data = rows
     .map((row) => ({
@@ -104,7 +104,7 @@ export function EvilPieChart({ rows, metric = "visitors" }) {
       <div className="relative h-full min-h-0 w-full max-w-95 [&_.recharts-surface]:pointer-events-auto [&_[data-chart]]:h-full [&_[data-chart]]:w-full">
         <ChartContainer config={{}} className="aspect-auto h-full w-full">
           <PieChart accessibilityLayer margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
-            <Tooltip content={<ChannelTooltip />} cursor={false} />
+            <Tooltip content={<ChannelTooltip responseLabel={responseLabel} />} cursor={false} />
             <Pie
               data={data}
               dataKey="value"
@@ -141,7 +141,9 @@ export function EvilPieChart({ rows, metric = "visitors" }) {
             <strong className="text-xl font-semibold tracking-tight text-product-text-primary">
               {number.format(total)}
             </strong>
-            <span className="text-micro text-product-text-secondary">{metric}</span>
+            <span className="text-micro text-product-text-secondary">
+              {metric === "signups" ? responseLabel.toLowerCase() : "visitors"}
+            </span>
           </div>
         )}
       </div>

@@ -261,6 +261,7 @@ export function ConversationalForm({
 
   const handleFieldChange = (field, nextValue, preserveAdvance = false) => {
     if (!preserveAdvance) cancelAutoAdvance();
+    onReach?.(field.id);
     onAnswerChange(field.id, nextValue);
     setStepError("");
     setStepErrorField("");
@@ -411,23 +412,28 @@ export function ConversationalForm({
           <p className="whitespace-pre-line text-wl-muted">{header.description}</p>
         )}
         {currentStep?.fields.map((field) => (
-          <RichFieldInput
+          <div
             key={field.id}
-            field={field}
-            value={answers[field.id]}
-            onChange={(val) => handleFieldChange(field, val)}
-            onCommit={
-              mode === "conversational" && formConfig.autoAdvance === true && !isLastStep
-                ? scheduleAutoAdvance
-                : undefined
-            }
-            waitListId={waitListId}
-            preview={preview}
-            brand={brand}
-            choiceVariant="cards"
-            showShortcuts={mode === "conversational"}
-            error={stepErrorField === field.id ? stepError : undefined}
-          />
+            onFocusCapture={() => onReach?.(field.id)}
+            onClickCapture={() => onReach?.(field.id)}
+          >
+            <RichFieldInput
+              field={field}
+              value={answers[field.id]}
+              onChange={(val) => handleFieldChange(field, val)}
+              onCommit={
+                mode === "conversational" && formConfig.autoAdvance === true && !isLastStep
+                  ? scheduleAutoAdvance
+                  : undefined
+              }
+              waitListId={waitListId}
+              preview={preview}
+              brand={brand}
+              choiceVariant="cards"
+              showShortcuts={mode === "conversational"}
+              error={stepErrorField === field.id ? stepError : undefined}
+            />
+          </div>
         ))}
 
         {currentStep?.kind === "contact" ? (
@@ -454,10 +460,12 @@ export function ConversationalForm({
                   placeholder={formConfig.placeholder || "you@company.com"}
                   value={email}
                   onChange={(event) => {
+                    onReach?.("email");
                     onEmailChange(event.target.value);
                     setStepError("");
                     setStepErrorField(null);
                   }}
+                  onFocus={() => onReach?.("email")}
                   className={cn(
                     "h-12 min-h-12 w-full rounded-wl border border-wl-input-border bg-wl-input px-4 text-base text-wl-input-text placeholder:text-wl-muted",
                   )}
@@ -475,12 +483,20 @@ export function ConversationalForm({
             ) : null}
 
             {collectPhone && PhoneFieldComponent ? (
-              <PhoneFieldComponent
-                idBase={emailId}
-                formConfig={formConfig}
-                phone={phone}
-                onPhoneChange={onPhoneChange}
-              />
+              <div
+                onFocusCapture={() => onReach?.("phone")}
+                onClickCapture={() => onReach?.("phone")}
+              >
+                <PhoneFieldComponent
+                  idBase={emailId}
+                  formConfig={formConfig}
+                  phone={phone}
+                  onPhoneChange={(next) => {
+                    onReach?.("phone");
+                    onPhoneChange(next);
+                  }}
+                />
+              </div>
             ) : null}
 
             {formConfig.requireConsent && ConsentFieldComponent ? (

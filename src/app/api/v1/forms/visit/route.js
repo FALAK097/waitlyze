@@ -2,14 +2,14 @@ import { z } from "zod";
 
 import { getPublishedFormConfig } from "@/lib/campaigns/form-rules.mjs";
 import { digest } from "@/lib/forms/access.mjs";
-import { formPages } from "@/lib/forms/steps.mjs";
+import { allowedVisitSteps } from "@/lib/forms/steps.mjs";
 import prisma from "@/lib/prisma";
 import { consumePublicBudget, PublicRateLimitError } from "@/lib/security/public-rate-limit.mjs";
 const visit = z.strictObject({
   waitListId: z.string().min(1).max(128),
   revision: z.number().int().positive(),
   visitId: z.uuid(),
-  step: z.string().max(50),
+  step: z.string().min(1).max(128),
 });
 export async function POST(request) {
   const parsed = visit.safeParse(await request.json().catch(() => null));
@@ -30,8 +30,7 @@ export async function POST(request) {
     select: { id: true },
   });
   const form = project && (await getPublishedFormConfig(prisma, waitListId));
-  if (!form || !formPages(form).some((p) => p.id === step))
-    return new Response(null, { status: 409 });
+  if (!form || !allowedVisitSteps(form).has(step)) return new Response(null, { status: 409 });
   const id = digest(waitListId + ":" + revision + ":" + visitId);
   const now = new Date().toISOString();
   const reached = JSON.stringify({ [step]: 1 });

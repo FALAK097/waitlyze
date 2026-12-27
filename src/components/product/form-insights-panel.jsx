@@ -7,7 +7,6 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { EChartsComposedChart } from "@/components/evilcharts/charts/echarts-composed-chart";
 import { Button } from "@/components/ui/button";
 import { ChoiceSelect } from "@/components/ui/choice-select";
-import { Disclosure } from "@/components/ui/disclosure";
 
 import { PIE_COLORS } from "./analytics-palette";
 import { ProgressPanel } from "./forms/progress-panel";
@@ -147,12 +146,6 @@ function QuestionBreakdownCard({ question, waitListId }) {
         ) : (
           <p className="text-sm">No answers yet.</p>
         )}
-        <Disclosure title="About percentages">
-          <p className="mt-2 text-sm text-product-text-secondary">
-            Percentages use respondents who answered this question. Multiple selections can total
-            more than 100%.
-          </p>
-        </Disclosure>
       </article>
     );
   }
@@ -287,9 +280,12 @@ function QuestionBreakdownCard({ question, waitListId }) {
 
 function Metrics({ items }) {
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-product-border-subtle bg-product-border-subtle lg:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
       {items.map(([label, value]) => (
-        <div key={label} className="grid min-w-0 gap-2 bg-product-bg-surface p-5">
+        <div
+          key={label}
+          className="grid min-w-0 gap-2 rounded-xl border border-product-border-subtle bg-product-bg-surface p-5"
+        >
           <dt className="text-sm text-product-text-secondary">{label}</dt>
           <dd className="text-2xl font-medium tabular-nums">
             {typeof value === "number" ? value.toLocaleString() : value}
@@ -301,62 +297,56 @@ function Metrics({ items }) {
 }
 
 export function FormInsightsPanel({
-  view = "Audience",
+  view = "Answers",
   insights,
   series = [],
   formatDate,
   waitListId,
-  timeZone,
 }) {
   const [question, setQuestion] = useState("all");
   if (!insights) return <p role="status">No data in this period.</p>;
   const { funnel = {}, progress, questions = [] } = insights;
-  const versions = progress?.versions || [];
-  const starts = progress?.summary?.starts ?? versions.reduce((n, v) => n + v.starts, 0);
-  const completed = progress?.summary?.completed ?? versions.reduce((n, v) => n + v.completed, 0);
+  const startedAnswering = progress?.startedAnswering ?? progress?.summary?.starts ?? 0;
+  const completions =
+    progress?.completions ?? progress?.summary?.completed ?? funnel.completed ?? 0;
+  const formViews = progress?.formViews ?? funnel.views ?? 0;
+  const durationLabel =
+    progress?.timing?.medianSeconds == null ? "—" : formatDuration(progress.timing.medianSeconds);
   const selected = question === "all" ? questions : questions.filter((q) => q.id === question);
   const choiceQuestions = selected.filter((q) => q.options || q.buckets || q.rankings);
   const textQuestions = selected.filter((q) => !q.options && !q.buckets && !q.rankings);
-  if (view === "Completion")
+  if (view === "Drop-offs")
     return (
       <div className="grid min-w-0 gap-6">
         <Metrics
           items={[
-            ["Started", starts],
-            ["Submitted", completed],
-            ["Completion rate", starts ? Math.round((100 * completed) / starts) + "%" : "—"],
+            ["Started answering", startedAnswering],
+            ["Completions", completions],
             [
-              "Median completion",
-              progress?.timing?.medianSeconds == null
-                ? "—"
-                : formatDuration(progress.timing.medianSeconds),
+              "Completion rate",
+              startedAnswering ? Math.round((100 * completions) / startedAnswering) + "%" : "—",
             ],
+            ["Completion duration", durationLabel],
           ]}
         />
-        <ProgressPanel progress={progress} timeZone={timeZone} />
-        <Disclosure title="About completion">
-          <p className="mt-2 text-sm text-product-text-secondary">
-            Visits started in the selected period across all versions. Median time includes time
-            away and uses only new timed submissions. Older responses are excluded.
-          </p>
-        </Disclosure>
+        <ProgressPanel progress={progress} />
       </div>
     );
-  if (view === "Audience")
+  if (view === "Visits")
     return (
       <div className="grid min-w-0 gap-6">
         <Metrics
           items={[
-            ["Visitors", funnel.views || 0],
-            ["Responses", progress?.collected ?? funnel.completed ?? 0],
-            ["Started", starts],
-            ["Saved drafts", progress?.summary?.drafts ?? funnel.partial ?? 0],
+            ["Visits", formViews],
+            ["Submissions", completions],
+            ["Unique respondents", progress?.uniqueRespondents ?? completions],
+            ["Completion duration", durationLabel],
           ]}
         />
         <section className="min-w-0 overflow-hidden rounded-xl border border-product-border-subtle bg-product-bg-surface">
           <h3 className="px-5 pt-5 text-sm font-medium">Activity</h3>
           <div className="relative">
-            <EvilAreaChart series={series} formatDate={formatDate} responseLabel="Responses" />
+            <EvilAreaChart series={series} formatDate={formatDate} responseLabel="Submissions" />
             {!series.some((d) => d.visitors || d.signups) && (
               <p className="pointer-events-none absolute inset-0 grid place-content-center text-sm text-product-text-secondary">
                 No activity in this period.

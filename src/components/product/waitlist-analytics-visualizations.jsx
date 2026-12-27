@@ -313,18 +313,19 @@ export function EmailDeliveryChart({ emails, formatDate }) {
 }
 
 export function RankedBars({ rows, empty, kind, metric = "visitors", limit = 5 }) {
-  if (!rows.length)
-    return (
-      <p className="grid h-61.5 place-items-center border-t border-product-border-subtle p-6 text-center text-xs text-product-text-secondary">
-        {empty}
-      </p>
-    );
-  const sorted = [...rows]
+  const sorted = rows
+    .filter((row) => (metric === "signups" ? row.signups : row.visitors) > 0)
     .sort((a, b) => {
       const avalue = metric === "signups" ? a.signups : a.visitors;
       const bvalue = metric === "signups" ? b.signups : b.visitors;
       return bvalue - avalue || b.visitors - a.visitors || b.signups - a.signups;
     })
     .slice(0, limit);
+  if (!sorted.length)
+    return (
+      <p className="grid h-61.5 place-items-center border-t border-product-border-subtle p-6 text-center text-xs text-product-text-secondary">
+        {empty}
+      </p>
+    );
   return <EvilBarRows rows={sorted} kind={kind} metric={metric} />;
 }

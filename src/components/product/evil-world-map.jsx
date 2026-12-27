@@ -78,7 +78,7 @@ function fillFor(value, max) {
   return MAP_FILLS[level];
 }
 
-export function EvilWorldMap({ countries = [], metric = "visitors" }) {
+export function EvilWorldMap({ countries = [], metric = "visitors", responseLabel = "Signups" }) {
   const wrapRef = useRef(null);
   const [active, setActive] = useState(null);
   const byCode = useMemo(
@@ -180,7 +180,7 @@ export function EvilWorldMap({ countries = [], metric = "visitors" }) {
                   strokeWidth={0.55}
                   data-map-code={code || ""}
                   data-map-name={label}
-                  aria-label={`${label}: ${number.format(visitors)} visitors, ${number.format(signups)} signups`}
+                  aria-label={`${label}: ${number.format(visitors)} visitors, ${number.format(signups)} ${responseLabel.toLowerCase()}`}
                 />
               );
             })
@@ -213,7 +213,7 @@ export function EvilWorldMap({ countries = [], metric = "visitors" }) {
               data-series="signups"
               aria-hidden="true"
             />
-            <span className="min-w-0 flex-1">Signups</span>
+            <span className="min-w-0 flex-1">{responseLabel}</span>
             <strong className="shrink-0 tabular-nums">
               {number.format(byCode.get(active.code)?.signups || 0)}
             </strong>
