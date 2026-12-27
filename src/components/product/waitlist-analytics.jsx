@@ -451,7 +451,13 @@ export function WaitlistAnalytics({ waitListId, kind = "WAITLIST" }) {
   const conversion = summary?.conversionRate == null ? "-" : `${summary.conversionRate}%`;
   const verification = summary?.verificationRate == null ? "-" : `${summary.verificationRate}%`;
   const kFactorValue =
-    kFactor?.value == null ? "-" : kFactor.value >= 0.01 ? kFactor.value.toFixed(2) : "<0.01";
+    kFactor?.value == null
+      ? "-"
+      : kFactor.value === 0
+        ? "0.00"
+        : kFactor.value >= 0.01
+          ? kFactor.value.toFixed(2)
+          : "<0.01";
   const invitesPerSignup = kFactor?.invitesPerSignup ?? 0;
   const invitesLabel =
     invitesPerSignup === 0
@@ -512,7 +518,9 @@ export function WaitlistAnalytics({ waitListId, kind = "WAITLIST" }) {
     ? [
         { label: "Referred", visitors: 0, signups: referrals.referred },
         { label: "Organic", visitors: 0, signups: referrals.organic },
-      ].sort((a, b) => b.signups - a.signups)
+      ]
+        .filter((row) => row.signups > 0)
+        .sort((a, b) => b.signups - a.signups)
     : [];
   const referralTop =
     referrals?.top.map((row) => ({ label: row.label, visitors: 0, signups: row.signups })) ?? [];

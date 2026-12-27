@@ -435,6 +435,24 @@ export function LogicRulesEditor({
             >
               Tag an answer
             </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={!questions.length || rules.length >= 50}
+              onClick={() => add("qualify")}
+            >
+              Mark as qualified
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={!questions.length || rules.length >= 50}
+              onClick={() => add("disqualify")}
+            >
+              Mark as not qualified
+            </Button>
           </div>
         </Disclosure>
         {!rules.length && (
@@ -693,7 +711,7 @@ export function LogicRulesEditor({
                     onChange={(targetId) => patch(rule.id, { targetId })}
                   />
                 )}
-                <Disclosure title="Scoring and tags" defaultOpen={advanced}>
+                <Disclosure title="Qualification, scoring and tags" defaultOpen={advanced}>
                   <div className="grid gap-3 pt-2">
                     <SelectField
                       label="Action"

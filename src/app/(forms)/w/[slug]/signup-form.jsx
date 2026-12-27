@@ -913,6 +913,9 @@ function SignupFormInner({
           ...(collectEmail && email.trim() ? { email: email.trim() } : {}),
           marketingConsent,
           visitId,
+          ...(kind === "FORM" && Number.isInteger(revision) && revision > 0
+            ? { visitRevision: revision }
+            : {}),
           waitListId,
           hypeSession,
           ...(collectPhone && phone.trim() ? { phone: phone.trim() } : {}),

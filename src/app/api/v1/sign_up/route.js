@@ -213,6 +213,10 @@ export const POST = async (req) => {
         typeof body.visitId === "string" && /^[a-f0-9-]{36}$/.test(body.visitId)
           ? body.visitId
           : undefined,
+      visitRevision:
+        Number.isInteger(body.visitRevision) && body.visitRevision > 0
+          ? body.visitRevision
+          : undefined,
       offerEdit: true,
       signupProtection: turnstileVerified ? "turnstile" : "none",
       device,

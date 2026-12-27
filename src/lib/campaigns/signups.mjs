@@ -574,9 +574,25 @@ export async function createCampaignSignup(
             ? "QUALIFIED"
             : "COMPLETED";
 
+        let flowRevision = waitlist.publishedRevision;
+        if (
+          resolvedKind === "FORM" &&
+          input.visitId &&
+          Number.isInteger(input.visitRevision) &&
+          input.visitRevision > 0 &&
+          input.visitRevision !== waitlist.publishedRevision
+        ) {
+          const visitRev = await db.waitListPublicationRevision.findUnique({
+            where: {
+              waitListId_revision: { waitListId: input.waitListId, revision: input.visitRevision },
+            },
+            select: { revision: true },
+          });
+          if (visitRev) flowRevision = visitRev.revision;
+        }
         flowHash =
           resolvedKind === "FORM" && input.visitId
-            ? tokenDigest(input.waitListId + ":" + waitlist.publishedRevision + ":" + input.visitId)
+            ? tokenDigest(input.waitListId + ":" + flowRevision + ":" + input.visitId)
             : null;
         const editable =
           resolvedKind === "FORM" && formConfig.editHours && input.offerEdit === true

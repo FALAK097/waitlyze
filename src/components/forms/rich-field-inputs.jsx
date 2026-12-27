@@ -26,7 +26,7 @@ import {
   Upload04Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getCountries } from "react-phone-number-input";
 import countryLabels from "react-phone-number-input/locale/en.json";
 
@@ -1012,6 +1012,10 @@ function MultiselectField({
   const selectedPresets = selectedValues.filter(
     (item) => allOptions.includes(item) && item !== activeInjected,
   );
+  const latestPresetsRef = useRef(selectedPresets);
+  useEffect(() => {
+    latestPresetsRef.current = selectedPresets;
+  }, [selectedPresets]);
   const externalCustom = field.allowOther
     ? (selectedValues.find((item) => !allOptions.includes(item)) ?? "")
     : "";
@@ -1034,6 +1038,7 @@ function MultiselectField({
       customText !== "" && !nextPresets.includes(customText)
         ? [...nextPresets, customText]
         : nextPresets;
+    latestPresetsRef.current = nextPresets;
     setOtherDraft({
       active: nextOtherActive,
       text: customText,
@@ -1043,9 +1048,10 @@ function MultiselectField({
     onChange(emitted);
   };
   const toggle = (option) => {
-    const nextPresets = selectedPresets.includes(option)
-      ? selectedPresets.filter((item) => item !== option)
-      : [...selectedPresets, option];
+    const current = latestPresetsRef.current;
+    const nextPresets = current.includes(option)
+      ? current.filter((item) => item !== option)
+      : [...current, option];
     emit(nextPresets, otherActive, otherInputValue);
   };
   return (

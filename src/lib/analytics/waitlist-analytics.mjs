@@ -139,7 +139,7 @@ const ratio = (numerator, denominator) =>
 const number = (value) => Number(value ?? 0);
 const percentChange = (current, previous) => {
   if (current == null || previous == null) return null;
-  if (previous === 0) return current === 0 ? 0 : null;
+  if (previous === 0) return null;
   return Math.round(((current - previous) / previous) * 1000) / 10;
 };
 
@@ -426,10 +426,11 @@ export async function getWaitlistAnalytics(
     db.$queryRaw`
       SELECT signup."utmMedium" AS "utmMedium", signup."utmSource" AS "utmSource",
              signup."utmCampaign" AS "utmCampaign", signup."referrer" AS "referrer",
-             signup."country" AS "country", signup."city" AS "city",
+             signup."country" AS "country", imp."region" AS "region", signup."city" AS "city",
              signup."deviceType" AS "deviceType", signup."device" AS "device",
              COUNT(*) AS "count"
       FROM "sign_ups" AS signup
+      LEFT JOIN "impressions" AS imp ON imp."id" = signup."impressionId"
       WHERE signup."waitListId" = ${waitListId}
         AND signup."submissionStatus" != 'PARTIAL'
         AND signup."createdAt" >= ${currentDateBounds.lower}
@@ -442,7 +443,7 @@ export async function getWaitlistAnalytics(
             AND held_referral."reviewStatus" IN ('NEEDS_REVIEW', 'EXCLUDED')
         )
       GROUP BY signup."utmMedium", signup."utmSource", signup."utmCampaign", signup."referrer",
-               signup."country", signup."city", signup."deviceType", signup."device"
+               signup."country", imp."region", signup."city", signup."deviceType", signup."device"
     `,
     includeEmails
       ? db.marketingBroadcast.findMany({
@@ -505,7 +506,7 @@ export async function getWaitlistAnalytics(
     "utmCampaign",
     "referrer",
   ]);
-  const signupGeoRows = aggregateGroupRows(signupBreakdownRows, ["country", "city"]);
+  const signupGeoRows = aggregateGroupRows(signupBreakdownRows, ["country", "region", "city"]);
   const signupTechRows = aggregateGroupRows(signupBreakdownRows, ["deviceType", "device"]);
 
   const dailyBuckets = new Map(
@@ -620,6 +621,7 @@ export async function getWaitlistAnalytics(
   const signupReferrerGroups = signupChannelGroups;
   const signupSourceGroups = signupChannelGroups;
   const signupCountryGroups = toGroupRows(signupGeoRows);
+  const signupRegionGroups = signupCountryGroups;
   const signupCityGroups = signupCountryGroups;
   const signupDeviceGroups = toGroupRows(signupTechRows);
   const signupUserAgentGroups = signupDeviceGroups;
@@ -778,7 +780,7 @@ export async function getWaitlistAnalytics(
         (group) => group.country || "Unknown",
         250,
       ),
-      regions: rank(regionGroups, [], (group) =>
+      regions: rank(regionGroups, signupRegionGroups, (group) =>
         [group.region || "Unknown region", group.country].filter(Boolean).join(", "),
       ),
       cities: rank(cityGroups, signupCityGroups, (group) =>
