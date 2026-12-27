@@ -640,23 +640,8 @@ export async function createCampaignSignup(
             throw new TypeError("Draft expired. Start again.");
           if (partial) {
             if (partial.draftState?.visitId) {
-              let partialFlowRevision = flowRevision;
-              const draftVisitRev = partial.draftState?.visitRevision;
-              if (
-                Number.isInteger(draftVisitRev) &&
-                draftVisitRev > 0 &&
-                draftVisitRev !== flowRevision
-              ) {
-                const storedRev = await db.waitListPublicationRevision.findUnique({
-                  where: {
-                    waitListId_revision: { waitListId: input.waitListId, revision: draftVisitRev },
-                  },
-                  select: { revision: true },
-                });
-                if (storedRev) partialFlowRevision = storedRev.revision;
-              }
               flowHash = tokenDigest(
-                input.waitListId + ":" + partialFlowRevision + ":" + partial.draftState.visitId,
+                input.waitListId + ":" + flowRevision + ":" + partial.draftState.visitId,
               );
             }
             const partialUpdateData = {

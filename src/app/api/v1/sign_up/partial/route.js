@@ -237,7 +237,7 @@ export async function POST(req) {
     }
     const expires = existing?.draftExpiresAt || new Date(Date.now() + draftLifetime);
     let visitRevision = waitlist.publishedRevision;
-    const candidateVisitRev = existing?.draftState?.visitRevision ?? body.visitRevision;
+    const candidateVisitRev = body.visitRevision ?? existing?.draftState?.visitRevision;
     if (
       Number.isInteger(candidateVisitRev) &&
       candidateVisitRev > 0 &&

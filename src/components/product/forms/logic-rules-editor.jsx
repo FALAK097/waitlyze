@@ -354,13 +354,14 @@ export function LogicRulesEditor({
       questions[0];
     if (!source) return;
     const id = `rule-${crypto.randomUUID().slice(0, 8)}`;
-    const target =
-      action === "route_ending"
+    const target = ["show_field", "hide_field", "require_field", "optional_field"].includes(action)
+      ? (
+          questions[questions.findIndex((f) => f.id === source.id) + 1] ||
+          questions.find((f) => f.id !== source.id)
+        )?.id
+      : action === "route_ending"
         ? endingScreens[0]?.id
-        : (
-            questions[questions.findIndex((f) => f.id === source.id) + 1] ||
-            questions.find((f) => f.id !== source.id)
-          )?.id;
+        : "";
     onChange([
       ...rules,
       {
