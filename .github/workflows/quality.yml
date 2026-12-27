@@ -57,7 +57,9 @@ jobs:
       # OpenNext runs the production Next.js build as part of its worker build.
       # Keep one authoritative build so the same output is validated and bundled
       # without compiling the application twice on every pull request.
-      - run: pnpm build:worker
+      # Minification is preserved for deployment builds. PR validation only
+      # needs to prove that the worker bundle compiles and links successfully.
+      - run: pnpm exec opennextjs-cloudflare build --noMinify
 
   migrations:
     runs-on: ubuntu-latest

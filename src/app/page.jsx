@@ -11,9 +11,7 @@ import {
   WorkHistoryIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Image from "next/image";
 import Link from "next/link";
-import { preconnect } from "react-dom";
 
 import { PostCard } from "@/components/blog/post-card";
 import AskAi from "@/components/landing/ask-ai";
@@ -202,26 +200,44 @@ function TextLink({ href, children }) {
   );
 }
 
-// Published marketing media is independent of user-upload storage configuration.
-const ASSET_BASE = "https://assets.waitlyze.com";
-// const LAUNCH_ASSET_BASE = `${ASSET_BASE}/launch`;
-const ASSET_VER = "v=4";
+// Responsive derivatives are generated from the 2240x1750 source PNGs and committed
+// under public/images/showcase/optimized so the homepage no longer ships 4k PNGs.
+const SHOWCASE_BASE = "/images/showcase/optimized";
+const SHOWCASE_WIDTHS = [560, 1120, 2240];
+
+function showcasePath(image, width, ext) {
+  return `${SHOWCASE_BASE}/${image}-${width}.${ext}`;
+}
+
+function showcaseSrcSet(image, ext, widths) {
+  return widths.map((width) => `${showcasePath(image, width, ext)} ${width}w`).join(", ");
+}
 
 /** Renders a framed product screenshot. */
-function ProductFrame({ src, alt, tone = "mint", hero = false }) {
+function ProductFrame({ image, alt, tone = "mint", hero = false }) {
+  const widths = hero ? SHOWCASE_WIDTHS : SHOWCASE_WIDTHS.slice(0, 2);
+  const sizes = hero ? "(max-width: 1152px) 100vw, 1088px" : "(max-width: 720px) 100vw, 540px";
+
   return (
     <div
       className={cn("wl-product-frame", `wl-frame-${tone}`, hero ? "wl-product-frame-hero" : "")}
     >
       <div className="wl-product-window">
-        <Image
-          src={src}
-          alt={alt}
-          width={1120}
-          height={875}
-          sizes={hero ? "(max-width: 1152px) 100vw, 1088px" : "(max-width: 720px) 100vw, 540px"}
-          priority={hero}
-        />
+        <picture>
+          <source type="image/avif" srcSet={showcaseSrcSet(image, "avif", widths)} sizes={sizes} />
+          <source type="image/webp" srcSet={showcaseSrcSet(image, "webp", widths)} sizes={sizes} />
+          <img
+            src={showcasePath(image, 1120, "png")}
+            srcSet={showcaseSrcSet(image, "png", [560, 1120])}
+            sizes={sizes}
+            alt={alt}
+            width={1120}
+            height={875}
+            loading={hero ? "eager" : "lazy"}
+            fetchPriority={hero ? "high" : undefined}
+            decoding="async"
+          />
+        </picture>
       </div>
     </div>
   );
@@ -231,35 +247,35 @@ const featureCards = [
   {
     title: "Branded waitlists and forms, built visually",
     copy: "Publish Typeform-style one-question flows, multi-step intake wizards, or full viral launch pages with 18 question types and branching endings.",
-    image: `${ASSET_BASE}/showcase-builder-4k.png?${ASSET_VER}`,
+    image: "showcase-builder-4k",
     alt: "Waitlyze visual page builder showing blocks, canvas preview, and section properties",
     tone: "mint",
   },
   {
     title: "Responses, lead scoring & fraud review",
     copy: "Collect unlimited submissions even on Free (500 visible/month), filter by tag or score, review referrals, and export dynamic custom-question CSVs.",
-    image: `${ASSET_BASE}/showcase-subscribers-4k.png?${ASSET_VER}`,
+    image: "showcase-subscribers-4k",
     alt: "Waitlyze signup manager displaying verified entries, devices, and referral points",
     tone: "blue",
   },
   {
     title: "Respondent receipts, broadcasts & automated sequences",
     copy: "Send confirmation links, custom receipts, release waves, and automated sequences to opted-in subscribers through your connected email sender.",
-    image: `${ASSET_BASE}/showcase-emails-4k.png?${ASSET_VER}`,
+    image: "showcase-emails-4k",
     alt: "Waitlyze email broadcast composer showing cohort rollout draft and completed campaign history",
     tone: "sand",
   },
   {
     title: "Form Insights, NPS scoring & K-factor analytics",
     copy: "Inspect question completion funnels, choice splits, Net Promoter Score segments, referral share rates, and UTM channel breakdown live.",
-    image: `${ASSET_BASE}/showcase-analytics-4k.png?${ASSET_VER}`,
+    image: "showcase-analytics-4k",
     alt: "Waitlyze analytics dashboard with visitor-to-signup conversion, K-factor, and 30-day chart",
     tone: "blue",
   },
   {
     title: "Referral campaign, conditional routing & queue jumps",
     copy: "Turn advocates into referrers with personal share links, queue positions, and conditional VIP ending screens without switching tools.",
-    image: `${ASSET_BASE}/showcase-referral-4k.png?${ASSET_VER}`,
+    image: "showcase-referral-4k",
     alt: "Waitlyze post-signup referral screen showing live queue position, earned points, and personal share link",
     tone: "mint",
   },
@@ -272,7 +288,7 @@ const steps = [
     copy: "Choose a waitlist or form template, or import existing questions. Customize your page, questions, branding and confirmation screens before publishing.",
     href: "/docs/page-builder",
     link: "Explore the page builder",
-    image: `${ASSET_BASE}/showcase-design-4k.png?${ASSET_VER}`,
+    image: "showcase-design-4k",
     alt: "Waitlyze visual builder showing starter templates, live Nova Studio canvas preview, and brand typography and styling tokens",
     tone: "mint",
   },
@@ -282,7 +298,7 @@ const steps = [
     copy: "Go live on a Waitlyze-hosted page, connect your custom domain, embed the widget on your existing site, or collect responses through our API.",
     href: "/docs/embed",
     link: "See publishing options",
-    image: `${ASSET_BASE}/showcase-publish-4k.png?${ASSET_VER}`,
+    image: "showcase-publish-4k",
     alt: "Waitlyze publish and share workspace showing hosted page, website embed snippet, server-side API, custom domain, and SEO options",
     tone: "sand",
   },
@@ -292,7 +308,7 @@ const steps = [
     copy: "Eligible subscribers can see their queue position, point balance, and personal referral link. Enable double opt-in to require email confirmation before referral credit counts; velocity checks also help flag abuse.",
     href: "/docs/referrals",
     link: "How referrals work",
-    image: `${ASSET_BASE}/showcase-referrals-analytics-4k.png?${ASSET_VER}`,
+    image: "showcase-referrals-analytics-4k",
     alt: "Waitlyze global audience map and referrals breakdown showing organic vs referred signups and top referrers leaderboard",
     tone: "blue",
   },
@@ -302,7 +318,7 @@ const steps = [
     copy: "Review form answers, completion rates and question breakdowns, or track waitlist signups and referrals. Export responses and invite supporters in waves.",
     href: "/docs/analytics",
     link: "Explore analytics",
-    image: `${ASSET_BASE}/showcase-attribution-4k.png?${ASSET_VER}`,
+    image: "showcase-attribution-4k",
     alt: "Waitlyze conversion funnel, acquisition channel breakdown, and visitor device analytics",
     tone: "mint",
   },
@@ -312,8 +328,6 @@ const steps = [
  * Renders the public Waitlyze marketing landing page.
  */
 export default async function LandingPage() {
-  preconnect(ASSET_BASE);
-
   const featuredTemplates = listTemplates().filter((template) =>
     ["saas", "form-beta-application", "form-nps-feedback"].includes(template.id),
   );
@@ -365,7 +379,7 @@ export default async function LandingPage() {
                 className={cn("wl-feature-card", index < 2 ? "wl-feature-wide" : "")}
                 key={feature.title}
               >
-                <ProductFrame src={feature.image} alt={feature.alt} tone={feature.tone} />
+                <ProductFrame image={feature.image} alt={feature.alt} tone={feature.tone} />
                 <h3>{feature.title}</h3>
                 <p>{feature.copy}</p>
               </article>
@@ -393,7 +407,7 @@ export default async function LandingPage() {
                   <p>{step.copy}</p>
                   <TextLink href={step.href}>{step.link}</TextLink>
                 </div>
-                <ProductFrame src={step.image} alt={step.alt} tone={step.tone} />
+                <ProductFrame image={step.image} alt={step.alt} tone={step.tone} />
               </article>
             ))}
           </div>

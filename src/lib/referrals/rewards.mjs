@@ -14,6 +14,7 @@
 // ../referrals/points.mjs) so retries collapse via skipDuplicates and the
 // balance bump happens in the same transaction as the triggering event.
 
+import { findSnapshot } from "../campaigns/published-snapshot.mjs";
 import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "../templates/catalog.mjs";
 import { enqueueWebhookEventBatch } from "../webhooks/delivery.mjs";
 import {
@@ -40,19 +41,10 @@ export async function getPublishedRewards(db, waitListId) {
   const fallback = { available: false, rewards: normalizeRewardsConfig(null), tiers: [] };
   try {
     if (typeof waitListId !== "string" || !waitListId) return fallback;
-    const waitList = await db.waitList.findUnique({
-      where: { id: waitListId },
-      select: { publishedRevision: true },
-    });
+    const waitList = await findSnapshot(db, waitListId);
     if (!waitList?.publishedRevision) return fallback;
-    const publication = await db.waitListPublicationRevision.findUnique({
-      where: {
-        waitListId_revision: { waitListId, revision: waitList.publishedRevision },
-      },
-      select: { snapshot: true },
-    });
     const parsed = templateSnapshotSchema.safeParse(
-      sanitizeLegacySnapshotForRead(publication?.snapshot),
+      sanitizeLegacySnapshotForRead(waitList.snapshot),
     );
     if (!parsed.success) return fallback;
     return {

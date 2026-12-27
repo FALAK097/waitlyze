@@ -34,6 +34,7 @@ export async function GET(request, { params }) {
       days: requestedDays,
       endDate,
       timeZone,
+      skipWaitlistFormInsights: true,
     });
     return NextResponse.json(analytics, {
       headers: { "Cache-Control": "private, max-age=60, stale-while-revalidate=120" },

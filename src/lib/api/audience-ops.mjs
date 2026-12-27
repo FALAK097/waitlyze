@@ -7,7 +7,7 @@ import {
 } from "@/lib/billing/audience-visibility.mjs";
 import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
 import { isUniqueConstraintError, toSqliteIso } from "@/lib/db/sqlite-helpers.mjs";
-import { dispatchOffboardNow, dispatchVerificationNow } from "@/lib/email/dispatch-now.mjs";
+import { dispatchOffboardNow, scheduleVerificationDispatch } from "@/lib/email/dispatch-now.mjs";
 import { hasCustomerEmailSender } from "@/lib/email/sender-resolution.mjs";
 import { emailLookupForms, normalizeSignupEmail } from "@/lib/normalize-email.mjs";
 import prisma from "@/lib/prisma.js";
@@ -362,7 +362,7 @@ export async function retryVerificationOp({ waitlist, signupIds }) {
         },
       },
     });
-    await dispatchVerificationNow(eventKey);
+    scheduleVerificationDispatch(eventKey);
     queued++;
   }
   return { queued, skipped };

@@ -10,10 +10,7 @@ import {
   resolveTransactionalEmailSender,
 } from "../email/sender-resolution.mjs";
 import { createUnsubscribeToken, hashUnsubscribeToken } from "../email/unsubscribe.mjs";
-import {
-  maybeNotifyNewSubmission,
-  maybeNotifySignupMilestone,
-} from "../emails/founder-notifications.mjs";
+import { maybeNotifySignupMilestone } from "../emails/founder-notifications.mjs";
 import { editableFields, privateKey } from "../forms/access.mjs";
 import { capacityConflict } from "../forms/availability.mjs";
 import { FraudLimitError, evaluateSignupFraud, silentSignupShape } from "../fraud/gates.mjs";
@@ -912,9 +909,6 @@ export async function createCampaignSignup(
         }
       });
     after(() => maybeNotifySignupMilestone(db, input.waitListId, { signupId: signUp.id }));
-    if (resolvedKind === "FORM") {
-      after(() => maybeNotifyNewSubmission(db, input.waitListId, signUp.id));
-    }
   }
   const { chatUnlocks: _chatUnlocks, analyticsEvents: _analyticsEvents, ...publicSignUp } = signUp;
   return { ...publicSignUp, rank, rewardSummary };

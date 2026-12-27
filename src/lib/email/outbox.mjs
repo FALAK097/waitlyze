@@ -93,8 +93,11 @@ function broadcastHtml({ campaignName, previewText, body, unsubscribeUrl }) {
 }
 
 async function finishBroadcastIfReady(db, broadcastId, now) {
-  const active = await db.broadcastRecipient.count({
+  // Existence probe instead of COUNT(*): this runs after every recipient event
+  // and must stay O(1) instead of scanning the remaining pending index range.
+  const active = await db.broadcastRecipient.findFirst({
     where: { broadcastId, status: { in: ["PENDING", "PROCESSING"] } },
+    select: { id: true },
   });
   if (active) return;
   const [delivered, failed, skipped, canceled] = await Promise.all([
@@ -334,8 +337,9 @@ async function dispatchBroadcast(db, event, payload, send, now, attempt, result,
       where: { id: broadcast.id },
       select: { status: true },
     });
+    const isTransient = transient(error);
     const canRetry =
-      currentBroadcast?.status === "SENDING" && transient(error) && attempt < MAX_ATTEMPTS;
+      currentBroadcast?.status === "SENDING" && isTransient && attempt < MAX_ATTEMPTS;
     const delay = Math.min(RETRY_BASE_MS * 2 ** Math.min(attempt - 1, 6), 60 * 60 * 1000);
     await db.$transaction([
       db.broadcastRecipient.update({
@@ -362,7 +366,11 @@ async function dispatchBroadcast(db, event, payload, send, now, attempt, result,
       }),
     ]);
     if (canRetry) result.retried++;
-    else result.failed++;
+    else {
+      result.failed++;
+      if (currentBroadcast?.status === "SENDING" && isTransient && attempt >= MAX_ATTEMPTS)
+        result.exhausted++;
+    }
   }
   await finishBroadcastIfReady(db, broadcast.id, now);
 }
@@ -381,7 +389,7 @@ function offboardVars({ waitList, signup }) {
     position: "",
     referral_link:
       pageUrl && waitList.showReferrals && signup.referralCode
-        ? `${pageUrl}?r=${signup.referralCode}`
+        ? `${pageUrl}?r=${encodeURIComponent(signup.referralCode)}`
         : "",
     referral_count: "",
     rewards: "",
@@ -389,13 +397,6 @@ function offboardVars({ waitList, signup }) {
     feedback_link: "",
     total_signups: "",
   };
-}
-
-function replaceOffboardVars(text, vars) {
-  return String(text || "").replace(
-    /\{\{([^}]+)\}\}/g,
-    (_, key) => vars[String(key).trim().toLowerCase()] ?? "",
-  );
 }
 
 // Goodbye email for bulk offboard. Unlike broadcasts this send must go through
@@ -466,8 +467,8 @@ async function dispatchOffboard(db, event, send, now, attempt, result) {
     return;
   }
   const vars = offboardVars({ waitList, signup });
-  const subject = replaceOffboardVars(template.subject, vars);
-  const previewText = replaceOffboardVars(template.previewText, vars);
+  const subject = interpolateVars(template.subject, vars);
+  const previewText = interpolateVars(template.previewText, vars);
   const html = template.renderedHtml
     ? subscriberEmailHtml({
         name: waitList.name || "Waitlist",
@@ -477,16 +478,16 @@ async function dispatchOffboard(db, event, send, now, attempt, result) {
     : subscriberEmailHtml({
         name: waitList.name || "Waitlist",
         content: legacyEmailContent({
-          header: replaceOffboardVars(template.header, vars),
-          subHeader: replaceOffboardVars(template.subHeader, vars),
-          mainBody: replaceOffboardVars(template.mainBody, vars),
-          subBody: replaceOffboardVars(template.subBody, vars),
+          header: interpolateVars(template.header, vars),
+          subHeader: interpolateVars(template.subHeader, vars),
+          mainBody: interpolateVars(template.mainBody, vars),
+          subBody: interpolateVars(template.subBody, vars),
         }),
         previewText,
       });
   const text = template.renderedText
-    ? replaceOffboardVars(template.renderedText, vars)
-    : replaceOffboardVars(template.mainBody, vars) || undefined;
+    ? interpolateVars(template.renderedText, vars)
+    : interpolateVars(template.mainBody, vars) || undefined;
   try {
     const response = await send({
       to: signup.email,
@@ -533,7 +534,8 @@ async function dispatchOffboard(db, event, send, now, attempt, result) {
       String(error?.code || error?.name || "PROVIDER_ERROR")
         .replace(/[^A-Za-z0-9_.-]/g, "")
         .slice(0, 80) || "PROVIDER_ERROR";
-    const canRetry = transient(error) && attempt < MAX_ATTEMPTS;
+    const isTransient = transient(error);
+    const canRetry = isTransient && attempt < MAX_ATTEMPTS;
     const delay = Math.min(RETRY_BASE_MS * 2 ** Math.min(attempt - 1, 6), 60 * 60 * 1000);
     await db.outboxEvent.update({
       where: { id: event.id },
@@ -547,7 +549,10 @@ async function dispatchOffboard(db, event, send, now, attempt, result) {
       },
     });
     if (canRetry) result.retried++;
-    else result.failed++;
+    else {
+      result.failed++;
+      if (isTransient && attempt >= MAX_ATTEMPTS) result.exhausted++;
+    }
   }
 }
 
@@ -646,7 +651,8 @@ async function dispatchFounderNotice(db, event, sendPlatform, now, attempt, resu
       String(error?.code || error?.name || "PROVIDER_ERROR")
         .replace(/[^A-Za-z0-9_.-]/g, "")
         .slice(0, 80) || "PROVIDER_ERROR";
-    const canRetry = transient(error) && attempt < MAX_ATTEMPTS;
+    const isTransient = transient(error);
+    const canRetry = isTransient && attempt < MAX_ATTEMPTS;
     const delay = Math.min(RETRY_BASE_MS * 2 ** Math.min(attempt - 1, 6), 60 * 60 * 1000);
     await db.outboxEvent.update({
       where: { id: event.id },
@@ -659,7 +665,10 @@ async function dispatchFounderNotice(db, event, sendPlatform, now, attempt, resu
       },
     });
     if (canRetry) result.retried++;
-    else result.failed++;
+    else {
+      result.failed++;
+      if (isTransient && attempt >= MAX_ATTEMPTS) result.exhausted++;
+    }
   }
 }
 
@@ -731,7 +740,7 @@ export async function dispatchPendingOutboxEvents(
     orderBy: [{ availableAt: "asc" }, { createdAt: "asc" }],
     take: batchSize,
   });
-  const result = { accepted: 0, retried: 0, failed: 0, skipped: 0, claimed: 0 };
+  const result = { accepted: 0, retried: 0, failed: 0, skipped: 0, claimed: 0, exhausted: 0 };
   const marketingFeatureCache = new Map();
   async function canSendMarketing(workspaceId) {
     if (!workspaceId) return false;
@@ -1063,7 +1072,10 @@ export async function dispatchPendingOutboxEvents(
             },
           });
           if (canRetry) result.retried++;
-          else result.failed++;
+          else {
+            result.failed++;
+            if (attempt >= MAX_ATTEMPTS) result.exhausted++;
+          }
         }
         return;
       }
@@ -1084,7 +1096,10 @@ export async function dispatchPendingOutboxEvents(
           },
         });
         if (canRetry) result.retried++;
-        else result.failed++;
+        else {
+          result.failed++;
+          if (attempt >= MAX_ATTEMPTS) result.exhausted++;
+        }
         return;
       }
       try {
@@ -1154,7 +1169,10 @@ export async function dispatchPendingOutboxEvents(
           },
         });
         if (canRetry) result.retried++;
-        else result.failed++;
+        else {
+          result.failed++;
+          if (attempt >= MAX_ATTEMPTS) result.exhausted++;
+        }
       }
       return;
     }
@@ -1219,7 +1237,10 @@ export async function dispatchPendingOutboxEvents(
           },
         });
         if (canRetry) result.retried++;
-        else result.failed++;
+        else {
+          result.failed++;
+          if (attempt >= MAX_ATTEMPTS) result.exhausted++;
+        }
       }
       return;
     }
@@ -1349,7 +1370,8 @@ export async function dispatchPendingOutboxEvents(
         result.accepted++;
       } catch (error) {
         const senderDisconnected = error instanceof CustomerSenderNotConnectedError;
-        const canRetry = attempt < MAX_ATTEMPTS && (senderDisconnected || transient(error));
+        const isTransient = transient(error);
+        const canRetry = attempt < MAX_ATTEMPTS && (senderDisconnected || isTransient);
         const delay = senderDisconnected
           ? 15 * 60 * 1000
           : Math.min(RETRY_BASE_MS * 2 ** Math.min(attempt - 1, 6), 60 * 60 * 1000);
@@ -1365,7 +1387,10 @@ export async function dispatchPendingOutboxEvents(
           },
         });
         if (canRetry) result.retried++;
-        else result.failed++;
+        else {
+          result.failed++;
+          if ((senderDisconnected || isTransient) && attempt >= MAX_ATTEMPTS) result.exhausted++;
+        }
       }
       return;
     }
@@ -1497,7 +1522,8 @@ export async function dispatchPendingOutboxEvents(
       const isVerificationEvent = event.type === "SIGNUP_VERIFICATION_REQUESTED";
       const maxAttempts = isVerificationEvent ? VERIFICATION_MAX_ATTEMPTS : MAX_ATTEMPTS;
       const senderDisconnected = error instanceof CustomerSenderNotConnectedError;
-      const canRetry = attempt < maxAttempts && (senderDisconnected || transient(error));
+      const isTransient = transient(error);
+      const canRetry = attempt < maxAttempts && (senderDisconnected || isTransient);
       const delay = senderDisconnected
         ? 15 * 60 * 1000
         : isVerificationEvent
@@ -1515,7 +1541,10 @@ export async function dispatchPendingOutboxEvents(
         },
       });
       if (canRetry) result.retried++;
-      else result.failed++;
+      else {
+        result.failed++;
+        if ((senderDisconnected || isTransient) && attempt >= maxAttempts) result.exhausted++;
+      }
     }
   }
   // Bound provider requests and database transactions while preserving each

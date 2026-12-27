@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto";
+
 import { getCampaignPosition } from "../campaigns/referral-position.mjs";
-import { isUniqueConstraintError } from "../db/sqlite-helpers.mjs";
+import { isUniqueConstraintError, runAtomicSqlBatch, toSqliteIso } from "../db/sqlite-helpers.mjs";
 import { emailBrandFromSnapshot } from "./brand.mjs";
 import { interpolateEmail, subscriberEmailHtml, validateComposerContent } from "./composer.mjs";
 import { applyKnownProviderEvents } from "./suppression.mjs";
@@ -102,54 +104,51 @@ export async function ensureAutomationRecipes(db, waitListId) {
 }
 
 async function createRun(db, { recipe, version, waitListId, signUpId, triggerKey, config, now }) {
-  const existing = await db.automationRun.findUnique({
-    where: { recipeId_triggerKey: { recipeId: recipe.id, triggerKey } },
-    select: { id: true },
-  });
-  if (existing) return false;
-
+  const runId = randomUUID();
+  const stepId = randomUUID();
   const scheduledAt = new Date(now.getTime() + config.delayMinutes * 60_000);
   const outboxEventKey = `automation.step:${recipe.id}:${triggerKey}`;
-  let run;
+  const nowIso = toSqliteIso(now);
+  const scheduledIso = toSqliteIso(scheduledAt);
   try {
-    run = await db.automationRun.create({
-      data: {
-        recipeId: recipe.id,
-        recipeVersionId: version.id,
-        waitListId,
-        signUpId,
-        triggerKey,
-        scheduledAt,
-        steps: {
-          create: {
-            stepKey: EMAIL_STEP,
-            position: 0,
-            availableAt: scheduledAt,
-            outboxEventKey,
-          },
-        },
+    // D1 has no interactive transactions; one atomic D1 batch creates the run,
+    // its first step, and the outbox event together so no partial run can remain.
+    await runAtomicSqlBatch(db, [
+      {
+        sql: `INSERT INTO "automation_runs" ("id", "recipeId", "recipeVersionId", "waitListId", "signUpId", "triggerKey", "scheduledAt", "createdAt") VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        params: [
+          runId,
+          recipe.id,
+          version.id,
+          waitListId,
+          signUpId,
+          triggerKey,
+          scheduledIso,
+          nowIso,
+        ],
       },
-      include: { steps: true },
-    });
+      {
+        sql: `INSERT INTO "automation_run_steps" ("id", "runId", "stepKey", "position", "availableAt", "outboxEventKey", "createdAt") VALUES (?, ?, ?, 0, ?, ?, ?)`,
+        params: [stepId, runId, EMAIL_STEP, scheduledIso, outboxEventKey, nowIso],
+      },
+      {
+        sql: `INSERT INTO "outbox_events" ("id", "eventKey", "type", "waitListId", "availableAt", "createdAt", "payload") VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        params: [
+          randomUUID(),
+          outboxEventKey,
+          "MARKETING_AUTOMATION_STEP_REQUESTED",
+          waitListId,
+          scheduledIso,
+          nowIso,
+          JSON.stringify({ automationStepId: stepId }),
+        ],
+      },
+    ]);
+    return true;
   } catch (error) {
     if (isUniqueConstraintError(error)) return false;
     throw error;
   }
-  const step = run.steps[0];
-  try {
-    await db.outboxEvent.create({
-      data: {
-        eventKey: step.outboxEventKey,
-        type: "MARKETING_AUTOMATION_STEP_REQUESTED",
-        waitListId,
-        availableAt: step.availableAt,
-        payload: { automationStepId: step.id },
-      },
-    });
-  } catch (error) {
-    if (!isUniqueConstraintError(error)) throw error;
-  }
-  return true;
 }
 
 async function getEnabledRecipeVersion(db, recipeId, type) {
@@ -615,6 +614,9 @@ export async function dispatchAutomationStep(
     ]);
     if (canRetry) result.retried++;
     else if (canceled) result.skipped++;
-    else result.failed++;
+    else {
+      result.failed++;
+      if (retryable && attempt >= 6) result.exhausted = (result.exhausted || 0) + 1;
+    }
   }
 }

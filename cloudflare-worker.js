@@ -227,6 +227,8 @@ const worker = {
     const shouldSendHsts = url.protocol === "https:" && !isPlatform;
     const isSensitiveFramePath =
       pathname.startsWith("/connect") ||
+      pathname.startsWith("/projects") ||
+      pathname.startsWith("/api-keys") ||
       pathname.startsWith("/dashboard") ||
       pathname.startsWith("/waitlists") ||
       pathname.startsWith("/settings") ||
@@ -321,6 +323,8 @@ const worker = {
     }
 
     const protectedRoute =
+      pathname.startsWith("/projects") ||
+      pathname.startsWith("/api-keys") ||
       pathname.startsWith("/dashboard") ||
       pathname.startsWith("/waitlists") ||
       pathname.startsWith("/settings");
@@ -343,8 +347,10 @@ const worker = {
 
     if (isCacheablePublicDocument(request)) {
       // Next's static HTML is normally read from the incremental cache on
-      // every request. Keep only these anonymous documents in the Worker
-      // region's cache for five minutes to avoid repeated R2/cache lookups.
+      // every request. Keep these anonymous documents in the Worker region's
+      // cache for up to 1 hour to match the hourly ISR revalidation on covered
+      // pages; the cache key includes the deployment version id so new
+      // releases invalidate entries immediately.
       const cacheKey = publicDocumentCacheKey(request, env.CF_VERSION_METADATA?.id);
       const cached = await caches.default.match(cacheKey);
       if (cached) {
@@ -448,9 +454,12 @@ const worker = {
 export default {
   ...worker,
   async fetch(request, env, ctx) {
+    const isLocalRequest = isPlatformHost(getHost(request));
+    if (isLocalRequest) ctx.__waitlyzeLocalRequest = true;
     try {
       const response = await worker.fetch(request, env, ctx);
       if (
+        !isLocalRequest &&
         response.status >= 500 &&
         !ctx.__waitlyzeErrorReported &&
         !isPostHogRelayPath(new URL(request.url).pathname)
@@ -466,13 +475,15 @@ export default {
       }
       return response;
     } catch (error) {
-      ctx.waitUntil(
-        reportError(error, env, {
-          service: "worker",
-          source: "worker-fetch",
-          method: request.method,
-        }),
-      );
+      if (!isLocalRequest) {
+        ctx.waitUntil(
+          reportError(error, env, {
+            service: "worker",
+            source: "worker-fetch",
+            method: request.method,
+          }),
+        );
+      }
       throw error;
     }
   },

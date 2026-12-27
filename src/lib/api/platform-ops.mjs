@@ -37,7 +37,7 @@ import {
   subscriberEmailHtml,
   validateComposerContent,
 } from "@/lib/email/composer.mjs";
-import { dispatchVerificationNow } from "@/lib/email/dispatch-now.mjs";
+import { scheduleVerificationDispatch } from "@/lib/email/dispatch-now.mjs";
 import { normalizeSegment } from "@/lib/email/segments.mjs";
 import {
   CustomerSenderNotConnectedError,
@@ -558,7 +558,7 @@ export async function addSubscriberDirectOp({
         },
       },
     });
-    await dispatchVerificationNow(verificationEventKey);
+    scheduleVerificationDispatch(verificationEventKey);
   }
 
   const freshSubscriber = await prisma.signUp.findUnique({ where: { id: subscriber.id } });

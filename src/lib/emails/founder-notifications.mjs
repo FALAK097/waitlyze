@@ -326,13 +326,3 @@ export async function notifyWaitlistPublished(db, waitListId) {
     return false;
   }
 }
-
-// Per-response and daily-digest owner emails are disabled globally to avoid
-// unexpected volume and cost. No-activity reminders live in inactivity-reminders.mjs.
-export async function responseSummary() {
-  return null;
-}
-
-export async function maybeNotifyNewSubmission() {
-  return false;
-}

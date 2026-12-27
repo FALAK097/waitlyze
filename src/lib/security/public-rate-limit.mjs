@@ -149,41 +149,43 @@ export async function consumePublicBudget(
         )`;
     }
 
-    // Pre-check existing active buckets before mutating so an already-exhausted
-    // bucket does not advance sibling buckets.
-    const existing = await db.rateLimitBucket.findMany({
-      where: { key: { in: buckets.map(([key]) => key) } },
-      select: { key: true, count: true, expiresAt: true },
-    });
-    const byKey = new Map(existing.map((row) => [row.key, row]));
-    for (const [key, limit] of buckets) {
-      const row = byKey.get(key);
-      if (row && row.expiresAt > now && row.count >= limit) {
-        throw new PublicRateLimitError();
-      }
-    }
-
-    // Atomic per-bucket increment guarded by WHERE condition.
+    // Single atomic statement: block without touching any sibling bucket when an
+    // active bucket is exhausted, otherwise upsert/reset every bucket together.
+    const limitRows = buckets
+      .map((_, index) =>
+        index === 0 ? 'SELECT ? AS "key", ? AS "lim", ? AS "win_exp"' : "SELECT ?, ?, ?",
+      )
+      .join(" UNION ALL ");
+    const params = [];
     for (const [key, limit, window] of buckets) {
-      const expiresIso = toSqliteIso(new Date(now.getTime() + window));
-      const rows = await db.$queryRaw`
-        INSERT INTO "rate_limit_buckets" ("key", "count", "expiresAt", "updatedAt")
-        VALUES (${key}, 1, ${expiresIso}, ${nowIso})
-        ON CONFLICT ("key") DO UPDATE SET
-          "count" = CASE
-            WHEN julianday("rate_limit_buckets"."expiresAt") <= julianday(${nowIso}) THEN 1
-            ELSE "rate_limit_buckets"."count" + 1
-          END,
-          "expiresAt" = CASE
-            WHEN julianday("rate_limit_buckets"."expiresAt") <= julianday(${nowIso}) THEN ${expiresIso}
-            ELSE "rate_limit_buckets"."expiresAt"
-          END,
-          "updatedAt" = ${nowIso}
-        WHERE julianday("rate_limit_buckets"."expiresAt") <= julianday(${nowIso})
-           OR "rate_limit_buckets"."count" < ${limit}
-        RETURNING "count"`;
-      if (rows.length !== 1) throw new PublicRateLimitError();
+      params.push(key, limit, toSqliteIso(new Date(now.getTime() + window)));
     }
+    params.push(nowIso, nowIso, nowIso, nowIso);
+    const rows = await db.$queryRawUnsafe(
+      `WITH limits AS (${limitRows})
+       INSERT INTO "rate_limit_buckets" ("key", "count", "expiresAt", "updatedAt")
+       SELECT l."key", 1, l."win_exp", ?
+       FROM limits l
+       WHERE NOT EXISTS (
+         SELECT 1
+         FROM "rate_limit_buckets" b
+         JOIN limits l2 ON l2."key" = b."key"
+         WHERE julianday(b."expiresAt") > julianday(?) AND b."count" >= l2."lim"
+       )
+       ON CONFLICT ("key") DO UPDATE SET
+         "count" = CASE
+           WHEN julianday("rate_limit_buckets"."expiresAt") <= julianday(?) THEN 1
+           ELSE "rate_limit_buckets"."count" + 1
+         END,
+         "expiresAt" = CASE
+           WHEN julianday("rate_limit_buckets"."expiresAt") <= julianday(?) THEN excluded."expiresAt"
+           ELSE "rate_limit_buckets"."expiresAt"
+         END,
+         "updatedAt" = excluded."updatedAt"
+       RETURNING "key"`,
+      ...params,
+    );
+    if (rows.length !== buckets.length) throw new PublicRateLimitError();
   } catch (error) {
     if (error instanceof PublicRateLimitError) throw error;
     console.error(

@@ -27,13 +27,20 @@ export async function POST(request) {
     // stay honest. Fail-open: only an explicit bot UA is filtered.
     if (isBotRequest(request.headers))
       return NextResponse.json({ filtered: true, waitListId: body.waitListId });
-    await consumePublicBudget(prisma, {
-      kind: "impression",
-      campaignId: body.waitListId,
-      headers: request.headers,
-    });
-    const validator = await validateRequest(body);
-    if (validator) return validator;
+    // Budget consumption and validation are independent reads/writes against
+    // the request itself, so overlap their D1 round-trips. allSettled ensures a
+    // rate-limit rejection still takes precedence if validation also fails.
+    const [budget, validation] = await Promise.allSettled([
+      consumePublicBudget(prisma, {
+        kind: "impression",
+        campaignId: body.waitListId,
+        headers: request.headers,
+      }),
+      validateRequest(body),
+    ]);
+    if (budget.status === "rejected") throw budget.reason;
+    if (validation.status === "rejected") throw validation.reason;
+    if (validation.value) return validation.value;
 
     const { device, deviceType } = await getDeviceInfo();
     const ip = getIpAddress(request);
