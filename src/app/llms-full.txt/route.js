@@ -9,7 +9,7 @@ import { getGalleryMeta } from "@/lib/templates/gallery.mjs";
 import { listTools } from "@/lib/tools/registry.mjs";
 import { USE_CASES } from "@/lib/use-cases-data";
 
-export const revalidate = false;
+export const revalidate = 3600;
 
 export async function GET() {
   const docsFull = await docsLlms.full();
