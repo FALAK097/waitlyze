@@ -784,6 +784,7 @@ function SignupFormInner({
     };
   }, [
     session,
+    kind,
     revision,
     customFields,
     step,
