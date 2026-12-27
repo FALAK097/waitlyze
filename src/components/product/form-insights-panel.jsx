@@ -10,7 +10,7 @@ import { ChoiceSelect } from "@/components/ui/choice-select";
 
 import { PIE_COLORS } from "./analytics-palette";
 import { ProgressPanel } from "./forms/progress-panel";
-import { EvilAreaChart } from "./waitlist-analytics-visualizations";
+import { ActivitySeriesLegend, EvilAreaChart } from "./waitlist-analytics-visualizations";
 
 function formatDuration(seconds) {
   const rounded = Math.round(seconds);
@@ -304,6 +304,7 @@ export function FormInsightsPanel({
   waitListId,
 }) {
   const [question, setQuestion] = useState("all");
+  const [selectedSeries, setSelectedSeries] = useState(null);
   if (!insights) return <p role="status">No data in this period.</p>;
   const { funnel = {}, progress, questions = [] } = insights;
   const startedAnswering = progress?.startedAnswering ?? progress?.summary?.starts ?? 0;
@@ -344,9 +345,23 @@ export function FormInsightsPanel({
           ]}
         />
         <section className="min-w-0 overflow-hidden rounded-xl border border-product-border-subtle bg-product-bg-surface">
-          <h3 className="px-5 pt-5 text-sm font-medium">Activity</h3>
+          <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-1">
+            <h3 className="text-sm font-medium">Activity</h3>
+            <ActivitySeriesLegend
+              selectedKey={selectedSeries}
+              onToggle={setSelectedSeries}
+              responseLabel="Submissions"
+            />
+          </header>
           <div className="relative">
-            <EvilAreaChart series={series} formatDate={formatDate} responseLabel="Submissions" />
+            <EvilAreaChart
+              series={series}
+              formatDate={formatDate}
+              responseLabel="Submissions"
+              hideLegend
+              selectedDataKey={selectedSeries}
+              onSelectionChange={setSelectedSeries}
+            />
             {!series.some((d) => d.visitors || d.signups) && (
               <p className="pointer-events-none absolute inset-0 grid place-content-center text-sm text-product-text-secondary">
                 No activity in this period.

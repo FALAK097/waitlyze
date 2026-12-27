@@ -1075,6 +1075,7 @@ export function EChartsComposedChart({
   animationType = "left-to-right",
   barGap,
   barCategoryGap,
+  selectedDataKey: controlledSelectedDataKey,
   defaultSelectedDataKey = null,
   onSelectionChange,
   isLoading = false,
@@ -1131,7 +1132,10 @@ export function EChartsComposedChart({
   );
   const shouldReduceMotion = useReducedMotion();
 
-  const [selectedDataKey, setSelectedDataKey] = useState(defaultSelectedDataKey);
+  const [uncontrolledSelectedDataKey, setUncontrolledSelectedDataKey] =
+    useState(defaultSelectedDataKey);
+  const isControlled = controlledSelectedDataKey !== undefined;
+  const selectedDataKey = isControlled ? controlledSelectedDataKey : uncontrolledSelectedDataKey;
 
   // ── Declarative config, collected from children by reference ─────────────────
   const collected = useMemo(() => collectConfig(children), [children]);
@@ -1200,13 +1204,11 @@ export function EChartsComposedChart({
 
   const toggleSelection = useCallback(
     (key) => {
-      setSelectedDataKey((prev) => {
-        const next = prev === key ? null : key;
-        onSelectionChange?.(next);
-        return next;
-      });
+      const next = live.handlers.selectedDataKey === key ? null : key;
+      if (!isControlled) setUncontrolledSelectedDataKey(next);
+      onSelectionChange?.(next);
     },
-    [onSelectionChange],
+    [isControlled, live, onSelectionChange],
   );
 
   // Reposition the brush overlays from the live refs - safe to call from drag
