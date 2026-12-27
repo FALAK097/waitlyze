@@ -91,7 +91,10 @@ export function calculateExpression(expression, resolve = () => 0, { validateOnl
     return left;
   }
   const value = expressionAt(0, 0);
-  if (index !== tokens.length || (typeof value === "number" && !Number.isFinite(value)))
+  if (
+    index !== tokens.length ||
+    (!validateOnly && typeof value === "number" && !Number.isFinite(value))
+  )
     throw new Error("Check the formula, including division by zero.");
   return typeof value === "string" ? value.slice(0, 1000) : value;
 }

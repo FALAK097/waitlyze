@@ -45,8 +45,8 @@ const nextConfig = {
   async rewrites() {
     return [
       {
-        source: "/:path*.md",
-        destination: "/api/md/:path*",
+        source: "/:path((?!llms\\.mdx/|api/|_next/|\\.well-known/).*)\\.md",
+        destination: "/api/md/:path",
       },
     ];
   },

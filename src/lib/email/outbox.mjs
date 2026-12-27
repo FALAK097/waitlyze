@@ -1389,7 +1389,7 @@ export async function dispatchPendingOutboxEvents(
         if (canRetry) result.retried++;
         else {
           result.failed++;
-          if (isTransient && attempt >= MAX_ATTEMPTS) result.exhausted++;
+          if ((senderDisconnected || isTransient) && attempt >= MAX_ATTEMPTS) result.exhausted++;
         }
       }
       return;
@@ -1543,7 +1543,7 @@ export async function dispatchPendingOutboxEvents(
       if (canRetry) result.retried++;
       else {
         result.failed++;
-        if (isTransient && attempt >= maxAttempts) result.exhausted++;
+        if ((senderDisconnected || isTransient) && attempt >= maxAttempts) result.exhausted++;
       }
     }
   }
