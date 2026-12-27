@@ -18,15 +18,25 @@ import { EmbedResizeBridge } from "./embed-resize-bridge";
 
 export const dynamic = "force-dynamic";
 
-const getWaitListMetadata = cache(async (id) => {
+const getWaitList = cache(async (id) => {
   return await prisma.waitList.findUnique({
-    where: { id, status: "PUBLISHED" },
+    where: { id },
     select: {
+      id: true,
+      workspaceId: true,
+      kind: true,
       name: true,
       description: true,
       ogTitle: true,
       ogDescription: true,
       ogImage: true,
+      publicSlug: true,
+      status: true,
+      showReferrals: true,
+      publishedRevision: true,
+      _count: {
+        select: { signUps: { where: { canceledAt: null, submissionStatus: { not: "PARTIAL" } } } },
+      },
     },
   });
 });
@@ -35,9 +45,9 @@ export async function generateMetadata(props) {
   const params = await props.params;
   const { id } = params;
 
-  const waitList = await getWaitListMetadata(id);
+  const waitList = await getWaitList(id);
 
-  if (!waitList) {
+  if (!waitList || waitList.status !== "PUBLISHED") {
     return {
       robots: { index: false, follow: false },
       title: "Not Found, Check the URL and try again",
@@ -85,22 +95,7 @@ export default async function WaitListsPreviewPage(props) {
   const { id } = params;
   const embedTheme = searchParams?.theme === "dark" ? "dark" : "light";
   const compact = searchParams?.compact === "1";
-  const structured = await prisma.waitList.findUnique({
-    where: { id },
-    select: {
-      id: true,
-      workspaceId: true,
-      kind: true,
-      name: true,
-      publicSlug: true,
-      status: true,
-      showReferrals: true,
-      publishedRevision: true,
-      _count: {
-        select: { signUps: { where: { canceledAt: null, submissionStatus: { not: "PARTIAL" } } } },
-      },
-    },
-  });
+  const structured = await getWaitList(id);
   if (structured?.status === "PAUSED")
     return (
       <main className="grid min-h-screen place-items-center bg-product-bg-page px-6 py-12 text-center font-product-sans text-product-text-primary xl:py-30">
