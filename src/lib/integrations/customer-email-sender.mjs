@@ -321,13 +321,20 @@ export async function sendCustomerEmail(db, provider, message) {
 }
 
 export function createWorkspaceEmailSender({ db }) {
-  return async (message) =>
-    sendCustomerEmail(
-      db,
-      await resolveEmailSender(db, {
+  const resolvedSenders = new Map();
+  return async (message) => {
+    const key = JSON.stringify([message.workspaceId ?? null, message.waitListId ?? null]);
+    let sender = resolvedSenders.get(key);
+    if (!sender) {
+      sender = resolveEmailSender(db, {
         workspaceId: message.workspaceId,
         waitListId: message.waitListId,
-      }),
-      message,
-    );
+      }).catch((error) => {
+        resolvedSenders.delete(key);
+        throw error;
+      });
+      resolvedSenders.set(key, sender);
+    }
+    return sendCustomerEmail(db, await sender, message);
+  };
 }
