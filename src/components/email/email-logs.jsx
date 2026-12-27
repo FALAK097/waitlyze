@@ -37,14 +37,14 @@ function runHref(waitListId, run) {
     : `${root}/automations?recipe=${run.targetId}`;
 }
 
-export function EmailLogs({ waitListId, runs }) {
+export function EmailLogs({ waitListId, runs, canSendEmail = true }) {
   return (
     <section className={logsPane} aria-label="Email runs">
       {runs.length ? (
         <ul className={logsRuns}>
-          {runs.map((run) => (
-            <li key={run.id} className="m-0 p-0">
-              <Link prefetch={false} href={runHref(waitListId, run)} className={logsRun}>
+          {runs.map((run) => {
+            const content = (
+              <>
                 <div className={logsRunWho}>
                   <strong className={logsRunTitle}>{run.title}</strong>
                   <span className={logsRunDetail}>
@@ -63,6 +63,12 @@ export function EmailLogs({ waitListId, runs }) {
                         <span className="text-product-danger-text">
                           {countFormatter.format(run.delivery.failed)} failed
                         </span>
+                      ) : null}
+                      {run.delivery.skipped > 0 ? (
+                        <span>{countFormatter.format(run.delivery.skipped)} skipped</span>
+                      ) : null}
+                      {run.delivery.canceled > 0 ? (
+                        <span>{countFormatter.format(run.delivery.canceled)} canceled</span>
                       ) : null}
                       {run.delivery.inProgress > 0 ? (
                         <span>{countFormatter.format(run.delivery.inProgress)} in progress</span>
@@ -83,10 +89,23 @@ export function EmailLogs({ waitListId, runs }) {
                     {formatProductDate(run.at)}
                   </time>
                 </div>
-                <HugeiconsIcon icon={ArrowRight01Icon} aria-hidden="true" className={logsRunGo} />
-              </Link>
-            </li>
-          ))}
+                {canSendEmail ? (
+                  <HugeiconsIcon icon={ArrowRight01Icon} aria-hidden="true" className={logsRunGo} />
+                ) : null}
+              </>
+            );
+            return (
+              <li key={run.id} className="m-0 p-0">
+                {canSendEmail ? (
+                  <Link prefetch={false} href={runHref(waitListId, run)} className={logsRun}>
+                    {content}
+                  </Link>
+                ) : (
+                  <div className={logsRun}>{content}</div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className={logsEmpty}>

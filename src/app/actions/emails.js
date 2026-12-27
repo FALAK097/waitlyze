@@ -787,7 +787,7 @@ export async function cancelBroadcast({ waitListId, broadcastId }) {
 }
 
 export async function listEmailRuns(waitListId) {
-  const { campaign } = await requireCampaignFeature(waitListId, "sendEmail", "emailMarketing");
+  const { campaign } = await requireCampaignFeature(waitListId, "viewCampaign", "emailMarketing");
   const [runs, broadcasts] = await Promise.all([
     prisma.automationRun.findMany({
       where: { waitListId: campaign.id },
@@ -826,12 +826,15 @@ export async function listEmailRuns(waitListId) {
     const counts = deliveryByBroadcast.get(stat.broadcastId) || {
       delivered: 0,
       failed: 0,
+      skipped: 0,
+      canceled: 0,
       total: 0,
     };
     counts.total += stat._count._all;
     if (stat.status === "DELIVERED") counts.delivered += stat._count._all;
-    else if (["FAILED", "SKIPPED", "CANCELED"].includes(stat.status))
-      counts.failed += stat._count._all;
+    else if (stat.status === "FAILED") counts.failed += stat._count._all;
+    else if (stat.status === "SKIPPED") counts.skipped += stat._count._all;
+    else if (stat.status === "CANCELED") counts.canceled += stat._count._all;
     deliveryByBroadcast.set(stat.broadcastId, counts);
   }
   const maskEmail = (email) => email.replace(/^([^@])[^@]*(@.+)$/, "$1•••$2");
@@ -863,6 +866,10 @@ export async function listEmailRuns(waitListId) {
       const total = counts?.total || 0;
       const delivered = counts?.delivered || 0;
       const failed = counts?.failed || 0;
+      const skipped = counts?.skipped || 0;
+      const canceled = counts?.canceled || 0;
+      const inProgress = Math.max(total - delivered - failed - skipped - canceled, 0);
+      const attempted = total - skipped - canceled;
       return {
         id: `bc-${broadcast.id}`,
         targetId: broadcast.id,
@@ -878,8 +885,11 @@ export async function listEmailRuns(waitListId) {
                 total,
                 delivered,
                 failed,
-                inProgress: Math.max(total - delivered - failed, 0),
-                deliveredRate: Math.round((delivered / total) * 1000) / 10,
+                skipped,
+                canceled,
+                inProgress,
+                deliveredRate:
+                  attempted > 0 ? Math.round((delivered / attempted) * 1000) / 10 : null,
               }
             : null,
         at: (broadcast.sentAt || broadcast.updatedAt).toISOString(),

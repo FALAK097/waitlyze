@@ -245,6 +245,7 @@ export async function getWaitlistAnalytics(
     timeZone = "UTC",
     now = new Date(),
     skipWaitlistFormInsights = false,
+    includeEmails = false,
   },
 ) {
   if (typeof waitListId !== "string" || !waitListId)
@@ -296,6 +297,7 @@ export async function getWaitlistAnalytics(
     pointsPeriodRows,
     impressionBreakdownRows,
     signupBreakdownRows,
+    broadcasts,
     topReferrerRows,
     shareCount,
     linkVisitCount,
@@ -441,6 +443,14 @@ export async function getWaitlistAnalytics(
       GROUP BY signup."utmMedium", signup."utmSource", signup."utmCampaign", signup."referrer",
                signup."country", signup."city", signup."deviceType", signup."device"
     `,
+    includeEmails
+      ? db.marketingBroadcast.findMany({
+          where: { waitListId, status: "SENT", sentAt: inRange },
+          select: { id: true, name: true, sentAt: true },
+          orderBy: { sentAt: "desc" },
+          take: 5,
+        })
+      : Promise.resolve([]),
     db.$queryRaw`
       SELECT referral."referredById" AS id,
              referrer."email" AS email,
@@ -584,6 +594,15 @@ export async function getWaitlistAnalytics(
     verified_signups: bucket.verified_signups,
     converted_visitors: bucket.converted_visitors,
   }));
+
+  const emailStats =
+    includeEmails && broadcasts.length
+      ? await db.broadcastRecipient.groupBy({
+          by: ["broadcastId", "status"],
+          _count: { _all: true },
+          where: { broadcastId: { in: broadcasts.map((broadcast) => broadcast.id) } },
+        })
+      : [];
 
   const channelGroups = toGroupRows(impressionSourceRows);
   const campaignGroups = channelGroups;
@@ -780,6 +799,29 @@ export async function getWaitlistAnalytics(
         8,
       ),
     },
+    ...(includeEmails
+      ? {
+          emails: broadcasts.map((broadcast) => {
+            const counts = { delivered: 0, failed: 0, total: 0 };
+            for (const stat of emailStats) {
+              if (stat.broadcastId !== broadcast.id) continue;
+              counts.total += stat._count._all;
+              if (stat.status === "DELIVERED") counts.delivered = stat._count._all;
+              else if (["FAILED", "SKIPPED", "CANCELED"].includes(stat.status))
+                counts.failed += stat._count._all;
+            }
+            return {
+              id: broadcast.id,
+              name: broadcast.name,
+              sentAt: broadcast.sentAt?.toISOString() ?? null,
+              delivered: counts.delivered,
+              failed: counts.failed,
+              total: counts.total,
+              deliveredRate: ratio(counts.delivered, counts.total),
+            };
+          }),
+        }
+      : {}),
     series: rows.map((row) => ({
       date: row.date,
       visitors: number(row.visitors),

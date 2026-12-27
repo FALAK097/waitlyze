@@ -32,6 +32,7 @@ export async function GET(request, { params }) {
         days,
         endDate,
         timeZone,
+        includeEmails: true,
       }),
       prisma.signUp.count({ where: { waitListId: check.waitlist.id } }),
       prisma.signUp.count({ where: { waitListId: check.waitlist.id, verifiedAt: { not: null } } }),

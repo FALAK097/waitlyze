@@ -753,7 +753,13 @@ export function registerWaitlistMcpTools(server, authContext) {
           { id: true, workspaceId: true },
         );
         const [analytics, totalSignups, verifiedSignups] = await Promise.all([
-          getWaitlistAnalytics(prisma, { waitListId: waitlist.id, days, endDate, timeZone }),
+          getWaitlistAnalytics(prisma, {
+            waitListId: waitlist.id,
+            days,
+            endDate,
+            timeZone,
+            includeEmails: true,
+          }),
           prisma.signUp.count({ where: { waitListId: waitlist.id } }),
           prisma.signUp.count({ where: { waitListId: waitlist.id, verifiedAt: { not: null } } }),
         ]);
