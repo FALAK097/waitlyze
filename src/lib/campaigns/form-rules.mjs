@@ -24,6 +24,7 @@ import {
   ruleConditions,
   usesScoreSource,
 } from "./logic-review.mjs";
+import { findPublishedSnapshot } from "./published-snapshot.mjs";
 
 const MAX_CUSTOM_FIELDS = 60;
 const MAX_CUSTOM_VALUE = 10000;
@@ -1092,22 +1093,11 @@ export function interpolateRedirectUrl(form, contextMap = {}) {
 }
 
 export async function getPublishedFormConfig(db, waitListId) {
-  const row = await db.waitList.findUnique({
-    where: { id: waitListId, status: "PUBLISHED" },
-    select: { publishedRevision: true },
-  });
+  const row = await findPublishedSnapshot(db, waitListId);
   if (!row) return null;
   if (!row.publishedRevision) throw new Error("Published waitlist has no publication revision.");
 
-  const publication = await db.waitListPublicationRevision.findUnique({
-    where: {
-      waitListId_revision: { waitListId, revision: row.publishedRevision },
-    },
-    select: { snapshot: true },
-  });
-  const parsed = templateSnapshotSchema.safeParse(
-    sanitizeLegacySnapshotForRead(publication?.snapshot),
-  );
+  const parsed = templateSnapshotSchema.safeParse(sanitizeLegacySnapshotForRead(row.snapshot));
   if (!parsed.success) throw new Error("Published waitlist has an invalid publication snapshot.");
   return { ...parsed.data.form, publicationRevision: row.publishedRevision };
 }

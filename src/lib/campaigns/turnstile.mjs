@@ -3,6 +3,7 @@ import { env } from "@/lib/env.mjs";
 import { publicClientIdentity } from "@/lib/security/public-rate-limit.mjs";
 
 import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "../templates/catalog.mjs";
+import { findPublishedSnapshot } from "./published-snapshot.mjs";
 
 const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const MAX_TOKEN_LENGTH = 2048;
@@ -20,21 +21,9 @@ export function isTurnstileConfigured() {
 
 /** Reads the active published setting. Invalid snapshots fail closed. */
 export async function campaignRequiresTurnstile(db, waitListId) {
-  const waitList = await db.waitList.findUnique({
-    where: { id: waitListId },
-    select: { status: true, publishedRevision: true },
-  });
-  if (waitList?.status !== "PUBLISHED" || waitList.publishedRevision == null) return false;
-
-  const publication = await db.waitListPublicationRevision.findUnique({
-    where: {
-      waitListId_revision: { waitListId, revision: waitList.publishedRevision },
-    },
-    select: { snapshot: true },
-  });
-  const parsed = templateSnapshotSchema.safeParse(
-    sanitizeLegacySnapshotForRead(publication?.snapshot),
-  );
+  const waitList = await findPublishedSnapshot(db, waitListId);
+  if (!waitList || waitList.publishedRevision == null) return false;
+  const parsed = templateSnapshotSchema.safeParse(sanitizeLegacySnapshotForRead(waitList.snapshot));
   return !parsed.success || parsed.data.form.requireTurnstile;
 }
 
