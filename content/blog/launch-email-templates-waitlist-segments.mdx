@@ -1,0 +1,222 @@
+---
+title: "Launch Email Templates for Each Waitlist Segment"
+description: "Copy launch email templates for beta invites, wave access, still-waiting segments, clicked-but-inactive signups, delay notices and final reminders."
+date: 2026-12-30T09:00:00Z
+author: Waitlyze Team
+tags:
+  - Email
+  - Launch
+tldr: "Segment launch emails by the next action: beta invite, queue wave, clicked-inactive, still-waiting, delay notice, final reminder, and public launch. Each email should have one job, one primary link, and respect verification, marketing consent, and suppression rules."
+faqs:
+  - question: "How many emails should I send on launch day?"
+    answer: "Send one main launch invitation per eligible segment, then follow up only with people who did not act and only if your sequence has a clear reason. Avoid sending the same message twice in one day. Segmenting beta invitees, access waves, inactive clickers, and still-waiting subscribers prevents irrelevant mail."
+  - question: "What should a beta invite email include?"
+    answer: "State that a seat is ready, what to do first, how long the invitation lasts, and where to get help. Link directly to activation rather than a generic homepage. Remind invitees that early feedback shapes the launch, and keep marketing consent rules separate from the transactional invite."
+  - question: "How do I email people who are still waiting?"
+    answer: "Tell them where they stand, when the next wave opens, and what they can do meanwhile. Keep it brief and honest. If the schedule slips, send a delay notice immediately with a new date and a way to check status, rather than letting the promised day pass in silence."
+  - question: "Can I combine launch emails into one broadcast?"
+    answer: "Only if the action is identical for every recipient. A beta invite, a queue update, and an inactive-user nudge ask for different actions and belong in separate sends. If your tool supports segments or tags, filter first and confirm the audience count before sending."
+---
+
+**Launch emails work best when you segment by the action each subscriber needs to take.** A beta invite, an access wave, an inactive clicker, and a still-waiting subscriber need different messages. Sending one generic "we launched" blast wastes these differences and trains people to ignore you.
+
+Below are seven launch and access email templates with subject lines, send timing, and copy blocks, plus the consent rules that keep them compliant. They complement the [10 lifecycle waitlist emails](/blog/waitlist-email-templates), which cover welcome and pre-launch updates.
+
+<ImageZoom src="/blog/launch-email-templates-waitlist-segments/infographic.svg" width={1200} height={675} alt="Segment matrix matching beta invite, queue wave, clicked-inactive, still-waiting, delay notice, and final reminder emails to their job, action, and send timing" />
+
+## Segment first, then write
+
+Before opening your email tool, define segments by behavior and status:
+
+| Segment | Definition | Goal |
+| --- | --- | --- |
+| Beta invite | Verified, opted in, selected for a cohort | Activate the product |
+| Queue wave | Verified, opted in, next in line | Open access and start |
+| Clicked, inactive | Clicked the invite or launch link, did not finish setup | Remove a blocker |
+| Still waiting | Verified and not yet invited | Reassure and set expectations |
+| Delay notice | Everyone expecting a launch date you moved | Protect trust |
+| Final reminder | Invited but has not claimed access | Close the loop |
+
+In Waitlyze, tags and signup status filters help build these groups. Go to [Broadcasts docs](/docs/broadcasts) for audience previews and [Automations docs](/docs/automations) for trigger-based follow-ups. Required rules first: subscriber email needs both a verified address and explicit marketing opt-in, while invite and transactional messages follow their own consent basis. Every marketing email needs a clear unsubscribe path and suppression checks.
+
+## 1. Beta invite: make the first step obvious
+
+**When:** the day a beta seat is ready.
+
+**Subject ideas:**
+- "You're in. Your [Product] beta seat is ready"
+- "Your [Product] invite: start here"
+
+**Copy block:**
+
+> Hi [First name],
+>
+> You're in the first [Product] beta group. Your seat is ready for 7 days.
+>
+> Start with one task: [specific first step]. It takes about 5 minutes, and it's the fastest way to see whether [Product] fits how you work.
+>
+> [Activate your seat]
+>
+> If you get stuck, reply to this email. We read every response and use it to decide what to fix before the wider launch.
+>
+> The [Product] team
+
+**Rules:** include the activation link and the expiry. Do not bury the button under feature lists. This is a transactional invite, so keep it separate from a marketing newsletter unless the subscriber explicitly opted in.
+
+## 2. Queue wave: open access for the next batch
+
+**When:** capacity opens for a specific group.
+
+**Subject ideas:**
+- "Access is open: your [Product] invite"
+- "[Product] is ready for you"
+
+**Copy block:**
+
+> Hi [First name],
+>
+> Your wait is over. We've opened the next [Product] cohort, and your account is ready.
+>
+> Here's how to get started:
+> 1. [Create your account]
+> 2. [Finish one meaningful setup step]
+> 3. [Optional: book a short onboarding call]
+>
+> Access stays open for [product-specific reason], so start with step one today.
+>
+> [Open your account]
+
+**Rules:** tell people what access means. If it expires, say so explicitly. Avoid fake countdown timers; use real cohort dates or real seat limits.
+
+## 3. Clicked, inactive: remove the friction
+
+**When:** 24 to 72 hours after an invite click with no setup completion.
+
+**Subject ideas:**
+- "Need a hand finishing your [Product] setup?"
+- "You're one step away from [outcome]"
+
+**Copy block:**
+
+> Hi [First name],
+>
+> You clicked your invite, but it looks like you didn't finish setup. Was something unclear?
+>
+> The most common snag is [specific obstacle], and it's easy to fix:
+>
+> - [Fix 1 in one sentence]
+> - [Fix 2 in one sentence]
+>
+> Or reply to this email and tell us where you got stuck. We can help you finish.
+>
+> [Pick up where you left off]
+
+**Rules:** send once. If behavior tracking is unavailable, use click tracking as a rough signal and do not imply you can see their screen. Never email this segment more than twice without a response.
+
+## 4. Still waiting: reset expectations honestly
+
+**When:** after a batch is filled and people remain eligible.
+
+**Subject ideas:**
+- "Your place in line for [Product]"
+- "An update on your [Product] access"
+
+**Copy block:**
+
+> Hi [First name],
+>
+> We opened access to [n] people today, and you're still on the list for the next batch.
+>
+> Where things stand: [one honest progress sentence, such as a launch date or what the team is finishing].
+>
+> Next wave: [date or "two weeks from now".]
+>
+> If you're curious, here's what the first group is already doing: [link to a short update or demo].
+>
+> You can check your position and referral link any time: [status link].
+
+**Rules:** do not promise a date you cannot keep. If sharing is enabled, remind people their status page exists, but do not preach. Respect [double opt-in](/features/double-opt-in) status and do not send this to anyone who only confirmed an address without marketing consent.
+
+## 5. Delay notice: send it before the promised date
+
+**When:** the moment a launch or access date moves.
+
+**Subject ideas:**
+- "[Product] access is moving to [new date]"
+- "An honest update about your [Product] invite"
+
+**Copy block:**
+
+> Hi [First name],
+>
+> We said your [Product] access would open on [old date], and that's not going to happen. We're moving it to [new date].
+>
+> Why: [one or two plain sentences, without engineering jargon or excuses].
+>
+> What changes for you: [how their place, referral credit, or reward is protected].
+>
+> We'd rather tell you now than let you wait on a deadline we can't hit. You can check the current status here: [status page or link].
+>
+> If you have questions, reply to this email.
+
+**Rules:** send before the old date passes, not after complaints arrive. Protect people's queue positions and referral credit so they do not feel punished by a delay.
+
+## 6. Final reminder: close the loop
+
+**When:** two days before an invite expires or the cohort closes.
+
+**Subject ideas:**
+- "Last call: your [Product] invite closes [date]"
+- "Your seat is still open until [day]"
+
+**Copy block:**
+
+> Hi [First name],
+>
+> Your [Product] invite is still open until [day], [time] in [timezone].
+>
+> If you'd like to try it, start here: [activation link].
+>
+> If it's no longer a fit, that's completely fine. [Update your preferences] or [unsubscribe]. You won't receive more reminders about this cohort.
+
+**Rules:** include a real expiry and an unsubscribe link. Do not send this to someone who already activated. If they already opted out, suppression must win.
+
+## 7. Launch day (optional): one clear invitation for everyone else
+
+**When:** launch day, for eligible subscribers who are not in a special segment.
+
+**Subject ideas:**
+- "[Product] is live"
+- "Your wait is over: [Product] launches today"
+
+**Copy block:**
+
+> Hi [First name],
+>
+> [Product] is live. You're part of the first audience to use it.
+>
+> What it does: [one sentence with the outcome].
+> What to do first: [one specific step].
+>
+> [Get started]
+>
+> If you'd rather not receive launch emails, [unsubscribe]. If you're staying, reply and tell us what you'd like us to build next.
+
+**Rules:** exclude beta invitees, already activated users, unsubscribed addresses, bounced addresses, and anyone awaiting confirmation. Use tags or segments rather than manual spreadsheet lists.
+
+<ProductCallout
+  title="Send segmented launch emails with your own sender"
+  description="Waitlyze templates, broadcasts, and automations help you email confirmed, opted-in subscribers from your verified domain."
+  href="/docs/email"
+  cta="See email tools"
+/>
+
+## Pre-send QA for every launch email
+
+- Confirm the recipient group excludes anyone who has already acted.
+- Send a test to at least Gmail, Outlook, and Apple Mail.
+- Check that the unsubscribe link works and that my suppression list is applied.
+- Verify the button link carries the correct referral code or campaign parameter when needed.
+- Make sure one email has one job and one primary button.
+
+For the wider launch checklist, including landing page tests and wave timing, pair these templates with the [waitlist launch day playbook](/blog/waitlist-launch-day-playbook). If you are troubleshooting sender setup, start with the [Resend setup guide](/docs/resend).

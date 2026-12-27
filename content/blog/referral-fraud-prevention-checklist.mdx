@@ -1,0 +1,110 @@
+---
+title: "Referral Fraud Prevention Checklist for Waitlists"
+description: "Use this 12-point referral fraud prevention checklist to catch self-referrals, disposable emails, velocity spikes and reward farming before payout."
+date: 2026-12-28T09:00:00Z
+author: Waitlyze Team
+tags:
+  - Referrals
+  - Growth
+tldr: "Prevent referral fraud by counting credit only after both sides verify, blocking self-referrals and duplicate addresses, rate-limiting IP and device bursts, holding rewards for a review window, and logging every reversal. Automate deterministic checks and keep edge cases reviewable."
+faqs:
+  - question: "What counts as referral fraud on a waitlist?"
+    answer: "Referral fraud is any attempt to earn referral credit or rewards without a real, eligible new subscriber. Common forms include self-referrals through alias addresses, disposable inboxes, scripted signup bursts, reciprocal referral rings, and farming points before a referred person completes the qualifying action."
+  - question: "How do I stop someone from referring themselves with a plus alias?"
+    answer: "Normalize every address before comparing it with the referrer. Lowercase the address, strip dots for Gmail, and remove everything after a plus sign. Waitlyze also blocks self-referrals where the same normalized address invites itself, and requires both sides to verify before credit counts."
+  - question: "Should I ban disposable email domains outright?"
+    answer: "Rarely as a blanket ban. Many real testers use privacy tools, and a hard block creates false positives. Flag high-risk domains for review, combine that signal with velocity and graph checks, and let an owner approve or reject the referral rather than silently deleting real signups."
+  - question: "When should a referral reward be paid?"
+    answer: "Pay after the qualifying action and a short hold window. The qualifying action might be a verified signup, a beta login, attending a session, or finishing onboarding. Holding rewards for 7 to 14 days gives your team time to catch duplicates and chargebacks before physical or paid rewards leave the building."
+---
+
+**Referral fraud prevention starts with proof, not suspicion.** A referral should count only when the inviter is verified, the invited person is a real new subscriber, and the promised action actually happens. Most abusive claims slip through because a program pays on an unverified click or email instead of a confirmed signup.
+
+This 12-point checklist walks through the failure points in a waitlist referral program and the controls that close them. Use it before you announce rewards, then revisit it whenever you raise a reward or expand a launch to a new country.
+
+<ImageZoom src="/blog/referral-fraud-prevention-checklist/infographic.svg" width={1200} height={675} alt="Eight referral trust controls: verify both sides, block self-referral, rate-limit bursts, screen disposable domains, use Turnstile selectively, hold rewards, review unusual graphs and keep an audit trail" />
+
+## What referral fraud looks like on a waitlist
+
+Most referral abuse falls into five patterns:
+
+- **Self-referral and aliases.** One person signs up with their own email and again with a plus-addressed or dotted variant to earn credit.
+- **Disposable and temporary inboxes.** Related signups arrive through throwaway domains so the real person never intends to use the product.
+- **Scripted bursts.** Automated submissions hit a signup endpoint or embed from a small number of IPs or devices.
+- **Referral rings.** A group trades links in a private chat and each person signs up once through every other person's link.
+- **Reward farming before value.** People refer friends who only care about the prize, then both accounts go inactive before the beta or launch action.
+
+Knowing which pattern you face tells you what signal to check. Trying to catch all five with one rule usually catches legitimate users too.
+
+## The 12-point referral fraud prevention checklist
+
+### Identity: know who is on both sides
+
+1. **Verify both the inviter and the invited address.** Do not award credit when either address is unconfirmed. In Waitlyze, credit counts only when both sides verify and the referral is eligible.
+2. **Normalize addresses before comparing.** Lowercase the address, remove Gmail dots, and strip everything after the plus sign. Block self-referrals where the inviter and invitee resolve to the same person. Waitlyze already blocks same-address self-referrals and duplicate signups.
+3. **Use one account per verified email.** A second signup for an existing address should not create a fresh referral identity, even if the capitalization differs.
+4. **Require confirmation before any points or queue jump appear as final.** Showing a pending state while the invitee has not verified is fair. Showing a completed reward before verification invites abuse.
+
+### Velocity: slow down automation
+
+5. **Cap signups per IP per hour.** Waitlyze applies IP-velocity limits on the public signup path and can return a rate-limit response when a network crosses the cap. Set a stricter mode during a high-value reward push if your traffic is mostly organic.
+6. **Cap submissions per device fingerprint per hour.** A device fingerprint built from stable request fields catches bots that rotate IPs. Suspicious requests can receive a normal response without persisting a signup, which avoids teaching the attacker which rule fired.
+7. **Enable Cloudflare Turnstile where the reward is valuable.** Bot challenges add friction, so apply them to campaigns with cash, hardware, or scarce access on the line rather than every simple waitlist.
+
+### Signals: screen risky addresses
+
+8. **Flag high-risk disposable domains instead of banning the internet.** Many real testers use privacy relays. Route flagged domains to review and weigh them alongside velocity, device, and graph evidence.
+9. **Watch reward spikes after announcements.** A sudden 5x jump in referrals from one inviter or one subnet is a prompt to inspect, not automatic guilt. Check whether the invites came from one device family, one location, or one burst window.
+
+### Payout discipline: make the reward wait for proof
+
+10. **Define the qualifying action in writing.** A verified signup is the minimum for many waitlists. For cash bounties or product rewards, tie payout to a stronger action like attending a beta session, completing onboarding, or making a first purchase.
+11. **Hold rewards for a review window.** A 7 to 14 day hold gives your team time to reverse points for duplicates, refunds, or chargebacks. On Waitlyze, rewards are tracked in the referral ledger; your team fulfills them, so the hold and payout rules stay under your control.
+12. **Keep an audit trail of points, reversals, reasons, and reviewer decisions.** When someone appeals, you need to show what happened. Waitlyze's Referral review view shows inviter, invitee, reason, and resolution for recent non-clear referrals, and `referral.completed` fires only when credit is actually earned.
+
+## What to automate vs. what to review manually
+
+| Signal | First response | Do not do |
+| --- | --- | --- |
+| Same normalized address between inviter and invitee | Block credit automatically | Delete the subscriber account |
+| More than a set rate from one IP or device per hour | Rate-limit or silently ignore | Announce the exact threshold publicly |
+| High-risk disposable domain | Flag for review, require verification | Ban every privacy-forwarding domain |
+| Rapid referral graph from a few accounts | Hold reward, inspect links | Publicly accuse the inviter |
+| Chargeback or refund after reward | Reverse points with a note | Remove unrelated earned referrals |
+
+Automate the deterministic checks and keep judgment calls reviewable. An owner or admin can approve or reject flagged items in the review queue, and a short note explains the decision to the next reviewer.
+
+## A worked review example
+
+Suppose a launch offers a free year to anyone with 25 verified referrals. At the 24-hour mark, one account has 26 referrals:
+
+- Twenty-one invitees used three email domains, two of which are disposable.
+- Eighteen signups came from one device fingerprint across four IP addresses.
+- None of the invitees have opened the beta invitation.
+
+That cluster justifies a hold. You do not need to ban the inviter immediately. Place the reward on hold, inspect the referred accounts, and ask the inviter for the context if your policy allows. Meanwhile, the other 400 genuine subscribers keep earning credit normally.
+
+## How to test your controls before launch
+
+Run these scenarios in a staging or low-value test campaign with addresses you control:
+
+1. Invite your own address. Expect no credit.
+2. Invite a plus-address alias of yourself. Expect a block or review flag.
+3. Submit more than your hourly IP cap. Expect throttling and a clear retry window.
+4. Verify one side only. Expect pending status, not a spendable reward.
+5. Have an admin approve a flagged referral. Expect the review state to clear and a `referral.completed` webhook when the record becomes eligible.
+
+If your program uses double opt-in, read the [double opt-in feature overview](/features/double-opt-in) and the [referral setup docs](/docs/referrals). For reward design that does not invite farming, use the [referral reward tiers guide](/blog/referral-reward-tiers-guide) and [milestone referral programs guide](/blog/milestone-referral-program-guide). To check the unit economics of a bounty before you launch it, run the numbers in the [referral reward calculator](/tools/referral-reward-calculator).
+
+<ProductCallout
+  title="Track referrals with reviewable, verified credit"
+  description="Waitlyze includes double opt-in, self-referral blocking, Turnstile, velocity limits, and a referral review queue on every plan, including Free."
+  href="/features/referral-waitlists"
+  cta="Explore referral waitlists"
+/>
+
+## Balance fraud control with real advocates
+
+The best referral program is strict on proof and generous in communication. Tell subscribers what counts, show a pending state until verification, and give people a way to appeal a held reward. Review holds within a day or two, and never punish a whole network because one device looked unusual.
+
+That combination protects your budget without punishing the advocates who are actually bringing you customers.
