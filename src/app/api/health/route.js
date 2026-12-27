@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { toSqliteIso } from "@/lib/db/sqlite-helpers.mjs";
 import prisma from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -15,22 +16,25 @@ export async function GET(request) {
     );
   }
   try {
-    // Lightweight keep-alive query that exercises the database connection
-    await prisma.$queryRaw`SELECT 1`;
     if (component === "outbox") {
       // A 15-minute dispatcher gets two full cycles before reporting a backlog.
-      const cutoff = new Date(Date.now() - 45 * 60 * 1000);
-      const stale = {
-        OR: [
-          { status: "PENDING", availableAt: { lt: cutoff } },
-          { status: "PROCESSING", lockedAt: { lt: cutoff } },
-        ],
-      };
-      const [email, webhooks] = await Promise.all([
-        prisma.outboxEvent.findFirst({ where: stale, select: { id: true } }),
-        prisma.webhookDelivery.findFirst({ where: stale, select: { id: true } }),
-      ]);
-      const healthy = !email && !webhooks;
+      const cutoffIso = toSqliteIso(new Date(Date.now() - 45 * 60 * 1000));
+      // One query exercises the connection and checks both queues for stale rows.
+      const rows = await prisma.$queryRaw`
+        SELECT
+          EXISTS(
+            SELECT 1 FROM "outbox_events"
+            WHERE ("status" = 'PENDING' AND julianday("availableAt") < julianday(${cutoffIso}))
+               OR ("status" = 'PROCESSING' AND julianday("lockedAt") < julianday(${cutoffIso}))
+          ) AS "email",
+          EXISTS(
+            SELECT 1 FROM "webhook_deliveries"
+            WHERE ("status" = 'PENDING' AND julianday("availableAt") < julianday(${cutoffIso}))
+               OR ("status" = 'PROCESSING' AND julianday("lockedAt") < julianday(${cutoffIso}))
+          ) AS "webhooks"
+      `;
+      const row = rows?.[0] || {};
+      const healthy = Number(row.email) === 0 && Number(row.webhooks) === 0;
       return NextResponse.json(
         { status: healthy ? "ok" : "degraded", component, timestamp: new Date().toISOString() },
         {
@@ -39,6 +43,8 @@ export async function GET(request) {
         },
       );
     }
+    // Lightweight keep-alive query that exercises the database connection
+    await prisma.$queryRaw`SELECT 1`;
     return NextResponse.json(
       {
         status: "ok",
