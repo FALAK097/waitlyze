@@ -1,0 +1,131 @@
+---
+title: "How to Migrate Google Forms to a Waitlist"
+description: "Move questions from Google Forms into a waitlist without retyping them, then add verified emails, referrals, automation and response insights."
+date: 2027-01-23T09:00:00Z
+author: Waitlyze Team
+tags:
+  - Waitlist basics
+  - Growth
+tldr: "You can import supported questions from a Google Forms editor link into a Waitlyze draft without retyping them. Old responses, media, add-ons, and some source-specific logic stay behind. After import, review question types, rebuild branching, and add verification, referrals, and analytics."
+faqs:
+  - question: "Can I import questions from Google Forms into Waitlyze?"
+    answer: "Yes. Waitlyze can import supported questions from a Google Forms editor link when an owner or admin connects Google Forms in Settings → Integrations. The preview shows supported question types before you create a private draft."
+  - question: "What happens to my existing Google Forms responses?"
+    answer: "Existing responses stay in Google Forms or Google Sheets. Importing copies questions into a new Waitlyze form draft and does not move historical answers, media, add-ons, or Google account credentials. Export or sync old responses separately if you need them."
+  - question: "Why does my Google Forms link fail to import?"
+    answer: "Google Forms public links containing /d/e/ and shortened forms.gle links are not the editor ID. Open the form as its owner, copy the editor URL containing /forms/d/FORM_ID/edit, and check that you selected the connected Google account that owns the form."
+  - question: "What can I add after importing to Waitlyze?"
+    answer: "After the draft imports, you can review question types, rebuild any conditional logic, switch layouts, enable email confirmation, turn on referral sharing, connect a verified email sender, and use analytics. Some source-specific features still need manual review."
+---
+
+**You can migrate questions from Google Forms to a waitlist without retyping them.** Waitlyze can import supported questions from a Google Forms editor link into a private draft, then you add the launch features Google Forms does not provide: email verification, referral links, queue positions, launch emails, and signup analytics.
+
+This guide shows what moves, what stays behind, and a step-by-step migration checklist.
+
+<ImageZoom src="/blog/migrate-google-forms-to-waitlist/infographic.svg" width={1200} height={675} alt="Google Forms migration steps: export, import, review, and enhance" />
+
+## Why move a waitlist from Google Forms?
+
+Google Forms is free and familiar, so many founders start there. As a pre-launch list grows, common limits appear:
+
+- No native double opt-in or verified referral credit.
+- No queue position or personal referral link.
+- Limited branded page design and embed modes.
+- Responses live in a spreadsheet, with no launch-specific analytics.
+- No built-in launch email tools tied to confirmed subscribers.
+
+If you only need a short internal questionnaire, Google Forms is excellent. If you are running a public waitlist with referrals or launch communications, a waitlist-focused tool may save manual work. See how the tools compare on the [Google Forms comparison page](/alternatives/google-forms).
+
+## What can be imported
+
+Waitlyze's [form import docs](/docs/forms-import) list the supported sources and limits. For Google Forms:
+
+| You have | What to do |
+| --- | --- |
+| Questions in a Google Form | Connect Google Forms as an owner/admin, paste the editor link, preview, then import a private draft |
+| A form JSON definition | Paste or upload it using the source app option |
+| A definition from another tool | Convert or paste JSON, Markdown bullets, or a Waitlyze-compatible CSV |
+| Existing responses | They stay in Google Forms or Sheets; export them separately |
+
+The import limit is 60 questions and 128,000 characters. Supported question types include common text, choice, rating, and scale questions that map to Waitlyze fields. Some Google-specific types cannot be represented faithfully and are reported in the preview.
+
+## Step-by-step migration
+
+### Step 1: Get the right Google Forms link
+
+Open the form as the owner and copy the **editor link**. It contains `/forms/d/FORM_ID/edit`.
+
+Do not paste a public respondent link containing `/d/e/` or a shortened `forms.gle` link. Those do not contain the editor ID. Check the [import docs](/docs/forms-import) for supported link formats from other tools too.
+
+### Step 2: Connect Google Forms
+
+In Waitlyze, go to **Settings → Integrations** as an owner or admin and connect the Google account that owns or can read the form. If you manage several Google accounts, reconnect and choose the one that owns the form when prompted.
+
+### Step 3: Preview the import
+
+In **Projects**, choose **New project → Import**. Paste the editor link or select the source and enter the form ID, then choose **Preview questions**.
+
+The preview shows each question, its detected type, and warnings for unsupported items. Check that:
+
+- question labels match your intent;
+- required questions are still required;
+- dropdown and multiple-choice options imported;
+- ratings or scales map to a supported field type;
+- any unsupported question is simplified or recreated after import.
+
+### Step 4: Import a private draft
+
+Choose a name and an available URL slug, then select **Import draft**. This creates a new project and uses a form slot. It does not modify any existing project or delete your Google Form.
+
+### Step 5: Review the draft for launch
+
+The import copies questions, not every Google Forms feature. Review the draft in Builder:
+
+1. **Rebuild conditional logic.** Google Forms branching is not copied automatically. Recreate show/hide paths with Waitlyze conditional rules. See [conditional logic docs](/features/conditional-logic) and [form logic docs](/docs/form-logic).
+2. **Choose a layout.** Switch between conversational, multi-step, classic, or landing layouts without rebuilding questions. For a waitlist, a short conversational or single-page layout is usually easiest.
+3. **Turn on email confirmation.** Waitlists enable double opt-in by default. Confirmation prevents typos and fake signups and is required before referral credit counts. See [double opt-in](/features/double-opt-in).
+4. **Enable referrals if you want them.** Turn on referral sharing in waitlist settings. Waitlyze creates personal links and a referral review view. See [referrals docs](/docs/referrals).
+5. **Connect an email sender.** Subscriber email, verification, and broadcasts use a connected provider such as Resend, Postmark, SendGrid, Brevo, or Loops (transactional subscriber email). There is no platform fallback sender. Follow the [Resend setup](/docs/resend) or [email provider overview](/docs/integrations/overview).
+6. **Add a confirmation screen and test.** Publish and test the complete flow with a real address, including the verification email and confirmation page.
+
+<ProductCallout
+  title="Import your Google Form into a launch-ready draft"
+  description="Bring supported questions into Waitlyze, then add verification, referrals, and analytics on a free workspace."
+  href="/docs/forms-import"
+  cta="Read the import guide"
+/>
+
+## What does not copy from Google Forms
+
+| Item | What happens | What to do |
+| --- | --- | --- |
+| Existing responses | Stay in Google Forms/Sheets | Export them separately if you need a combined archive |
+| Branching logic | Not copied automatically | Recreate conditional rules manually |
+| Images and media in questions | Not moved reliably | Re-upload or link after import |
+| Add-ons and Apps Script | Not supported in an import | Replace with native features or integrations |
+| Google account permissions | Used for the import only | Invite your team in the new workspace if needed |
+
+Historical responses cannot be recreated from a question import. If you want to keep a record of past responses, download them from Google Forms as a CSV and store them with your files. Do not upload a responses CSV as a form definition; the import expects questions, not answers.
+
+## Migration test checklist
+
+Before you share the new waitlist:
+
+- [ ] One test signup from a fresh browser or incognito window
+- [ ] Confirmation email arrives and verification link works
+- [ ] Thank-you screen or confirmation state explains what happens next
+- [ ] Conditional question appears only when it should
+- [ ] Referral link appears on confirmation and tracks a test referral after verification
+- [ ] Mobile layout shows the form without clipping or scroll traps
+- [ ] UTM parameters are stored if you share campaign links
+- [ ] Unsubscribe link works in any marketing email
+
+## Should you delete the Google Form?
+
+Wait until the new waitlist is live and tested. Once you are confident, close the Google Form or update it to redirect visitors to the new Waitlyze page. If people already bookmarked the Google Form, keep a short note there for a week or two. Export old responses first if you want a local backup.
+
+## Bottom line
+
+A Google Forms import copies supported questions into a draft, but the launch layer comes from reviewing the draft and enabling confirmation, referrals, and email. For a quick five-field test, Google Forms is fine. For a launch where email ownership, referral fairness, and follow-up matter, import the questions and spend your time on the waitlist experience.
+
+If you are still deciding on form fields, read our [waitlist form vs survey guide](/blog/waitlist-form-vs-survey) and the [20-page waitlist field study](/blog/what-saas-waitlists-ask-before-signup).

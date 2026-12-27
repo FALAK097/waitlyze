@@ -1,0 +1,125 @@
+---
+title: "Embed a Waitlist Form in Framer, Webflow & WordPress"
+description: "Add a waitlist form to Framer, Webflow or WordPress without exposing an API key, with snippets, testing steps and common fixes."
+date: 2027-01-24T09:00:00Z
+author: Waitlyze Team
+tags:
+  - Conversion
+  - Growth
+tldr: "To embed a waitlist in Framer, Webflow, or WordPress, paste the Waitlyze HTML snippet into an Embed or Custom HTML block, choose Fit Content rather than a fixed height, publish, and test one submission with referral and UTM parameters. The snippet uses a public project ID, never an API key."
+faqs:
+  - question: "How do I embed a Waitlyze waitlist form in Framer?"
+    answer: "Publish your waitlist in Waitlyze, copy the HTML snippet from Builder → Share → Embed, add a Framer Embed component with Type set to HTML, paste the full snippet, set Width to Fill and Height to Fit Content, then publish and test on the live Framer URL."
+  - question: "Does the embed need an API key?"
+    answer: "No. The browser embed uses your public project ID, not a secret API key. Keep API keys on your server only. The script at waitlyze.com/js/embed.js reads referral codes and UTM parameters from the page URL and passes them into the form."
+  - question: "Why is my WordPress embed not showing the form?"
+    answer: "Some WordPress roles, security plugins, or hosting policies strip scripts from Custom HTML blocks. Check that the full snippet including the script tag was saved and permitted, or use a trusted custom-code or HTML-block solution approved by your site administrator."
+  - question: "Will referral codes and UTM parameters carry through the embed?"
+    answer: "Yes, when they are on the page URL. Waitlyze forwards r, utm_source, utm_medium, utm_campaign, utm_term, and utm_content into the embedded form. Verify by loading your published page with test parameters and checking the saved signup."
+---
+
+**To embed a waitlist form in Framer, Webflow, or WordPress, paste one HTML snippet that contains your public project ID and Waitlyze's embed script.** No API key or backend code is needed. The script resizes the form automatically and forwards referral codes and UTM parameters from your page URL.
+
+This guide gives you the exact snippet, platform-specific steps, and a test plan. Official references: [Framer integration](/docs/integrations/framer), [Webflow integration](/docs/integrations/webflow), [WordPress integration](/docs/integrations/wordpress), and [hosted pages and embeds](/docs/embed).
+
+<ImageZoom src="/blog/embed-waitlist-form-framer-webflow-wordpress/infographic.svg" width={1200} height={675} alt="Embed workflow: paste HTML into Framer Embed, Webflow Embed, or WordPress Custom HTML, publish, verify a test submission, then optimize UTM and referral forwarding" />
+
+## The embed snippet
+
+First publish the waitlist or form in Waitlyze, then open Builder → Share → Embed and copy your snippet. It looks like this:
+
+```html
+<div class="waitlyze-widget" data-key-id="YOUR_WAITLIST_ID">
+  <a href="https://waitlyze.com" target="_blank" rel="noopener">Waitlist powered by Waitlyze</a>
+</div>
+<script src="https://waitlyze.com/js/embed.js" defer></script>
+```
+
+`data-key-id` is your **public project ID**, not a secret. Never paste an API key into browser code. If your project has a custom domain or local development setup, check the [embed docs](/docs/embed) for environment notes.
+
+## Embed on Framer
+
+1. **Publish your waitlist in Waitlyze** and copy the full snippet, including the `<script>` tag.
+2. In Framer, open the **Insert** menu, search for **Embed**, and drag it into the stack or section where the form should appear.
+3. In the right panel, set **Type** to **HTML** and paste the whole snippet.
+4. Set **Width** to **Fill** and **Height** to **Fit Content**. Avoid fixed heights; the form may grow on validation messages or a second step.
+5. **Publish** the Framer site, then test on the public domain or `*.framer.website` URL. Framer's design canvas can restrict third-party scripts until published.
+
+**Common Framer fixes:** if the form is cut off, change fixed height or overflow hidden on a parent stack. If the embed is blank in the editor, test on the published site. If you use multiple embeds on one page, include the embed script tag inside each Framer HTML Embed component.
+
+## Embed on Webflow
+
+1. In Webflow Designer, drag a **Code Embed** element into the section where the form should appear.
+2. Paste the full snippet and click **Save & Close**.
+3. Give the parent container a clean max-width such as `560px` for a single-column form. Do not set a fixed height on the wrapper.
+4. **Publish** the site and test on the `*.webflow.io` staging domain or your custom domain. Webflow Designer preview does not execute custom scripts.
+
+**Common Webflow fixes:** if you see double scrollbars or a clipped confirmation screen, remove fixed height and `overflow: hidden` from the embed wrapper. If you place multiple widgets, one script tag per page is enough for multiple widget divs. See the [Webflow integration page](/docs/integrations/webflow).
+
+## Embed on WordPress
+
+1. Publish your form in Waitlyze and copy the snippet from Builder → Share → Embed.
+2. Edit the page in WordPress and add a **Custom HTML** block where the form should appear.
+3. Paste the full snippet, including the script tag, then publish or update the page.
+4. Open the public page and submit a test address. Confirm the record appears in the waitlist's Audience tab.
+
+**Common WordPress fixes:** some roles, security plugins, or hosting policies strip `<script>` tags from page content. If the snippet is stripped, use a trusted custom-code or HTML-block solution permitted by your site administrator. Do not grant editing access to your whole site just to paste a form; use a reusable block if possible. See the [WordPress integration page](/docs/integrations/wordpress).
+
+<ProductCallout
+  title="Copy your embed snippet from a published Waitlyze project"
+  description="Build a focused waitlist page in minutes, then embed it in Framer, Webflow, WordPress, or any site that accepts HTML."
+  href="/docs/embed"
+  cta="Read embed documentation"
+/>
+
+## Test the embed before sharing
+
+Run one live test in a fresh private or incognito window:
+
+1. Open your published page with test parameters:
+   `https://your-site.example/?r=TESTCODE&utm_source=embed-test&utm_medium=embed`
+2. Submit a test email address you control.
+3. If double opt-in is on, open the verification email and confirm the address.
+4. Check the Waitlyze project's Audience or Responses tab to verify:
+   - the signup appears with the submitted answers;
+   - `utm_source` is stored as `embed-test` and `utm_medium` as `embed`;
+   - a referral count increments only after the test address is verified, if you used a real referral code.
+
+A fresh session matters because the embed can cache an earlier attribution snapshot in the same tab. If the form is blank, see [troubleshooting](/docs/troubleshooting).
+
+## How referral codes and UTMs travel
+
+The script reads `r`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, and `utm_content` from your page's query string and passes them into the isolated form frame.
+
+- Use the same page URL in campaigns or a link shortener that preserves query parameters.
+- If a visitor arrives on `/?utm_source=partner&utm_medium=referral`, the form stores those values on the signup.
+- If you use a custom popup or floating button mode, the same forwarding applies. The [embed docs](/docs/embed) list optional attributes such as `data-mode`, `data-trigger-selector`, `data-trigger`, and `data-prefill-*`.
+
+## Pre-publish checklist
+
+- [ ] Waitlyze project is **Published** and the saved revision matches what you want live
+- [ ] Embed uses a `data-key-id` public ID, not an API key
+- [ ] Container has no fixed height clipping the form
+- [ ] Page loads over HTTPS and the script tag loads without errors
+- [ ] Test submission arrives in Waitlyze
+- [ ] Referral and UTM attribution recorded
+- [ ] Mobile layout is readable and the submit button is reachable
+- [ ] Any popup or overlay has an obvious close button
+
+## Common embed problems at a glance
+
+| Symptom | Likely cause | Fix |
+| --- | --- | --- |
+| Form blank in builder preview | Third-party scripts blocked in design preview | Publish and test on the live URL |
+| Form cut off | Fixed height or `overflow: hidden` on parent | Switch to Fit Content or auto height |
+| Multiple forms: only one loads | Missing script tag inside second embed component | Include the script tag in each component or initialize once per page |
+| Referral code not counted | Code missing in URL or invitee not verified | Confirm `?r=CODE` on landing URL and verify both emails |
+| UTMs missing | Redirect stripped query string | Check redirects and campaign setup; see [UTM tracking guide](/blog/utm-tracking-for-waitlist-campaigns) |
+
+## Choosing between hosted page and embed
+
+If you do not have a site or your site is not ready, use the hosted Waitlyze page at `/w/your-slug` (or `/f/your-slug` for forms). It is the fastest way to start and gives every visitor a single action. Embedding works best when you already have traffic and a page that needs a signup form in context. For examples of pages that convert, read [waitlist landing page examples](/blog/waitlist-landing-page-examples) and use the [embed generator tool](/tools/waitlist-embed-generator).
+
+## Bottom line
+
+One snippet works across Framer, Webflow, and WordPress as long as the script tag is allowed and the container can grow. Publish first, verify a real submission with test UTM parameters, and only then send traffic to the page.

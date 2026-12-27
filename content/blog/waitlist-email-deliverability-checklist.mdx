@@ -1,0 +1,143 @@
+---
+title: "Waitlist Email Deliverability Checklist (SPF, DKIM, DMARC)"
+description: "Use this deliverability checklist to set up SPF, DKIM and DMARC, verify your sending domain, protect consent and keep waitlist emails out of spam."
+date: 2027-01-25T09:00:00Z
+author: Waitlyze Team
+tags:
+  - Email
+  - Growth
+tldr: "Before your first launch email, authenticate your sending domain with SPF, DKIM, and DMARC, send from a recognizable branded address, collect explicit consent, test across major inboxes, warm up gradually, and suppress hard bounces and complaints. Authentication fixes trust; list quality and relevance keep it."
+faqs:
+  - question: "What DNS records do I need for waitlist email deliverability?"
+    answer: "Set up SPF, DKIM, and DMARC records for your sending domain, plus any verification records your email provider requires. SPF lists authorized senders, DKIM signs messages, and DMARC tells mailbox providers how to handle mail that fails authentication and where to send reports."
+  - question: "Should I send waitlist email from my main domain or a subdomain?"
+    answer: "A branded subdomain such as mail.example.com or updates.example.com can isolate sending reputation from your primary domain and from transactional email. Check your provider's recommendations and keep the From address recognizable to subscribers."
+  - question: "Why do waitlist emails land in spam even after setting up SPF and DKIM?"
+    answer: "Authentication is necessary but not sufficient. Delivered rate also depends on sender reputation, list quality, complaint rates, bounces, volume patterns, and message content. Send only to confirmed, opted-in subscribers, suppress bounces, and warm up gradually."
+  - question: "What does DMARC p=none mean?"
+    answer: "p=none tells receiving mail servers to take no action on messages that fail DMARC; it is for monitoring while you verify your records and collect reports. Once reports look clean, move toward quarantine or reject according to your provider's guidance and your mail volume."
+---
+
+**Waitlist email deliverability depends on three things: domain authentication, list quality, and sender reputation.** Before you send a launch invitation, confirm that SPF, DKIM, and DMARC are configured for your sending domain, that you send from a recognizable branded address, and that every recipient confirmed and opted in.
+
+This checklist walks through the setup, the DNS records, the tests, and the ongoing monitoring that keeps waitlist email out of spam.
+
+<ImageZoom src="/blog/waitlist-email-deliverability-checklist/infographic.svg" width={1200} height={675} alt="Seven deliverability checks before your first launch email: verify domain, use your own sender, test the inbox, collect consent, warm up slowly, monitor bounces, and watch replies" />
+
+## 1. Verify your sending domain
+
+Use a domain you control and add the records your provider requires. Waitlyze connects to Resend, Postmark, SendGrid, Brevo, or Loops for subscriber email. The steps below use the same principles regardless of provider; check your provider's dashboard for exact record values.
+
+| Record | Where it goes | Job | Example purpose |
+| --- | --- | --- | --- |
+| SPF | DNS TXT record on your sending domain or subdomain | Lists servers allowed to send email for you | Authorizes your email provider |
+| DKIM | DNS TXT or CNAME records provided by your provider | Adds a cryptographic signature to messages | Proves the email was authorized by your domain |
+| DMARC | DNS TXT at `_dmarc.yourdomain.com` | Tells inboxes how to handle failed authentication and sends reports | Sets policy and reporting address |
+
+Useful official references: Google's guides to [SPF](https://support.google.com/a/answer/33786), [DKIM](https://support.google.com/a/answer/174124), and [DMARC](https://support.google.com/a/answer/2466580), or your domain registrar's DNS docs. Resend's [domain setup guide](https://resend.com/docs/dashboard/domains/introduction) shows how its verification flow works.
+
+### Should you use a subdomain?
+
+Many teams send marketing and waitlist email from a subdomain such as `mail.yourdomain.com` or `updates.yourdomain.com`. This isolates sender reputation from your main domain and from transactional mail. Check your provider's recommendation and keep the From name recognizable so subscribers know who is writing.
+
+### A note on DMARC policy
+
+Start with monitoring (`p=none`) if you are new, review reports, then move to a stronger policy (`quarantine` or `reject`) when you are confident all legitimate senders are authenticated. Do not set a strict DMARC policy before SPF and DKIM are correct for every sender that uses your domain.
+
+## 2. Use your own verified sender
+
+Waitlyze does not provide a shared platform sender for subscriber or verification email. You connect your own provider, verify the domain there, enter the From address, and pass a test send. This is a feature, not a hurdle: your list and reputation belong to you.
+
+In Waitlyze:
+
+1. Connect your provider in **Settings → Integrations**.
+2. Select it as **Email sender** and enter a verified From address on your domain.
+3. Send a test email and wait for it to succeed before sending to subscribers.
+4. Read [Resend setup](/docs/resend) or the [email provider overview](/docs/integrations/overview) for provider-specific steps.
+
+Never send from a free email address you do not control, and never put a fake From address with a Reply-To you do not monitor.
+
+## 3. Check consent and list quality
+
+Authentication tells inboxes you are allowed to send. Consent and engagement tell them people want your mail.
+
+- **Double opt-in:** Waitlists enable confirmation by default. A person must click the verification link before they count as verified. See [double opt-in](/features/double-opt-in).
+- **Separate marketing consent:** Verifying an email is transactional. Broadcasts and automations require explicit marketing opt-in. Read the [email tools docs](/docs/email) and [broadcast docs](/docs/broadcasts).
+- **Suppress bounces and complaints:** Hard bounces and spam complaints should never receive another send. Check that your provider suppression syncs or that Waitlyze suppressions are checked before delivery.
+- **Do not import scraped lists:** If you import contacts from a spreadsheet, verify they opted in to hear from you at this domain. When in doubt, ask them to opt in again. Read [email marketing mistakes](/blog/email-marketing-mistakes-waitlist).
+
+## 4. Warm up gradually
+
+If your domain or IP is new, do not send 5,000 launch emails on day one. Start with a small, engaged segment: your most active confirmed subscribers, team members, or people who replied. Increase volume over several sends while monitoring bounces and complaints.
+
+For a pre-launch waitlist, the natural sequence helps: confirmation emails go out in small daily volumes, then occasional updates, then launch invitations in waves. If you already have a large list, consider your provider's warm-up guidance or a dedicated subdomain for marketing.
+
+## 5. Test across real inboxes
+
+Before a large send, test at least:
+
+- Gmail (web and mobile)
+- Outlook or Microsoft 365
+- Apple Mail / iCloud on iPhone or Mac
+
+Check that:
+
+- the email lands in the inbox or expected tab, not spam;
+- SPF, DKIM, and DMARC pass in the headers or provider's test report;
+- images load or degrade gracefully;
+- the main button and confirmation link work;
+- the unsubscribe link appears and works;
+- plain-text version is readable.
+
+Use Waitlyze's [email deliverability checker](/tools/email-deliverability-checker) for a starting audit of your DNS records, then verify with your provider's logs.
+
+<ProductCallout
+  title="Connect a verified sender before launch day"
+  description="Waitlyze works with Resend, Postmark, SendGrid, Brevo, and Loops, with a required test send before the sender becomes active."
+  href="/docs/email"
+  cta="Read email setup docs"
+/>
+
+## 6. Watch bounces and complaints
+
+Check provider stats after every significant send:
+
+| Signal | What it means | Action |
+| --- | --- | --- |
+| Hard bounce | Address does not exist or domain rejects mail permanently | Suppress immediately; check list source |
+| Soft bounce | Temporary failure such as mailbox full | Retry if policy allows; suppress after repeated failures |
+| Spam complaint | Recipient marked you as spam | Stop sending; review consent and expectations |
+| Unsubscribe spike | Content or frequency mismatch | Reduce frequency, check segment, review subject |
+| Low clicks with normal delivery | Message not compelling or audience mismatch | Improve content and CTA, not authentication |
+
+If complaint rates rise, pause marketing sends and fix the cause before resuming. Never remove an unsubscribe link or hide it in tiny text.
+
+## 7. Ask for replies and keep a human tone
+
+Replies are a positive signal and a source of feedback. Use a monitored Reply-To address and occasionally ask a real question:
+
+> "Reply and tell me which feature you want first."
+
+Avoid overly salesy subject lines, all-image emails, link shorteners in bulk marketing, and attachments on first contact. Plain, well-structured text from a recognizable person often performs better for a waitlist than a designed newsletter template.
+
+## The pre-launch checklist
+
+- [ ] Sending domain verified in your email provider
+- [ ] SPF, DKIM, and DMARC records present and passing
+- [ ] From address on your verified domain
+- [ ] Test email sent and sender activated
+- [ ] Double opt-in on
+- [ ] Marketing consent tracked separately
+- [ ] Unsubscribe link present and tested
+- [ ] Suppression list enforced
+- [ ] Tested in Gmail, Outlook, and Apple Mail
+- [ ] First launch send segmented and sent in waves
+
+## Troubleshooting common failures
+
+- **All emails go to spam:** check authentication first, then look at bounces, complaints, and sender reputation. A new domain with a large list is a common cause.
+- **Test works, confirmations do not arrive:** check that the sender passed its test in Waitlyze, that the outbox dispatcher/scheduler is running if self-hosting, and that the recipient address is valid. See [troubleshooting](/docs/troubleshooting).
+- **Some providers accept, others reject:** check domain alignment in SPF and DKIM, and verify DMARC is not blocking legitimate mail.
+- **Unsubscribe link missing:** confirm your template includes it and that the sending path supports it; see [broadcast docs](/docs/broadcasts).
+
+For ongoing measurement, read [waitlist email metrics that matter](/blog/waitlist-email-metrics) and [how to engage and retain waitlist subscribers](/blog/engage-retain-waitlist-subscribers). Good deliverability is a habit, not a one-time DNS task.
