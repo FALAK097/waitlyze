@@ -354,13 +354,14 @@ export function LogicRulesEditor({
       questions[0];
     if (!source) return;
     const id = `rule-${crypto.randomUUID().slice(0, 8)}`;
-    const target =
-      action === "route_ending"
+    const target = ["show_field", "hide_field", "require_field", "optional_field"].includes(action)
+      ? (
+          questions[questions.findIndex((f) => f.id === source.id) + 1] ||
+          questions.find((f) => f.id !== source.id)
+        )?.id
+      : action === "route_ending"
         ? endingScreens[0]?.id
-        : (
-            questions[questions.findIndex((f) => f.id === source.id) + 1] ||
-            questions.find((f) => f.id !== source.id)
-          )?.id;
+        : "";
     onChange([
       ...rules,
       {
@@ -434,6 +435,24 @@ export function LogicRulesEditor({
               onClick={() => add("add_tag")}
             >
               Tag an answer
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={!questions.length || rules.length >= 50}
+              onClick={() => add("qualify")}
+            >
+              Mark as qualified
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={!questions.length || rules.length >= 50}
+              onClick={() => add("disqualify")}
+            >
+              Mark as not qualified
             </Button>
           </div>
         </Disclosure>
@@ -693,7 +712,7 @@ export function LogicRulesEditor({
                     onChange={(targetId) => patch(rule.id, { targetId })}
                   />
                 )}
-                <Disclosure title="Scoring and tags" defaultOpen={advanced}>
+                <Disclosure title="Qualification, scoring and tags" defaultOpen={advanced}>
                   <div className="grid gap-3 pt-2">
                     <SelectField
                       label="Action"

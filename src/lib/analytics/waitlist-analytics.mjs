@@ -139,7 +139,7 @@ const ratio = (numerator, denominator) =>
 const number = (value) => Number(value ?? 0);
 const percentChange = (current, previous) => {
   if (current == null || previous == null) return null;
-  if (previous === 0) return current === 0 ? 0 : null;
+  if (previous === 0) return null;
   return Math.round(((current - previous) / previous) * 1000) / 10;
 };
 
@@ -426,10 +426,12 @@ export async function getWaitlistAnalytics(
     db.$queryRaw`
       SELECT signup."utmMedium" AS "utmMedium", signup."utmSource" AS "utmSource",
              signup."utmCampaign" AS "utmCampaign", signup."referrer" AS "referrer",
-             signup."country" AS "country", signup."city" AS "city",
+             signup."country" AS "country", imp."country" AS "impressionCountry",
+             imp."region" AS "region", signup."city" AS "city",
              signup."deviceType" AS "deviceType", signup."device" AS "device",
              COUNT(*) AS "count"
       FROM "sign_ups" AS signup
+      LEFT JOIN "impressions" AS imp ON imp."id" = signup."impressionId"
       WHERE signup."waitListId" = ${waitListId}
         AND signup."submissionStatus" != 'PARTIAL'
         AND signup."createdAt" >= ${currentDateBounds.lower}
@@ -442,7 +444,8 @@ export async function getWaitlistAnalytics(
             AND held_referral."reviewStatus" IN ('NEEDS_REVIEW', 'EXCLUDED')
         )
       GROUP BY signup."utmMedium", signup."utmSource", signup."utmCampaign", signup."referrer",
-               signup."country", signup."city", signup."deviceType", signup."device"
+               signup."country", imp."country", imp."region", signup."city",
+               signup."deviceType", signup."device"
     `,
     includeEmails
       ? db.marketingBroadcast.findMany({
@@ -505,7 +508,12 @@ export async function getWaitlistAnalytics(
     "utmCampaign",
     "referrer",
   ]);
-  const signupGeoRows = aggregateGroupRows(signupBreakdownRows, ["country", "city"]);
+  const signupGeoRows = aggregateGroupRows(signupBreakdownRows, [
+    "country",
+    "impressionCountry",
+    "region",
+    "city",
+  ]);
   const signupTechRows = aggregateGroupRows(signupBreakdownRows, ["deviceType", "device"]);
 
   const dailyBuckets = new Map(
@@ -620,6 +628,7 @@ export async function getWaitlistAnalytics(
   const signupReferrerGroups = signupChannelGroups;
   const signupSourceGroups = signupChannelGroups;
   const signupCountryGroups = toGroupRows(signupGeoRows);
+  const signupRegionGroups = signupCountryGroups;
   const signupCityGroups = signupCountryGroups;
   const signupDeviceGroups = toGroupRows(signupTechRows);
   const signupUserAgentGroups = signupDeviceGroups;
@@ -724,14 +733,20 @@ export async function getWaitlistAnalytics(
   const linkVisits = number(linkVisitCount);
   const invitesPerSignup = signups === 0 ? null : shares / signups;
   const shareConversion = linkVisits === 0 ? null : ratio(referred, linkVisits);
-  const kFactor =
+  const rawKFactor =
     invitesPerSignup == null
       ? null
       : invitesPerSignup === 0
         ? 0
         : shareConversion == null
           ? null
-          : Math.round(invitesPerSignup * (shareConversion / 100) * 1000) / 1000;
+          : invitesPerSignup * (shareConversion / 100);
+  const kFactor =
+    rawKFactor == null
+      ? null
+      : rawKFactor > 0
+        ? Math.max(0.001, Math.round(rawKFactor * 1000) / 1000)
+        : 0;
 
   return {
     range: {
@@ -778,9 +793,14 @@ export async function getWaitlistAnalytics(
         (group) => group.country || "Unknown",
         250,
       ),
-      regions: rank(regionGroups, [], (group) =>
-        [group.region || "Unknown region", group.country].filter(Boolean).join(", "),
-      ),
+      regions: rank(regionGroups, signupRegionGroups, (group) => {
+        const country = group.region
+          ? Object.hasOwn(group, "impressionCountry")
+            ? group.impressionCountry
+            : group.country
+          : group.country;
+        return [group.region || "Unknown region", country].filter(Boolean).join(", ");
+      }),
       cities: rank(cityGroups, signupCityGroups, (group) =>
         [group.city || "Unknown city", group.country].filter(Boolean).join(", "),
       ),

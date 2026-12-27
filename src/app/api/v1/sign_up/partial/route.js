@@ -236,6 +236,19 @@ export async function POST(req) {
       }
     }
     const expires = existing?.draftExpiresAt || new Date(Date.now() + draftLifetime);
+    let visitRevision = waitlist.publishedRevision;
+    const candidateVisitRev = body.visitRevision ?? existing?.draftState?.visitRevision;
+    if (
+      Number.isInteger(candidateVisitRev) &&
+      candidateVisitRev > 0 &&
+      candidateVisitRev !== waitlist.publishedRevision
+    ) {
+      const storedRev = await prisma.waitListPublicationRevision.findUnique({
+        where: { waitListId_revision: { waitListId, revision: candidateVisitRev } },
+        select: { revision: true },
+      });
+      if (storedRev) visitRevision = storedRev.revision;
+    }
     const data = {
       email: rawEmail,
       emailNormalized: normalizedEmail,
@@ -253,15 +266,14 @@ export async function POST(req) {
           (typeof body.visitId === "string" && /^[a-f0-9-]{36}$/.test(body.visitId)
             ? body.visitId
             : null),
+        visitRevision,
         revision: waitlist.publishedRevision,
         step: Math.max(0, Math.min(60, Number.parseInt(body.step, 10) || 0)),
         reminder,
       },
     };
     if (data.draftState.visitId)
-      data.flowHash = tokenDigest(
-        waitListId + ":" + waitlist.publishedRevision + ":" + data.draftState.visitId,
-      );
+      data.flowHash = tokenDigest(waitListId + ":" + visitRevision + ":" + data.draftState.visitId);
     let id = existing?.id;
     if (existing) {
       const updated = await prisma.signUp.updateMany({

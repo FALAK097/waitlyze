@@ -762,6 +762,9 @@ function SignupFormInner({
           hypeSession,
           resumeToken,
           visitId,
+          ...(kind === "FORM" && Number.isInteger(revision) && revision > 0
+            ? { visitRevision: revision }
+            : {}),
           phone,
           step,
           email: email.trim(),
@@ -781,6 +784,7 @@ function SignupFormInner({
     };
   }, [
     session,
+    kind,
     revision,
     customFields,
     step,
@@ -913,6 +917,9 @@ function SignupFormInner({
           ...(collectEmail && email.trim() ? { email: email.trim() } : {}),
           marketingConsent,
           visitId,
+          ...(kind === "FORM" && Number.isInteger(revision) && revision > 0
+            ? { visitRevision: revision }
+            : {}),
           waitListId,
           hypeSession,
           ...(collectPhone && phone.trim() ? { phone: phone.trim() } : {}),

@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-import { getPublishedFormConfig } from "@/lib/campaigns/form-rules.mjs";
 import { digest } from "@/lib/forms/access.mjs";
 import { allowedVisitSteps } from "@/lib/forms/steps.mjs";
 import prisma from "@/lib/prisma";
 import { consumePublicBudget, PublicRateLimitError } from "@/lib/security/public-rate-limit.mjs";
+import { sanitizeLegacySnapshotForRead, templateSnapshotSchema } from "@/lib/templates/catalog.mjs";
 const visit = z.strictObject({
   waitListId: z.string().min(1).max(128),
   revision: z.number().int().positive(),
@@ -25,11 +25,18 @@ export async function POST(request) {
     if (error instanceof PublicRateLimitError) return new Response(null, { status: error.status });
     throw error;
   }
-  const project = await prisma.waitList.findFirst({
-    where: { id: waitListId, kind: "FORM", status: "PUBLISHED", publishedRevision: revision },
-    select: { id: true },
+  const revRow = await prisma.waitListPublicationRevision.findFirst({
+    where: {
+      waitListId,
+      revision,
+      waitList: { kind: "FORM", status: "PUBLISHED" },
+    },
+    select: { snapshot: true },
   });
-  const form = project && (await getPublishedFormConfig(prisma, waitListId));
+  const parsedSnapshot = revRow
+    ? templateSnapshotSchema.safeParse(sanitizeLegacySnapshotForRead(revRow.snapshot))
+    : null;
+  const form = parsedSnapshot?.success ? parsedSnapshot.data.form : null;
   if (!form || !allowedVisitSteps(form).has(step)) return new Response(null, { status: 409 });
   const id = digest(waitListId + ":" + revision + ":" + visitId);
   const now = new Date().toISOString();

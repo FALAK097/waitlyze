@@ -574,9 +574,25 @@ export async function createCampaignSignup(
             ? "QUALIFIED"
             : "COMPLETED";
 
+        let flowRevision = waitlist.publishedRevision;
+        if (
+          resolvedKind === "FORM" &&
+          input.visitId &&
+          Number.isInteger(input.visitRevision) &&
+          input.visitRevision > 0 &&
+          input.visitRevision !== waitlist.publishedRevision
+        ) {
+          const visitRev = await db.waitListPublicationRevision.findUnique({
+            where: {
+              waitListId_revision: { waitListId: input.waitListId, revision: input.visitRevision },
+            },
+            select: { revision: true },
+          });
+          if (visitRev) flowRevision = visitRev.revision;
+        }
         flowHash =
           resolvedKind === "FORM" && input.visitId
-            ? tokenDigest(input.waitListId + ":" + waitlist.publishedRevision + ":" + input.visitId)
+            ? tokenDigest(input.waitListId + ":" + flowRevision + ":" + input.visitId)
             : null;
         const editable =
           resolvedKind === "FORM" && formConfig.editHours && input.offerEdit === true
@@ -598,7 +614,13 @@ export async function createCampaignSignup(
               resumeTokenHash: tokenDigest(input.resumeToken),
               submissionStatus: "PARTIAL",
             },
-            select: { id: true, freeAudienceVisible: true, draftState: true, draftExpiresAt: true },
+            select: {
+              id: true,
+              freeAudienceVisible: true,
+              impressionId: true,
+              draftState: true,
+              draftExpiresAt: true,
+            },
           });
           if (
             input.resumeToken.startsWith("draft.") &&
@@ -617,14 +639,11 @@ export async function createCampaignSignup(
           if (partial && partial.draftExpiresAt && partial.draftExpiresAt <= now)
             throw new TypeError("Draft expired. Start again.");
           if (partial) {
-            if (partial.draftState?.visitId)
+            if (partial.draftState?.visitId) {
               flowHash = tokenDigest(
-                input.waitListId +
-                  ":" +
-                  waitlist.publishedRevision +
-                  ":" +
-                  partial.draftState.visitId,
+                input.waitListId + ":" + flowRevision + ":" + partial.draftState.visitId,
               );
+            }
             const partialUpdateData = {
               email: rawEmail,
               emailNormalized,
@@ -640,6 +659,27 @@ export async function createCampaignSignup(
               resumeTokenHash: null,
               draftState: null,
               draftExpiresAt: null,
+              ...(partial.impressionId || input.impressionId
+                ? { impressionId: partial.impressionId || input.impressionId }
+                : {}),
+              ...(typeof input.deviceFingerprint === "string" && input.deviceFingerprint
+                ? { deviceFingerprint: input.deviceFingerprint.slice(0, 128) }
+                : {}),
+              ...(input.device ? { device: input.device } : {}),
+              ...(input.deviceType ? { deviceType: input.deviceType } : {}),
+              ...(input.city ? { city: input.city } : {}),
+              ...(input.country ? { country: input.country } : {}),
+              ...(input.timezone ? { timezone: input.timezone } : {}),
+              ...(input.ipAddress ? { ipAddress: input.ipAddress } : {}),
+              ...(input.latitude ? { latitude: input.latitude } : {}),
+              ...(input.longitude ? { longitude: input.longitude } : {}),
+              ...(input.referrer ? { referrer: input.referrer } : {}),
+              ...(input.landingPage ? { landingPage: input.landingPage } : {}),
+              ...(input.utmSource ? { utmSource: input.utmSource } : {}),
+              ...(input.utmMedium ? { utmMedium: input.utmMedium } : {}),
+              ...(input.utmCampaign ? { utmCampaign: input.utmCampaign } : {}),
+              ...(input.utmTerm ? { utmTerm: input.utmTerm } : {}),
+              ...(input.utmContent ? { utmContent: input.utmContent } : {}),
               phone: phoneForStorage(formConfig, input.phone),
               customFields: fieldsResult.answers,
               verifiedAt: requiresVerification ? null : now,
