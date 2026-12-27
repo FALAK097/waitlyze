@@ -561,9 +561,16 @@ export async function createCampaignSignup(
         });
       } else {
         const dedupeKey = policy === "unique_email" && emailNormalized ? emailNormalized : null;
+        const formLogicRules = Array.isArray(formConfig?.logicRules) ? formConfig.logicRules : [];
+        const hasDisqualifyRule = formLogicRules.some((r) => r?.action === "disqualify");
+        const hasPositiveQualifyRule = formLogicRules.some(
+          (r) => r?.action === "qualify" || r?.action === "add_points",
+        );
         const submissionStatus = logic.disqualified
           ? "DISQUALIFIED"
-          : logic.bonusPoints > 0
+          : logic.qualified ||
+              logic.bonusPoints > 0 ||
+              (hasDisqualifyRule && !hasPositiveQualifyRule)
             ? "QUALIFIED"
             : "COMPLETED";
 

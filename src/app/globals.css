@@ -432,10 +432,6 @@ body {
   opacity: var(--funnel-stage-opacity);
   grid-template-rows: 2.5rem minmax(0, 1fr) 2.5rem;
 }
-.product-ui .analytics-email-bar__segment {
-  width: var(--email-bar-width);
-  transition: width 180ms ease;
-}
 .product-stage {
   background: var(--product-bg-page);
   min-height: 100svh;

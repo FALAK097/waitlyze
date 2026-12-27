@@ -214,7 +214,8 @@ function channelOf({ utmMedium, utmSource, referrer }) {
     .toLowerCase();
   let host = "";
   try {
-    host = referrer ? new URL(referrer).hostname.replace(/^www\./, "").toLowerCase() : "";
+    const parsed = referrer ? new URL(referrer).hostname.replace(/^www\./, "").toLowerCase() : "";
+    host = parsed === "waitlyze.com" ? "" : parsed;
   } catch {
     host = "";
   }
@@ -245,6 +246,7 @@ export async function getWaitlistAnalytics(
     timeZone = "UTC",
     now = new Date(),
     skipWaitlistFormInsights = false,
+    includeEmails = false,
   },
 ) {
   if (typeof waitListId !== "string" || !waitListId)
@@ -442,12 +444,14 @@ export async function getWaitlistAnalytics(
       GROUP BY signup."utmMedium", signup."utmSource", signup."utmCampaign", signup."referrer",
                signup."country", signup."city", signup."deviceType", signup."device"
     `,
-    db.marketingBroadcast.findMany({
-      where: { waitListId, status: "SENT", sentAt: inRange },
-      select: { id: true, name: true, sentAt: true },
-      orderBy: { sentAt: "desc" },
-      take: 5,
-    }),
+    includeEmails
+      ? db.marketingBroadcast.findMany({
+          where: { waitListId, status: "SENT", sentAt: inRange },
+          select: { id: true, name: true, sentAt: true },
+          orderBy: { sentAt: "desc" },
+          take: 5,
+        })
+      : Promise.resolve([]),
     db.$queryRaw`
       SELECT referral."referredById" AS id,
              referrer."email" AS email,
@@ -592,13 +596,14 @@ export async function getWaitlistAnalytics(
     converted_visitors: bucket.converted_visitors,
   }));
 
-  const emailStats = broadcasts.length
-    ? await db.broadcastRecipient.groupBy({
-        by: ["broadcastId", "status"],
-        _count: { _all: true },
-        where: { broadcastId: { in: broadcasts.map((broadcast) => broadcast.id) } },
-      })
-    : [];
+  const emailStats =
+    includeEmails && broadcasts.length
+      ? await db.broadcastRecipient.groupBy({
+          by: ["broadcastId", "status"],
+          _count: { _all: true },
+          where: { broadcastId: { in: broadcasts.map((broadcast) => broadcast.id) } },
+        })
+      : [];
 
   const channelGroups = toGroupRows(impressionSourceRows);
   const campaignGroups = channelGroups;
@@ -685,8 +690,8 @@ export async function getWaitlistAnalytics(
   const hostOf = (referrer) => {
     if (!referrer) return "Direct";
     try {
-      const host = new URL(referrer).hostname.replace(/^www\./, "");
-      return host || "Direct";
+      const host = new URL(referrer).hostname.replace(/^www\./, "").toLowerCase();
+      return !host || host === "waitlyze.com" ? "Direct" : host;
     } catch {
       return "Direct";
     }
@@ -795,25 +800,29 @@ export async function getWaitlistAnalytics(
         8,
       ),
     },
-    emails: broadcasts.map((broadcast) => {
-      const counts = { delivered: 0, failed: 0, total: 0 };
-      for (const stat of emailStats) {
-        if (stat.broadcastId !== broadcast.id) continue;
-        counts.total += stat._count._all;
-        if (stat.status === "DELIVERED") counts.delivered = stat._count._all;
-        else if (["FAILED", "SKIPPED", "CANCELED"].includes(stat.status))
-          counts.failed += stat._count._all;
-      }
-      return {
-        id: broadcast.id,
-        name: broadcast.name,
-        sentAt: broadcast.sentAt?.toISOString() ?? null,
-        delivered: counts.delivered,
-        failed: counts.failed,
-        total: counts.total,
-        deliveredRate: ratio(counts.delivered, counts.total),
-      };
-    }),
+    ...(includeEmails
+      ? {
+          emails: broadcasts.map((broadcast) => {
+            const counts = { delivered: 0, failed: 0, total: 0 };
+            for (const stat of emailStats) {
+              if (stat.broadcastId !== broadcast.id) continue;
+              counts.total += stat._count._all;
+              if (stat.status === "DELIVERED") counts.delivered = stat._count._all;
+              else if (["FAILED", "SKIPPED", "CANCELED"].includes(stat.status))
+                counts.failed += stat._count._all;
+            }
+            return {
+              id: broadcast.id,
+              name: broadcast.name,
+              sentAt: broadcast.sentAt?.toISOString() ?? null,
+              delivered: counts.delivered,
+              failed: counts.failed,
+              total: counts.total,
+              deliveredRate: ratio(counts.delivered, counts.total),
+            };
+          }),
+        }
+      : {}),
     series: rows.map((row) => ({
       date: row.date,
       visitors: number(row.visitors),
@@ -969,7 +978,14 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
   const completedPhoneCount = Number(formContactRows?.[0]?.phones || 0);
   const uniqueRespondents = Number(formContactRows?.[0]?.uniqueTotal || 0);
 
+  const formLogicRules =
+    parsed.success && Array.isArray(parsed.data.form.logicRules) ? parsed.data.form.logicRules : [];
+  const hasQualificationRules = formLogicRules.some((r) =>
+    ["qualify", "disqualify", "add_points"].includes(r?.action),
+  );
+
   return {
+    hasQualificationRules,
     progress:
       waitlist?.kind === "FORM"
         ? await formProgress(db, {

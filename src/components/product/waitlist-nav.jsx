@@ -11,7 +11,7 @@ export function WaitlistNav({ id, canSendEmail, kind = "WAITLIST" }) {
   const tabs = [
     [root, "Builder"],
     [`${root}/subscribers`, isForm ? "Responses" : "Signups"],
-    ...(canSendEmail && !isForm ? [[`${root}/emails`, "Emails"]] : []),
+    ...(!isForm ? [[canSendEmail ? `${root}/emails` : `${root}/emails/logs`, "Emails"]] : []),
     [`${root}/analytics`, isForm ? "Insights" : "Analytics"],
     [`${root}/settings`, "Settings"],
   ];

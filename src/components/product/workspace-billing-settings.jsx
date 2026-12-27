@@ -18,7 +18,10 @@ function dateLabel(value) {
   return Number.isNaN(date.valueOf()) ? null : dateFormat.format(date);
 }
 
-function planStatusText({ interval, status, cancelAtPeriodEnd, periodEnd }) {
+function planStatusText({ interval, status, cancelAtPeriodEnd, periodEnd, hasBillingCustomer }) {
+  if (!hasBillingCustomer && !interval && status === "ACTIVE") {
+    return "Lifetime · Active";
+  }
   const cadence = interval === "ANNUAL" ? "Annual" : "Monthly";
   const state =
     status === "PAST_DUE"
@@ -101,7 +104,13 @@ function CurrentPlanCard({
           </h3>
           <p className="mt-1 text-sm text-product-text-secondary">
             {pro
-              ? planStatusText({ interval, status, cancelAtPeriodEnd, periodEnd })
+              ? planStatusText({
+                  interval,
+                  status,
+                  cancelAtPeriodEnd,
+                  periodEnd,
+                  hasBillingCustomer,
+                })
               : hasBillingCustomer
                 ? status === "PAST_DUE" || status === "ON_HOLD"
                   ? "Subscription needs attention"

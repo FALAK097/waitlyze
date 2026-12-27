@@ -307,7 +307,12 @@ export function registerWaitlyzeResources(server, authContext) {
         workspaceId: true,
       });
       const [analytics, totalSignups, verifiedSignups] = await Promise.all([
-        getWaitlistAnalytics(prisma, { waitListId: waitlist.id, days: 30, timeZone: "UTC" }),
+        getWaitlistAnalytics(prisma, {
+          waitListId: waitlist.id,
+          days: 30,
+          timeZone: "UTC",
+          includeEmails: true,
+        }),
         prisma.signUp.count({ where: { waitListId: waitlist.id } }),
         prisma.signUp.count({ where: { waitListId: waitlist.id, verifiedAt: { not: null } } }),
       ]);

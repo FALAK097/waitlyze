@@ -20,12 +20,7 @@ export default async function AnalyticsPage({ params }) {
           toolTitle={blueprintToolMeta?.shortTitle}
         />
       ) : null}
-      <WaitlistAnalytics
-        key={waitlist.id}
-        waitListId={waitlist.id}
-        kind={waitlist.kind}
-        emailsEnabled={waitlist.sendEmailsToSubscribers}
-      />
+      <WaitlistAnalytics key={waitlist.id} waitListId={waitlist.id} kind={waitlist.kind} />
     </>
   );
 }

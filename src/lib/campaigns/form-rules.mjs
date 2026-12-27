@@ -434,6 +434,7 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
   const matchedIds = [];
   const tags = new Set();
   let endingId = null;
+  let qualified = false;
   let disqualified = false;
 
   for (const rule of rules) {
@@ -454,6 +455,8 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
       validEndingIds.has(rule.targetId)
     ) {
       endingId = rule.targetId;
+    } else if (rule.action === "qualify") {
+      qualified = true;
     } else if (rule.action === "disqualify") {
       disqualified = true;
     }
@@ -481,6 +484,7 @@ export function evaluateFormLogic(form, answersOrMap = {}, hiddenFieldsMap = {})
     bonusPoints,
     tags: [...tags].slice(0, 20),
     endingId,
+    qualified,
     disqualified,
   };
 }

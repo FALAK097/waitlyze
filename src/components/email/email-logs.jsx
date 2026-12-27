@@ -27,6 +27,7 @@ const logsRunTime = "text-xs text-product-text-secondary whitespace-nowrap";
 const logsRunGo =
   "shrink-0 text-product-text-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-product-text-primary motion-reduce:transition-none max-sm:hidden";
 const logsEmpty = "m-0 text-caption text-product-text-secondary";
+const countFormatter = new Intl.NumberFormat();
 
 function runHref(waitListId, run) {
   const root = `/projects/${waitListId}/emails`;
@@ -36,20 +37,44 @@ function runHref(waitListId, run) {
     : `${root}/automations?recipe=${run.targetId}`;
 }
 
-export function EmailLogs({ waitListId, runs }) {
+export function EmailLogs({ waitListId, runs, canSendEmail = true }) {
   return (
     <section className={logsPane} aria-label="Email runs">
       {runs.length ? (
         <ul className={logsRuns}>
-          {runs.map((run) => (
-            <li key={run.id} className="m-0 p-0">
-              <Link prefetch={false} href={runHref(waitListId, run)} className={logsRun}>
+          {runs.map((run) => {
+            const content = (
+              <>
                 <div className={logsRunWho}>
                   <strong className={logsRunTitle}>{run.title}</strong>
                   <span className={logsRunDetail}>
                     {run.kind} · {run.recipient}
                     {run.reason ? ` · ${run.reason}` : ""}
                   </span>
+                  {run.delivery ? (
+                    <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-product-text-secondary tabular-nums">
+                      <span className="text-product-success-text">
+                        {countFormatter.format(run.delivery.delivered)} delivered
+                        {run.delivery.deliveredRate != null
+                          ? ` (${run.delivery.deliveredRate}%)`
+                          : ""}
+                      </span>
+                      {run.delivery.failed > 0 ? (
+                        <span className="text-product-danger-text">
+                          {countFormatter.format(run.delivery.failed)} failed
+                        </span>
+                      ) : null}
+                      {run.delivery.skipped > 0 ? (
+                        <span>{countFormatter.format(run.delivery.skipped)} skipped</span>
+                      ) : null}
+                      {run.delivery.canceled > 0 ? (
+                        <span>{countFormatter.format(run.delivery.canceled)} canceled</span>
+                      ) : null}
+                      {run.delivery.inProgress > 0 ? (
+                        <span>{countFormatter.format(run.delivery.inProgress)} in progress</span>
+                      ) : null}
+                    </span>
+                  ) : null}
                 </div>
                 <div className={logsRunMeta}>
                   <span
@@ -64,10 +89,23 @@ export function EmailLogs({ waitListId, runs }) {
                     {formatProductDate(run.at)}
                   </time>
                 </div>
-                <HugeiconsIcon icon={ArrowRight01Icon} aria-hidden="true" className={logsRunGo} />
-              </Link>
-            </li>
-          ))}
+                {canSendEmail ? (
+                  <HugeiconsIcon icon={ArrowRight01Icon} aria-hidden="true" className={logsRunGo} />
+                ) : null}
+              </>
+            );
+            return (
+              <li key={run.id} className="m-0 p-0">
+                {canSendEmail ? (
+                  <Link prefetch={false} href={runHref(waitListId, run)} className={logsRun}>
+                    {content}
+                  </Link>
+                ) : (
+                  <div className={logsRun}>{content}</div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className={logsEmpty}>
