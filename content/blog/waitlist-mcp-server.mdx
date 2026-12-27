@@ -1,12 +1,12 @@
 ---
 title: "Waitlist & Form Builders With MCP Support (2026)"
-description: "Compare MCP servers and AI connectors for Tally, Typeform, Jotform, LaunchList, Waitlister, Youform, and Waitlyze — what each can do, plan limits, and how to connect Claude or ChatGPT."
+description: "Compare MCP servers and AI connectors for Tally, Typeform, Jotform, LaunchList, Waitlister, Youform, and Waitlyze: what each can do, plan limits, and how to connect Claude or ChatGPT."
 date: 2026-12-27T09:10:00Z
 author: Waitlyze Team
 tags:
   - SEO & AEO
   - Launch
-tldr: "MCP (Model Context Protocol) lets AI clients such as Claude, ChatGPT, Cursor, and Codex read and change your forms and waitlists through tools instead of copy-paste. As of December 2026, Tally, Typeform, Jotform, LaunchList, Waitlister, and Waitlyze document official MCP servers; Youform offers Claude and ChatGPT shortcuts. Waitlyze's remote server at waitlyze.com/mcp supports OAuth or scoped API keys and is available on Free and Pro, with tools filtered by permissions and plan limits."
+tldr: "MCP (Model Context Protocol) lets AI clients such as Claude, ChatGPT, Cursor, and Codex read and change your forms and waitlists through tools instead of copy-paste. As of December 2026, Tally, Typeform, Jotform, LaunchList, Waitlister, and Waitlyze document official MCP servers; Youform offers Claude and ChatGPT shortcuts. Waitlyze's remote MCP server supports OAuth or scoped API keys and is available on Free and Pro, with tools filtered by permissions and plan limits."
 faqs:
   - question: "What is an MCP server for a waitlist?"
     answer: "An MCP server is a standard endpoint that lets AI clients call tools in another product. For a waitlist, that can mean creating a draft waitlist, editing questions, reading signup trends, reviewing referrals, or preparing a broadcast. The client can only do what the server exposes and what your account permissions and plan allow."
@@ -18,7 +18,7 @@ faqs:
     answer: "Yes. Waitlyze exposes its MCP server on Free and Pro plans. The tools a given client can use are filtered by your account role, scopes, and plan limits."
 ---
 
-**MCP servers are how AI assistants move from suggesting copy to actually building and inspecting your forms and waitlists.** In 2026, the major form builders and several waitlist tools shipped MCP or AI-client integrations. That changes what you can delegate to Claude, ChatGPT, or a coding agent — and it raises a new comparison question: not "does it have AI?" but "what can the agent actually do, on which plan, with what permissions?"
+**MCP servers are how AI assistants move from suggesting copy to actually building and inspecting your forms and waitlists.** In 2026, the major form builders and several waitlist tools shipped MCP or AI-client integrations. That changes what you can delegate to Claude, ChatGPT, or a coding agent, and it raises a new comparison question: not "does it have AI?" but "what can the agent actually do, on which plan, with what permissions?"
 
 This guide explains MCP in plain terms, compares the tools that had documented support as of **December 27, 2026**, and shows how to connect Waitlyze safely.
 
@@ -39,13 +39,13 @@ MCP is not a magic approval bypass. A well-built server keeps drafts private, se
 | --- | --- | --- | --- | --- |
 | **Waitlyze** (ours) | Official remote MCP server at `https://waitlyze.com/mcp` | Inspect and create workspaces, forms, and waitlists; edit page snapshots and logic; preview logic; read insights, responses, subscribers, and referrals; prepare broadcasts and automations | Free and Pro; OAuth or scoped `wl2_` API key with `mcp:read`/`mcp:write`; tools filtered by permissions and plan limits | [MCP docs](/docs/api/mcp) |
 | **Tally** | Official MCP server + ChatGPT, Claude, and Perplexity connectors | Create and edit forms, fetch/analyze submissions; December 9, 2026 added delete forms/submissions, webhook management, and translation; Perplexity connector added December 15, 2026 | Free on every plan; OAuth and API key; new forms stay drafts until published | [Tally changelog](https://tally.so/changelog), [Tally MCP](https://tally.so/mcp) |
-| **Typeform** | Official hosted MCP server + ChatGPT/Claude workflows | Create and edit forms, fields, logic, themes; preview/publish; read response insights, pages, automations, and contacts | Hosted Streamable HTTP; OAuth via connectors; feature availability depends on plan | [Typeform MCP docs](https://www.typeform.com/developers/mcp/), [Nov 2026 announcement](https://www.prnewswire.com/news-releases/typeform-brings-form-creation-customer-insights-and-automated-workflows-to-chatgpt-and-claude-302934615.html) |
+| **Typeform** | Official hosted MCP server + ChatGPT/Claude workflows | Create and edit forms, fields, logic, themes; preview/publish; read response insights, pages, automations, and contacts | Hosted Streamable HTTP; OAuth via connectors; feature availability depends on plan | [Typeform MCP docs](https://www.typeform.com/developers/mcp/), [Nov 2026 announcement][typeform-chatgpt-claude] |
 | **Jotform** | Official MCP servers and AI Agents | Build forms, manage apps and workflows, plus a conversational AI Agent layer | Multiple documented servers; check plan limits per feature | [Jotform AI Agents](https://www.jotform.com/ai/agents/), [MCP review (Nov 2026)](https://noca.ai/best-mcp-form-tools/) |
 | **LaunchList** | Official MCP server; connector listings for Claude and ChatGPT | 40 tools across launch pages, contacts, analytics, segments/tags, email, invites, imports, and settings | Included on every plan with a daily allowance (Collect 2× Free, Launch 4×, Grow 8×); supports read-only keys and project-scoped keys | [LaunchList MCP](https://getlaunchlist.com/features/ai-agents) |
 | **Waitlister** | Official MCP connector (November 15, 2026) | Ask about waitlists, add signups, read stats, and work with hosted pages from Claude, ChatGPT, Claude Code, or Codex | Account API keys work on every plan; billing, team, integrations, and destructive actions stay in the dashboard | [Waitlister MCP docs](https://waitlister.me/docs/mcp), [changelog](https://waitlister.me/changelog/ai-apps-mcp-connector) |
-| **Youform** | Claude and ChatGPT shortcuts (December 4, 2026); AI-assistant connection guide | Open Claude/ChatGPT from a form to build a draft or analyze results; its help center describes connecting an AI assistant | Available on all plans; bring your own Claude/ChatGPT account | [Youform update](https://feedback.youform.com/updates/open-claude-and-chatgpt-right-from-youform) |
+| **Youform** | Claude and ChatGPT shortcuts (December 4, 2026); AI-assistant connection guide | Open Claude/ChatGPT from a form to build a draft or analyze results; its help center describes connecting an AI assistant | Available on all plans; bring your own Claude/ChatGPT account | [Youform update][youform-chatgpt-claude] |
 
-Other tools in our comparisons — Fillout, Google Forms, Mailchimp, Prefinery, KickoffLabs, Viral Loops, and Carrd — either rely on REST APIs/Zapier/Google Apps Script or did not have an official form-building MCP server documented in the November–December 2026 sources we checked. They may still be reachable through aggregators such as Zapier MCP. Features and plan rules change monthly, so confirm on the vendor's page before you buy.
+Other tools in our comparisons (Fillout, Google Forms, Mailchimp, Prefinery, KickoffLabs, Viral Loops, and Carrd) either rely on REST APIs, Zapier, or Google Apps Script, or did not have an official form-building MCP server documented in the November–December 2026 sources we checked. They may still be reachable through aggregators such as Zapier MCP. Features and plan rules change monthly, so confirm on the vendor's page before you buy.
 
 ## How to choose an MCP-ready waitlist or form tool
 
@@ -100,3 +100,6 @@ No. The REST API is the stable programmatic interface for your backend and scrip
 
 **Which tool is best if I need referrals plus MCP?**
 As of December 2026, Waitlyze includes both verified waitlist referrals and a remote MCP server on Free and Pro. LaunchList also offers MCP on every plan and includes referrals on Free, with pricing that scales by contacts. Waitlister has MCP on every plan, with referrals starting on its $19/mo Launch tier. Compare the full pages on [Waitlyze vs LaunchList](/alternatives/launchlist) and [Waitlyze vs Waitlister](/alternatives/waitlister).
+
+[typeform-chatgpt-claude]: https://www.prnewswire.com/news-releases/typeform-brings-form-creation-customer-insights-and-automated-workflows-to-chatgpt-and-claude-302934615.html
+[youform-chatgpt-claude]: https://feedback.youform.com/updates/open-claude-and-chatgpt-right-from-youform
