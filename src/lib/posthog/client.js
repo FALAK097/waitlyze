@@ -7,9 +7,29 @@ let clientInitialized = false;
 let posthogInstance = null;
 let posthogLoadPromise = null;
 
+function isLocalBrowserHost() {
+  if (typeof window === "undefined") return false;
+  const host = String(window.location.hostname || "")
+    .toLowerCase()
+    .replace(/\.$/, "");
+  return (
+    !host ||
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "::1" ||
+    host === "[::1]" ||
+    host.endsWith(".localhost")
+  );
+}
+
 export function isExcludedPostHogPath(pathname) {
   if (!pathname) return false;
-  return pathname.startsWith("/w/") || pathname.startsWith("/domain");
+  return (
+    pathname.startsWith("/w/") ||
+    pathname.startsWith("/f/") ||
+    pathname.startsWith("/forms/") ||
+    pathname.startsWith("/domain")
+  );
 }
 
 /**
@@ -53,7 +73,7 @@ function resolveUiHost(configuredHost) {
  * - Masks all inputs, passwords, emails, and marked sensitive elements in Session Replay.
  * - Automatically tags localhost/loopback traffic with `$internal_or_test_user` for
  *   PostHog's internal/test account filter cohort.
- * - Strictly excludes customer-hosted waitlist pages (`/w/*` and `/domain`).
+ * - Strictly excludes customer-hosted waitlist/form pages (`/w/*`, `/f/*`, `/forms/*`, and `/domain`).
  */
 export async function initClientPostHog() {
   if (typeof window === "undefined" || clientInitialized) return posthogInstance;
@@ -81,11 +101,14 @@ export async function initClientPostHog() {
       persistence: "localStorage+cookie",
       capture_pageview: false, // Handled explicitly on navigation
       capture_pageleave: true,
-      capture_exceptions: {
-        capture_unhandled_errors: true,
-        capture_unhandled_rejections: true,
-        capture_console_errors: false,
-      },
+      capture_exceptions:
+        process.env.NODE_ENV !== "production" || isLocalBrowserHost()
+          ? false
+          : {
+              capture_unhandled_errors: true,
+              capture_unhandled_rejections: true,
+              capture_console_errors: false,
+            },
       autocapture: false, // Strict explicit business event tracking
       disable_session_recording: false,
       internal_or_test_user_hostname: /^(localhost|127\.0\.0\.1|\[::1\])$/i,
@@ -208,7 +231,13 @@ export function resetClientUser() {
 const reportedErrors = new WeakSet();
 
 export async function captureClientException(error, source) {
-  if (!error || typeof window === "undefined" || isExcludedPostHogPath(window.location.pathname))
+  if (
+    !error ||
+    typeof window === "undefined" ||
+    process.env.NODE_ENV !== "production" ||
+    isLocalBrowserHost() ||
+    isExcludedPostHogPath(window.location.pathname)
+  )
     return;
   if (typeof error === "object") {
     if (reportedErrors.has(error)) return;

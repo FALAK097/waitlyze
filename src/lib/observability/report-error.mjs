@@ -24,11 +24,42 @@ function scrubError(error) {
   return safe;
 }
 
+export function isLocalHostname(hostname) {
+  const normalized = String(hostname || "")
+    .toLowerCase()
+    .replace(/\.$/, "");
+  return (
+    !normalized ||
+    normalized === "localhost" ||
+    normalized === "127.0.0.1" ||
+    normalized === "::1" ||
+    normalized === "[::1]" ||
+    normalized.endsWith(".localhost")
+  );
+}
+
+export function shouldReportError(config, properties = {}) {
+  if (properties?.__local === true) return false;
+  const nodeEnv =
+    config?.NODE_ENV ?? (typeof process !== "undefined" ? process.env?.NODE_ENV : undefined);
+  if (nodeEnv && nodeEnv !== "production") return false;
+  if (config?.BETTER_AUTH_URL) {
+    try {
+      if (isLocalHostname(new URL(config.BETTER_AUTH_URL).hostname)) return false;
+    } catch {
+      // Ignore malformed configured URLs and continue checking other guards.
+    }
+  }
+  return true;
+}
+
 // Request-owned clients avoid cross-request I/O in Workers. No bodies, cookies,
 // query strings, or credentials are attached to error events.
 export async function reportError(error, config, properties = {}) {
+  if (!shouldReportError(config, properties)) return;
   const token = config.POSTHOG_PROJECT_TOKEN || config.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
   if (!token) return;
+  const { __local: _local, ...safeProperties } = properties;
   try {
     const client = new PostHog(token, {
       host: config.POSTHOG_HOST || config.NEXT_PUBLIC_POSTHOG_HOST,
@@ -41,7 +72,7 @@ export async function reportError(error, config, properties = {}) {
     await client.captureExceptionImmediate(scrubError(error), crypto.randomUUID(), {
       $process_person_profile: false,
       environment: config.NODE_ENV || "production",
-      ...properties,
+      ...safeProperties,
     });
   } catch {
     console.warn("Error reporting failed");
