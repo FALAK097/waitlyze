@@ -28,9 +28,10 @@ try {
   });
   if (result.error) {
     console.error("Failed to run Wrangler:", result.error.message);
-    process.exit(1);
+    process.exitCode = 1;
+  } else {
+    process.exitCode = result.status ?? 1;
   }
-  process.exit(result.status ?? 1);
 } finally {
   if (tempDir) {
     rmSync(tempDir, { recursive: true, force: true });
