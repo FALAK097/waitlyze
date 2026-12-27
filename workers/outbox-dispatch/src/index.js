@@ -2,10 +2,10 @@
 // pending webhook deliveries by calling the app's internal dispatch route.
 //
 // Required worker secrets (set with `wrangler secret put`, never commit):
-//   APP_URL                  e.g. https://app.waitlyze.com (no trailing slash)
+//   APP_URL                  e.g. https://waitlyze.com (no trailing slash)
 //   OUTBOX_DISPATCH_SECRET   same value as the Next.js app's OUTBOX_DISPATCH_SECRET
 //
-// Cadence is configured in wrangler.toml [triggers].
+// Cadence is configured in wrangler.jsonc triggers.crons.
 
 export default {
   async scheduled(event, env) {
