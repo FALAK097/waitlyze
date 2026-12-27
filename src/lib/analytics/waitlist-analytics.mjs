@@ -190,7 +190,14 @@ function channelOf({ utmMedium, utmSource, referrer }) {
 /** Computes range metrics, breakdowns, referral totals, and K-factor for one waitlist. */
 export async function getWaitlistAnalytics(
   db,
-  { waitListId, days = 30, endDate = null, timeZone = "UTC", now = new Date() },
+  {
+    waitListId,
+    days = 30,
+    endDate = null,
+    timeZone = "UTC",
+    now = new Date(),
+    skipWaitlistFormInsights = false,
+  },
 ) {
   if (typeof waitListId !== "string" || !waitListId)
     throw new TypeError("Waitlist ID is required.");
@@ -776,15 +783,15 @@ export async function getWaitlistAnalytics(
       "Referral counts include only referred signups whose referral credit is clear or approved.",
     ],
     formInsights:
-      waitlist?.kind === "FORM"
-        ? await computeFormInsights(db, {
+      skipWaitlistFormInsights && waitlist?.kind !== "FORM"
+        ? null
+        : await computeFormInsights(db, {
             waitListId,
             waitlist,
             visibility,
             inRange,
             visitors,
-          })
-        : null,
+          }),
   };
 }
 
