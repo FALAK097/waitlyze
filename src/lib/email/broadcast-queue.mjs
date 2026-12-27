@@ -273,14 +273,13 @@ export async function queueDueBroadcasts(db, now = new Date()) {
       });
       queued++;
     } catch (error) {
-      // Audience drift retries on the next tick; an empty segment fails the
-      // broadcast so it doesn't sit scheduled forever.
-      if (String(error?.message || "").includes("no eligible subscribers")) {
-        await db.marketingBroadcast.updateMany({
-          where: { id: broadcast.id, status: "SCHEDULED" },
-          data: { status: "FAILED", sentAt: now },
-        });
-      }
+      // Never leave a scheduled broadcast silently stuck. Failed enqueues roll
+      // back their partial rows, so mark it failed for visibility.
+      console.error("Failed to queue scheduled broadcast:", error);
+      await db.marketingBroadcast.updateMany({
+        where: { id: broadcast.id, status: "SCHEDULED" },
+        data: { status: "FAILED", sentAt: now },
+      });
     }
   }
   return { queued, checked: due.length };

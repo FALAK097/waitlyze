@@ -67,6 +67,7 @@ export async function GET(request) {
       authContext.userId,
       waitlists.map(({ id }) => id),
       workspaceIds,
+      { includeShared: !authContext.waitlistId },
     );
 
     const apiKeysWithMaskedKeys = apiKeys.map(

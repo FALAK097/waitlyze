@@ -42,6 +42,14 @@ const nextConfig = {
       },
     ];
   },
+  async rewrites() {
+    return [
+      {
+        source: "/:path*.md",
+        destination: "/api/md/:path*",
+      },
+    ];
+  },
   // Worker vars are runtime-only. Explicitly expose the public client values
   // while Next.js builds the browser bundle, using wrangler.jsonc as the source.
   env: publicClientEnv,
