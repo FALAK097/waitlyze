@@ -44,7 +44,21 @@ function createPrismaClient() {
           }
         }
         const adapter = new PrismaBetterSqlite3({ url });
-        return new PrismaClient({ adapter });
+        let rawConnection = null;
+        const connect = adapter.connect?.bind(adapter);
+        if (typeof connect === "function") {
+          adapter.connect = async () => {
+            const connected = await connect();
+            if (connected?.client) rawConnection = connected.client;
+            return connected;
+          };
+        }
+        const client = new PrismaClient({ adapter });
+        Object.defineProperty(client, Symbol.for("waitlyze.betterSqlite3"), {
+          value: () => rawConnection,
+          configurable: false,
+        });
+        return client;
       }
     } catch (err) {
       console.error("Failed to initialize Prisma SQLite adapter:", err);

@@ -115,6 +115,23 @@ export async function runAtomicSqlBatch(db, statements) {
       changes: Number(entry?.meta?.changes ?? entry?.changes ?? 0),
     }));
   }
+  // Local SQLite: use the live better-sqlite3 connection directly so large
+  // multi-row inserts avoid Prisma's per-parameter serialization overhead.
+  const rawConnection = db?.[Symbol.for("waitlyze.betterSqlite3")]?.();
+  if (rawConnection && typeof rawConnection.transaction === "function") {
+    const execute = rawConnection.transaction((items) => {
+      return items.map(({ sql, params = [] }) => {
+        const bound = params.map((value) => {
+          if (typeof value === "boolean") return value ? 1 : 0;
+          if (value === undefined) return null;
+          return value;
+        });
+        const info = rawConnection.prepare(sql).run(...bound);
+        return { changes: Number(info?.changes ?? 0) };
+      });
+    });
+    return execute(statements);
+  }
   const results = await db.$transaction(
     statements.map(({ sql, params = [] }) => db.$executeRawUnsafe(sql, ...params)),
   );

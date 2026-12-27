@@ -93,8 +93,11 @@ function broadcastHtml({ campaignName, previewText, body, unsubscribeUrl }) {
 }
 
 async function finishBroadcastIfReady(db, broadcastId, now) {
-  const active = await db.broadcastRecipient.count({
+  // Existence probe instead of COUNT(*): this runs after every recipient event
+  // and must stay O(1) instead of scanning the remaining pending index range.
+  const active = await db.broadcastRecipient.findFirst({
     where: { broadcastId, status: { in: ["PENDING", "PROCESSING"] } },
+    select: { id: true },
   });
   if (active) return;
   const [delivered, failed, skipped, canceled] = await Promise.all([
