@@ -16,6 +16,8 @@ faqs:
     answer: "Mailchimp's free plan covers 250 contacts and 500 email sends per month. Paid Essentials starts at $13/mo for 500 contacts, and the price rises by contact band as your audience grows. Confirm current pricing on Mailchimp's pricing page before buying."
   - question: "What is the best Mailchimp alternative for a waitlist?"
     answer: "If your goal is a pre-launch waitlist, compare waitlist-first tools on hosted pages, referral features, email sender, and pricing model. Waitlyze includes a waitlist page, verified referrals, forms, analytics, and email tools with your own verified sender on Free, with flat $15/mo Pro pricing."
+  - question: "Will imported Mailchimp contacts get my Waitlyze broadcasts?"
+    answer: "Not automatically. CSV import does not carry marketing consent and never sends confirmation emails, so imported contacts are not eligible for broadcasts or automations. They need to opt in again through a Waitlyze signup or consent flow before you email them from Waitlyze."
 ---
 
 **Mailchimp is a strong email marketing platform, but it is not a waitlist tool.** It sends newsletters and runs automations; it does not give you a hosted waitlist page, personal referral links, queue positions, or a verified referral ledger. If your launch needs those, a waitlist-first platform fits better, especially now that Mailchimp's pricing and ownership are changing.
@@ -67,11 +69,12 @@ Mailchimp's email tooling is mature. The mistake is asking it to do a waitlist's
 If you are collecting waitlist signups in Mailchimp and want referrals, verification, and a queue:
 
 1. **Export your audience.** In Mailchimp, export your audience/contacts as CSV. Keep a local copy before changing anything.
-2. **Create a waitlist in Waitlyze.** Use a free [waitlist template](/templates) or start a hosted waitlist page.
-3. **Import subscribers.** Open the waitlist's **Signups** view and import your subscriber CSV from the audience tools. This imports people into the waitlist; it does not recreate Mailchimp forms. See [signups and imports](/docs/subscribers).
-4. **Connect your sender.** Add and verify your email sender so confirmation messages and broadcasts can go out. See [email](/docs/email).
-5. **Turn on verification and referrals.** Double opt-in is on by default for waitlists; referrals credit only confirmed signups. See [referral docs](/docs/referrals).
-6. **Publish and test.** Send yourself a signup, confirm the verification email, test a referral link from a second address, and check the confirmation screen on mobile.
+2. **Prepare the CSV header.** Waitlyze's subscriber importer needs a column named `email` (matching is case-insensitive). Mailchimp labels its email column `Email Address`, so rename that header to `email` before uploading. Optional columns the importer recognizes include `country`, `points`, `referral_code`, `referred_by`, `verified`, and `joined_at`.
+3. **Create a waitlist in Waitlyze.** Use a free [waitlist template](/templates) or start a hosted waitlist page.
+4. **Import subscribers.** Open the waitlist's **Signups** view and upload your CSV from the audience tools. This imports people into the waitlist; it does not recreate Mailchimp forms. See [signups and imports](/docs/subscribers).
+5. **Understand consent and verification.** CSV import does not copy marketing consent and never sends confirmation emails. Imported rows start unverified unless the CSV marks them `verified`, and double opt-in applies to new signups rather than imported contacts. Imported contacts are not eligible for broadcasts or automations until they opt in again, so plan a fresh signup or consent step (for example, a Mailchimp message linking to your Waitlyze page) before emailing them from Waitlyze.
+6. **Connect your sender and turn on referrals.** Add and verify your email sender for confirmations and broadcasts, then enable referral rewards. Referrals credit only confirmed signups. See [email](/docs/email) and [referral docs](/docs/referrals).
+7. **Publish and test.** Send yourself a signup, confirm the verification email, test a referral link from a second address, and check the confirmation screen on mobile.
 
 If you only need a signup form on an existing site, you can publish a Waitlyze embed or call the [signup API](/docs/custom-frontend) instead of switching your whole page. If your goal is purely long-term content email, keeping Mailchimp and exporting signups to it from a waitlist tool is also a valid setup: Waitlyze exports CSV and connects to integrations.
 
@@ -92,6 +95,9 @@ Plan packaging, support, and pricing are the usual places ownership changes show
 
 **Is Waitlyze really free for a waitlist?**
 Yes. Free includes one workspace with one waitlist and three forms, and the first 500 visible responses per UTC calendar month. Signups beyond 500 in a month are still collected and stay stored; they unlock when you upgrade. Pro is $15/mo or $119/yr flat.
+
+**Will imported Mailchimp contacts get my Waitlyze broadcasts?**
+Not automatically. CSV import does not carry marketing consent and never sends confirmation emails, so imported contacts are not eligible for broadcasts or automations. They need to opt in again through a Waitlyze signup or consent flow before you email them from Waitlyze.
 
 **Can I use Mailchimp and Waitlyze together?**
 Yes. Some teams grow a waitlist with Waitlyze referrals and export or sync confirmed signups to their email platform for ongoing newsletters. Just keep consent and unsubscribe rules accurate in both systems.

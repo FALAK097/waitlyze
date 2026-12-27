@@ -425,7 +425,10 @@ export const competitors = [
       email: { level: "paid", label: "Launch · $19/mo · 2,500 sends" },
       analytics: { level: "included", label: "Included" },
       customDomain: { level: "paid", label: "Pro · $29/mo" },
-      api: { level: "included", label: "Account API on every plan" },
+      api: {
+        level: "limited",
+        label: "Account API on every plan; subscriber data API on Growth",
+      },
     },
     summary:
       "Waitlister is a polished all-in-one waitlist with a page builder, referrals, and email. Waitlyze is the closest match in shape, with referrals, email through your own sender, and API access on the free plan, plus team controls and a lower annual price.",

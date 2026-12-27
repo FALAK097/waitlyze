@@ -1,7 +1,7 @@
 ---
 title: "GetWaitlist Alternatives in 2026 (and How to Move Your List)"
 description: "GetWaitlist closed its free tier to new accounts and gates queue counts and custom email on higher plans. Compare alternatives and migrate your waitlist with a CSV import."
-date: 2026-12-27T09:20:00Z
+date: 2027-01-28T09:00:00Z
 author: Waitlyze Team
 tags:
   - Waitlist basics
@@ -69,7 +69,7 @@ You already have a site and only need an embeddable widget with unlimited signup
 
 ### Step 1: Export your GetWaitlist subscribers
 
-In GetWaitlist, open your waitlist and export your subscribers as CSV. Save the original file. Review the columns so you know which one contains the email address (and name or custom fields, if any).
+In GetWaitlist, open your waitlist and export your subscribers as CSV. Save the original file. Review the columns: Waitlyze's subscriber importer needs a header named `email` (matching is case-insensitive), so rename the exported email column to `email` if it uses another label.
 
 ### Step 2: Create a waitlist in Waitlyze
 
@@ -77,7 +77,7 @@ Create a free workspace and choose a waitlist template or start a blank waitlist
 
 ### Step 3: Import the subscriber CSV
 
-Open your waitlist's **Signups** view and use the audience import tool to upload your CSV. This adds subscribers to the waitlist and does not recreate GetWaitlist forms. See [signups and imports](/docs/subscribers).
+Open your waitlist's **Signups** view and use the audience import tool to upload your CSV. This adds subscribers to the waitlist and does not recreate GetWaitlist forms. Imported rows start unverified unless the CSV marks them `verified`. See [signups and imports](/docs/subscribers).
 
 If you also want to move a form's questions rather than people, use the [form import guide](/docs/forms-import) instead.
 
@@ -85,7 +85,7 @@ If you also want to move a form's questions rather than people, use the [form im
 
 Waitlyze requires your own verified email sender for confirmations and broadcasts. Connect Resend, Postmark, SendGrid, Brevo, or Loops in Settings, then verify your domain. See [email setup](/docs/email).
 
-Waitlists enable double opt-in by default. Check how your imported subscribers are marked (verified or unverified) before you send, and make sure new signups confirm before earning referral credit. Review the [signup flow docs](/docs/signup-flow) for the exact options.
+Waitlists enable double opt-in by default for new signups. CSV import does not carry marketing consent and never sends confirmation emails, so imported contacts are not eligible for broadcasts or automations until they opt in again; plan a fresh signup or consent step before emailing them from Waitlyze. Check how imported subscribers are marked (verified or unverified) before you send, and make sure new signups confirm before earning referral credit. Review the [signup flow docs](/docs/signup-flow) for the exact options.
 
 ### Step 5: Enable referrals and rewards
 
@@ -119,7 +119,7 @@ Subscriber CSV import brings people into the waitlist; it does not automatically
 Yes during a transition. Run a redirect or update your embed once you are confident the Waitlyze page captures and verifies signups correctly.
 
 **Does Waitlyze have an API for my custom frontend?**
-Yes. Use `POST /api/waitlist` for idempotent signups and lookups, or the full REST API v1. See the [custom frontend guide](/docs/custom-frontend) and [API reference](/docs/api/reference).
+Yes. Use `POST /api/waitlist` for idempotent signups and `GET /api/waitlist?email=...` for status lookups, or the full REST API v1. See the [custom frontend guide](/docs/custom-frontend) and [API reference](/docs/api/reference).
 
 **How does Waitlyze pricing compare at 10,000 signups?**
 Waitlyze Pro is $15/mo or $119/yr flat per workspace regardless of list size. GetWaitlist Basic is also $15/mo flat, but hiding queue counts requires Advanced ($50/mo) and custom email requires Pro ($250/mo).
