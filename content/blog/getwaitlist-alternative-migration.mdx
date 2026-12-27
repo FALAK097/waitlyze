@@ -85,7 +85,7 @@ If you also want to move a form's questions rather than people, use the [form im
 
 Waitlyze requires your own verified email sender for confirmations and broadcasts. Connect Resend, Postmark, SendGrid, Brevo, or Loops in Settings, then verify your domain. See [email setup](/docs/email).
 
-Waitlists enable double opt-in by default for new signups. CSV import does not carry marketing consent and never sends confirmation emails, so imported contacts are not eligible for broadcasts or automations until they opt in again; plan a fresh signup or consent step before emailing them from Waitlyze. Check how imported subscribers are marked (verified or unverified) before you send, and make sure new signups confirm before earning referral credit. Review the [signup flow docs](/docs/signup-flow) for the exact options.
+Waitlists enable double opt-in by default for new signups. CSV import does not carry marketing consent and never sends confirmation emails, so imported contacts are not eligible for broadcasts or automations until fresh, documented opt-in is recorded. After collecting that permission (for example, through an email confirmation or preference center), mark the subscriber with `PATCH /api/v1/waitlists/{id}/subscribers/{subscriberId}` and body `{"marketingConsent": true}` using a key with `subscribers:write`; a repeat public signup will not record consent for an imported address. Until then, keep emailing those contacts through the tool where you collected permission. Check how imported subscribers are marked (verified or unverified) before you send, and make sure new signups confirm before earning referral credit. Review the [signup flow docs](/docs/signup-flow) for the exact options.
 
 ### Step 5: Enable referrals and rewards
 
@@ -119,7 +119,7 @@ Subscriber CSV import brings people into the waitlist; it does not automatically
 Yes during a transition. Run a redirect or update your embed once you are confident the Waitlyze page captures and verifies signups correctly.
 
 **Does Waitlyze have an API for my custom frontend?**
-Yes. Use `POST /api/waitlist` for idempotent signups and `GET /api/waitlist?email=...` for status lookups, or the full REST API v1. See the [custom frontend guide](/docs/custom-frontend) and [API reference](/docs/api/reference).
+Yes. Use `POST /api/waitlist` for idempotent signups and `GET /api/waitlist?waitlistId=<id>&email=<address>` for status lookups, with a waitlist-scoped API key in an `X-Api-Key` or `Authorization: Bearer` header. Or use the full REST API v1. See the [lookup docs](/docs/api/lookup-signup), [custom frontend guide](/docs/custom-frontend), and [API reference](/docs/api/reference).
 
 **How does Waitlyze pricing compare at 10,000 signups?**
 Waitlyze Pro is $15/mo or $119/yr flat per workspace regardless of list size. GetWaitlist Basic is also $15/mo flat, but hiding queue counts requires Advanced ($50/mo) and custom email requires Pro ($250/mo).

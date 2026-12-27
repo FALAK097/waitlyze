@@ -187,8 +187,8 @@ export default function McpServerPage() {
             </p>
             <div className="compare-hero-actions">
               <PrimaryLink href="/docs/api/mcp">Read the MCP setup guide</PrimaryLink>
-              <Link className="compare-text-link" href="/blog/waitlist-mcp-server">
-                Compare MCP form tools (2026)
+              <Link className="compare-text-link" href="/compare/facts">
+                See the sourced fact sheet
               </Link>
             </div>
           </div>
@@ -321,11 +321,11 @@ X-Api-Key: wl2_YOUR_API_KEY`}</code>
             <h2 id="mcp-compare-heading">How Waitlyze compares on MCP</h2>
             <p>
               As of December 2026, several form and waitlist tools document official MCP servers.
-              Here is the short version; the full comparison with sources is in our{" "}
-              <Link href="/blog/waitlist-mcp-server" className="compare-inline-link">
-                MCP form tools guide
-              </Link>
-              .
+              Here is the short version; our{" "}
+              <Link href="/compare/facts" className="compare-inline-link">
+                source-linked fact sheet
+              </Link>{" "}
+              covers December 2026 pricing, free-plan limits, and product changes.
             </p>
           </div>
           <div className="overflow-x-auto rounded-2xl border border-product-border-subtle bg-white">
