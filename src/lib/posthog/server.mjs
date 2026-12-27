@@ -95,8 +95,9 @@ export async function setServerGroup({ groupType = "company", groupKey, properti
 
 /** Reports handled failures too; Workers keep delivery alive after the response. */
 export async function captureServerException(error, properties = {}) {
-  const delivery = reportError(error, env, properties);
   const context = globalThis[Symbol.for("__cloudflare-context__")];
+  if (context?.ctx?.__waitlyzeLocalRequest === true) return;
+  const delivery = reportError(error, env, properties);
   if (context?.ctx?.waitUntil) {
     context.ctx.__waitlyzeErrorReported = true;
     context.ctx.waitUntil(delivery);

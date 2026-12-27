@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { ZodError } from "zod";
 
 import {
   pauseCampaign,
@@ -23,7 +24,10 @@ async function revalidatePublication(id) {
   });
   revalidatePath("/projects");
   revalidatePath(`/projects/${id}`);
-  if (campaign?.publicSlug) revalidatePath(`/w/${campaign.publicSlug}`);
+  if (campaign?.publicSlug) {
+    revalidatePath(`/w/${campaign.publicSlug}`);
+    revalidatePath(`/f/${campaign.publicSlug}`);
+  }
 }
 
 async function action(run, fallback) {
@@ -41,6 +45,11 @@ async function action(run, fallback) {
           "Connect and verify your email sender before publishing a waitlist that requires email confirmation.",
       };
     if (error instanceof PublicationConflict) return { ok: false, message: error.message };
+    if (error instanceof ZodError)
+      return {
+        ok: false,
+        message: "This draft needs attention before publishing. Open the builder to review it.",
+      };
     console.error(fallback, error.code || error.name);
     await captureServerException(error, { service: "actions", source: "publication" });
     return { ok: false, message: "Couldn't update publication. Try again." };

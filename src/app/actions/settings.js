@@ -73,7 +73,10 @@ export async function setWaitlistReferrals(waitListId, enabled) {
       data: { showReferrals: enabled },
     });
     revalidatePath(`/projects/${waitListId}/settings`);
-    if (campaign.publicSlug) revalidatePath(`/w/${campaign.publicSlug}`);
+    if (campaign.publicSlug) {
+      revalidatePath(`/w/${campaign.publicSlug}`);
+      revalidatePath(`/f/${campaign.publicSlug}`);
+    }
     return { success: true };
   } catch {
     return { error: "Could not update referral settings. Try again." };

@@ -35,7 +35,15 @@ export async function POST(request) {
   // Drain several small batches rather than claiming the entire queue at
   // once. Finish in-flight sends before returning, even when the budget is up.
   async function drainEmail() {
-    const result = { accepted: 0, retried: 0, failed: 0, skipped: 0, claimed: 0, batches: 0 };
+    const result = {
+      accepted: 0,
+      retried: 0,
+      failed: 0,
+      exhausted: 0,
+      skipped: 0,
+      claimed: 0,
+      batches: 0,
+    };
     while (result.batches < MAX_BATCHES && Date.now() - started < DRAIN_BUDGET_MS) {
       const batch = await dispatchPendingOutboxEvents(prisma, {
         send: sendEmail,
@@ -45,15 +53,23 @@ export async function POST(request) {
         sweepScheduled: result.batches === 0,
       });
       result.batches++;
-      for (const key of ["accepted", "retried", "failed", "skipped", "claimed"])
-        result[key] += batch[key];
+      for (const key of ["accepted", "retried", "failed", "exhausted", "skipped", "claimed"])
+        result[key] += batch[key] || 0;
       // No more due events, or another dispatcher won all the claims.
       if (batch.claimed === 0 || batch.claimed < BATCH_SIZE) break;
     }
     return result;
   }
   async function drainChat() {
-    const result = { accepted: 0, retried: 0, failed: 0, skipped: 0, claimed: 0, batches: 0 };
+    const result = {
+      accepted: 0,
+      retried: 0,
+      failed: 0,
+      exhausted: 0,
+      skipped: 0,
+      claimed: 0,
+      batches: 0,
+    };
     while (result.batches < 4 && Date.now() - started < DRAIN_BUDGET_MS) {
       const batch = await dispatchPendingOutboxEvents(prisma, {
         send: sendEmail,
@@ -65,8 +81,8 @@ export async function POST(request) {
         concurrency: 2,
       });
       result.batches++;
-      for (const key of ["accepted", "retried", "failed", "skipped", "claimed"])
-        result[key] += batch[key];
+      for (const key of ["accepted", "retried", "failed", "exhausted", "skipped", "claimed"])
+        result[key] += batch[key] || 0;
       if (batch.claimed < 20) break;
     }
     return result;
@@ -86,13 +102,15 @@ export async function POST(request) {
   });
   const failed =
     outboxResult.value.failed + chatResult.value.failed + (webhooksResult.value.failed || 0);
-  if (failed > 0) {
+  const exhausted = outboxResult.value.exhausted + chatResult.value.exhausted;
+  if (exhausted > 0) {
     await captureServerException(new Error("Outbox deliveries exhausted retries"), {
       service: "outbox",
       failed,
+      exhausted,
     });
   }
-  if (env.OUTBOX_HEARTBEAT_URL && failed === 0) {
+  if (env.OUTBOX_HEARTBEAT_URL && exhausted === 0) {
     // A notification outage must never retry already-sent customer messages.
     try {
       const ping = await fetch(env.OUTBOX_HEARTBEAT_URL, {

@@ -49,7 +49,10 @@ export async function deleteWaitlist(id, confirmation) {
     if (!result.count)
       return { error: "Project not found or access changed. Refresh and try again." };
     revalidatePath("/projects");
-    if (campaign.publicSlug) revalidatePath(`/w/${campaign.publicSlug}`);
+    if (campaign.publicSlug) {
+      revalidatePath(`/w/${campaign.publicSlug}`);
+      revalidatePath(`/f/${campaign.publicSlug}`);
+    }
     if (context?.workspaceId) {
       const removed = context._count.signUps;
       await recordAuditEvent(prisma, {

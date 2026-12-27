@@ -613,6 +613,9 @@ export async function dispatchAutomationStep(
     ]);
     if (canRetry) result.retried++;
     else if (canceled) result.skipped++;
-    else result.failed++;
+    else {
+      result.failed++;
+      if (retryable && attempt >= 6) result.exhausted = (result.exhausted || 0) + 1;
+    }
   }
 }
