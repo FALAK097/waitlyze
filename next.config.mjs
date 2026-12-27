@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import { withPostHogConfig } from "@posthog/nextjs-config";
@@ -7,6 +7,17 @@ import { parse } from "jsonc-parser";
 
 const workerConfig = parse(readFileSync(new URL("./wrangler.jsonc", import.meta.url), "utf8"));
 const workerVars = workerConfig.vars || {};
+
+let latestMigration = "";
+try {
+  latestMigration =
+    readdirSync(new URL("./migrations", import.meta.url))
+      .filter((file) => file.endsWith(".sql"))
+      .sort()
+      .at(-1) || "";
+} catch {
+  latestMigration = "";
+}
 
 const publicClientEnv = {
   NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN:
@@ -52,7 +63,10 @@ const nextConfig = {
   },
   // Worker vars are runtime-only. Explicitly expose the public client values
   // while Next.js builds the browser bundle, using wrangler.jsonc as the source.
-  env: publicClientEnv,
+  env: {
+    ...publicClientEnv,
+    WAITLYZE_EXPECTED_MIGRATION: latestMigration,
+  },
   experimental: {
     serverActions: { bodySizeLimit: "5mb" },
     optimizePackageImports: [

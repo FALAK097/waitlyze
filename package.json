@@ -14,7 +14,7 @@
     "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "db:bootstrap": "node --env-file-if-exists=.env scripts/bootstrap-sqlite.mjs",
     "migrate:local": "wrangler d1 migrations apply waitlyze-db --local",
-    "migrate:deploy": "wrangler d1 migrations apply waitlyze-db --remote",
+    "migrate:deploy": "node scripts/migrate-deploy.mjs",
     "lint": "oxlint --report-unused-disable-directives",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",

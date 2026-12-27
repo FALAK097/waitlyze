@@ -43,8 +43,42 @@ export async function GET(request) {
         },
       );
     }
-    // Lightweight keep-alive query that exercises the database connection
-    await prisma.$queryRaw`SELECT 1`;
+    const isD1Runtime = Boolean(globalThis[Symbol.for("__cloudflare-context__")]?.env?.DB);
+    const expectedMigration = process.env.WAITLYZE_EXPECTED_MIGRATION || "";
+    if (isD1Runtime && expectedMigration) {
+      let rows;
+      try {
+        rows = await prisma.$queryRaw`
+          SELECT 1 AS "ok" FROM "d1_migrations" WHERE "name" = ${expectedMigration} LIMIT 1
+        `;
+      } catch (migrationError) {
+        const message =
+          migrationError instanceof Error ? migrationError.message : String(migrationError || "");
+        if (/no such table:\s*["'`]?d1_migrations["'`]?/i.test(message)) {
+          rows = [];
+        } else {
+          throw migrationError;
+        }
+      }
+      if (!rows?.length) {
+        console.error("Database migration drift detected", { expectedMigration });
+        return NextResponse.json(
+          {
+            status: "degraded",
+            database: "migration_pending",
+            latencyMs: Date.now() - start,
+            timestamp: new Date().toISOString(),
+          },
+          {
+            status: 503,
+            headers: { "cache-control": "no-store, no-cache, must-revalidate" },
+          },
+        );
+      }
+    } else {
+      // Lightweight keep-alive query that exercises the database connection
+      await prisma.$queryRaw`SELECT 1`;
+    }
     return NextResponse.json(
       {
         status: "ok",

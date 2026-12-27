@@ -824,9 +824,10 @@ export async function dispatchPendingOutboxEvents(
           if (response?.error) throw new Error("Delivery failed");
           result.accepted++;
         } else result.skipped++;
-      } catch {
+      } catch (error) {
         status = "FAILED";
         result.failed++;
+        if (transient(error)) result.exhausted++;
       }
       await db.outboxEvent.update({
         where: { id: event.id },
@@ -894,7 +895,8 @@ export async function dispatchPendingOutboxEvents(
       } else {
         outcome = await deliverComposioAction(db, event, now);
       }
-      const retry = outcome.errorCode === "RATE_LIMITED" && attempt < MAX_ATTEMPTS;
+      const retryable = outcome.errorCode === "RATE_LIMITED";
+      const retry = retryable && attempt < MAX_ATTEMPTS;
       await db.outboxEvent.update({
         where: { id: event.id },
         data: {
@@ -918,7 +920,10 @@ export async function dispatchPendingOutboxEvents(
         return;
       }
       if (outcome.ok) result.accepted++;
-      else result.failed++;
+      else {
+        result.failed++;
+        if (retryable && attempt >= MAX_ATTEMPTS) result.exhausted++;
+      }
       return;
     }
     if (event.type === DESTINATION_SYNC_EVENT) {
@@ -936,7 +941,8 @@ export async function dispatchPendingOutboxEvents(
       } else {
         outcome = await deliverDestinationSync(db, event, now);
       }
-      const retry = outcome.retryable === true && attempt < MAX_ATTEMPTS;
+      const retryable = outcome.retryable === true;
+      const retry = retryable && attempt < MAX_ATTEMPTS;
       const skipped = outcome.skipped === true;
       const nextAvailableAt = retry
         ? new Date(now.getTime() + RETRY_BASE_MS * 2 ** (attempt - 1))
@@ -997,7 +1003,10 @@ export async function dispatchPendingOutboxEvents(
       if (retry) result.retried++;
       else if (skipped) result.skipped++;
       else if (outcome.ok) result.accepted++;
-      else result.failed++;
+      else {
+        result.failed++;
+        if (retryable && attempt >= MAX_ATTEMPTS) result.exhausted++;
+      }
       return;
     }
     if (event.type === DESTINATION_RECONCILE_EVENT) {
@@ -1389,7 +1398,8 @@ export async function dispatchPendingOutboxEvents(
         if (canRetry) result.retried++;
         else {
           result.failed++;
-          if ((senderDisconnected || isTransient) && attempt >= MAX_ATTEMPTS) result.exhausted++;
+          // CustomerSenderNotConnectedError (HTTP 424) is workspace config, not a platform outage.
+          if (isTransient && attempt >= MAX_ATTEMPTS) result.exhausted++;
         }
       }
       return;
@@ -1543,7 +1553,8 @@ export async function dispatchPendingOutboxEvents(
       if (canRetry) result.retried++;
       else {
         result.failed++;
-        if ((senderDisconnected || isTransient) && attempt >= maxAttempts) result.exhausted++;
+        // CustomerSenderNotConnectedError (HTTP 424) is workspace config, not a platform outage.
+        if (isTransient && attempt >= maxAttempts) result.exhausted++;
       }
     }
   }

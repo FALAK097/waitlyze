@@ -12,6 +12,8 @@ export async function onRequestError(error, request, context) {
     message === "Invalid Server Actions request." ||
     (error?.name === "TypeError" && message.includes("No initial boundary string"))
   ) {
+    const cfContext = globalThis[Symbol.for("__cloudflare-context__")];
+    if (cfContext?.ctx) cfContext.ctx.__waitlyzeErrorReported = true;
     return;
   }
 
