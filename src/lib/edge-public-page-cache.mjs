@@ -33,7 +33,9 @@ const PUBLIC_PREFIXES = [
   "/glossary/",
   "/use-cases/",
 ];
-const PUBLIC_CACHE_TTL_SECONDS = 24 * 60 * 60;
+// Match the one-hour ISR revalidation used by the covered public pages so the
+// Worker cache cannot outlive a regenerated page by more than the ISR window.
+const PUBLIC_CACHE_TTL_SECONDS = 60 * 60;
 const PUBLIC_CLIENT_CACHE_CONTROL =
   "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400";
 

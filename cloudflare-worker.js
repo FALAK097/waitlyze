@@ -344,8 +344,9 @@ const worker = {
     if (isCacheablePublicDocument(request)) {
       // Next's static HTML is normally read from the incremental cache on
       // every request. Keep these anonymous documents in the Worker region's
-      // cache for up to 24 hours; the cache key includes the deployment
-      // version id so new releases invalidate entries immediately.
+      // cache for up to 1 hour to match the hourly ISR revalidation on covered
+      // pages; the cache key includes the deployment version id so new
+      // releases invalidate entries immediately.
       const cacheKey = publicDocumentCacheKey(request, env.CF_VERSION_METADATA?.id);
       const cached = await caches.default.match(cacheKey);
       if (cached) {
