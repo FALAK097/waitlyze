@@ -102,42 +102,42 @@ export async function ensureAutomationRecipes(db, waitListId) {
 }
 
 async function createRun(db, { recipe, version, waitListId, signUpId, triggerKey, config, now }) {
-  const existing = await db.automationRun.findUnique({
-    where: { recipeId_triggerKey: { recipeId: recipe.id, triggerKey } },
-    select: { id: true },
-  });
-  if (existing) return false;
+  return db.$transaction(async (tx) => {
+    const existing = await tx.automationRun.findUnique({
+      where: { recipeId_triggerKey: { recipeId: recipe.id, triggerKey } },
+      select: { id: true },
+    });
+    if (existing) return false;
 
-  const scheduledAt = new Date(now.getTime() + config.delayMinutes * 60_000);
-  const outboxEventKey = `automation.step:${recipe.id}:${triggerKey}`;
-  let run;
-  try {
-    run = await db.automationRun.create({
-      data: {
-        recipeId: recipe.id,
-        recipeVersionId: version.id,
-        waitListId,
-        signUpId,
-        triggerKey,
-        scheduledAt,
-        steps: {
-          create: {
-            stepKey: EMAIL_STEP,
-            position: 0,
-            availableAt: scheduledAt,
-            outboxEventKey,
+    const scheduledAt = new Date(now.getTime() + config.delayMinutes * 60_000);
+    const outboxEventKey = `automation.step:${recipe.id}:${triggerKey}`;
+    let run;
+    try {
+      run = await tx.automationRun.create({
+        data: {
+          recipeId: recipe.id,
+          recipeVersionId: version.id,
+          waitListId,
+          signUpId,
+          triggerKey,
+          scheduledAt,
+          steps: {
+            create: {
+              stepKey: EMAIL_STEP,
+              position: 0,
+              availableAt: scheduledAt,
+              outboxEventKey,
+            },
           },
         },
-      },
-      include: { steps: true },
-    });
-  } catch (error) {
-    if (isUniqueConstraintError(error)) return false;
-    throw error;
-  }
-  const step = run.steps[0];
-  try {
-    await db.outboxEvent.create({
+        include: { steps: true },
+      });
+    } catch (error) {
+      if (isUniqueConstraintError(error)) return false;
+      throw error;
+    }
+    const step = run.steps[0];
+    await tx.outboxEvent.create({
       data: {
         eventKey: step.outboxEventKey,
         type: "MARKETING_AUTOMATION_STEP_REQUESTED",
@@ -146,10 +146,8 @@ async function createRun(db, { recipe, version, waitListId, signUpId, triggerKey
         payload: { automationStepId: step.id },
       },
     });
-  } catch (error) {
-    if (!isUniqueConstraintError(error)) throw error;
-  }
-  return true;
+    return true;
+  });
 }
 
 async function getEnabledRecipeVersion(db, recipeId, type) {

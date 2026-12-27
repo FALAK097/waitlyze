@@ -381,7 +381,7 @@ function offboardVars({ waitList, signup }) {
     position: "",
     referral_link:
       pageUrl && waitList.showReferrals && signup.referralCode
-        ? `${pageUrl}?r=${signup.referralCode}`
+        ? `${pageUrl}?r=${encodeURIComponent(signup.referralCode)}`
         : "",
     referral_count: "",
     rewards: "",
@@ -389,13 +389,6 @@ function offboardVars({ waitList, signup }) {
     feedback_link: "",
     total_signups: "",
   };
-}
-
-function replaceOffboardVars(text, vars) {
-  return String(text || "").replace(
-    /\{\{([^}]+)\}\}/g,
-    (_, key) => vars[String(key).trim().toLowerCase()] ?? "",
-  );
 }
 
 // Goodbye email for bulk offboard. Unlike broadcasts this send must go through
@@ -466,8 +459,8 @@ async function dispatchOffboard(db, event, send, now, attempt, result) {
     return;
   }
   const vars = offboardVars({ waitList, signup });
-  const subject = replaceOffboardVars(template.subject, vars);
-  const previewText = replaceOffboardVars(template.previewText, vars);
+  const subject = interpolateVars(template.subject, vars);
+  const previewText = interpolateVars(template.previewText, vars);
   const html = template.renderedHtml
     ? subscriberEmailHtml({
         name: waitList.name || "Waitlist",
@@ -477,16 +470,16 @@ async function dispatchOffboard(db, event, send, now, attempt, result) {
     : subscriberEmailHtml({
         name: waitList.name || "Waitlist",
         content: legacyEmailContent({
-          header: replaceOffboardVars(template.header, vars),
-          subHeader: replaceOffboardVars(template.subHeader, vars),
-          mainBody: replaceOffboardVars(template.mainBody, vars),
-          subBody: replaceOffboardVars(template.subBody, vars),
+          header: interpolateVars(template.header, vars),
+          subHeader: interpolateVars(template.subHeader, vars),
+          mainBody: interpolateVars(template.mainBody, vars),
+          subBody: interpolateVars(template.subBody, vars),
         }),
         previewText,
       });
   const text = template.renderedText
-    ? replaceOffboardVars(template.renderedText, vars)
-    : replaceOffboardVars(template.mainBody, vars) || undefined;
+    ? interpolateVars(template.renderedText, vars)
+    : interpolateVars(template.mainBody, vars) || undefined;
   try {
     const response = await send({
       to: signup.email,

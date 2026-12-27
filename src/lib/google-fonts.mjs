@@ -64,8 +64,6 @@ const LEGACY_FONT_VARIABLES = {
   archivo: "var(--wl-archivo)",
 };
 
-const loadedFonts = new Set();
-
 export function resolveFontFamily(value) {
   return LEGACY_FONT_FAMILIES[value] ?? value;
 }
@@ -110,7 +108,6 @@ export async function ensureFontLoaded(value) {
       document.head.append(link);
       await Promise.race([settled, new Promise((resolve) => window.setTimeout(resolve, 2500))]);
     }
-    loadedFonts.add(family);
     if (document.fonts?.load) {
       await document.fonts.load(`16px "${family.replaceAll('"', "")}"`);
       await document.fonts.load(`700 16px "${family.replaceAll('"', "")}"`);

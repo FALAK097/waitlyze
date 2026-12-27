@@ -67,10 +67,10 @@ export function registerWaitlyzeResources(server, authContext) {
       mimeType: "application/json",
     },
     async (uri) => {
-      resourceScope(authContext);
+      const scope = resourceScope(authContext);
       if (authContext.waitlistId) {
-        const wl = await prisma.waitList.findUnique({
-          where: { id: authContext.waitlistId },
+        const wl = await prisma.waitList.findFirst({
+          where: scope,
           select: { workspace: { select: { id: true, name: true, personalOwnerId: true } } },
         });
         return jsonResource(uri, { workspaces: wl?.workspace ? [wl.workspace] : [] });

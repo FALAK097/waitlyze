@@ -69,72 +69,74 @@ export async function enqueueBroadcast(
   if (exact && eligible.length !== expectedRecipientCount)
     throw new Error("The recipient list changed. Refresh the preview and confirm again.");
 
-  const claimed = await db.marketingBroadcast.updateMany({
-    where: { id: broadcastId, waitListId, status: { in: ["DRAFT", "SCHEDULED"] } },
-    data: {
-      status: "SENDING",
-      recipientCount: eligible.length,
-      segment: seg,
-      scheduledAt: null,
-    },
-  });
-  if (claimed.count !== 1) throw new Error("This broadcast is no longer sendable.");
+  return db.$transaction(async (tx) => {
+    const claimed = await tx.marketingBroadcast.updateMany({
+      where: { id: broadcastId, waitListId, status: { in: ["DRAFT", "SCHEDULED"] } },
+      data: {
+        status: "SENDING",
+        recipientCount: eligible.length,
+        segment: seg,
+        scheduledAt: null,
+      },
+    });
+    if (claimed.count !== 1) throw new Error("This broadcast is no longer sendable.");
 
-  const signUpIds = eligible.map((row) => row.id);
-  const [waitlist, positions, referralCounts, totalSignups] = await Promise.all([
-    db.waitList.findUnique({
-      where: { id: waitListId },
-      select: { name: true, publicSlug: true, showReferrals: true },
-    }),
-    getCampaignPositions(db, waitListId),
-    getEligibleReferralCounts(db, waitListId, signUpIds),
-    db.signUp.count({ where: { waitListId } }),
-  ]);
-
-  const recipientRows = eligible.map((signup) => {
-    const id = randomUUID();
-    const emailNormalized =
-      signup.emailNormalized ||
-      String(signup.email || "")
-        .trim()
-        .toLowerCase();
-    return {
-      id,
-      broadcastId,
-      signUpId: signup.id,
-      email: signup.email,
-      emailNormalized,
-      status: "PENDING",
-      vars: resolveSubscriberVars({
-        waitlist: waitlist || {},
-        signup,
-        position: positions.get(signup.id),
-        referralCount: referralCounts.get(signup.id) ?? 0,
-        totalSignups,
+    const signUpIds = eligible.map((row) => row.id);
+    const [waitlist, positions, referralCounts, totalSignups] = await Promise.all([
+      tx.waitList.findUnique({
+        where: { id: waitListId },
+        select: { name: true, publicSlug: true, showReferrals: true },
       }),
+      getCampaignPositions(tx, waitListId),
+      getEligibleReferralCounts(tx, waitListId, signUpIds),
+      tx.signUp.count({ where: { waitListId } }),
+    ]);
+
+    const recipientRows = eligible.map((signup) => {
+      const id = randomUUID();
+      const emailNormalized =
+        signup.emailNormalized ||
+        String(signup.email || "")
+          .trim()
+          .toLowerCase();
+      return {
+        id,
+        broadcastId,
+        signUpId: signup.id,
+        email: signup.email,
+        emailNormalized,
+        status: "PENDING",
+        vars: resolveSubscriberVars({
+          waitlist: waitlist || {},
+          signup,
+          position: positions.get(signup.id),
+          referralCount: referralCounts.get(signup.id) ?? 0,
+          totalSignups,
+        }),
+        createdAt: now,
+      };
+    });
+
+    const outboxRows = recipientRows.map((recipient) => ({
+      id: randomUUID(),
+      eventKey: `broadcast:${broadcastId}:${recipient.id}`,
+      type: "BROADCAST_EMAIL_REQUESTED",
+      payload: { broadcastId, recipientId: recipient.id },
+      status: "PENDING",
+      attempts: 0,
+      availableAt: now,
       createdAt: now,
-    };
+      waitListId,
+    }));
+
+    const CHUNK_SIZE = 100;
+    for (let i = 0; i < recipientRows.length; i += CHUNK_SIZE) {
+      await tx.broadcastRecipient.createMany({ data: recipientRows.slice(i, i + CHUNK_SIZE) });
+      await tx.outboxEvent.createMany({ data: outboxRows.slice(i, i + CHUNK_SIZE) });
+    }
+
+    return recipientRows.length;
   });
-
-  const outboxRows = recipientRows.map((recipient) => ({
-    id: randomUUID(),
-    eventKey: `broadcast:${broadcastId}:${recipient.id}`,
-    type: "BROADCAST_EMAIL_REQUESTED",
-    payload: { broadcastId, recipientId: recipient.id },
-    status: "PENDING",
-    attempts: 0,
-    availableAt: now,
-    createdAt: now,
-    waitListId,
-  }));
-
-  const CHUNK_SIZE = 100;
-  for (let i = 0; i < recipientRows.length; i += CHUNK_SIZE) {
-    await db.broadcastRecipient.createMany({ data: recipientRows.slice(i, i + CHUNK_SIZE) });
-    await db.outboxEvent.createMany({ data: outboxRows.slice(i, i + CHUNK_SIZE) });
-  }
-
-  return recipientRows.length;
 }
 
 // Sweep due scheduled broadcasts. Runs at the head of the outbox dispatcher
@@ -160,14 +162,13 @@ export async function queueDueBroadcasts(db, now = new Date()) {
       });
       queued++;
     } catch (error) {
-      // Audience drift retries on the next tick; an empty segment fails the
-      // broadcast so it doesn't sit scheduled forever.
-      if (String(error?.message || "").includes("no eligible subscribers")) {
-        await db.marketingBroadcast.updateMany({
-          where: { id: broadcast.id, status: "SCHEDULED" },
-          data: { status: "FAILED", sentAt: now },
-        });
-      }
+      // Never leave a scheduled broadcast silently stuck. The enqueue
+      // transaction has rolled back, so no partial recipients are visible.
+      console.error("Failed to queue scheduled broadcast:", error);
+      await db.marketingBroadcast.updateMany({
+        where: { id: broadcast.id, status: "SCHEDULED" },
+        data: { status: "FAILED", sentAt: now },
+      });
     }
   }
   return { queued, checked: due.length };

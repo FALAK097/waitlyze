@@ -67,8 +67,18 @@ try {
        VALUES (?, ?, ?, datetime('now'), datetime('now'))`,
     ).run(testWsId, "CI Test Workspace", testUserId);
 
-    const countUsers = db.prepare("SELECT COUNT(*) as count FROM users").get().count;
-    assert.equal(countUsers, 1, "Expected 1 user in verification test.");
+    const entityCounts = db
+      .prepare(
+        `SELECT
+           (SELECT COUNT(*) FROM users) AS users,
+           (SELECT COUNT(*) FROM workspaces) AS workspaces`,
+      )
+      .get();
+    assert.deepEqual(
+      entityCounts,
+      { users: 1, workspaces: 1 },
+      "Expected the verification user and workspace to be persisted.",
+    );
   } finally {
     db.close();
   }

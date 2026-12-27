@@ -92,15 +92,35 @@ export async function revokeApiKey(id, userId, waitlistId = null, workspaceId = 
   }
 }
 
-export async function listUserApiKeys(userId, waitlistIds = [], workspaceIds = []) {
+export async function listUserApiKeys(
+  userId,
+  waitlistIds = [],
+  workspaceIds = [],
+  { includeShared = false } = {},
+) {
   try {
     const records = await prisma.apiKey.findMany({
       where: {
         revokedAt: null,
         OR: [
           { userId, waitlistId: null, workspaceId: null },
-          ...(waitlistIds.length ? [{ waitlistId: { in: waitlistIds } }] : []),
-          ...(workspaceIds.length ? [{ workspaceId: { in: workspaceIds }, waitlistId: null }] : []),
+          ...(waitlistIds.length
+            ? [
+                {
+                  ...(includeShared ? {} : { userId }),
+                  waitlistId: { in: waitlistIds },
+                },
+              ]
+            : []),
+          ...(workspaceIds.length
+            ? [
+                {
+                  ...(includeShared ? {} : { userId }),
+                  workspaceId: { in: workspaceIds },
+                  waitlistId: null,
+                },
+              ]
+            : []),
         ],
       },
       include: {
