@@ -71,9 +71,30 @@ async function handleNewUser(user) {
   }
 }
 
-function createAuth() {
+function getCurrentWaitUntil() {
   const cfContext = globalThis[Symbol.for("__cloudflare-context__")];
-  const waitUntil = cfContext?.ctx?.waitUntil?.bind(cfContext.ctx);
+  const waitUntil = cfContext?.ctx?.waitUntil;
+  return typeof waitUntil === "function" ? waitUntil.bind(cfContext.ctx) : undefined;
+}
+
+function runInBackground(task) {
+  const waitUntil = getCurrentWaitUntil();
+  if (waitUntil) {
+    waitUntil(task);
+    return undefined;
+  }
+  return task;
+}
+
+function hasBackgroundTaskHandler() {
+  if (getCurrentWaitUntil()) return true;
+  return (
+    typeof WebSocketPair === "function" ||
+    (typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers")
+  );
+}
+
+function createAuth() {
   const reviewEmailPasswordEnabled = process.env.OPENAI_REVIEW_EMAIL_PASSWORD_AUTH === "true";
 
   const socialProviders = {};
@@ -162,7 +183,7 @@ function createAuth() {
         // the Worker runs, so Better Auth can rate-limit per visitor safely.
         ipAddressHeaders: ["cf-connecting-ip"],
       },
-      ...(waitUntil ? { backgroundTasks: { handler: waitUntil } } : {}),
+      ...(hasBackgroundTaskHandler() ? { backgroundTasks: { handler: runInBackground } } : {}),
       defaultCookieAttributes: {
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
@@ -178,14 +199,7 @@ function createAuth() {
           // The user already exists when this hook runs. Email delivery and
           // analytics are durable/best-effort follow-ups and must not extend or
           // fail the OAuth response.
-          after: (user) => {
-            const task = handleNewUser(user);
-            if (waitUntil) {
-              waitUntil(task);
-              return;
-            }
-            return task;
-          },
+          after: (user) => runInBackground(handleNewUser(user)),
         },
       },
     },
@@ -206,14 +220,6 @@ function createAuth() {
 }
 
 export function getAuth() {
-  const cfContext = globalThis[Symbol.for("__cloudflare-context__")];
-  if (cfContext) {
-    if (!cfContext.__auth) {
-      cfContext.__auth = createAuth();
-    }
-    return cfContext.__auth;
-  }
-
   if (!globalForAuth.auth) {
     globalForAuth.auth = createAuth();
   }
