@@ -824,9 +824,10 @@ export async function dispatchPendingOutboxEvents(
           if (response?.error) throw new Error("Delivery failed");
           result.accepted++;
         } else result.skipped++;
-      } catch {
+      } catch (error) {
         status = "FAILED";
         result.failed++;
+        if (transient(error)) result.exhausted++;
       }
       await db.outboxEvent.update({
         where: { id: event.id },

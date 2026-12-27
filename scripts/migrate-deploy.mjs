@@ -1,14 +1,23 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
-const wranglerBin = resolve(
-  "node_modules",
-  ".bin",
-  process.platform === "win32" ? "wrangler.cmd" : "wrangler",
-);
-const command = existsSync(wranglerBin) ? wranglerBin : "wrangler";
+function resolveWranglerEntry() {
+  const wranglerPkgPath = resolve("node_modules", "wrangler", "package.json");
+  if (!existsSync(wranglerPkgPath)) return null;
+  const pkg = JSON.parse(readFileSync(wranglerPkgPath, "utf8"));
+  const binRel = typeof pkg.bin === "string" ? pkg.bin : pkg.bin?.wrangler;
+  if (!binRel) return null;
+  const entry = resolve(dirname(wranglerPkgPath), binRel);
+  return existsSync(entry) ? entry : null;
+}
+
+const wranglerEntry = resolveWranglerEntry();
+if (!wranglerEntry) {
+  console.error("Could not resolve Wrangler JS entry from node_modules/wrangler/package.json.");
+  process.exit(1);
+}
 const args = ["d1", "migrations", "apply", "waitlyze-db", "--remote", ...process.argv.slice(2)];
 
 let tempDir = null;
@@ -22,9 +31,8 @@ try {
     args.push("--env-file", emptyEnvPath);
   }
 
-  const result = spawnSync(command, args, {
+  const result = spawnSync(process.execPath, [wranglerEntry, ...args], {
     stdio: "inherit",
-    shell: process.platform === "win32",
   });
   if (result.error) {
     console.error("Failed to run Wrangler:", result.error.message);

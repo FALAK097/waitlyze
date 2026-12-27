@@ -46,9 +46,20 @@ export async function GET(request) {
     const isD1Runtime = Boolean(globalThis[Symbol.for("__cloudflare-context__")]?.env?.DB);
     const expectedMigration = process.env.WAITLYZE_EXPECTED_MIGRATION || "";
     if (isD1Runtime && expectedMigration) {
-      const rows = await prisma.$queryRaw`
-        SELECT 1 AS "ok" FROM "d1_migrations" WHERE "name" = ${expectedMigration} LIMIT 1
-      `;
+      let rows;
+      try {
+        rows = await prisma.$queryRaw`
+          SELECT 1 AS "ok" FROM "d1_migrations" WHERE "name" = ${expectedMigration} LIMIT 1
+        `;
+      } catch (migrationError) {
+        const message =
+          migrationError instanceof Error ? migrationError.message : String(migrationError || "");
+        if (/no such table:\s*["'`]?d1_migrations["'`]?/i.test(message)) {
+          rows = [];
+        } else {
+          throw migrationError;
+        }
+      }
       if (!rows?.length) {
         console.error("Database migration drift detected", { expectedMigration });
         return NextResponse.json(
