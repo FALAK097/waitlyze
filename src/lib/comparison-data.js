@@ -12,7 +12,7 @@ export function breadcrumbSchema(items) {
     })),
   };
 }
-export const RESEARCHED_ON = "November 9, 2026";
+export const RESEARCHED_ON = "December 27, 2026";
 
 /**
  * Feature levels drive the status marker shown beside every value.
@@ -145,16 +145,17 @@ export const competitors = [
   {
     name: "GetWaitlist",
     whereTheyWinToday:
-      "If you already have a mature website and solely need a drop-in widget with unlimited signups on an entry plan, GetWaitlist does that better than we do today. Their entry tier ($15/mo) gives you unlimited leads without workspace boundaries, making it very cost-effective if you will never need a hosted page builder.",
+      "If you already have a mature website and only need a drop-in widget with unlimited signups, GetWaitlist's $15/mo Basic plan is still a strong, focused choice. Note that new accounts get a 7-day trial rather than a free plan, hiding how many people are ahead starts at $50/mo Advanced, and custom email/branding and own-domain sending sit on the $250/mo Pro tier.",
     whoShouldPickThemSummary:
       "Teams that already built their own marketing pages and just need a drop-in widget with referral leaderboards and custom questions.",
     slug: "getwaitlist",
+    researchedOn: "December 27, 2026",
     logo: "/competitors/getwaitlist.png",
     category: "Signup widget",
     price: "$15/mo",
     freePlan: "None for new accounts",
     freePlanAnswer:
-      "GetWaitlist no longer offers a free plan to new accounts; paid plans start at $15 a month.",
+      "No. GetWaitlist closed its free tier to accounts created after June 12, 2025; new accounts get a 7-day trial and paid plans start at $15 a month.",
     model: "Flat feature tiers",
     entryMonthly: 15,
     features: {
@@ -168,7 +169,7 @@ export const competitors = [
     summary:
       "GetWaitlist is built around a signup widget that you place on a site you already have. Waitlyze gives you the hosted page as well as the list, with a free plan and analytics on every plan.",
     pricingStory:
-      "Flat tiers with unlimited signups on the entry plan. There is no free plan for new accounts, and advanced analytics sit on a much higher tier.",
+      "Flat feature tiers with unlimited signups on the $15/mo Basic plan. New accounts get a 7-day trial instead of a free plan; hiding queue counts requires Advanced ($50/mo), and custom email templates or sending from your own domain require Pro ($250/mo).",
     bestFor: "Teams that already have a site and mainly need a capable signup widget.",
     verdict:
       "Choose Waitlyze when the hosted page and the launch workspace matter as much as the form.",
@@ -188,18 +189,19 @@ export const competitors = [
       "API and webhook access on Basic",
     ],
     tradeoffs: [
-      "No free plan for new accounts",
-      "The hosted experience centers on its widget",
-      "Custom email branding and advanced analytics sit on higher tiers",
+      "No free plan for new accounts (free tier closed June 12, 2025)",
+      "Hiding queue counts starts at $50/mo Advanced; custom email and branding at $250/mo Pro",
+      "The hosted experience centers on its widget; advanced analytics and team access sit on higher tiers",
     ],
   },
   {
     name: "LaunchList",
     whereTheyWinToday:
-      "If your launch relies on complex referral scoring, fraud risk checks, or connecting with dozens of third-party tools via pre-built integrations, LaunchList offers a broader referral toolkit today. Their entry tier ($9/mo) is cheaper for small contact lists, and they have built-in trust scoring that flags suspicious referral activity.",
+      "If your launch relies on complex referral scoring, trust and fraud checks, or an MCP server with 40 tools on every plan, LaunchList offers a broader toolkit today. Its free plan (100 contacts) includes referrals, API and MCP, and Collect starts at $9/mo for 500 contacts, but paid plans scale with the contacts you hold.",
     whoShouldPickThemSummary:
       "Growth marketers and campaign organizers who want detailed referral mechanics, gamified rewards, and integrations with their existing automation stack.",
     slug: "launchlist",
+    researchedOn: "December 27, 2026",
     logo: "/competitors/launchlist.png",
     category: "Waitlist and referral builder",
     price: "$9/mo",
@@ -218,7 +220,7 @@ export const competitors = [
     summary:
       "LaunchList is a broad waitlist builder with deep referral mechanics and many integrations. Waitlyze trades some of that breadth for a calmer workflow and a flat workspace price that doesn’t climb with every new contact.",
     pricingStory:
-      "The cheapest entry price in this group, but plans are sized by contact count, so the bill steps up as the list grows.",
+      "Plans are sized by contacts: Free covers 100 contacts, Collect starts at $9/mo for 500 contacts and reaches $19/mo for 2,000–10,000 contacts (campaign emails up to 1× your contacts per month, capped at 5,000 on Collect), while Launch ($59/mo at 10,000 contacts) adds automations, a custom email domain, and branding removal. Free-plan pages stay live but ask search engines not to index them.",
     bestFor:
       "Launches that need deep referral mechanics, trust scoring, and many integration options.",
     verdict:
@@ -236,11 +238,13 @@ export const competitors = [
     strengths: [
       "Strong page and form builder",
       "Referral rewards and trust checks",
-      "Broad developer and automation surface",
+      "MCP server with 40 tools on every plan",
+      "Free plan includes referrals, API, and trust scoring",
     ],
     tradeoffs: [
       "Price grows with contact count",
-      "Email and branding depend on plan",
+      "Automations, branding removal, and own-domain email start at Launch ($59/mo at 10,000 contacts)",
+      "Free-plan pages ask search engines not to index them",
       "Its larger feature surface can be more than a simple launch needs",
     ],
   },
@@ -251,6 +255,7 @@ export const competitors = [
     whoShouldPickThemSummary:
       "Established teams and marketing departments with the budget ($49 to $249+/mo) for a dedicated referral marketing platform with enterprise campaign controls.",
     slug: "prefinery",
+    researchedOn: "December 27, 2026",
     logo: "/competitors/prefinery.png",
     category: "Referral campaign platform",
     price: "$49/mo",
@@ -269,7 +274,7 @@ export const competitors = [
     summary:
       "Prefinery is a mature referral campaign platform aimed at established teams with larger budgets. Waitlyze is built for founders who want a complete hosted launch page and a meaningful free plan.",
     pricingStory:
-      "No permanent free plan, a $49 monthly starting point, and API access reserved for a much higher tier. Extra users add to the bill.",
+      "No permanent free plan: a 14-day trial (capped at 100 people) precedes Lite at $49/mo ($39/mo billed every six months) for 1,000 users, with $5/mo per additional 1,000 users. API, webhooks, branding removal, and team features start on Essentials at $249/mo for 10,000 users.",
     bestFor: "Established teams running referral-first campaigns with larger budgets.",
     verdict:
       "Choose Waitlyze when you need a complete hosted launch page and a meaningful free starting point.",
@@ -289,8 +294,8 @@ export const competitors = [
       "API, webhooks, and integrations on Essentials and above",
     ],
     tradeoffs: [
-      "No permanent free plan",
-      "Starts at $49 per month",
+      "No permanent free plan (14-day trial capped at 100 people)",
+      "Starts at $49/mo; API, webhooks, and branding removal start at Essentials ($249/mo for 10,000 users)",
       "Hosted landing-page design is not the core product",
     ],
   },
@@ -301,11 +306,13 @@ export const competitors = [
     whoShouldPickThemSummary:
       "Campaign managers and event organizers running gamified giveaways, sweepstakes, or viral contests that need A/B testing and reward levels.",
     slug: "kickofflabs",
+    researchedOn: "December 27, 2026",
     logo: "/competitors/kickofflabs.png",
     category: "Viral campaign builder",
     price: "$49/mo billed monthly",
     freePlan: "50 new leads per month",
-    freePlanAnswer: "Yes. KickoffLabs’ free plan allows 50 new leads per month.",
+    freePlanAnswer:
+      "Yes, with limits: KickoffLabs’ free plan allows 50 new leads per month and hides extra leads from lists and exports until you upgrade, while campaign email sending is turned off on Free.",
     model: "Priced by new monthly leads",
     entryMonthly: 49,
     features: {
@@ -319,7 +326,7 @@ export const competitors = [
     summary:
       "KickoffLabs is a campaign builder for giveaways, contests, and viral launches, with scoring and experimentation. Waitlyze is a simpler, product-first waitlist with lower, predictable workspace pricing.",
     pricingStory:
-      "Plans are sized by new leads each month, so a successful week can push you up a tier. Paid plans begin at $49 on monthly billing.",
+      "Plans are sized by new leads each month: Free covers 50 leads and keeps collecting beyond the allowance, but extra leads stay hidden from dashboard lists and exports until you upgrade, and campaign email sending is off on Free. Starter is $49/mo ($34/mo billed annually) for 1,000 new leads, Growth is $99/mo for 5,000, Business $179/mo for 10,000, and Enterprise $289/mo for 25,000. Starter, Growth, and Business move up a plan automatically if you exceed the lead allowance; Enterprise pays per extra 1,000 leads.",
     bestFor: "Giveaways, contests, and campaign teams that need scoring and experimentation.",
     verdict:
       "Choose Waitlyze for a simpler product waitlist with lower, predictable workspace pricing.",
@@ -337,11 +344,12 @@ export const competitors = [
       "Campaign and landing-page tooling",
       "Reward levels and referral scoring",
       "A/B testing on Growth",
+      "AnyForm adds referral sharing to an existing signup form",
     ],
     tradeoffs: [
-      "Paid plans begin at $49 monthly",
-      "Allowance is based on new leads each month",
-      "Removing branding requires a higher plan",
+      "Paid plans begin at $49/mo ($34/mo annual); 10,000 new leads a month costs $179/mo on Business",
+      "Allowance is based on new leads each month; paid plans move up automatically, while Free hides extra leads until you upgrade",
+      "Free plan turns off campaign email sending",
     ],
   },
   {
@@ -351,12 +359,13 @@ export const competitors = [
     whoShouldPickThemSummary:
       "Companies wanting a single referral platform for both pre-launch buzz and permanent post-launch customer referral programs.",
     slug: "viral-loops",
+    researchedOn: "December 27, 2026",
     logo: "/competitors/viral-loops.png",
     category: "Referral marketing suite",
     price: "$49/mo",
     freePlan: "14-day trial, up to 10 participants",
     freePlanAnswer:
-      "No. Viral Loops offers a 14-day trial limited to 10 participants, then paid plans start at $49 a month.",
+      "No. Viral Loops offers a 14-day trial limited to 10 participants, then paid plans start at $49 a month ($35/mo billed annually).",
     model: "Priced by participants",
     entryMonthly: 49,
     features: {
@@ -370,7 +379,7 @@ export const competitors = [
     summary:
       "Viral Loops is a referral marketing suite that covers customer referrals and lead generation as well as pre-launch waitlists. Waitlyze keeps the waitlist itself at the center of the launch.",
     pricingStory:
-      "No permanent free plan, a short trial capped at 10 participants, and pricing that grows with total participants. Several developer features need higher tiers.",
+      "No permanent free plan; a 14-day trial covers 10 participants. Start-up is $49/mo ($35/mo annual) for 1,000 participants, Plus $139/mo ($99/mo annual) adds customer referral campaigns, custom domain and API access, and Growing $229/mo ($159/mo annual) adds double opt-in and branding removal. Participants are counted across all campaigns, and overage moves you up a plan.",
     bestFor: "Companies running several types of referral program beyond a pre-launch waitlist.",
     verdict:
       "Choose Waitlyze when the waitlist itself, not a general referral program, is the center of your launch.",
@@ -390,18 +399,19 @@ export const competitors = [
       "Customer and lead-generation referral programs",
     ],
     tradeoffs: [
-      "No permanent free plan",
-      "Pricing grows with total participants",
-      "Several developer features require higher tiers",
+      "No permanent free plan (14-day trial, 10 participants)",
+      "Pricing grows with total participants; 10,000 participants is $229/mo",
+      "Custom domain and API/webhooks start on Plus ($139/mo); double opt-in and branding removal need Growing ($229/mo)",
     ],
   },
   {
     name: "Waitlister",
     whereTheyWinToday:
-      "If you want unlimited subscribers immediately from the first paid tier ($19/mo) and prefer their curated visual themes and straightforward setup, Waitlister delivers a clean, focused experience. Their pricing is tied directly to subscriber limits without workspace tiering.",
+      "If you want an all-in-one waitlist with unlimited subscribers from the first paid tier ($19/mo), Waitlister now pairs that with a new AI-assisted page builder (Dec 2026), email automations, thank-you page layouts, and an official MCP server on every plan. Custom domains start at $29/mo and subscriber API, webhooks, and integrations at $49/mo.",
     whoShouldPickThemSummary:
-      "Founders who want an established all-in-one waitlist product with pre-set templates and unlimited subscribers on the entry plan.",
+      "Founders who want an established all-in-one waitlist product with an AI-assisted page builder, pre-set templates, and unlimited subscribers on the entry plan.",
     slug: "waitlister",
+    researchedOn: "December 27, 2026",
     logo: "/competitors/waitlister.png",
     category: "All-in-one waitlist",
     price: "$19/mo",
@@ -412,15 +422,18 @@ export const competitors = [
     features: {
       pageBuilder: { level: "included", label: "Free plan" },
       referrals: { level: "paid", label: "Launch · $19/mo" },
-      email: { level: "paid", label: "Launch · $19/mo" },
+      email: { level: "paid", label: "Launch · $19/mo · 2,500 sends" },
       analytics: { level: "included", label: "Included" },
       customDomain: { level: "paid", label: "Pro · $29/mo" },
-      api: { level: "paid", label: "Growth plan" },
+      api: {
+        level: "limited",
+        label: "Account API on every plan; subscriber data API on Growth",
+      },
     },
     summary:
       "Waitlister is a polished all-in-one waitlist with a page builder, referrals, and email. Waitlyze is the closest match in shape, with referrals, email through your own sender, and API access on the free plan, plus team controls and a lower annual price.",
     pricingStory:
-      "Clear flat tiers with unlimited subscribers on paid plans. Referrals and email start at $19 a month, custom domains at $29, and API access on Growth.",
+      "Flat feature tiers with unlimited subscribers on paid plans: Launch $19/mo adds referrals and 2,500 emails/mo, Pro $29/mo adds a custom domain, Growth $49/mo adds 10,000 emails/mo, custom email domain, integrations, webhooks and subscriber API, and Business $129/mo adds more team members. The free plan covers 100 subscribers without referrals or email.",
     bestFor: "Founders who want a polished all-in-one waitlist with generous subscriber limits.",
     verdict:
       "Choose Waitlyze when you want referrals and API access from day one, team controls, and a lower annual price.",
@@ -436,21 +449,21 @@ export const competitors = [
     ],
     strengths: [
       "Unlimited subscribers on paid plans",
-      "Page builder, referrals, and email in one product",
+      "AI-assisted page builder, referrals, email automations, and MCP in one product",
       "Clear flat plan pricing",
     ],
     tradeoffs: [
-      "Referrals and email begin on a paid plan",
-      "Custom domains need the $29 plan",
-      "API access requires the Growth plan",
+      "Referrals, email, and confirmation start on the $19 Launch plan; the free plan has no referrals or email",
+      "Custom domains need the $29 Pro plan",
+      "Subscriber-data API, webhooks, and integrations require Growth ($49/mo)",
     ],
   },
   {
     name: "Typeform",
     group: "forms",
-    researchedOn: "December 17, 2026",
+    researchedOn: "December 27, 2026",
     whereTheyWinToday:
-      "If you need Typeform's mature 400+ marketplace integrations, embedded video/audio prompts, and are comfortable paying $79–$129/mo for strict monthly response buckets, Typeform offers an established form ecosystem. Teams already wired into legacy Typeform CRM connectors should stay with Typeform unless response-cap billing is hurting.",
+      "If you need Typeform's mature 400+ marketplace integrations, embedded video/audio prompts, AI Landing Pages, or an official MCP server with ChatGPT/Claude workflows, Typeform offers an established form ecosystem. It is also moving upmarket into research and enterprise workflows, and charges $79–$129/mo for larger monthly response buckets. Teams already wired into legacy Typeform CRM connectors should stay unless response-cap billing is hurting.",
     whoShouldPickThemSummary:
       "Larger brand and marketing teams prioritizing video questions and legacy CRM connectors with budgets for response-capped pricing.",
     slug: "typeform",
@@ -472,7 +485,7 @@ export const competitors = [
       api: { level: "included", label: "Create & Responses API" },
     },
     summary:
-      "Typeform pioneered one-question-at-a-time conversational forms, but charges steep monthly response caps ($39/mo for 100 responses, $79/mo for 1,000 responses, $129/mo for 10,000 responses). Waitlyze delivers conversational forms, multi-step intake, and viral waitlists with 500 visible responses/mo on Free (unlimited collection) and flat $15/mo Pro pricing.",
+      "Typeform pioneered one-question-at-a-time conversational forms and now pushes AI Landing Pages (Oct 2026), ChatGPT/Claude workflows, and an MCP server, while keeping steep monthly response caps ($39/mo for 100 responses, $79/mo for 1,000 responses, $129/mo for 10,000 responses). Waitlyze delivers conversational forms, multi-step intake, and viral waitlists with 500 visible responses/mo on Free (unlimited collection) and flat $15/mo Pro pricing.",
     pricingStory:
       "Checked December 17, 2026: Typeform Free is capped at 10 responses/month. On base plans, Typeform Basic is $39/mo ($28/mo billed annually, 1 seat) with 100 included responses/month (Basic also supports paid additional response allowances up to 750/month) vs Waitlyze Free ($0 for 500 visible responses/month). Comparing base tiers at 1,000 responses/month, Typeform Plus is $79/mo ($56/mo billed annually, 3 seats, branding removal & custom subdomain) vs Waitlyze Pro ($15/mo, $119/yr for unlimited). Typeform Business is $129/mo ($91/mo annual) for 10,000 responses/month and drop-off analysis.",
     bestFor: "Brand teams needing video prompts and deep legacy CRM connectors.",
@@ -487,7 +500,11 @@ export const competitors = [
       "You rely on embedded video/audio prompts inside questions",
       "You already have a paid legacy Typeform CRM integration running and don't want to migrate",
     ],
-    strengths: ["Polished one-question-at-a-time UX", "Large third-party connector marketplace"],
+    strengths: [
+      "Polished one-question-at-a-time UX",
+      "Large third-party connector marketplace",
+      "AI Landing Pages, ChatGPT/Claude workflows, and an MCP server (2026)",
+    ],
     tradeoffs: [
       "10 responses/mo Free ceiling and 100/mo included Basic allowance require add-on allowances (up to 750/mo on Basic) or upgrading to $79/mo Plus",
       "Custom subdomain and branding removal require Plus ($79/mo); drop-off analytics require Business ($129/mo)",
@@ -502,6 +519,7 @@ export const competitors = [
     whoShouldPickThemSummary:
       "Healthcare, legal, and operations teams needing PDF e-signatures, native payment processors, or HIPAA add-ons.",
     slug: "jotform",
+    researchedOn: "December 27, 2026",
     pricingSource: "https://www.jotform.com/pricing/",
     logo: "/competitors/jotform.svg",
     category: "Form & workflow suite",
@@ -519,7 +537,7 @@ export const competitors = [
       api: { level: "included", label: "REST API" },
     },
     summary:
-      "Jotform packs massive enterprise widget breadth (PDFs, approvals, HIPAA tiers), with Starter limited to 100 monthly submissions and Silver/Gold jumping to $49–$129/mo. Waitlyze gives startups fast conversational forms plus full viral waitlists at $15/mo flat.",
+      "Jotform packs massive enterprise widget breadth (PDFs, approvals, HIPAA tiers) plus AI Agents, workflow automation, and healthcare intake integrations. Its free plan is limited to 5 forms and 100 monthly submissions, and paid tiers jump quickly to $39–$99+/mo. Waitlyze gives startups fast conversational forms plus full viral waitlists at $15/mo flat.",
     pricingStory:
       "Starter allows 100 monthly submissions with Jotform branding; Bronze starts at $39/mo (annual ~$34/mo) for 1,000 submissions; custom domains sit on Enterprise.",
     bestFor: "Teams needing PDF workflows, payment collection, or Enterprise HIPAA.",
@@ -537,6 +555,7 @@ export const competitors = [
     strengths: [
       "10,000+ template ecosystem and native PDF generator",
       "Built-in payment and approval widgets",
+      "AI Agents, workflow automation, and healthcare intake integrations (2026)",
     ],
     tradeoffs: [
       "Custom domains restricted to Enterprise contracts",
@@ -551,6 +570,7 @@ export const competitors = [
     whoShouldPickThemSummary:
       "Ops teams building Notion or Airtable portals with native scheduling slots inside forms.",
     slug: "fillout",
+    researchedOn: "December 27, 2026",
     pricingSource: "https://www.fillout.com/pricing",
     logo: "/competitors/fillout.svg",
     category: "Connected form builder",
@@ -570,7 +590,7 @@ export const competitors = [
     summary:
       "Fillout excels at two-way Airtable/Notion record editing with a generous 1,000/mo free cap, while custom domains require its $89/mo Business plan. Waitlyze bundles conversational forms, referral waitlists, custom domains, and API/MCP for $15/mo flat.",
     pricingStory:
-      "Starter costs $19/mo (2,000 responses); Pro ($49/mo) unlocks custom branding/emails; custom domains require Business ($89/mo).",
+      "Starter is $19/mo ($15/mo billed annually) for 2,000 responses; Pro is $49/mo ($40/mo annual) for 5,000 responses and branding removal; Business is $89/mo ($75/mo annual) for unlimited responses, custom domains, and drop-off analytics. Free includes 1,000 responses/mo with unlimited seats and a 20 MB file limit.",
     bestFor: "Airtable and Notion builders creating database portals and schedulers.",
     verdict:
       "Choose Waitlyze when you need launch waitlists, custom domains at $15/mo, open-source transparency, and MCP access.",
@@ -592,7 +612,7 @@ export const competitors = [
   {
     name: "Tally",
     group: "forms",
-    researchedOn: "December 16, 2026",
+    researchedOn: "December 27, 2026",
     whereTheyWinToday:
       "If you want Notion-doc editing ergonomics with unlimited free forms and submissions (under fair use)—and do not need waitlists, referral leaderboards, or email broadcasts—Tally has the strongest pure-free form tier. Teams that already run their workflows on Tally Free without needing custom domains, branding removal, or verified waitlists should stay with Tally.",
     whoShouldPickThemSummary:
@@ -616,7 +636,7 @@ export const competitors = [
       api: { level: "included", label: "Webhooks & API" },
     },
     summary:
-      "Tally is well-loved for Notion-like form authoring at $0 (with custom domains, branding removal, and unlimited team seats on Tally Pro at $29/mo or $290/yr, and email verification on Business at $89/mo). Waitlyze brings Conversational Typeform-style flows, full Waitlists + Referrals, double opt-in verification, NPS Insights, Broadcasts, and Pro at nearly half the monthly price ($15/mo).",
+      "Tally is well-loved for Notion-like form authoring at $0 (with custom domains, branding removal, and unlimited team seats on Tally Pro at $29/mo or $290/yr, and email verification on Business at $89/mo). Tally added new MCP tools (Dec 9, 2026), a Perplexity connector (Dec 15, 2026), and ChatGPT SSO (Nov 27, 2026); its MCP server is free on every plan. Waitlyze brings Conversational Typeform-style flows, full Waitlists + Referrals, double opt-in verification, NPS Insights, Broadcasts, and Pro at nearly half the monthly price ($15/mo).",
     pricingStory:
       "Checked December 16, 2026: Tally Free covers unlimited standard submissions with Tally branding and 10 MB uploads. Tally Pro is $29/mo ($290/yr, ~$24/mo) for branding removal, custom domains, unlimited team seats, partial submissions, custom CSS, and custom email domains. Tally Business is $89/mo ($890/yr, ~$74/mo) and adds respondent email verification, data retention controls, and 90-day version history.",
     bestFor: "Creators who want Notion-style free forms without waitlists or broadcasts.",
@@ -634,6 +654,7 @@ export const competitors = [
     strengths: [
       "Unlimited free submissions for standard forms (under fair use)",
       "Fast Notion-inspired authoring and flat-rate unlimited team seats on Pro",
+      "Free MCP server with ChatGPT, Claude, and Perplexity connectors (Dec 2026)",
     ],
     tradeoffs: [
       "Pro upgrade costs $29/mo (nearly double Waitlyze Pro) and email verification requires $89/mo Business",
@@ -647,6 +668,7 @@ export const competitors = [
       "For internal company polls or classroom quizzes inside Google Workspace where zero visual branding, custom domains, or conversational UX is acceptable, Google Forms costs $0 and drops straight into Google Sheets.",
     whoShouldPickThemSummary: "Schools, internal ops teams, and quick unbranded Workspace polls.",
     slug: "google-forms",
+    researchedOn: "December 27, 2026",
     pricingSource: "https://www.google.com/forms/about/",
     logo: "/competitors/google-forms.svg",
     category: "Basic Workspace survey tool",
@@ -664,7 +686,7 @@ export const competitors = [
       api: { level: "paid", label: "Apps Script / Google API" },
     },
     summary:
-      "Google Forms is unbeatable for internal polls, yet looks dated for customer-facing SaaS waitlists, beta applications, or lead capture. Waitlyze gives startups custom typography, conversational flows, webhooks, and referral growth in minutes.",
+      "Google Forms is unbeatable for free internal polls, and Google has been rolling out Gemini-powered response summaries, question suggestions, and Actionable Insights (Nov 2026). It still looks dated and limited for customer-facing SaaS waitlists, beta applications, or lead capture. Waitlyze gives startups custom typography, conversational flows, webhooks, and referral growth in minutes.",
     pricingStory:
       "Free with any Google account (or included in Google Workspace starting around $6/user/mo).",
     bestFor: "Internal team questionnaires and classroom quizzes inside Google Drive.",
@@ -682,6 +704,7 @@ export const competitors = [
     strengths: [
       "Completely free with native Google Sheets sync",
       "Familiar interface for internal ops",
+      "Gemini response summaries and question suggestions rolling out (2026)",
     ],
     tradeoffs: [
       "No conversational mode, custom domains, or brand removal",
@@ -695,6 +718,7 @@ export const competitors = [
       "If you solely need a lightweight free Typeform lookalike with unlimited basic responses and no waitlist, marketing email, or open-source developer stack, Youform is a quick standalone utility.",
     whoShouldPickThemSummary: "Creators wanting unlimited free Typeform-style standalone surveys.",
     slug: "youform",
+    researchedOn: "December 27, 2026",
     pricingSource: "https://youform.com/",
     logo: "/competitors/youform.svg",
     category: "Typeform-style form builder",
@@ -712,9 +736,9 @@ export const competitors = [
       api: { level: "limited", label: "Webhooks" },
     },
     summary:
-      "Youform focuses cleanly on Typeform-style surveys at $29/mo Pro. Waitlyze includes both conversational forms AND full referral waitlists, Form Insights, multi-step/landing modes, and BYOE broadcasts—with Pro at $15/mo flat.",
+      "Youform focuses cleanly on Typeform-style surveys and added Youform Pages (AI landing pages), video questions/answers (Nov 2026), and Claude/ChatGPT shortcuts (Dec 4, 2026). Waitlyze includes both conversational forms AND full referral waitlists, Form Insights, multi-step/landing modes, and BYOE broadcasts—with Pro at $15/mo flat.",
     pricingStory:
-      "Free includes unlimited basic submissions; Youform Pro ($29/mo) unlocks custom domains, branding removal, file uploads >10MB, and partial submissions.",
+      "Free includes unlimited basic submissions for 1 user with Youform branding; Pro is $29/mo ($20/mo billed annually) and unlocks custom domains, branding removal, Stripe payments, and partial submissions. Business is $89/mo ($60/mo annual) with extra seats.",
     bestFor: "Standalone Typeform-style surveys when referrals and broadcasts are unneeded.",
     verdict:
       "Choose Waitlyze for half the Pro price ($15/mo vs $29/mo), open-source code, MCP tools, and waitlist referrals.",
@@ -724,10 +748,15 @@ export const competitors = [
       "Includes viral referrals, Resend broadcasts, and REST/MCP automation",
     ],
     chooseThem: ["You want an unlimited free tier purely for one-off surveys without upgrading"],
-    strengths: ["Unlimited basic responses on Free", "Simple Typeform-inspired interface"],
+    strengths: [
+      "Unlimited basic responses on Free",
+      "Simple Typeform-inspired interface",
+      "Youform Pages (AI landing pages), video questions, and Claude/ChatGPT shortcuts (2026)",
+    ],
     tradeoffs: [
-      "Higher Pro price ($29/mo) for custom domains and branding removal",
+      "Pro is $29/mo ($20/mo billed annually) for custom domains and branding removal",
       "No waitlists, referral leaderboards, or email broadcasts",
+      "Free is limited to one user with Youform branding",
     ],
   },
   {
@@ -738,6 +767,7 @@ export const competitors = [
     whoShouldPickThemSummary:
       "Indie makers building ultra-simple one-page personal or link-in-bio sites.",
     slug: "carrd",
+    researchedOn: "December 27, 2026",
     pricingSource: "https://carrd.co/pro",
     logo: "/competitors/carrd.svg",
     category: "Simple one-page site builder",
@@ -782,6 +812,7 @@ export const competitors = [
     whoShouldPickThemSummary:
       "E-commerce and newsletter businesses prioritizing legacy bulk email hosting over conversational forms or waitlists.",
     slug: "mailchimp",
+    researchedOn: "December 27, 2026",
     pricingSource: "https://mailchimp.com/pricing/marketing/",
     logo: "/competitors/mailchimp.png",
     category: "Email marketing & CRM",
@@ -799,9 +830,9 @@ export const competitors = [
       api: { level: "included", label: "Marketing API" },
     },
     summary:
-      "Mailchimp is built around contact-tiered newsletter pricing that escalates steeply as lists pass 5,000–25,000 contacts, with basic opt-in boxes rather than conversational forms or referral waitlists. Waitlyze stays flat at $15/mo.",
+      "Mailchimp is built around contact-tiered newsletter pricing that escalates steeply as lists pass 5,000–25,000 contacts, with basic opt-in boxes rather than conversational forms or referral waitlists. On November 19, 2026, Intuit agreed to sell Mailchimp to Bending Spoons for about $3.68B (expected to close in early 2027), adding ownership uncertainty on top of 2026 price and free-plan changes. Waitlyze stays flat at $15/mo.",
     pricingStory:
-      "Essentials starts at $13/mo for 500 contacts and scales rapidly by contact band ($100+/mo as audiences reach 10k contacts).",
+      "Free covers 250 contacts and 500 sends/mo. Essentials starts at $13/mo for 500 contacts and scales by contact band as the list grows. Mailchimp cut its free plan to 250 contacts in January 2026, and a 2026 price increase was reported in October 2026.",
     bestFor: "Shopify and content teams focused purely on hosted newsletter marketing.",
     verdict:
       "Choose Waitlyze when you need conversational intake forms, pre-launch viral waitlists, and flat pricing with BYO Resend.",
@@ -816,7 +847,9 @@ export const competitors = [
       "Large e-commerce automation library",
     ],
     tradeoffs: [
-      "Pricing climbs steeply as contact lists grow",
+      "Pricing climbs steeply as contact lists grow; a 2026 price increase was reported in October",
+      "Free plan reduced to 250 contacts / 500 sends in January 2026",
+      "Intuit agreed to sell Mailchimp to Bending Spoons in November 2026 (expected to close early 2027)",
       "Weak conversational form UX and no viral waitlist engine",
     ],
   },

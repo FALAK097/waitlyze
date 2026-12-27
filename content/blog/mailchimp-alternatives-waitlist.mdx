@@ -1,0 +1,108 @@
+---
+title: "Mailchimp Alternatives for Waitlists: What Changed in 2026"
+description: "Mailchimp's sale to Bending Spoons, its 2026 price increase and 250-contact free plan explained, plus when a waitlist tool fits better than an email platform."
+date: 2026-12-27T09:00:00Z
+author: Waitlyze Team
+tags:
+  - Email
+  - Waitlist basics
+tldr: "Mailchimp is an email marketing platform, not a waitlist tool. Its free plan now covers 250 contacts and 500 sends a month, a 2026 price increase was reported in October, and Intuit agreed to sell Mailchimp to Bending Spoons for about $3.68B on November 19, 2026. If you need a hosted waitlist page, verified referrals, queue positions, or launch broadcasts, a waitlist-first tool like Waitlyze fits better and stays flat at $15/mo."
+faqs:
+  - question: "Is Mailchimp good for a waitlist?"
+    answer: "Mailchimp can collect email addresses through a signup form and send newsletters, but it is not built for waitlists. It has no native referral links, queue positions, verified referral ledger, or hosted waitlist page. If you only need to email a list, Mailchimp can work; if you need referrals and a queue, use a waitlist tool."
+  - question: "What is happening with Mailchimp in 2026?"
+    answer: "On November 19, 2026, Intuit agreed to sell Mailchimp to Bending Spoons for about $3.68 billion, expected to close in early 2027. Earlier in 2026, Mailchimp cut its free plan to 250 contacts and 500 sends per month, and a 2026 price increase was reported in October."
+  - question: "How much does Mailchimp cost in 2026?"
+    answer: "Mailchimp's free plan covers 250 contacts and 500 email sends per month. Paid Essentials starts at $13/mo for 500 contacts, and the price rises by contact band as your audience grows. Confirm current pricing on Mailchimp's pricing page before buying."
+  - question: "What is the best Mailchimp alternative for a waitlist?"
+    answer: "If your goal is a pre-launch waitlist, compare waitlist-first tools on hosted pages, referral features, email sender, and pricing model. Waitlyze includes a waitlist page, verified referrals, forms, analytics, and email tools with your own verified sender on Free, with flat $15/mo Pro pricing."
+  - question: "Will imported Mailchimp contacts get my Waitlyze broadcasts?"
+    answer: "Not automatically. CSV import does not carry marketing consent and never sends confirmation emails, while broadcasts require both a verified address and marketing consent. After confirming the address and collecting fresh, documented opt-in, record both with `PATCH /api/v1/waitlists/{id}/subscribers/{subscriberId}` and body `{\"marketingConsent\": true, \"verified\": true}` using a key with `subscribers:write`; repeating the public signup does not update consent for an imported address. That makes the contact eligible for Broadcasts, not Automations, which start when a new signup verifies. Until then, keep emailing those contacts from your previous tool."
+---
+
+**Mailchimp is a strong email marketing platform, but it is not a waitlist tool.** It sends newsletters and runs automations; it does not give you a hosted waitlist page, personal referral links, queue positions, or a verified referral ledger. If your launch needs those, a waitlist-first platform fits better, especially now that Mailchimp's pricing and ownership are changing.
+
+This guide explains what changed for Mailchimp in 2026, where it still fits, and how to move a waitlist audience if you switch.
+
+## What changed for Mailchimp in 2026
+
+Three changes matter when you are choosing a tool for a launch:
+
+- **Ownership:** On November 19, 2026, Intuit agreed to sell Mailchimp to Bending Spoons for about $3.68 billion ($3.31 billion in cash and $368 million in stock), expected to close in early 2027. Intuit had paid $12 billion for Mailchimp in 2021 ([Reuters][reuters-mailchimp], [Intuit investor release][intuit-mailchimp-ir]). Terms can change after a sale; nobody has announced customer pricing yet, so do not assume either way.
+- **Free plan:** In January 2026, Mailchimp's free plan was cut to **250 contacts and 500 email sends per month** ([EmailOctopus pricing timeline][emailoctopus-timeline]).
+- **Paid prices:** Mailchimp's paid plans are priced by contact count. Essentials starts at **$13/mo for 500 contacts** and climbs by contact band as the list grows ([Mailchimp pricing](https://mailchimp.com/pricing/marketing/)). A 2026 price increase was reported in October ([ActiveCampaign summary][activecampaign-price]).
+
+The practical takeaway: confirm what your current or planned list size will cost before you build a launch around it, and do not assume today's terms will be permanent during the ownership transition.
+
+## Mailchimp vs a waitlist tool for a launch
+
+Mailchimp and Waitlyze overlap on email, but they answer different questions. Mailchimp asks "how do I email my audience?" A waitlist platform asks "how do I grow a queue, verify real people, and get signups to invite friends?"
+
+| Launch need | Mailchimp (2026) | Waitlyze |
+| --- | --- | --- |
+| Hosted waitlist page | Basic signup forms and embeds | Hosted `/w/slug` pages, templates, and embeds |
+| Queue positions and personal referral links | Not built in | Included on every plan |
+| Verified referrals | Requires external tooling | Referral credit requires email confirmation when verification is enabled |
+| Free starting point | 250 contacts, 500 sends/mo | 1 waitlist + 3 forms; first 500 responses visible/mo per UTC month, with unlimited collection |
+| Paid price model | Contact bands; Essentials from $13/mo | Flat $15/mo or $119/yr for the whole workspace |
+| Email sending | Hosted Mailchimp sending | Connect your own verified sender (for example Resend) |
+| Forms and logic | Basic opt-in forms | Conversational, multi-step, classic, and landing fields with conditional logic and scoring |
+| Agent/API access | Marketing API | REST API, signed webhooks, and a remote MCP server |
+
+The email row is the honest trade-off. Mailchimp hosts sending for you; Waitlyze's email tools require connecting your own verified sender, and that provider may charge separately. If you already use Resend, Postmark, or a similar sender, the Waitlyze setup is straightforward. See the [email setup docs](/docs/email).
+
+Get the full side-by-side on the [Mailchimp alternative page](/alternatives/mailchimp).
+
+## When Mailchimp is still the right choice
+
+Choose Mailchimp if you are mainly running a newsletter or an e-commerce email program and do not need launch mechanics like referrals or a queue:
+
+- You want a hosted bulk email sender and a familiar newsletter editor.
+- You rely on Shopify-oriented email journeys or an existing Mailchimp integration.
+- You only need a basic signup box to grow an email list you will email later.
+- You are not collecting referral credit or trying to rank signups in a queue.
+
+Mailchimp's email tooling is mature. The mistake is asking it to do a waitlist's job.
+
+## How to move a waitlist from Mailchimp to Waitlyze
+
+If you are collecting waitlist signups in Mailchimp and want referrals, verification, and a queue:
+
+1. **Export your audience.** In Mailchimp, export your audience/contacts as CSV. Keep a local copy before changing anything.
+2. **Prepare the CSV header.** Waitlyze's subscriber importer needs a column named `email` (matching is case-insensitive). Mailchimp labels its email column `Email Address`, so rename that header to `email` before uploading. Optional columns the importer recognizes include `country`, `points`, `referral_code`, `referred_by`, `verified`, and `joined_at`.
+3. **Create a waitlist in Waitlyze.** Use a free [waitlist template](/templates) or start a hosted waitlist page.
+4. **Import subscribers.** Open the waitlist's **Signups** view and upload your CSV from the audience tools. This imports people into the waitlist; it does not recreate Mailchimp forms. See [signups and imports](/docs/subscribers).
+5. **Understand consent, verification, and automations.** CSV import does not copy marketing consent and never sends confirmation emails. Imported rows start unverified unless the CSV marks them `verified`, and double opt-in applies to new signups rather than imported contacts. Broadcasts require both a verified address and marketing consent, so imported contacts are not eligible until you confirm the address and collect fresh, documented opt-in. After both steps (for example, an email confirmation click plus a recorded opt-in), mark the subscriber with `PATCH /api/v1/waitlists/{id}/subscribers/{subscriberId}` and body `{"marketingConsent": true, "verified": true}` using a key with `subscribers:write`. A repeat public signup will not do this, because Waitlyze treats the address as an existing signup and does not record new consent. This PATCH makes the contact eligible for Broadcasts, not Automations: automation recipes start when a new signup verifies, so imported contacts do not begin welcome, referral, or countdown sequences. Use a Broadcast for imported contacts, and check the audience preview count before sending. Until then, keep emailing those contacts from Mailchimp. See the [API reference](/docs/api/reference).
+6. **Connect your sender and turn on referrals.** Add and verify your email sender for confirmations and broadcasts, then enable referral rewards. Referrals credit only confirmed signups. See [email](/docs/email) and [referral docs](/docs/referrals).
+7. **Publish and test.** Send yourself a signup, confirm the verification email, test a referral link from a second address, and check the confirmation screen on mobile.
+
+If you only need a signup form on an existing site, you can publish a Waitlyze embed or call the [signup API](/docs/custom-frontend) instead of switching your whole page. If your goal is purely long-term content email, keeping Mailchimp and exporting signups to it from a waitlist tool is also a valid setup: Waitlyze exports CSV and connects to integrations.
+
+<ProductCallout
+  title="Run the waitlist and the launch emails in one place"
+  description="Start free with a hosted waitlist page, verified referrals, forms, and 500 visible responses a month. Pro is $15/mo or $119/yr with unlimited responses and custom domains."
+  href="/pricing"
+  cta="See Waitlyze pricing"
+/>
+
+## FAQ
+
+**Does Mailchimp have a waitlist feature?**
+Not a native waitlist system. Mailchimp offers signup forms and landing-page tools for collecting contacts, but it has no referral queue, position tracking, or verified referral ledger. You can collect emails, but growth mechanics are manual or require another tool.
+
+**What should I watch after the Bending Spoons deal closes?**
+Plan packaging, support, and pricing are the usual places ownership changes show up. Keep a dated export of your audience and check your renewal terms. We will re-check Mailchimp's pricing page when the sale closes and update the [Mailchimp alternative page](/alternatives/mailchimp).
+
+**Is Waitlyze really free for a waitlist?**
+Yes. Free includes one workspace with one waitlist and three forms, and the first 500 visible responses per UTC calendar month. Signups beyond 500 in a month are still collected and stay stored; they unlock when you upgrade. Pro is $15/mo or $119/yr flat.
+
+**Will imported Mailchimp contacts get my Waitlyze broadcasts?**
+Not automatically. CSV import does not carry marketing consent and never sends confirmation emails, while broadcasts require both a verified address and marketing consent. After confirming the address and collecting fresh, documented opt-in, record both with `PATCH /api/v1/waitlists/{id}/subscribers/{subscriberId}` and body `{"marketingConsent": true, "verified": true}` using a key with `subscribers:write`; repeating the public signup does not update consent for an imported address. That makes the contact eligible for Broadcasts (check the audience preview count before sending), not Automations, which start when a new signup verifies. Until then, keep emailing those contacts from Mailchimp.
+
+**Can I use Mailchimp and Waitlyze together?**
+Yes. Some teams grow a waitlist with Waitlyze referrals and export or sync confirmed signups to their email platform for ongoing newsletters. Just keep consent and unsubscribe rules accurate in both systems.
+
+[reuters-mailchimp]: https://www.reuters.com/legal/transactional/intuit-sell-mailchimp-bending-spoons-368-billion-2026-11-19/
+[intuit-mailchimp-ir]: https://investors.intuit.com/news-events/press-releases/detail/1331/intuit-reports-first-quarter-results-and-enters-agreement-to-sell-mailchimp-to-bending-spoons
+[emailoctopus-timeline]: https://emailoctopus.com/blog/mailchimp-pricing-update-2023-the-details-behind-it
+[activecampaign-price]: https://www.activecampaign.com/blog/mailchimp-price-increase

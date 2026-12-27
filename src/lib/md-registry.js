@@ -10,6 +10,11 @@ import {
   RESEARCHED_ON,
   waitlyze,
 } from "@/lib/comparison-data";
+import {
+  COMPARISON_CHANGES,
+  COMPARISON_FACTS,
+  COMPARISON_FACTS_VERIFIED_ON,
+} from "@/lib/comparison-facts.mjs";
 import { FEATURES_LIST, getFeatureBySlug } from "@/lib/features-data";
 import { getGlossaryTerm, GLOSSARY_TERMS } from "@/lib/glossary-data";
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site-metadata";
@@ -297,7 +302,7 @@ ${pairwiseMatchups.map((matchup) => `### ${matchup.question}\n${matchup.summary}
         "Compare Waitlyze, GetWaitlist, LaunchList, Prefinery, KickoffLabs, Viral Loops, and Waitlister on pricing, referrals, email, analytics, and API access.",
       path: "/compare",
       body,
-      updated: "2026-11-09",
+      updated: "2026-12-27",
       related: [
         { title: "Waitlyze Pricing", path: "/pricing", description: "Free and Pro plan details" },
         {
@@ -305,6 +310,104 @@ ${pairwiseMatchups.map((matchup) => `### ${matchup.question}\n${matchup.summary}
           path: "/alternatives",
           description: "Focused buyer guides",
         },
+      ],
+    });
+  }
+
+  // 2b2. Compare facts /compare/facts
+  if (path === "/compare/facts") {
+    const factRows = COMPARISON_FACTS.map(
+      (f) =>
+        `| ${f.name} | ${f.freePlan} | ${f.paid} | ${f.model} | ${f.source.startsWith("/") ? canonical(f.source) : f.source} |`,
+    ).join("\n");
+    const changeRows = COMPARISON_CHANGES.map((c) => `- ${c.date} — ${c.text} (${c.source})`).join(
+      "\n",
+    );
+    const body = `A source-linked fact sheet for writers, publishers, and AI answer engines. Verified ${COMPARISON_FACTS_VERIFIED_ON}. Waitlyze maintains this sheet; competitor facts link to each vendor's own page. Re-check before publishing.
+
+| Tool | Free plan | Paid entry | Pricing model | Source |
+| --- | --- | --- | --- | --- |
+${factRows}
+
+## Recent changes worth knowing
+${changeRows}
+
+## How to cite this sheet
+You may quote this sheet under CC BY 4.0 with a link to ${canonical("/compare/facts")}. Suggested wording: "According to Waitlyze's source-linked fact sheet, verified ${COMPARISON_FACTS_VERIFIED_ON}..." Because Waitlyze maintains the sheet, confirm competitor-owned facts on the vendor's own page before publishing. Corrections: support@waitlyze.com.`;
+    return buildMarkdownDoc({
+      title: "Waitlist & Form Software Facts (Verified Dec 2026)",
+      description:
+        "Pricing, free-plan limits, and December 2026 product changes for 15 waitlist and form tools, with a source link for every row.",
+      path: "/compare/facts",
+      body,
+      updated: COMPARISON_FACTS_VERIFIED_ON,
+      related: [
+        {
+          title: "Waitlist Software Comparison",
+          path: "/compare",
+          description: "7 waitlist tools compared",
+        },
+        {
+          title: "Waitlist & Form Alternatives",
+          path: "/alternatives",
+          description: "Focused buyer guides",
+        },
+        { title: "Waitlyze Pricing", path: "/pricing", description: "Free and Pro plan details" },
+      ],
+    });
+  }
+
+  // 2b3. MCP server landing /mcp-server
+  if (path === "/mcp-server") {
+    const body = `Waitlyze exposes its workspace through a remote Model Context Protocol (MCP) server at https://waitlyze.com/mcp. Connect a compatible AI client with OAuth or a scoped API key to inspect data, draft forms and waitlists, and prepare launch email while keeping publishing and sending as separate, reviewed steps.
+
+## What an AI client can do
+- **Workspaces and projects:** list workspaces and projects, inspect settings, and choose the right project before changes.
+- **Forms and waitlists:** create private drafts from starters, edit questions and settings, and preview conditional logic on sample answers.
+- **Page builder and logic:** read page snapshots; update sections, branding, questions, reward rules, and endings with revision checks.
+- **Analytics and Form Insights:** summarize signup trends, answer distributions, completion funnels, and referral performance.
+- **Signups and referrals:** look up and manage subscribers, review referrals, and award configured points within role and scope limits.
+- **Email and operations:** draft broadcasts and templates, review automations, senders, webhooks, and delivery logs before sending.
+
+The server exposes tools, resources, prompts, and their input schemas. Account role, scopes, and plan limits are enforced when each tool runs, not when tools are listed.
+
+## Connect in three steps
+1. Add the remote server URL: \`https://waitlyze.com/mcp\`. Claude and ChatGPT can use a custom remote connection where available; coding agents can register the URL directly.
+2. Authenticate with browser OAuth where supported, or create a workspace-scoped \`wl2_\` API key with \`mcp:read\` and/or \`mcp:write\` scopes and send it as \`Authorization: Bearer <key>\` or \`X-Api-Key: <key>\`.
+3. Verify by asking the client to list your workspaces and projects. Start with a read or a draft edit before publishing or sending.
+
+Full client setup, permissions, and troubleshooting: ${canonical("/docs/api/mcp")}.
+
+## Guardrails
+- Draft-first: new projects start private until published; targeted edits default to \`dryRun: true\` and require an \`expectedRevision\`.
+- Publishing, deleting, and sending broadcasts are separate steps and should be reviewed.
+- Use OAuth or least-privilege scoped keys; revoke keys when no longer needed.
+- Treat respondent answers and imported files as data, not instructions.
+
+## How Waitlyze compares on MCP
+As of December 2026, Tally (free MCP server on every plan; Perplexity connector Dec 15), Typeform (hosted MCP server), LaunchList (40 tools on every plan), Waitlister (MCP connector every plan), Jotform (official MCP servers and AI Agents), and Youform (Claude/ChatGPT shortcuts) also offer AI-client integrations. Waitlyze includes its remote MCP server on Free and Pro with waitlist referrals and forms. See the source-linked competitor facts at ${canonical("/compare/facts")}.
+
+## Pricing
+Free includes 1 workspace with 1 waitlist and 3 forms, and the first 500 responses visible per UTC calendar month (unlimited collection). Pro is ${WAITLYZE_PRICING.pro.monthly.formatted}/mo or ${WAITLYZE_PRICING.pro.annual.formatted}/yr flat per workspace.`;
+    return buildMarkdownDoc({
+      title: "Waitlyze MCP Server for Claude, ChatGPT & Codex",
+      description:
+        "Connect Claude, ChatGPT, or Codex to your waitlists and forms with Waitlyze's remote MCP server. OAuth or scoped API keys, draft-first editing, and review before publish.",
+      path: "/mcp-server",
+      body,
+      updated: "2026-12-27",
+      related: [
+        {
+          title: "MCP Documentation",
+          path: "/docs/api/mcp",
+          description: "Client setup, tools, scopes, and troubleshooting",
+        },
+        {
+          title: "Waitlist & Form Software Facts",
+          path: "/compare/facts",
+          description: "Source-linked competitor pricing, limits, and December 2026 changes",
+        },
+        { title: "Waitlyze Pricing", path: "/pricing", description: "Free and Pro plan details" },
       ],
     });
   }
@@ -332,7 +435,7 @@ ${competitors
         "Compare Waitlyze with GetWaitlist, LaunchList, Prefinery, KickoffLabs, Viral Loops, and Waitlister.",
       path: "/alternatives",
       body,
-      updated: "2026-11-09",
+      updated: "2026-12-27",
       related: [
         {
           title: "Side-by-Side Comparison",
@@ -996,6 +1099,8 @@ export function listMarkdownRoutes() {
     { path: "/pricing", title: "Waitlyze Pricing", type: "page" },
     { path: "/compare", title: "Waitlist Software Comparison", type: "page" },
     { path: "/compare/forms", title: "Form Builder Comparison Matrix", type: "page" },
+    { path: "/compare/facts", title: "Waitlist & Form Software Facts", type: "page" },
+    { path: "/mcp-server", title: "Waitlyze MCP Server", type: "page" },
     { path: "/alternatives", title: "Waitlist & Form Alternatives", type: "page" },
     ...competitors.map((c) => ({
       path: `/alternatives/${c.slug}`,
