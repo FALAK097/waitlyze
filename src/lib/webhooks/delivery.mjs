@@ -303,6 +303,7 @@ export async function deliverWebhook(
     });
     const success = response.status >= 200 && response.status < 300;
     const retry = RETRYABLE.has(response.status) || response.status >= 500;
+    const exhausted = !success && retry && attempt >= MAX_ATTEMPTS;
     const status = success ? "DELIVERED" : retry && attempt < MAX_ATTEMPTS ? "PENDING" : "FAILED";
     const delayMs =
       Math.min(60 * 60_000, 1000 * 2 ** (attempt - 1)) + Math.floor(Math.random() * 1000);
@@ -328,11 +329,13 @@ export async function deliverWebhook(
           ]
         : []),
     ]);
-    return { status };
+    return { status, exhausted };
   } catch (error) {
-    const retry =
-      !["ERR_INVALID_URL", "WEBHOOK_URL_INVALID", "TARGET_BLOCKED"].includes(error?.code) &&
-      attempt < MAX_ATTEMPTS;
+    const retryable = !["ERR_INVALID_URL", "WEBHOOK_URL_INVALID", "TARGET_BLOCKED"].includes(
+      error?.code,
+    );
+    const retry = retryable && attempt < MAX_ATTEMPTS;
+    const exhausted = retryable && attempt >= MAX_ATTEMPTS;
     const delayMs =
       Math.min(60 * 60_000, 1000 * 2 ** (attempt - 1)) + Math.floor(Math.random() * 1000);
     await prisma.webhookDelivery.update({
@@ -346,7 +349,7 @@ export async function deliverWebhook(
         availableAt: new Date(now.getTime() + delayMs),
       },
     });
-    return { status: retry ? "PENDING" : "FAILED" };
+    return { status: retry ? "PENDING" : "FAILED", exhausted };
   }
 }
 
@@ -406,6 +409,7 @@ export async function dispatchPendingWebhooks(
   let considered = 0;
   let delivered = 0;
   let failed = 0;
+  let exhausted = 0;
   for (let batch = 0; batch < maxBatches; batch += 1) {
     const rows = await prisma.webhookDelivery.findMany({
       where: {
@@ -424,7 +428,8 @@ export async function dispatchPendingWebhooks(
     considered += rows.length;
     delivered += results.filter((x) => x.status === "DELIVERED").length;
     failed += results.filter((x) => x.status === "FAILED").length;
+    exhausted += results.filter((x) => x.exhausted === true).length;
     if (rows.length < limit) break;
   }
-  return { considered, delivered, failed };
+  return { considered, delivered, failed, exhausted };
 }

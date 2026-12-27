@@ -102,6 +102,9 @@ export async function POST(request) {
   });
   const failed =
     outboxResult.value.failed + chatResult.value.failed + (webhooksResult.value.failed || 0);
+  // External customer webhook exhaustion (webhooksResult.value.exhausted, returned in
+  // the JSON response) reflects third-party customer endpoints and is intentionally
+  // excluded from Waitlyze's platform exception alert and OUTBOX_HEARTBEAT_URL suppression.
   const exhausted = outboxResult.value.exhausted + chatResult.value.exhausted;
   if (exhausted > 0) {
     await captureServerException(new Error("Outbox deliveries exhausted retries"), {
