@@ -13,7 +13,7 @@ import {
   InvalidCampaignError,
 } from "@/lib/campaigns/signups.mjs";
 import { TurnstileVerificationError } from "@/lib/campaigns/turnstile.mjs";
-import { dispatchVerificationNow } from "@/lib/email/dispatch-now.mjs";
+import { scheduleVerificationDispatch } from "@/lib/email/dispatch-now.mjs";
 import { CustomerSenderNotConnectedError } from "@/lib/email/sender-resolution.mjs";
 import { fingerprintSignupDevice } from "@/lib/fraud/gates.mjs";
 import { captureServerException } from "@/lib/posthog/server.mjs";
@@ -243,7 +243,7 @@ export const POST = async (req) => {
     }
 
     const signUp = await createSignUp(data, body?.referralId);
-    if (signUp.verificationEventKey) await dispatchVerificationNow(signUp.verificationEventKey);
+    if (signUp.verificationEventKey) scheduleVerificationDispatch(signUp.verificationEventKey);
     const totalSignups = await prisma.signUp
       .count({ where: { waitListId: body.waitListId, submissionStatus: { not: "PARTIAL" } } })
       .catch(() => null);

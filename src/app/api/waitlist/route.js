@@ -17,7 +17,7 @@ import {
   TurnstileVerificationError,
   verifyTurnstileToken,
 } from "@/lib/campaigns/turnstile.mjs";
-import { dispatchVerificationNow } from "@/lib/email/dispatch-now.mjs";
+import { scheduleVerificationDispatch } from "@/lib/email/dispatch-now.mjs";
 import { CustomerSenderNotConnectedError } from "@/lib/email/sender-resolution.mjs";
 import { fingerprintSignupDevice } from "@/lib/fraud/gates.mjs";
 import prisma from "@/lib/prisma";
@@ -411,7 +411,7 @@ export async function POST(request) {
         { status: 201, headers: { "Cache-Control": "private, no-store", ...budgetHeaders } },
       );
     }
-    if (signUp.verificationEventKey) await dispatchVerificationNow(signUp.verificationEventKey);
+    if (signUp.verificationEventKey) scheduleVerificationDispatch(signUp.verificationEventKey);
 
     if (signUp.signupOutcome !== "returning") {
       const linkImpression = async (impressionId) => {
