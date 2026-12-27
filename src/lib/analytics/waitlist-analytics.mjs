@@ -960,8 +960,8 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
           FROM "sign_ups"
           WHERE "waitListId" = ${waitListId}
             AND "submissionStatus" != 'PARTIAL'
-            AND julianday("createdAt") >= julianday(${inRange.gte.toISOString()})
-            AND julianday("createdAt") < julianday(${inRange.lt.toISOString()})
+            AND julianday(COALESCE("submittedAt", "createdAt")) >= julianday(${inRange.gte.toISOString()})
+            AND julianday(COALESCE("submittedAt", "createdAt")) < julianday(${inRange.lt.toISOString()})
             AND (${visibility.unrestricted} OR "freeAudienceVisible" = 1)
         `
       : [{ emails: 0, phones: 0, uniqueTotal: 0 }];

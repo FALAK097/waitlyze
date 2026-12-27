@@ -61,24 +61,14 @@ export const getGeoInfo = (request) => {
     // Prefer the trusted request.cf context Cloudflare populates at the edge;
     // headers are only a fallback for non-Cloudflare environments and can be
     // spoofed when a zone does not overwrite them.
-    const country =
-      edge.country || headers.get("cf-ipcountry") || headers.get("x-vercel-ip-country");
-    const city = decodeHeader(
-      edge.city || headers.get("cf-ipcity") || headers.get("x-vercel-ip-city"),
-    );
+    const country = edge.country || headers.get("cf-ipcountry");
+    const city = decodeHeader(edge.city || headers.get("cf-ipcity"));
     const region = decodeHeader(
-      edge.regionCode ||
-        edge.region ||
-        headers.get("cf-region-code") ||
-        headers.get("cf-region") ||
-        headers.get("x-vercel-ip-country-region"),
+      edge.regionCode || edge.region || headers.get("cf-region-code") || headers.get("cf-region"),
     );
-    const latitude =
-      edge.latitude || headers.get("cf-iplatitude") || headers.get("x-vercel-ip-latitude");
-    const longitude =
-      edge.longitude || headers.get("cf-iplongitude") || headers.get("x-vercel-ip-longitude");
-    const timezone =
-      edge.timezone || headers.get("cf-timezone") || headers.get("x-vercel-ip-timezone");
+    const latitude = edge.latitude || headers.get("cf-iplatitude");
+    const longitude = edge.longitude || headers.get("cf-iplongitude");
+    const timezone = edge.timezone || headers.get("cf-timezone");
 
     if (country || city || region || timezone) {
       return {

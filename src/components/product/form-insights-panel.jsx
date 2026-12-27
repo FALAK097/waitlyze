@@ -307,8 +307,8 @@ export function FormInsightsPanel({
   if (!insights) return <p role="status">No data in this period.</p>;
   const { funnel = {}, progress, questions = [] } = insights;
   const startedAnswering = progress?.startedAnswering ?? progress?.summary?.starts ?? 0;
-  const completions =
-    progress?.completions ?? progress?.summary?.completed ?? funnel.completed ?? 0;
+  const completions = progress?.completions ?? progress?.summary?.completed ?? 0;
+  const submissions = progress?.submissions ?? progress?.collected ?? funnel.completed ?? 0;
   const formViews = progress?.formViews ?? funnel.views ?? 0;
   const durationLabel =
     progress?.timing?.medianSeconds == null ? "—" : formatDuration(progress.timing.medianSeconds);
@@ -338,8 +338,8 @@ export function FormInsightsPanel({
         <Metrics
           items={[
             ["Visits", formViews],
-            ["Submissions", completions],
-            ["Unique respondents", progress?.uniqueRespondents ?? completions],
+            ["Submissions", submissions],
+            ["Unique respondents", progress?.uniqueRespondents ?? submissions],
             ["Completion duration", durationLabel],
           ]}
         />
