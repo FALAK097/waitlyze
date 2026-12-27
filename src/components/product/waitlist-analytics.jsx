@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 
 import { number } from "./waitlist-analytics-formatters";
 import {
+  ActivitySeriesLegend,
   EvilAreaChart,
   EvilPieChart,
   EvilWorldMap,
@@ -380,6 +381,7 @@ export function WaitlistAnalytics({ waitListId, kind = "WAITLIST" }) {
   });
   const [view, setView] = useState(isForm ? "Answers" : "Overview");
   const [mode, setMode] = useState("chart");
+  const [selectedSeries, setSelectedSeries] = useState(null);
   const [acquisitionMetric, setAcquisitionMetric] = useState(null);
   const [audienceMetric, setAudienceMetric] = useState(null);
   const [technologyMetric, setTechnologyMetric] = useState(null);
@@ -832,7 +834,14 @@ export function WaitlistAnalytics({ waitListId, kind = "WAITLIST" }) {
                           · {timeZone}
                         </p>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 max-[600px]:self-stretch">
+                      <div className="flex flex-wrap items-center gap-3 max-[600px]:self-stretch">
+                        {mode === "chart" && !noActivity && (
+                          <ActivitySeriesLegend
+                            selectedKey={selectedSeries}
+                            onToggle={setSelectedSeries}
+                            responseLabel="Signups"
+                          />
+                        )}
                         <div
                           className="inline-flex items-center gap-0.5 rounded-lg border border-product-border-subtle bg-product-bg-surface p-0.75 max-[600px]:flex-1 [&_button]:inline-flex [&_button]:min-h-9 [&_button]:cursor-pointer [&_button]:items-center [&_button]:gap-1.5 [&_button]:rounded-lg [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-2.5 [&_button]:py-1.5 [&_button]:text-xs [&_button]:font-medium [&_button]:text-product-text-secondary [&_button:hover]:bg-transparent [&_button[aria-pressed=true]]:bg-product-bg-inset [&_button[aria-pressed=true]]:text-product-text-primary"
                           role="group"
@@ -916,7 +925,13 @@ export function WaitlistAnalytics({ waitListId, kind = "WAITLIST" }) {
                     ) : (
                       <>
                         <div className={ANALYTICS_CHART}>
-                          <EvilAreaChart series={series} formatDate={formatDate} />
+                          <EvilAreaChart
+                            series={series}
+                            formatDate={formatDate}
+                            hideLegend
+                            selectedDataKey={selectedSeries}
+                            onSelectionChange={setSelectedSeries}
+                          />
                         </div>
                       </>
                     )}

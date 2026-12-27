@@ -5,7 +5,6 @@ import {
   ArrowDown01Icon,
   ArrowUpRight01Icon,
   BubbleChatIcon,
-  GemIcon,
   Logout01Icon,
   Compass01Icon,
   Tick01Icon,
@@ -277,24 +276,6 @@ function AccountMenu({ user, avatar }) {
   );
 }
 
-function PlanBadge({ plan = "FREE" }) {
-  if (plan !== "PRO") return null;
-  return (
-    <Link
-      href="/settings?section=billing"
-      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-product-border-subtle bg-product-bg-inset px-2.5 py-0.5 text-xs font-semibold text-product-text-primary no-underline transition-colors hover:border-product-text-secondary/40 hover:bg-neutral-100"
-      title="Pro plan · View billing"
-    >
-      <HugeiconsIcon
-        icon={GemIcon}
-        className="size-3 text-product-text-primary"
-        aria-hidden="true"
-      />
-      <span>PRO</span>
-    </Link>
-  );
-}
-
 export function AppShellControls({
   user,
   avatar,
@@ -338,7 +319,6 @@ export function AppShellControls({
           canCreateWorkspace={canCreateWorkspace}
           workspaceId={workspaceId || selectedWorkspace}
         />
-        <PlanBadge plan={plan} />
         {plan === "FREE" && canManageBilling && (
           <UpgradeButton
             workspaceId={selectedWorkspace}

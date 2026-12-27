@@ -1,9 +1,11 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 
+import { SERIES_COLORS } from "@/components/product/analytics-palette";
 import { EvilBarRows } from "@/components/product/evil-bar-chart";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 import { number } from "./waitlist-analytics-formatters";
 
@@ -46,6 +48,43 @@ const LazyEvilWorldMap = dynamic(
 
 export function EvilAreaChart(props) {
   return <LazyEvilAreaChart {...props} />;
+}
+
+export function ActivitySeriesLegend({ selectedKey = null, onToggle, responseLabel = "Signups" }) {
+  const items = [
+    { key: "visitors", label: "Visitors", color: SERIES_COLORS.visitors },
+    { key: "signups", label: responseLabel, color: SERIES_COLORS.signups },
+  ];
+  return (
+    <div
+      className="flex flex-wrap items-center gap-3 text-xs select-none"
+      role="group"
+      aria-label="Activity series"
+    >
+      {items.map((item) => {
+        const dimmed = selectedKey !== null && selectedKey !== item.key;
+        return (
+          <Button
+            key={item.key}
+            type="button"
+            variant="product-option"
+            size="filter"
+            aria-pressed={selectedKey === item.key}
+            onClick={() => onToggle(selectedKey === item.key ? null : item.key)}
+          >
+            <span className={cn("inline-flex items-center gap-1.5", dimmed && "opacity-30")}>
+              <span
+                className="inline-block size-2 shrink-0 rounded-xs bg-(--legend-color)"
+                style={{ "--legend-color": item.color }}
+                aria-hidden="true"
+              />
+              {item.label}
+            </span>
+          </Button>
+        );
+      })}
+    </div>
+  );
 }
 
 export function EvilPieChart(props) {
