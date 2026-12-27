@@ -129,6 +129,11 @@ These are draft-only jobs. No page, code, or production data was changed by
 this run. They are sorted by closeness to a sale, using the evidence in
 `seo/research/weekly-aeo-2026-12-27.md`.
 
+These windows are pre-publication baselines. After an approved job is
+published, wait for a settled 28-day post-publication window and compare it
+with the immediately preceding settled 28 days; do not reuse these dates as
+the post-publication measurement window.
+
 ### Draft job 1 — make the pricing page answer commercial questions faster
 
 - Page: `/pricing`
@@ -142,9 +147,10 @@ this run. They are sorted by closeness to a sale, using the evidence in
   Pro?”, and “Can I use a custom domain?” are answered in plain server-rendered
   text before secondary detail. Preserve the repository pricing source of
   truth and do not add unverified limits or claims.
-- Success: after approval and publication, compare the same settled 28-day
-  windows for `/pricing` impressions, clicks, CTR, AI impressions, and any
-  available signup, demo, key-event, or revenue events.
+- Success: after approval and publication, compare a settled 28-day
+  post-publication window with the immediately preceding settled 28 days for
+  `/pricing` impressions, clicks, CTR, AI impressions, and any available
+  signup, demo, key-event, or revenue events.
 
 ### Draft job 2 — improve the founder guide's purchase path
 
@@ -158,9 +164,10 @@ this run. They are sorted by closeness to a sale, using the evidence in
   criteria into the first answer block. Add a direct, context-matched link to
   `/pricing` and `/compare`; do not add competitor facts unless their cited
   source is rechecked.
-- Success: compare settled page/query impressions, clicks, CTR, position, AI
-  impressions, and available conversion events for the guide and its linked
-  pricing/comparison pages.
+- Success: after approval and publication, compare a settled 28-day
+  post-publication window with the immediately preceding settled 28 days for
+  page/query impressions, clicks, CTR, position, AI impressions, and available
+  conversion events for the guide and its linked pricing/comparison pages.
 
 ### Draft job 3 — repair the comparison cluster's high-intent entry point
 
@@ -175,6 +182,8 @@ this run. They are sorted by closeness to a sale, using the evidence in
   clearly dated “checked on” label for factual comparison rows. Keep every
   competitor claim tied to its existing source; do not turn the missing exact
   Bing record into an absence claim.
-- Success: compare settled page/query impressions, clicks, CTR, position, AI
-  impressions, tracked-question citation/answer results where available, and
-  available assisted signup, demo, key-event, or revenue events.
+- Success: after approval and publication, compare a settled 28-day
+  post-publication window with the immediately preceding settled 28 days for
+  page/query impressions, clicks, CTR, position, AI impressions,
+  tracked-question citation/answer results where available, and available
+  assisted signup, demo, key-event, or revenue events.

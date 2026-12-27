@@ -435,8 +435,8 @@ local `last30days` run; "Web" means host search.
     with Mailchimp); **Dec 17/23** first-party YouTube tutorials (gift registry,
     donation thermometer); **Nov 30** AI Agents Podcast EP148 "AI Agents That
     Can Use Your Website" (Jotform browser agent, 34.7k views).
-- Engine totals: 27 items across 3 sources (Podcasts 4, YouTube 23, GitHub 13
-  mostly integration noise).
+- Engine totals: 27 items across 3 sources (YouTube 10, Podcasts 4, GitHub 13;
+  GitHub was mostly integration noise).
 
 **Web context:** AI Agents hub (https://www.jotform.com/ai/agents/), Jotform vs
 Tally page, programmatic Google Forms AI content, 20k+ templates. Free 5
@@ -605,9 +605,9 @@ fighting Carrd's own brand. Keep Carrd in `/alternatives/carrd` but frame it as
     https://news.ycombinator.com/item?id=50734793"
   - **Dec 16** Jotform + Mailchimp "Good Neighbors" podcast (32k views) —
     Mailchimp is doing partner content with a form builder.
-  - **Dec 4/9/30** comparison/creator videos: "Flodesk vs Mailchimp vs Kit",
-    "Four Reasons Why I Switched Back to MailChimp" (a counterpoint — Mailchimp
-    still has loyal users), "Constant Contact vs Mailchimp 2026".
+  - **Dec 4 video, Dec 9 podcast, Nov 30 video**: "Flodesk vs Mailchimp vs
+    Kit", "Four Reasons Why I Switched Back to MailChimp" (a counterpoint —
+    Mailchimp still has loyal users), and "Constant Contact vs Mailchimp 2026".
 
 **Waitlyze gap / angle:** This is the single best newsjacking window this month.
 Refresh `/alternatives/mailchimp` with "What the Bending Spoons deal means for
@@ -897,7 +897,7 @@ content.
 | Topic        |      Engine items | Sources with hits                                                                                                                        | Useful signal for this report                                                                                                                                                           |
 | ------------ | ----------------: | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Typeform     |                30 | YouTube 13, GitHub 12, News RSS 2, Podcasts 2, HN 1                                                                                      | Typeform AI podcast (Dec 4), Youform $18K MRR podcast (Nov 30), Typeform alternatives videos, ChatGPT/Claude workflows                                                                  |
-| Jotform      |                27 | YouTube, Podcasts 4, GitHub 13                                                                                                           | CEO on ChatGPT offsetting Google traffic (Dec 17); AI factories; AI browser agent; healthcare/EHR webinar; Mailchimp co-marketing                                                       |
+| Jotform      |                27 | YouTube 10, Podcasts 4, GitHub 13                                                                                                        | CEO on ChatGPT offsetting Google traffic (Dec 17); AI factories; AI browser agent; healthcare/EHR webinar; Mailchimp co-marketing                                                       |
 | Waitlister   |                15 | GitHub 1, HN 5, Techmeme 1, YouTube 8 (mostly noise)                                                                                     | MCP catalog PR (Dec 8); Shruwd cross-promo video; rest noise                                                                                                                            |
 | GetWaitlist  |                 5 | GitHub 1, YouTube 4 (noise)                                                                                                              | Migration PR off GetWaitlist (Dec 23)                                                                                                                                                   |
 | LaunchList   |                 8 | GitHub 4, YouTube 4                                                                                                                      | Product Hunt alternatives video (Nov 28); migration PR; rest minor                                                                                                                      |
