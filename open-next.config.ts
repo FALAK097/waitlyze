@@ -13,6 +13,6 @@ export default defineCloudflareConfig({
     bypassTagCacheOnCacheHit: false,
   }),
   queue: doQueue,
-  tagCache: doShardedTagCache({ baseShardSize: 12 }),
+  tagCache: doShardedTagCache({ baseShardSize: 12, regionalCache: true }),
   enableCacheInterception: true,
 });
