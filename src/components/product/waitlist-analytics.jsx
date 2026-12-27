@@ -29,7 +29,6 @@ import { cn } from "@/lib/utils";
 
 import { number } from "./waitlist-analytics-formatters";
 import {
-  EmailDeliveryChart,
   EvilAreaChart,
   EvilPieChart,
   EvilWorldMap,
@@ -57,16 +56,6 @@ const ANALYTICS_TABLE_WRAP = [
   "[&_tbody_th]:font-medium",
   "[&_td]:px-3.25 [&_td]:py-2.5 [&_td]:text-xs",
   "[&_td]:border-b [&_td]:border-product-border-subtle",
-  "[&_th_span]:block [&_th_span]:pt-0.5 [&_th_span]:text-micro",
-  "[&_th_span]:font-normal [&_th_span]:text-product-text-secondary",
-].join(" ");
-const ANALYTICS_TABLE = [
-  "w-full border-collapse text-xs",
-  "[&_th]:px-3.25 [&_th]:py-2.5 [&_th]:text-left [&_th]:border-b",
-  "[&_th]:border-product-border-subtle",
-  "[&_thead_th]:font-medium [&_thead_th]:text-product-text-secondary",
-  "[&_tbody_th]:w-7/10 [&_tbody_th]:font-medium",
-  "[&_td]:px-3.25 [&_td]:py-2.5 [&_td]:border-b [&_td]:border-product-border-subtle",
   "[&_th_span]:block [&_th_span]:pt-0.5 [&_th_span]:text-micro",
   "[&_th_span]:font-normal [&_th_span]:text-product-text-secondary",
 ].join(" ");
@@ -384,7 +373,7 @@ function addDaysSafe(date, days) {
 }
 
 /** Overview dashboard with KPI metrics, benchmark badges, and range-scoped activity charts. */
-export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "WAITLIST" }) {
+export function WaitlistAnalytics({ waitListId, kind = "WAITLIST" }) {
   const isForm = kind === "FORM";
   const [{ range, from, to }, setRangeState] = useQueryStates(rangeQueryOptions, {
     history: "push",
@@ -531,12 +520,7 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
     referrals?.share == null ? "No signups yet" : `${referrals.share}% of signups`;
   const views = isForm
     ? ["Answers", "Visits", "Drop-offs"]
-    : [
-        "Overview",
-        "Traffic",
-        ...(referrals ? ["Referrals"] : []),
-        ...(emailsEnabled ? ["Email"] : []),
-      ];
+    : ["Overview", "Traffic", ...(referrals ? ["Referrals"] : [])];
   const activeView = views.includes(view) ? view : views[0];
   const funnelSteps = summary
     ? [
@@ -1009,90 +993,6 @@ export function WaitlistAnalytics({ waitListId, emailsEnabled = false, kind = "W
                     </div>
                   </section>
                 </>
-              ) : null}
-
-              {activeView === "Email" && emailsEnabled ? (
-                <section className={cn(DATA_PANEL, `pb-4`)} aria-labelledby="waitlist-emails-title">
-                  <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
-                    <h3 id="waitlist-emails-title" className="text-sm font-semibold">
-                      Email delivery
-                    </h3>
-                    <span className="text-micro font-medium text-product-text-secondary">
-                      {currentAnalytics.emails.length}{" "}
-                      {currentAnalytics.emails.length === 1 ? "send" : "sends"}
-                    </span>
-                  </header>
-                  <p className="max-w-prose px-4 pb-3.5 text-xs text-product-text-secondary">
-                    Delivery results for broadcasts sent during this period.
-                  </p>
-                  {currentAnalytics.emails.length ? (
-                    <>
-                      <EmailDeliveryChart
-                        emails={currentAnalytics.emails}
-                        formatDate={formatDate}
-                      />
-                      <div className={ANALYTICS_TABLE_WRAP}>
-                        <table className={ANALYTICS_TABLE}>
-                          <caption className="sr-only">Broadcast delivery outcomes by send</caption>
-                          <thead>
-                            <tr>
-                              <th scope="col">Broadcast</th>
-                              <th scope="col">Total</th>
-                              <th scope="col">Delivered</th>
-                              <th scope="col">Failed</th>
-                              <th scope="col">In progress</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {currentAnalytics.emails.map((email) => (
-                              <tr key={email.id}>
-                                <th scope="row">
-                                  {email.name}
-                                  <span>
-                                    {email.sentAt
-                                      ? formatDate(email.sentAt.slice(0, 10), {
-                                          month: "short",
-                                          day: "numeric",
-                                          year: "numeric",
-                                        })
-                                      : "-"}
-                                  </span>
-                                </th>
-                                <td>{number.format(email.total)}</td>
-                                <td>
-                                  {number.format(email.delivered)}
-                                  {email.deliveredRate == null ? "" : ` · ${email.deliveredRate}%`}
-                                </td>
-                                <td>{number.format(email.failed)}</td>
-                                <td>
-                                  {number.format(
-                                    Math.max(email.total - email.delivered - email.failed, 0),
-                                  )}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="grid min-h-52 content-center justify-items-center gap-2 border-t border-product-border-subtle px-5 py-10 text-center text-xs text-product-text-secondary">
-                      <p className="font-medium text-product-text-primary">
-                        No broadcasts were sent in this period.
-                      </p>
-                      <span>
-                        Once a broadcast goes out, delivered and failed recipients will appear here.
-                      </span>
-                      <Link
-                        prefetch={false}
-                        href={`/projects/${waitListId}/emails/broadcasts`}
-                        className="mt-1 inline-block font-medium text-product-text-primary underline-offset-4 hover:underline"
-                      >
-                        View broadcasts
-                      </Link>
-                    </div>
-                  )}
-                </section>
               ) : null}
             </>
           )}{" "}

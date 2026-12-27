@@ -814,6 +814,26 @@ export async function listEmailRuns(waitListId) {
       },
     }),
   ]);
+  const broadcastStats = broadcasts.length
+    ? await prisma.broadcastRecipient.groupBy({
+        by: ["broadcastId", "status"],
+        _count: { _all: true },
+        where: { broadcastId: { in: broadcasts.map((broadcast) => broadcast.id) } },
+      })
+    : [];
+  const deliveryByBroadcast = new Map();
+  for (const stat of broadcastStats) {
+    const counts = deliveryByBroadcast.get(stat.broadcastId) || {
+      delivered: 0,
+      failed: 0,
+      total: 0,
+    };
+    counts.total += stat._count._all;
+    if (stat.status === "DELIVERED") counts.delivered += stat._count._all;
+    else if (["FAILED", "SKIPPED", "CANCELED"].includes(stat.status))
+      counts.failed += stat._count._all;
+    deliveryByBroadcast.set(stat.broadcastId, counts);
+  }
   const maskEmail = (email) => email.replace(/^([^@])[^@]*(@.+)$/, "$1•••$2");
   const automationTitle = (type) =>
     ({
@@ -835,19 +855,36 @@ export async function listEmailRuns(waitListId) {
       reason: (run.skipReason || run.steps.find((step) => step.lastErrorCode)?.lastErrorCode || "")
         .toLowerCase()
         .replaceAll("_", " "),
+      delivery: null,
       at: (run.finishedAt || run.scheduledAt || run.createdAt).toISOString(),
     })),
-    ...broadcasts.map((broadcast) => ({
-      id: `bc-${broadcast.id}`,
-      targetId: broadcast.id,
-      kind: "Broadcast",
-      title: broadcast.name || broadcast.subject || "Untitled broadcast",
-      recipient: `${broadcast.recipientCount} recipient${broadcast.recipientCount === 1 ? "" : "s"}`,
-      status: emailStatusLabel(broadcast.status),
-      statusCode: broadcast.status,
-      reason: "",
-      at: (broadcast.sentAt || broadcast.updatedAt).toISOString(),
-    })),
+    ...broadcasts.map((broadcast) => {
+      const counts = deliveryByBroadcast.get(broadcast.id);
+      const total = counts?.total || 0;
+      const delivered = counts?.delivered || 0;
+      const failed = counts?.failed || 0;
+      return {
+        id: `bc-${broadcast.id}`,
+        targetId: broadcast.id,
+        kind: "Broadcast",
+        title: broadcast.name || broadcast.subject || "Untitled broadcast",
+        recipient: `${broadcast.recipientCount} recipient${broadcast.recipientCount === 1 ? "" : "s"}`,
+        status: emailStatusLabel(broadcast.status),
+        statusCode: broadcast.status,
+        reason: "",
+        delivery:
+          total > 0
+            ? {
+                total,
+                delivered,
+                failed,
+                inProgress: Math.max(total - delivered - failed, 0),
+                deliveredRate: Math.round((delivered / total) * 1000) / 10,
+              }
+            : null,
+        at: (broadcast.sentAt || broadcast.updatedAt).toISOString(),
+      };
+    }),
   ];
   items.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
   return items.slice(0, 100);

@@ -27,6 +27,7 @@ const logsRunTime = "text-xs text-product-text-secondary whitespace-nowrap";
 const logsRunGo =
   "shrink-0 text-product-text-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-product-text-primary motion-reduce:transition-none max-sm:hidden";
 const logsEmpty = "m-0 text-caption text-product-text-secondary";
+const countFormatter = new Intl.NumberFormat();
 
 function runHref(waitListId, run) {
   const root = `/projects/${waitListId}/emails`;
@@ -50,6 +51,24 @@ export function EmailLogs({ waitListId, runs }) {
                     {run.kind} · {run.recipient}
                     {run.reason ? ` · ${run.reason}` : ""}
                   </span>
+                  {run.delivery ? (
+                    <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-product-text-secondary tabular-nums">
+                      <span className="text-product-success-text">
+                        {countFormatter.format(run.delivery.delivered)} delivered
+                        {run.delivery.deliveredRate != null
+                          ? ` (${run.delivery.deliveredRate}%)`
+                          : ""}
+                      </span>
+                      {run.delivery.failed > 0 ? (
+                        <span className="text-product-danger-text">
+                          {countFormatter.format(run.delivery.failed)} failed
+                        </span>
+                      ) : null}
+                      {run.delivery.inProgress > 0 ? (
+                        <span>{countFormatter.format(run.delivery.inProgress)} in progress</span>
+                      ) : null}
+                    </span>
+                  ) : null}
                 </div>
                 <div className={logsRunMeta}>
                   <span
