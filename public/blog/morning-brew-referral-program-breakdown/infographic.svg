@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="Small early tiers make the ladder climbable">
+<rect width="1200" height="675" fill="#f9faf6"/>
+<rect x="1180" y="0" width="20" height="675" fill="#c8f93f"/>
+<rect x="56.0" y="30.0" width="26.0" height="26.0" rx="7" fill="#071b12"/>
+<text x="69.0" y="48.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#c8f93f" text-anchor="middle">W</text>
+<text x="92.0" y="48.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="800" fill="#071b12" letter-spacing="2.2">WAITLYZE</text>
+<text x="1128.0" y="48.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="500" fill="#42634e" text-anchor="end">waitlyze.com/blog/morning-brew-referral-program-breakdown</text>
+<rect x="56.0" y="72.0" width="132.8" height="27.0" rx="6" fill="#e7f8b8"/>
+<text x="69.0" y="90.5" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#193422" letter-spacing="1.4">SHARE THE BREW</text>
+<text x="56.0" y="144.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="42" font-weight="750" fill="#071b12">Small early tiers make the ladder climbable</text>
+<rect x="56.0" y="444.0" width="203.2" height="138.0" rx="12" fill="#e7f8b8" stroke="#cfd9c9" stroke-width="1.5"/>
+<text x="74.0" y="478.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="750" fill="#071b12">3 referrals</text>
+<text x="74.0" y="504.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="550" fill="#42634e">Stickers</text>
+<line x1="259.2" y1="444.0" x2="273.2" y2="377.0" stroke="#cfd9c9" stroke-width="1.5" stroke-dasharray="4 5"/>
+<rect x="273.2" y="377.0" width="203.2" height="205.0" rx="12" fill="#dff3ad" stroke="#cfd9c9" stroke-width="1.5"/>
+<text x="291.2" y="411.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="750" fill="#071b12">10 referrals</text>
+<text x="291.2" y="437.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="550" fill="#42634e">T-shirt</text>
+<line x1="476.4" y1="377.0" x2="490.4" y2="310.0" stroke="#cfd9c9" stroke-width="1.5" stroke-dasharray="4 5"/>
+<rect x="490.4" y="310.0" width="203.2" height="272.0" rx="12" fill="#e7f8b8" stroke="#cfd9c9" stroke-width="1.5"/>
+<text x="508.4" y="344.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="750" fill="#071b12">25 referrals</text>
+<text x="508.4" y="370.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="550" fill="#42634e">Hoodie</text>
+<line x1="693.6" y1="310.0" x2="707.6" y2="243.0" stroke="#cfd9c9" stroke-width="1.5" stroke-dasharray="4 5"/>
+<rect x="707.6" y="243.0" width="203.2" height="339.0" rx="12" fill="#dff3ad" stroke="#cfd9c9" stroke-width="1.5"/>
+<text x="725.6" y="277.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="750" fill="#071b12">50+ referrals</text>
+<text x="725.6" y="303.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="550" fill="#42634e">Mug + swag box</text>
+<line x1="910.8" y1="243.0" x2="924.8" y2="176.0" stroke="#cfd9c9" stroke-width="1.5" stroke-dasharray="4 5"/>
+<rect x="924.8" y="176.0" width="203.2" height="406.0" rx="12" fill="#071b12" stroke="#071b12" stroke-width="1.5"/>
+<text x="942.8" y="210.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="750" fill="#c8f93f">100+ referrals</text>
+<text x="942.8" y="236.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="550" fill="#d8e7dc">Event access</text>
+<line x1="56" y1="584.0" x2="1128" y2="584.0" stroke="#071b12" stroke-width="2"/>
+<text x="56.0" y="604.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#42634e">Milestone examples drawn from public program write-ups; reward availability changed over time.</text>
+<line x1="56" y1="622" x2="1128" y2="622" stroke="#cfd9c9" stroke-width="1.2"/>
+<text x="56.0" y="646.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="600" fill="#42634e" letter-spacing="0.6">Waitlyze Launch Notes</text>
+<text x="1128.0" y="646.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#42634e" text-anchor="end">Editable templates, embeds, referrals &amp; analytics</text>
+</svg>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="What the status means and what happens next">
+<rect width="1200" height="675" fill="#f9faf6"/>
+<rect x="1180" y="0" width="20" height="675" fill="#c8f93f"/>
+<rect x="56.0" y="30.0" width="26.0" height="26.0" rx="7" fill="#071b12"/>
+<text x="69.0" y="48.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#c8f93f" text-anchor="middle">W</text>
+<text x="92.0" y="48.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="800" fill="#071b12" letter-spacing="2.2">WAITLYZE</text>
+<text x="1128.0" y="48.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="500" fill="#42634e" text-anchor="end">waitlyze.com/blog/waitlisted-what-it-means</text>
+<rect x="56.0" y="72.0" width="186.1" height="27.0" rx="6" fill="#e7f8b8"/>
+<text x="69.0" y="90.5" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#193422" letter-spacing="1.4">WAITLISTED: TWO VIEWS</text>
+<text x="56.0" y="144.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="42" font-weight="750" fill="#071b12">What the status means and what happens next</text>
+<defs><clipPath id="tbl"><rect x="56" y="174.0" width="1072" height="282.0" rx="14"/></clipPath></defs>
+<g clip-path="url(#tbl)">
+<rect x="56.0" y="174.0" width="1072.0" height="282.0" rx="0" fill="#ffffff"/>
+<rect x="56.0" y="174.0" width="1072.0" height="42.0" rx="0" fill="#071b12"/>
+<text x="72.0" y="201.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#e7f8b8" letter-spacing="0.8">VIEW</text>
+<text x="307.0" y="201.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#e7f8b8" letter-spacing="0.8">WHAT IT MEANS</text>
+<text x="578.0" y="201.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#e7f8b8" letter-spacing="0.8">NEXT STEP</text>
+<text x="837.0" y="201.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#e7f8b8" letter-spacing="0.8">WHAT IT DOESN'T MEAN</text>
+<rect x="56.0" y="216.0" width="1072.0" height="60.0" rx="0" fill="#ffffff"/>
+<line x1="56" y1="216.0" x2="1128" y2="216.0" stroke="#cfd9c9" stroke-width="1"/>
+<text x="71.0" y="252.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19.0" font-weight="700" fill="#071b12">Subscriber</text>
+<text x="306.0" y="252.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">You joined a list</text>
+<text x="577.0" y="252.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Confirm email</text>
+<text x="836.0" y="252.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Guaranteed access</text>
+<rect x="56.0" y="276.0" width="1072.0" height="60.0" rx="0" fill="#eff4ea"/>
+<line x1="56" y1="276.0" x2="1128" y2="276.0" stroke="#cfd9c9" stroke-width="1"/>
+<text x="71.0" y="312.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19.0" font-weight="700" fill="#071b12">Founder</text>
+<text x="306.0" y="312.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Demand signal</text>
+<text x="577.0" y="312.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Segment + invite</text>
+<text x="836.0" y="312.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Revenue booked</text>
+<rect x="56.0" y="336.0" width="1072.0" height="60.0" rx="0" fill="#ffffff"/>
+<line x1="56" y1="336.0" x2="1128" y2="336.0" stroke="#cfd9c9" stroke-width="1"/>
+<text x="71.0" y="372.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19.0" font-weight="700" fill="#071b12">Beta applicant</text>
+<text x="306.0" y="372.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Under review</text>
+<text x="577.0" y="372.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Watch inbox</text>
+<text x="836.0" y="372.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Rejected</text>
+<rect x="56.0" y="396.0" width="1072.0" height="60.0" rx="0" fill="#eff4ea"/>
+<line x1="56" y1="396.0" x2="1128" y2="396.0" stroke="#cfd9c9" stroke-width="1"/>
+<text x="71.0" y="432.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19.0" font-weight="700" fill="#071b12">Referral</text>
+<text x="306.0" y="432.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Credit pending</text>
+<text x="577.0" y="432.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Verify invite</text>
+<text x="836.0" y="432.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#1c3326">Paid reward</text>
+</g>
+<rect x="56.0" y="174.0" width="1072.0" height="282.0" rx="14" fill="none" stroke="#cfd9c9" stroke-width="1.5"/>
+<line x1="56" y1="622" x2="1128" y2="622" stroke="#cfd9c9" stroke-width="1.2"/>
+<text x="56.0" y="646.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="600" fill="#42634e" letter-spacing="0.6">Waitlyze Launch Notes</text>
+<text x="1128.0" y="646.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#42634e" text-anchor="end">Editable templates, embeds, referrals &amp; analytics</text>
+</svg>
