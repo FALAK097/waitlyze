@@ -13,7 +13,7 @@ From this directory (`workers/outbox-dispatch`):
 ```bash
 wrangler login
 wrangler secret put APP_URL
-# paste the production app origin, e.g. https://app.waitlyze.com
+# paste the production app origin, e.g. https://waitlyze.com
 
 wrangler secret put OUTBOX_DISPATCH_SECRET
 # paste the SAME value as the Next.js app's OUTBOX_DISPATCH_SECRET
@@ -28,7 +28,7 @@ wrangler deploy
 | --------------- | --------------------------------------------------------------------------------- |
 | Dispatch logic  | `src/app/api/internal/email-outbox/route.js` (emails + `dispatchPendingWebhooks`) |
 | Signing/retries | `src/lib/webhooks/delivery.mjs`                                                   |
-| Cadence         | `[triggers] crons` in `wrangler.toml` (every 15 minutes)                          |
+| Cadence         | `triggers.crons` in `wrangler.jsonc` (every 15 minutes)                           |
 
 ## Verify it works
 
@@ -38,7 +38,7 @@ wrangler deploy
 
 ## Change the cadence
 
-Edit `crons` in `wrangler.toml` (e.g. `*/5 * * * *` for every five minutes) and `wrangler deploy` again.
+Edit `triggers.crons` in `wrangler.jsonc` (e.g. `*/5 * * * *` for every five minutes) and `wrangler deploy` again.
 
 ## Local development
 
