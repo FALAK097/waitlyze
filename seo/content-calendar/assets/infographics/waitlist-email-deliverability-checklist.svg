@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="Seven checks before your first launch email">
+<rect width="1200" height="675" fill="#f9faf6"/>
+<rect x="1180" y="0" width="20" height="675" fill="#c8f93f"/>
+<rect x="56.0" y="30.0" width="26.0" height="26.0" rx="7" fill="#071b12"/>
+<text x="69.0" y="48.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#c8f93f" text-anchor="middle">W</text>
+<text x="92.0" y="48.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="800" fill="#071b12" letter-spacing="2.2">WAITLYZE</text>
+<text x="1128.0" y="48.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="500" fill="#42634e" text-anchor="end">waitlyze.com/blog/waitlist-email-deliverability-checklist</text>
+<rect x="56.0" y="72.0" width="209.0" height="27.0" rx="6" fill="#e7f8b8"/>
+<text x="69.0" y="90.5" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#193422" letter-spacing="1.4">DELIVERABILITY CHECKLIST</text>
+<text x="56.0" y="144.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="42" font-weight="750" fill="#071b12">Seven checks before your first launch email</text>
+<rect x="56.0" y="174.0" width="525.0" height="96.0" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<circle cx="86.0" cy="222.0" r="16" fill="#071b12"/>
+<text x="86.0" y="227.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#c8f93f" text-anchor="middle">01</text>
+<text x="114.0" y="208.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#071b12">Verify domain</text>
+<text x="114.0" y="229.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#42634e">Add SPF, DKIM and DMARC records</text>
+<rect x="603.0" y="174.0" width="525.0" height="96.0" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<circle cx="633.0" cy="222.0" r="16" fill="#071b12"/>
+<text x="633.0" y="227.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#c8f93f" text-anchor="middle">02</text>
+<text x="661.0" y="208.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#071b12">Use your own sender</text>
+<text x="661.0" y="229.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#42634e">Branded subdomain, not a shared From</text>
+<rect x="56.0" y="282.0" width="525.0" height="96.0" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<circle cx="86.0" cy="330.0" r="16" fill="#071b12"/>
+<text x="86.0" y="335.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#c8f93f" text-anchor="middle">03</text>
+<text x="114.0" y="316.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#071b12">Test the inbox</text>
+<text x="114.0" y="337.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#42634e">Send to Gmail, Outlook, Apple Mail</text>
+<rect x="603.0" y="282.0" width="525.0" height="96.0" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<circle cx="633.0" cy="330.0" r="16" fill="#071b12"/>
+<text x="633.0" y="335.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#c8f93f" text-anchor="middle">04</text>
+<text x="661.0" y="316.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#071b12">Collect consent</text>
+<text x="661.0" y="337.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#42634e">Explicit opt-in + unsubscribe</text>
+<rect x="56.0" y="390.0" width="525.0" height="96.0" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<circle cx="86.0" cy="438.0" r="16" fill="#071b12"/>
+<text x="86.0" y="443.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#c8f93f" text-anchor="middle">05</text>
+<text x="114.0" y="424.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#071b12">Warm up slowly</text>
+<text x="114.0" y="445.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#42634e">Start with engaged subscribers</text>
+<rect x="603.0" y="390.0" width="525.0" height="96.0" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<circle cx="633.0" cy="438.0" r="16" fill="#071b12"/>
+<text x="633.0" y="443.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#c8f93f" text-anchor="middle">06</text>
+<text x="661.0" y="424.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#071b12">Monitor bounces</text>
+<text x="661.0" y="445.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#42634e">Suppress hard bounces + complaints</text>
+<rect x="56.0" y="498.0" width="525.0" height="96.0" rx="12" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<circle cx="86.0" cy="546.0" r="16" fill="#071b12"/>
+<text x="86.0" y="551.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#c8f93f" text-anchor="middle">07</text>
+<text x="114.0" y="532.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#071b12">Watch replies</text>
+<text x="114.0" y="553.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#42634e">Ask a question, not just clicks</text>
+<line x1="56" y1="622" x2="1128" y2="622" stroke="#cfd9c9" stroke-width="1.2"/>
+<text x="56.0" y="646.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="600" fill="#42634e" letter-spacing="0.6">Waitlyze Launch Notes</text>
+<text x="1128.0" y="646.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#42634e" text-anchor="end">Editable templates, embeds, referrals &amp; analytics</text>
+</svg>

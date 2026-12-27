@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="The same waitlist tool, a different job">
+<rect width="1200" height="675" fill="#f9faf6"/>
+<rect x="1180" y="0" width="20" height="675" fill="#c8f93f"/>
+<rect x="56.0" y="30.0" width="26.0" height="26.0" rx="7" fill="#071b12"/>
+<text x="69.0" y="48.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#c8f93f" text-anchor="middle">W</text>
+<text x="92.0" y="48.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="800" fill="#071b12" letter-spacing="2.2">WAITLYZE</text>
+<text x="1128.0" y="48.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="500" fill="#42634e" text-anchor="end">waitlyze.com/blog/waitlist-strategy-by-launch-type</text>
+<rect x="56.0" y="72.0" width="193.8" height="27.0" rx="6" fill="#e7f8b8"/>
+<text x="69.0" y="90.5" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#193422" letter-spacing="1.4">SEVEN LAUNCH PLAYBOOKS</text>
+<text x="56.0" y="144.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="42" font-weight="750" fill="#071b12">The same waitlist tool, a different job</text>
+<rect x="56.0" y="174.0" width="348.0" height="209.0" rx="14" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<rect x="56.0" y="174.0" width="348.0" height="7.0" rx="4" fill="#c8f93f"/>
+<text x="74.0" y="211.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13.5" font-weight="700" fill="#42634e" letter-spacing="1">01</text>
+<text x="74.0" y="243.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="21" font-weight="750" fill="#071b12">SaaS</text>
+<text x="74.0" y="267.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#42634e">Promise a workflow</text>
+<rect x="70.0" y="338.5" width="320.0" height="32.5" rx="8" fill="#f4f8ef" stroke="#cfd9c9" stroke-width="1.5"/>
+<text x="82.0" y="356.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#071b12">Ask role or use case</text>
+<rect x="418.0" y="174.0" width="348.0" height="209.0" rx="14" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<rect x="418.0" y="174.0" width="348.0" height="7.0" rx="4" fill="#c8f93f"/>
+<text x="436.0" y="211.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13.5" font-weight="700" fill="#42634e" letter-spacing="1">02</text>
+<text x="436.0" y="243.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="21" font-weight="750" fill="#071b12">Mobile</text>
+<text x="436.0" y="267.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#42634e">Promise early access</text>
+<rect x="432.0" y="338.5" width="320.0" height="32.5" rx="8" fill="#f4f8ef" stroke="#cfd9c9" stroke-width="1.5"/>
+<text x="444.0" y="356.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#071b12">Collect device or OS</text>
+<rect x="780.0" y="174.0" width="348.0" height="209.0" rx="14" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<rect x="780.0" y="174.0" width="348.0" height="7.0" rx="4" fill="#c8f93f"/>
+<text x="798.0" y="211.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13.5" font-weight="700" fill="#42634e" letter-spacing="1">03</text>
+<text x="798.0" y="243.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="21" font-weight="750" fill="#071b12">Community</text>
+<text x="798.0" y="267.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#42634e">Promise belonging</text>
+<rect x="794.0" y="338.5" width="320.0" height="32.5" rx="8" fill="#f4f8ef" stroke="#cfd9c9" stroke-width="1.5"/>
+<text x="806.0" y="356.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#071b12">Ask interest or topic</text>
+<rect x="56.0" y="397.0" width="257.5" height="209.0" rx="14" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<rect x="56.0" y="397.0" width="257.5" height="7.0" rx="4" fill="#c8f93f"/>
+<text x="74.0" y="434.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13.5" font-weight="700" fill="#42634e" letter-spacing="1">04</text>
+<text x="74.0" y="466.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="21" font-weight="750" fill="#071b12">Course</text>
+<text x="74.0" y="490.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#42634e">Promise a cohort</text>
+<rect x="70.0" y="561.5" width="229.5" height="32.5" rx="8" fill="#f4f8ef" stroke="#cfd9c9" stroke-width="1.5"/>
+<text x="82.0" y="579.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#071b12">Ask level and goal</text>
+<rect x="327.5" y="397.0" width="257.5" height="209.0" rx="14" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<rect x="327.5" y="397.0" width="257.5" height="7.0" rx="4" fill="#c8f93f"/>
+<text x="345.5" y="434.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13.5" font-weight="700" fill="#42634e" letter-spacing="1">05</text>
+<text x="345.5" y="466.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="21" font-weight="750" fill="#071b12">Ecommerce</text>
+<text x="345.5" y="490.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#42634e">Promise a drop</text>
+<rect x="341.5" y="561.5" width="229.5" height="32.5" rx="8" fill="#f4f8ef" stroke="#cfd9c9" stroke-width="1.5"/>
+<text x="353.5" y="579.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#071b12">Ask size, city or product</text>
+<rect x="599.0" y="397.0" width="257.5" height="209.0" rx="14" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<rect x="599.0" y="397.0" width="257.5" height="7.0" rx="4" fill="#c8f93f"/>
+<text x="617.0" y="434.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13.5" font-weight="700" fill="#42634e" letter-spacing="1">06</text>
+<text x="617.0" y="466.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="21" font-weight="750" fill="#071b12">Local</text>
+<text x="617.0" y="490.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#42634e">Promise a date</text>
+<rect x="613.0" y="561.5" width="229.5" height="32.5" rx="8" fill="#f4f8ef" stroke="#cfd9c9" stroke-width="1.5"/>
+<text x="625.0" y="579.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#071b12">Ask area and service</text>
+<rect x="870.5" y="397.0" width="257.5" height="209.0" rx="14" fill="#ffffff" stroke="#cfd9c9" stroke-width="1.5"/>
+<rect x="870.5" y="397.0" width="257.5" height="7.0" rx="4" fill="#c8f93f"/>
+<text x="888.5" y="434.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13.5" font-weight="700" fill="#42634e" letter-spacing="1">07</text>
+<text x="888.5" y="466.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="21" font-weight="750" fill="#071b12">Creator</text>
+<text x="888.5" y="490.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#42634e">Promise the next issue</text>
+<rect x="884.5" y="561.5" width="229.5" height="32.5" rx="8" fill="#f4f8ef" stroke="#cfd9c9" stroke-width="1.5"/>
+<text x="896.5" y="579.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#071b12">Ask topic preferences</text>
+<line x1="56" y1="622" x2="1128" y2="622" stroke="#cfd9c9" stroke-width="1.2"/>
+<text x="56.0" y="646.0" font-family="'Paper Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="600" fill="#42634e" letter-spacing="0.6">Waitlyze Launch Notes</text>
+<text x="1128.0" y="646.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#42634e" text-anchor="end">Editable templates, embeds, referrals &amp; analytics</text>
+</svg>
