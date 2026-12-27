@@ -214,7 +214,8 @@ function channelOf({ utmMedium, utmSource, referrer }) {
     .toLowerCase();
   let host = "";
   try {
-    host = referrer ? new URL(referrer).hostname.replace(/^www\./, "").toLowerCase() : "";
+    const parsed = referrer ? new URL(referrer).hostname.replace(/^www\./, "").toLowerCase() : "";
+    host = parsed === "waitlyze.com" ? "" : parsed;
   } catch {
     host = "";
   }
@@ -689,8 +690,8 @@ export async function getWaitlistAnalytics(
   const hostOf = (referrer) => {
     if (!referrer) return "Direct";
     try {
-      const host = new URL(referrer).hostname.replace(/^www\./, "");
-      return host || "Direct";
+      const host = new URL(referrer).hostname.replace(/^www\./, "").toLowerCase();
+      return !host || host === "waitlyze.com" ? "Direct" : host;
     } catch {
       return "Direct";
     }
@@ -977,7 +978,14 @@ async function computeFormInsights(db, { waitListId, waitlist, visibility, inRan
   const completedPhoneCount = Number(formContactRows?.[0]?.phones || 0);
   const uniqueRespondents = Number(formContactRows?.[0]?.uniqueTotal || 0);
 
+  const formLogicRules =
+    parsed.success && Array.isArray(parsed.data.form.logicRules) ? parsed.data.form.logicRules : [];
+  const hasQualificationRules = formLogicRules.some((r) =>
+    ["qualify", "disqualify", "add_points"].includes(r?.action),
+  );
+
   return {
+    hasQualificationRules,
     progress:
       waitlist?.kind === "FORM"
         ? await formProgress(db, {

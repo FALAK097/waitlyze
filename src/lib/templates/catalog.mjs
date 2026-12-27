@@ -478,6 +478,7 @@ export const logicRuleSchema = z.strictObject({
     "add_points",
     "add_tag",
     "route_ending",
+    "qualify",
     "disqualify",
   ]),
   targetId: z.string().max(40).default(""),

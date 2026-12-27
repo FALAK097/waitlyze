@@ -50,11 +50,24 @@ function storeSnapshot(waitListId, snapshot) {
   }
 }
 
+function cleanReferrer() {
+  const raw = trimTo(document.referrer, 2048);
+  if (!raw) return undefined;
+  try {
+    const parsed = new URL(raw);
+    const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+    if (parsed.origin === window.location.origin || host === "waitlyze.com") return undefined;
+    return raw;
+  } catch {
+    return undefined;
+  }
+}
+
 export function collectAttribution(waitListId) {
   if (typeof window === "undefined" || typeof document === "undefined") return {};
   const params = new URLSearchParams(window.location.search);
   const live = {
-    referrer: trimTo(document.referrer, 2048),
+    referrer: cleanReferrer(),
     landingPage: trimTo(window.location.href, 2048),
     utmSource: trimTo(params.get("utm_source") || "", 256),
     utmMedium: trimTo(params.get("utm_medium") || "", 256),

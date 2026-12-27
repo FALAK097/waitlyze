@@ -184,11 +184,11 @@ export async function formProgress(
       LIMIT 50000
     `,
     db.$queryRaw`WITH durations AS (
-      SELECT (julianday(s.submittedAt)-julianday(v.startedAt))*86400 AS seconds
+      SELECT (julianday(COALESCE(s.submittedAt, s.createdAt))-julianday(v.startedAt))*86400 AS seconds
       FROM form_visits v JOIN sign_ups s ON s.flowHash=v.id AND s.waitListId=v.waitListId
       WHERE v.waitListId=${waitListId} AND julianday(v.startedAt)>=julianday(${startIso})
       AND julianday(v.startedAt)<julianday(${endIso}) AND s.submissionStatus!='PARTIAL'
-      AND julianday(s.submittedAt)>=julianday(v.startedAt)
+      AND julianday(COALESCE(s.submittedAt, s.createdAt))>=julianday(v.startedAt)
     ), ranked AS (
       SELECT seconds, ROW_NUMBER() OVER (ORDER BY seconds) AS position, COUNT(*) OVER () AS total FROM durations
     ) SELECT AVG(seconds) AS medianSeconds, MAX(total) AS samples FROM ranked

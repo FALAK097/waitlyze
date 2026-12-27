@@ -34,6 +34,7 @@ const basicActions = [
 const advancedActions = [
   { id: "add_points", label: "Add points" },
   { id: "add_tag", label: "Add a tag" },
+  { id: "qualify", label: "Mark as qualified" },
   { id: "disqualify", label: "Mark as not qualified" },
 ];
 

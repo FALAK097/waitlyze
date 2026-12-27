@@ -370,12 +370,26 @@ export function FormInsightsPanel({
       )}
 
       <Metrics
-        items={[
-          ["Visible responses", progress?.visible ?? funnel.completed ?? 0],
-          ["Questions", insights.questionCount ?? questions.length],
-          ["Qualified", funnel.qualified || 0],
-          ["Not qualified", funnel.disqualified || 0],
-        ]}
+        items={
+          insights.hasQualificationRules ||
+          (funnel.qualified || 0) > 0 ||
+          (funnel.disqualified || 0) > 0
+            ? [
+                ["Visible responses", progress?.visible ?? funnel.completed ?? 0],
+                ["Questions", insights.questionCount ?? questions.length],
+                ["Qualified", funnel.qualified || 0],
+                ["Not qualified", funnel.disqualified || 0],
+              ]
+            : [
+                ["Visible responses", progress?.visible ?? funnel.completed ?? 0],
+                ["Questions", insights.questionCount ?? questions.length],
+                [
+                  "Completion rate",
+                  startedAnswering ? Math.round((100 * completions) / startedAnswering) + "%" : "—",
+                ],
+                ["Completion duration", durationLabel],
+              ]
+        }
       />
       <section className="grid min-w-0 gap-4" aria-labelledby="answer-breakdowns">
         <header className="flex min-w-0 flex-wrap items-center justify-between gap-3">

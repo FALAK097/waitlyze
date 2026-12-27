@@ -93,6 +93,7 @@ export function describeRule(form, rule) {
     add_tag: `add tag ${rule.tag}`,
     add_points: `add ${rule.points} points`,
     route_ending: `finish at ${ending?.title || rule.targetId}`,
+    qualify: "mark as qualified",
     disqualify: "disqualify",
   }[rule.action];
   return `If ${conditionText}, ${outcome}.`;

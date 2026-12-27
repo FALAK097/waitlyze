@@ -177,11 +177,22 @@ export async function POST(request) {
           ? [...new Set([...logic.tags, "overflow-waitlist"])]
           : logic.tags,
         endingId: logic.endingId,
-        submissionStatus: logic.disqualified
-          ? "DISQUALIFIED"
-          : logic.bonusPoints > 0
-            ? "QUALIFIED"
-            : "COMPLETED",
+        submissionStatus: (() => {
+          const formLogicRules = Array.isArray(form?.logicRules) ? form.logicRules : [];
+          const hasDisqualifyRule = formLogicRules.some((r) => r?.action === "disqualify");
+          const hasPositiveQualifyRule = formLogicRules.some(
+            (r) => r?.action === "qualify" || r?.action === "add_points",
+          );
+          if (logic.disqualified) return "DISQUALIFIED";
+          if (
+            logic.qualified ||
+            logic.bonusPoints > 0 ||
+            (hasDisqualifyRule && !hasPositiveQualifyRule)
+          ) {
+            return "QUALIFIED";
+          }
+          return "COMPLETED";
+        })(),
         editRevision: { increment: 1 },
         editHistory: [...(row.editHistory || []), history],
       },
