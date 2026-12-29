@@ -26,8 +26,9 @@ Read `seo/business.md`, `seo/questions.md`, `seo/topics.md`, `seo/jobs.md`,
    unless a job is blocked by a missing fact or an explicit human approval gate.
    Keep edits grounded in repository or cited source facts; do not invent
    competitor claims. Append the implementation status and exact files to
-   `seo/log.md`, then commit all changes, push the branch, and open or update a
-   pull request for review. Do not merge, publish outside the reviewed PR, send
+   `seo/log.md`, then stage and commit only this run's changes, push the branch,
+   and open or update a pull request for review. Leave unrelated working-tree
+   edits untouched. Do not merge, publish outside the reviewed PR, send
    outreach, deploy, or mutate production data. If there are no safe changes,
    do not create an empty commit or pull request.
 
