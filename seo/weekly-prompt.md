@@ -20,8 +20,11 @@ Read `seo/business.md`, `seo/questions.md`, `seo/topics.md`, `seo/jobs.md`,
    evidence-backed issue into exactly one job in `seo/jobs.md`, sorted by
    closeness to a sale. Each job must contain the proof, proposed draft, and
    success metric.
-5. Prepare draft-only code/content changes or a draft pull request. Do not
-   publish, send outreach, deploy, or mutate production data.
+5. Prepare draft-only code/content changes. If this run changed tracked files,
+   commit the changes on the current feature branch, push the branch, and open
+   a pull request for review. If there are no changes, do not create an empty
+   commit or pull request. Do not publish, send outreach, deploy, or mutate
+   production data.
 6. Append approved work and its before/after metrics to `seo/log.md`.
 
 Monthly: crawl the full sitemap, check robots/noindex/canonicals and internal

@@ -1,7 +1,8 @@
 # AEO jobs
 
-Each job must include evidence, one page, a draft, and a success check. Keep
-these jobs draft-only until a human approves the change.
+Each job is draft-only until a human approves it. Each job has one URL, direct
+evidence, a proposed draft, and a success check. Jobs are sorted by closeness
+to a sale, not by traffic volume.
 
 ## Priority 0 — Mailchimp ownership change and 2026 pricing pressure
 
@@ -89,36 +90,66 @@ these jobs draft-only until a human approves the change.
 - Success: at least three new listings/mentions with links, referral traffic
   and measurable brand mentions in AI answers.
 
-## Priority 1 — strengthen the founder software guide
+## 2026-12-29 draft queue — approval required
 
-- Evidence: the page received 6 generative-AI impressions in the latest
-  28-day window and 1,027 overall impressions in the seven-month baseline, but
-  no AI clicks.
-- Draft: put a concise product-selection answer, current pricing, fair
-  comparison criteria, and a sourced table in the first 80 words/sections.
-- Success: compare settled Search Console impressions/clicks and organic CTR
-  28 days before and after publication; re-run the buyer-question set.
+These three jobs are draft-only and ordered by closeness to a sale. No page was
+edited, published, deployed, or submitted by the weekly evidence run.
 
-## Priority 2 — improve pricing as an answer page
+### Draft job 1 — make the pricing page the clearest purchase answer
 
-- Evidence: `/pricing` received 5 generative-AI impressions and has
-  transactional intent.
-- Draft: expose every plan, limit, and billing period as plain server-rendered
-  text, with the last factual update date and links to relevant product pages.
-- Success: monitor branded/commercial queries, AI impressions, organic CTR, and
-  signup events after a settled 28-day window.
+- URL: `/pricing`
+- Evidence: Google generative-AI impressions rose from 0 to 5 in the latest
+  settled 28-day window. Bing also recorded 2 impressions for `/pricing` in
+  its connected result, with 0 clicks. The page has transactional intent and
+  the repository confirms the current source-of-truth prices are Free `$0`,
+  Pro `$15/month`, and Pro `$119/year` in `src/lib/billing/pricing.mjs`.
+- Draft: review the first server-rendered answer block so it states the two
+  plans, prices, principal limits, billing period, and the signup/upgrade next
+  step in one compact section. Keep every limit aligned with
+  `src/lib/billing/plans.mjs` and retain the “Pricing last reviewed” date.
+- Success: after approval and publication, compare settled Search Console
+  commercial/pricing impressions, clicks, and CTR for this URL over 28 days;
+  compare signup, demo, key-event, and revenue outcomes for the same window.
+  Re-run the 15 tracked buyer questions. Do not count AI impressions as clicks
+  or revenue.
 
-## Priority 3 — connect the comparison cluster
+### Draft job 2 — improve the comparison page's decision path
 
-- Evidence: `/compare` and `/alternatives/kickofflabs` have AI impressions;
-  the repo already contains multiple alternative pages.
-- Draft: add a clear “who should choose which” opening, source every factual
-  comparison, and link the comparison to pricing and implementation pages.
-- Success: monitor page-level impressions, clicks, assisted signup events, and
-  whether tracked answers cite the page.
+- URL: `/compare`
+- Evidence: overall Search Console impressions increased from 7 to 75
+  (+971.4%), but clicks fell from 1 to 0 and average position moved from 23.1
+  to 64.8. Google generative-AI impressions were 0 before and 1 in the latest
+  window. The page already contains a “Which waitlist platform should you
+  choose?” section, pricing/features tables, and links to alternatives and the
+  founder guide.
+- Draft: put a concise “who should choose Waitlyze / who should choose a
+  specialist” answer immediately before the comparison table; link each
+  decision path to `/pricing` and one relevant implementation page. Re-check
+  every competitor price and feature claim against its source before approval;
+  mark any unsupported claim `[NEEDS FACT]` rather than filling the gap.
+- Success: compare settled `/compare` impressions, clicks, CTR, and position
+  for 28 days before and after publication, then compare assisted signup,
+  demo, key-event, and revenue outcomes. Re-run the buyer questions covering
+  best tools, GetWaitlist, LaunchList, and the under-$20 choice.
+
+### Draft job 3 — strengthen the founder software guide's above-the-fold answer
+
+- URL: `/blog/best-waitlist-software-for-startup-founders`
+- Evidence: overall Search Console impressions increased from 282 to 757
+  (+168.4%), with clicks remaining 0 and average position moving from 36.7 to
+  42.3. Google generative-AI impressions increased from 1 to 5, with 0 AI
+  clicks. This is the highest-volume page in the current buyer-topic cluster.
+- Draft: make the opening answer state the selection criteria, Waitlyze’s
+  current Free/Pro fit, and a fair comparison path within the first 80 words
+  or sections. Link to `/pricing` and `/compare`; use only repository-backed
+  product facts and label unknown proof `[NEEDS FACT]`.
+- Success: compare settled Search Console impressions, clicks, CTR, and
+  position for 28 days before and after publication, with AI impressions
+  reported separately. Compare signup, demo, key-event, and revenue outcomes
+  for the same page/window, then re-run all 15 tracked buyer questions.
 
 ## Evidence rule
 
-Delete a job when it has no link, number, or direct repository fact behind it.
-Do not infer AI queries or average positions from Google’s generative-AI report;
-those dimensions are not provided.
+Delete a job when it has no URL, number, or direct repository fact behind it.
+Google’s generative-AI report does not provide AI queries, positions, or
+causality; do not infer those dimensions.
