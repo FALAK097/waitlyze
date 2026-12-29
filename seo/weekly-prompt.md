@@ -20,9 +20,17 @@ Read `seo/business.md`, `seo/questions.md`, `seo/topics.md`, `seo/jobs.md`,
    evidence-backed issue into exactly one job in `seo/jobs.md`, sorted by
    closeness to a sale. Each job must contain the proof, proposed draft, and
    success metric.
-5. Prepare draft-only code/content changes or a draft pull request. Do not
-   publish, send outreach, deploy, or mutate production data.
-6. Append approved work and its before/after metrics to `seo/log.md`.
+5. Append the run's evidence and any approved work with its before/after
+   metrics to `seo/log.md`. Include the log entry before committing the run.
+6. Implement the top three evidence-backed jobs in the code/content repository,
+   unless a job is blocked by a missing fact or an explicit human approval gate.
+   Keep edits grounded in repository or cited source facts; do not invent
+   competitor claims. Append the implementation status and exact files to
+   `seo/log.md`, then stage and commit only this run's changes, push the branch,
+   and open or update a pull request for review. Leave unrelated working-tree
+   edits untouched. Do not merge, publish outside the reviewed PR, send
+   outreach, deploy, or mutate production data. If there are no safe changes,
+   do not create an empty commit or pull request.
 
 Monthly: crawl the full sitemap, check robots/noindex/canonicals and internal
 links, then judge shipped jobs using a settled 28-day-before versus

@@ -127,6 +127,11 @@ export default function ComparePage() {
                 responses without an automatic shutdown, and manage referrals, analytics, email, API
                 access, and MCP from one workspace.
               </p>
+              <p className="mt-3">
+                <Link className="compare-text-link" href="/pricing">
+                  See Waitlyze Free and Pro pricing
+                </Link>
+              </p>
             </article>
             <article>
               <h3>Choose a specialist when</h3>
@@ -134,6 +139,11 @@ export default function ComparePage() {
                 You already have the page and only need a widget, run a giveaway or sweepstakes, or
                 need a mature invite-code and cohort system for a controlled beta. Check each
                 vendor’s current plan page before buying because limits and prices change.
+              </p>
+              <p className="mt-3">
+                <Link className="compare-text-link" href="/alternatives">
+                  Read the focused alternative guides
+                </Link>
               </p>
             </article>
           </div>
