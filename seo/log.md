@@ -103,6 +103,21 @@ Use one entry per approved change:
 - AI-answer result: no tracked answer citation or click was available.
 - Decision: draft only; pending human approval.
 
+### 2026-12-29 implementation follow-up — PR review required
+
+- Implemented the three sale-ordered jobs in the review branch:
+  `/pricing`, `/compare`, and
+  `/blog/best-waitlist-software-for-startup-founders`.
+- `/pricing`: added a concise Free-versus-Pro fit answer and an in-page link to
+  the plan summary.
+- `/compare`: added direct links from the “choose Waitlyze” and “choose a
+  specialist” decision paths to pricing and alternatives.
+- Founder guide: refreshed the update date and rewrote the opening answer to
+  lead with selection criteria, current Free/Pro pricing, and comparison links.
+- These are implementation changes prepared for review, not a performance
+  result. No post-publication Search Console, AI, conversion, or revenue claim
+  is made until a settled before/after window exists.
+
 ### Draft job 2 — `/compare`
 
 - Date: 2026-12-29

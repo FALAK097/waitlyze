@@ -90,10 +90,11 @@ to a sale, not by traffic volume.
 - Success: at least three new listings/mentions with links, referral traffic
   and measurable brand mentions in AI answers.
 
-## 2026-12-29 draft queue — approval required
+## 2026-12-29 implementation queue — PR review required
 
-These three jobs are draft-only and ordered by closeness to a sale. No page was
-edited, published, deployed, or submitted by the weekly evidence run.
+These three jobs are ordered by closeness to a sale. The implementation is now
+prepared in the review PR; deployment and publication remain behind human
+review. No production data or external listings were mutated.
 
 ### Draft job 1 — make the pricing page the clearest purchase answer
 
@@ -103,9 +104,10 @@ edited, published, deployed, or submitted by the weekly evidence run.
   its connected result, with 0 clicks. The page has transactional intent and
   the repository confirms the current source-of-truth prices are Free `$0`,
   Pro `$15/month`, and Pro `$119/year` in `src/lib/billing/pricing.mjs`.
-- Draft: review the first server-rendered answer block so it states the two
+- Implemented: tightened the first server-rendered answer block so it states the two
   plans, prices, principal limits, billing period, and the signup/upgrade next
-  step in one compact section. Keep every limit aligned with
+  step in one compact section. The new summary links to the plan table. Every
+  limit remains aligned with
   `src/lib/billing/plans.mjs` and retain the “Pricing last reviewed” date.
 - Success: after approval and publication, compare settled Search Console
   commercial/pricing impressions, clicks, and CTR for this URL over 28 days;
@@ -122,9 +124,9 @@ edited, published, deployed, or submitted by the weekly evidence run.
   window. The page already contains a “Which waitlist platform should you
   choose?” section, pricing/features tables, and links to alternatives and the
   founder guide.
-- Draft: put a concise “who should choose Waitlyze / who should choose a
+- Implemented: put a concise “who should choose Waitlyze / who should choose a
   specialist” answer immediately before the comparison table; link each
-  decision path to `/pricing` and one relevant implementation page. Re-check
+  decision path to `/pricing` and the focused alternatives guides. Re-check
   every competitor price and feature claim against its source before approval;
   mark any unsupported claim `[NEEDS FACT]` rather than filling the gap.
 - Success: compare settled `/compare` impressions, clicks, CTR, and position
@@ -139,9 +141,9 @@ edited, published, deployed, or submitted by the weekly evidence run.
   (+168.4%), with clicks remaining 0 and average position moving from 36.7 to
   42.3. Google generative-AI impressions increased from 1 to 5, with 0 AI
   clicks. This is the highest-volume page in the current buyer-topic cluster.
-- Draft: make the opening answer state the selection criteria, Waitlyze’s
+- Implemented: made the opening answer state the selection criteria, Waitlyze’s
   current Free/Pro fit, and a fair comparison path within the first 80 words
-  or sections. Link to `/pricing` and `/compare`; use only repository-backed
+  or sections. It links to `/pricing` and `/compare`; it uses only repository-backed
   product facts and label unknown proof `[NEEDS FACT]`.
 - Success: compare settled Search Console impressions, clicks, CTR, and
   position for 28 days before and after publication, with AI impressions

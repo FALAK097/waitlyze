@@ -93,6 +93,13 @@ export default function PricingPage() {
               collection). Upgrade to Pro at $15/mo or $119/yr for unlimited projects, visible
               responses, members, partial saves, and custom domains.
             </p>
+            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-product-text-secondary">
+              In short: choose Free to validate one launch, and choose Pro when you need unlimited
+              projects, full response access, or custom domains.{" "}
+              <Link className="text-product-text font-semibold" href="#pricing-at-a-glance-title">
+                Compare the two plans below.
+              </Link>
+            </p>
             <p className="mt-4 text-sm text-product-text-secondary">
               <strong>Pricing last reviewed:</strong> December 25, 2026. Prices are in USD; country
               adjustments and applicable taxes appear at checkout.
