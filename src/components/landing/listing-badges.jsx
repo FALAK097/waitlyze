@@ -8,6 +8,15 @@ const RENDER_WIDTH = 180;
 
 const BADGES = [
   {
+    href: "https://firstlook.tools",
+    src: "https://firstlook.tools/badge/badge_light.svg",
+    alt: "Featured on First Look",
+    width: 200,
+    height: 54,
+    rel: "noopener",
+    eager: true,
+  },
+  {
     href: "https://usefulshelf.co/apps/waitlyze?utm_source=waitlyze.com&utm_medium=referral&utm_campaign=badge&utm_content=lime",
     src: "https://usefulshelf.co/badge/waitlyze.svg?theme=lime",
     alt: "Featured on UsefulShelf",
@@ -101,14 +110,6 @@ const BADGES = [
     alt: "Listed on Sell With boost",
     width: 180,
     height: 40,
-    rel: "noopener noreferrer",
-  },
-  {
-    href: "https://firstlook.tools",
-    src: "https://firstlook.tools/badge/badge_light.svg",
-    alt: "Featured on FirstLook",
-    width: 220,
-    height: 54,
     rel: "noopener noreferrer",
   },
   {
@@ -525,7 +526,7 @@ function BadgeGroup({ clone = false }) {
             alt={clone ? "" : badge.alt}
             width={badge.width}
             height={badge.height}
-            loading="lazy"
+            loading={badge.eager ? "eager" : "lazy"}
             decoding="async"
             style={{
               width: badge.height === 40 ? "auto" : RENDER_WIDTH,

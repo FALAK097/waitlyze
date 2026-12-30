@@ -217,8 +217,23 @@ export default function PublicShell({ children }) {
               className="flex flex-col items-start gap-3 text-xs text-product-text-primary"
             >
               <span className="mb-2 flex items-center gap-2 text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
-                Good to know
+                Company
               </span>
+              {[
+                { label: "Cogni", href: "https://cogni.morrowoodstudio.dev" },
+                { label: "Pinloom", href: "https://pinloom.morrowoodstudio.dev" },
+              ].map((product) => (
+                <a
+                  key={product.href}
+                  href={product.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-product-success-text hover:text-product-text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+                >
+                  {product.label}
+                  <HugeiconsIcon icon={ArrowUpRight01Icon} size={14} aria-hidden="true" />
+                </a>
+              ))}
               <a
                 href="https://morrowoodstudio.dev"
                 target="_blank"
