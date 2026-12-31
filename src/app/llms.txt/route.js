@@ -111,6 +111,12 @@ ${tools}
 - [AI Policy (ai.txt)](${SITE_URL}/ai.txt): Permissions and crawler policy
 - [Site Search for Agents](${SITE_URL}/.well-known/search?q={query}): Retrieval endpoint for AI agents. \`GET\` with \`?q=\` or HTTP \`QUERY\` with a text/plain or JSON body; returns the most relevant Markdown chunks (docs, blog, comparisons, templates) instead of whole pages
 
+## Community
+
+- [Feedback](https://waitlyze.userjot.com/feedback): Request features and report bugs
+- [Roadmap](https://waitlyze.userjot.com/roadmap): Planned and recently shipped improvements
+- [Changelog](https://waitlyze.userjot.com/updates): Product updates and releases
+
 ## Key Endpoints
 
 - Hosted Public Signup: \`POST ${SITE_URL}/api/waitlist\` & \`GET ${SITE_URL}/api/waitlist?email=...\`

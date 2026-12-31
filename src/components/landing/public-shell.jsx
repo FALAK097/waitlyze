@@ -33,7 +33,7 @@ export default function PublicShell({ children }) {
       {children}
       <footer className="bg-product-bg-page pt-12 pb-6 text-product-text-primary">
         <div className="public-container">
-          <div className="relative grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 md:gap-8 lg:grid-cols-7">
+          <div className="relative grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 md:gap-8 lg:grid-cols-8">
             <div className="col-span-2 sm:col-span-3 lg:col-span-2">
               <Link
                 href="/"
@@ -183,7 +183,7 @@ export default function PublicShell({ children }) {
                 href="/docs/changelog"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >
-                Changelog
+                Release notes
               </Link>
               <Link
                 href="/docs"
@@ -211,6 +211,30 @@ export default function PublicShell({ children }) {
               >
                 OpenAPI spec
               </Link>
+            </nav>
+            <nav
+              aria-label="Community"
+              className="flex flex-col items-start gap-3 text-xs text-product-text-primary"
+            >
+              <span className="mb-2 flex items-center gap-2 text-micro font-semibold tracking-widest text-product-text-secondary uppercase">
+                Community
+              </span>
+              {[
+                { label: "Feedback", href: "https://waitlyze.userjot.com/feedback" },
+                { label: "Roadmap", href: "https://waitlyze.userjot.com/roadmap" },
+                { label: "Changelog", href: "https://waitlyze.userjot.com/updates" },
+              ].map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener"
+                  className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
+                >
+                  {item.label}
+                  <HugeiconsIcon icon={ArrowUpRight01Icon} size={14} aria-hidden="true" />
+                </a>
+              ))}
             </nav>
             <nav
               aria-label="Company"

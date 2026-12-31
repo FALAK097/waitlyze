@@ -111,6 +111,12 @@ waitlyze request GET /api/v1/waitlists                    # call any v1 endpoint
 
 Point `--base-url` (or `WAITLYZE_BASE_URL`) at a self-hosted instance to test against your own deployment. See the [CLI docs](https://waitlyze.com/docs/api/cli) for the full command reference.
 
+## Community
+
+- [Feedback](https://waitlyze.userjot.com/feedback) — request features and report bugs.
+- [Roadmap](https://waitlyze.userjot.com/roadmap) — see what we are building next.
+- [Changelog](https://waitlyze.userjot.com/updates) — product updates and releases.
+
 ## Releasing
 
 To cut a new release:
