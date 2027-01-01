@@ -292,6 +292,16 @@ const worker = {
     if (MACHINE_PATHS.has(pathname))
       return finalizeResponse(await nextWorker.fetch(request, env, ctx));
 
+    if (
+      !isCustomHost &&
+      isReadMethod &&
+      (pathname === "/changelog" ||
+        pathname === "/docs/changelog" ||
+        pathname === "/docs/changelog.md")
+    ) {
+      return Response.redirect("https://waitlyze.userjot.com/updates", 308);
+    }
+
     if (!isCustomHost) {
       // Well-known URIs (RFC 8615) are fixed machine endpoints — never rewrite
       // them into the markdown catalog.
