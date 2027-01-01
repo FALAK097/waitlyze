@@ -163,7 +163,17 @@ const nextConfig = {
       },
       {
         source: "/changelog",
-        destination: "/docs/changelog",
+        destination: "https://waitlyze.userjot.com/updates",
+        permanent: true,
+      },
+      {
+        source: "/docs/changelog",
+        destination: "https://waitlyze.userjot.com/updates",
+        permanent: true,
+      },
+      {
+        source: "/docs/changelog.md",
+        destination: "https://waitlyze.userjot.com/updates",
         permanent: true,
       },
       {

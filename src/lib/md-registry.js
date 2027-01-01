@@ -48,7 +48,12 @@ ${body.trim()}
 ${
   related.length > 0
     ? `## Related Links
-${related.map((r) => `- [${r.title}](${canonical(r.path)}) - ${r.description}`).join("\n")}`
+${related
+  .map(
+    (r) =>
+      `- [${r.title}](${/^https?:\/\//.test(r.path) ? r.path : canonical(r.path)}) - ${r.description}`,
+  )
+  .join("\n")}`
     : ""
 }
 `;
@@ -204,7 +209,7 @@ Read the [pricing details](${canonical("/pricing")}) or [product documentation](
 Teams need a simple way to hear from people. Waitlyze combines form questions, waitlist pages and response management, with referral tools for launches.
 
 ## Built in the open
-The [source code](https://github.com/FALAK097/waitlyze), [release history](${canonical("/docs/changelog")}), and [product documentation](${canonical("/docs")}) are public.
+The [source code](https://github.com/FALAK097/waitlyze), [release history](https://waitlyze.userjot.com/updates), and [product documentation](${canonical("/docs")}) are public.
 
 ## Product principles
 - **Verified growth**: Referral credit is based on eligible signups, not clicks alone.
@@ -223,7 +228,11 @@ Explore the [features](${canonical("/features")}) or [pricing](${canonical("/pri
       related: [
         { title: "Features", path: "/features", description: "Waitlist and launch tools" },
         { title: "Pricing", path: "/pricing", description: "Free and Pro plan details" },
-        { title: "Changelog", path: "/docs/changelog", description: "Release history" },
+        {
+          title: "Changelog",
+          path: "https://waitlyze.userjot.com/updates",
+          description: "Release history",
+        },
       ],
     });
   }

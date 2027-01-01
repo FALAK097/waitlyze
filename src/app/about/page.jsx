@@ -176,9 +176,14 @@ export default function AboutPage() {
             <Link href="/docs" className="underline underline-offset-4">
               Read the docs
             </Link>
-            <Link href="/docs/changelog" className="underline underline-offset-4">
+            <a
+              href="https://waitlyze.userjot.com/updates"
+              target="_blank"
+              rel="noopener"
+              className="underline underline-offset-4"
+            >
               View the changelog
-            </Link>
+            </a>
             <a href={GITHUB_URL} className="underline underline-offset-4">
               Browse the source
             </a>

@@ -48,7 +48,7 @@ function formatReleaseNotes(release) {
   }
   lines.push(
     "---",
-    `*Read the full release documentation on [Waitlyze Changelog](https://waitlyze.com/docs/changelog#${release.id})*`,
+    "*Read the full release documentation on [Waitlyze Changelog](https://waitlyze.userjot.com/updates)*",
   );
   return lines.join("\n");
 }

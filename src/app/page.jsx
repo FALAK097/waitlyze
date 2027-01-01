@@ -518,10 +518,10 @@ export default async function LandingPage() {
                 View the source{" "}
                 <HugeiconsIcon icon={ArrowUpRight01Icon} size={16} aria-hidden="true" />
               </a>
-              <Link href="/docs/changelog">
+              <a href="https://waitlyze.userjot.com/updates" target="_blank" rel="noopener">
                 View changelog{" "}
                 <HugeiconsIcon icon={ArrowUpRight01Icon} size={16} aria-hidden="true" />
-              </Link>
+              </a>
             </div>
           </div>
         </section>

@@ -32,7 +32,7 @@ export function createChangelogEmailElement({
   summary = "",
   features = [],
   fixes = [],
-  changelogUrl = "https://waitlyze.com/docs/changelog",
+  changelogUrl = "https://waitlyze.userjot.com/updates",
 }) {
   const previewText = version ? `Waitlyze ${version}: ${title}` : `Waitlyze: ${title}`;
 

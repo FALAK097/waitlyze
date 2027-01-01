@@ -18,7 +18,7 @@ export function ChangelogReleaseEmail({
   summary = "",
   features = [],
   fixes = [],
-  changelogUrl = "https://waitlyze.com/docs/changelog",
+  changelogUrl = "https://waitlyze.userjot.com/updates",
 }) {
   const preview = version ? `Waitlyze ${version}: ${title}` : `Waitlyze: ${title}`;
 
@@ -234,7 +234,7 @@ ChangelogReleaseEmail.PreviewProps = {
         "Cleaned up Slack and Discord notification drawers and removed unnecessary status badges.",
     },
   ],
-  changelogUrl: "https://waitlyze.com/docs/changelog#release-v0-11-0",
+  changelogUrl: "https://waitlyze.userjot.com/updates",
 };
 
 export default ChangelogReleaseEmail;

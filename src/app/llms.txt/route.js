@@ -71,7 +71,6 @@ ${templates}
 - [Use Cases (${USE_CASES.length} Playbooks)](${SITE_URL}/use-cases): Workflow guides across beta intake, NPS, events, hiring, and waitlists
 ${useCasesList}
 - [Glossary](${SITE_URL}/glossary): 15 definitions across conversational forms, logic, NPS, and referrals
-- [Changelog](${SITE_URL}/docs/changelog): Release notes and product updates
 
 ## Comparisons & Alternatives
 

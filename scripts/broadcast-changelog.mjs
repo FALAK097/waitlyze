@@ -58,7 +58,7 @@ async function main() {
   }
 
   const version = release.version;
-  const changelogUrl = `https://waitlyze.com/docs/changelog#${release.id}`;
+  const changelogUrl = "https://waitlyze.userjot.com/updates";
   const subject = `Waitlyze ${version}: ${release.title}`;
 
   console.log(`Release: ${version} (${release.date})`);

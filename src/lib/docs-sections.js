@@ -20,7 +20,6 @@ function matchesSectionPath(pathname, paths) {
 }
 
 export function getDocsSection(pathname) {
-  if (pathname === "/docs/changelog") return "changelog";
   if (matchesSectionPath(pathname, SECTION_PATHS.api)) return "api";
   if (matchesSectionPath(pathname, SECTION_PATHS.integrations)) return "integrations";
   return "documentation";

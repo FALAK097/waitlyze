@@ -74,7 +74,7 @@ export async function POST(request) {
     }
 
     version = release.version;
-    const changelogUrl = `https://waitlyze.com/docs/changelog#${release.id}`;
+    const changelogUrl = "https://waitlyze.userjot.com/updates";
     subject = subject || `Waitlyze ${version}: ${release.title}`;
 
     const emailProps = {

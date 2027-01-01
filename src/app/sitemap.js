@@ -96,7 +96,6 @@ export default function sitemap() {
       lastModified: page.url === "/docs/api/mcp" ? MCP_DOCS_UPDATED : SITE_UPDATED,
       priority: page.slugs.length === 0 ? 0.6 : 0.5,
     })),
-    { url: `${SITE_URL}/docs/changelog`, lastModified: SITE_UPDATED, priority: 0.4 },
     { url: `${SITE_URL}/privacy`, lastModified: PRIVACY_UPDATED, priority: 0.3 },
     { url: `${SITE_URL}/terms`, lastModified: LEGAL_UPDATED, priority: 0.3 },
     { url: `${SITE_URL}/support`, lastModified: LEGAL_UPDATED, priority: 0.3 },

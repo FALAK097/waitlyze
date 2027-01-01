@@ -41,11 +41,7 @@ export function ChangelogIndicator({ version = LATEST_CHANGELOG_VERSION }) {
     markSeen();
   }
 
-  const versionSlug = version
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-  const changelogUrl = `/docs/changelog#release-${versionSlug}`;
+  const changelogUrl = "https://waitlyze.userjot.com/updates";
 
   return (
     <div

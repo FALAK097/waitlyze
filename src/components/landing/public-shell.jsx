@@ -180,12 +180,6 @@ export default function PublicShell({ children }) {
                 Site map
               </Link>
               <Link
-                href="/docs/changelog"
-                className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
-              >
-                Release notes
-              </Link>
-              <Link
                 href="/docs"
                 className="inline-flex items-center gap-1.5 hover:text-product-success-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900"
               >

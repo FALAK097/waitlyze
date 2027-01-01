@@ -869,19 +869,6 @@ body {
   --color-fd-diff-add: rgba(37, 128, 67, 0.1);
   --color-fd-diff-add-symbol: #258043;
 }
-/* The changelog reads as a single column, so the docs sidebar steps aside. */
-.waitlyze-docs:has(.waitlyze-changelog-page) {
-  --fd-sidebar-width: 0px;
-}
-.waitlyze-docs:has(.waitlyze-changelog-page) #nd-sidebar {
-  display: none;
-}
-.waitlyze-docs:has(.waitlyze-changelog-page) .prose {
-  max-width: none;
-}
-.waitlyze-docs:has(.waitlyze-changelog-page) article {
-  max-width: none;
-}
 /* Provider marks sit directly on the card surface, without a second tile behind them. */
 .waitlyze-docs .waitlyze-integration-card > .not-prose {
   margin-bottom: 0.5rem;

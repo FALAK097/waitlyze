@@ -22,7 +22,7 @@ function buildSpec() {
       description:
         "Complete REST API for Waitlyze: unified Waitlists and Conversational Forms, unlimited response collection (Free shows up to 500 responses/month; Pro unlocks full history), 18 question types, conditional logic & lead scoring, partial submissions, R2 file uploads, referral points, hosted page snapshots, analytics & Form Insights, webhooks, integrations, and workspaces.",
       "x-versioning-policy":
-        "The current stable version is v1, versioned in the URL path (/api/v1). Backward-compatible additions (new optional fields, new endpoints) ship without a version bump. Breaking changes ship behind a new /api/vN path. Deprecations are announced on the changelog (https://waitlyze.com/docs/changelog) and signalled mechanically: deprecated responses carry 'Deprecation: true' and a 'Sunset' HTTP date header at least 90 days before removal.",
+        "The current stable version is v1, versioned in the URL path (/api/v1). Backward-compatible additions (new optional fields, new endpoints) ship without a version bump. Breaking changes ship behind a new /api/vN path. Deprecations are announced on the changelog (https://waitlyze.userjot.com/updates) and signalled mechanically: deprecated responses carry 'Deprecation: true' and a 'Sunset' HTTP date header at least 90 days before removal.",
       "x-rate-limit-policy":
         "Rate limits are per API key and per client identity. Responses carry standard RateLimit-Limit, RateLimit-Remaining, and RateLimit-Reset (RFC 9331) headers plus X-RateLimit-* aliases. When a limit is exhausted, requests receive HTTP 429 with a Retry-After header (seconds).",
     },
