@@ -8,6 +8,13 @@ import {
   publicDocumentCacheHeaders,
   publicDocumentCacheKey,
 } from "./src/lib/edge-public-page-cache.mjs";
+import {
+  MCP_DEFAULT_PROTOCOL_VERSION,
+  MCP_INITIALIZE_RESULT_PREFIX,
+  MCP_INITIALIZE_RESULT_SUFFIX,
+  MCP_LEGACY_PROTOCOL_VERSIONS,
+  MCP_TOOLS_LIST_RESULT_JSON,
+} from "./src/lib/mcp/edge-cache.mjs";
 import { reportError } from "./src/lib/observability/report-error.mjs";
 import { isPostHogRelayPath, proxyPostHogRequest } from "./src/lib/posthog/proxy.mjs";
 
@@ -161,6 +168,103 @@ async function serveWellKnownWithEdgeCache(request, env, ctx) {
     statusText: response.statusText,
     headers,
   });
+}
+
+// MCP handshake/list methods are identical for every caller. Serving them here,
+// before Next.js loads the /mcp route chunk, avoids paying the OpenNext route
+// module-evaluation CPU on every cold isolate and directory-crawler request.
+const MCP_EDGE_FAST_METHODS = new Set(["initialize", "ping", "tools/list"]);
+const MCP_EDGE_MAX_BODY_BYTES = 64 * 1024;
+const MCP_EDGE_CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+  "Access-Control-Allow-Headers":
+    "Authorization, Content-Type, Accept, X-Api-Key, x-waitlyze-api-key, mcp-session-id, mcp-method, mcp-name, mcp-protocol-version, MCP-Protocol-Version",
+  "Access-Control-Expose-Headers": "mcp-session-id, WWW-Authenticate, Link",
+};
+
+function mcpEdgeBaseHeaders(baseUrl) {
+  const headers = new Headers(MCP_EDGE_CORS_HEADERS);
+  headers.set(
+    "Link",
+    `<${baseUrl}/.well-known/oauth-protected-resource>; rel="oauth-protected-resource"`,
+  );
+  return headers;
+}
+
+function mcpEdgeSseResponse(resultJson, id, baseUrl) {
+  const body = `event: message\ndata: {"result":${resultJson},"jsonrpc":"2.0","id":${JSON.stringify(id)}}\n\n`;
+  const headers = mcpEdgeBaseHeaders(baseUrl);
+  headers.set("content-type", "text/event-stream");
+  headers.set("cache-control", "no-cache, no-transform");
+  headers.set("connection", "keep-alive");
+  headers.set("x-accel-buffering", "no");
+  return new Response(body, { status: 200, headers });
+}
+
+function isLegacyMcpRequest(headers, parsedBody) {
+  const protocolVersion = headers.get("mcp-protocol-version");
+  if (protocolVersion && !MCP_LEGACY_PROTOCOL_VERSIONS.has(protocolVersion)) return false;
+  const params = parsedBody.params;
+  if (params && typeof params === "object" && params._meta && typeof params._meta === "object") {
+    if (Object.keys(params._meta).some((key) => key.includes("modelcontextprotocol"))) return false;
+  }
+  return true;
+}
+
+function buildMcpEdgeFastPath(bodyText, request, baseUrl) {
+  if (bodyText.length > MCP_EDGE_MAX_BODY_BYTES) return null;
+  const contentType = request.headers.get("content-type") || "";
+  if (!contentType.toLowerCase().includes("application/json")) return null;
+  let parsedBody;
+  try {
+    parsedBody = JSON.parse(bodyText);
+  } catch {
+    return null;
+  }
+  if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) return null;
+  if (parsedBody.jsonrpc !== "2.0" || typeof parsedBody.method !== "string") return null;
+  const { method, id, params } = parsedBody;
+  const isNotification = method.startsWith("notifications/");
+  if (!isNotification && !MCP_EDGE_FAST_METHODS.has(method)) return null;
+  if (
+    params !== undefined &&
+    (params === null || typeof params !== "object" || Array.isArray(params))
+  )
+    return null;
+  if (!isLegacyMcpRequest(request.headers, parsedBody)) return null;
+
+  if (isNotification) {
+    if (Object.hasOwn(parsedBody, "id")) return null;
+    return new Response(null, { status: 202, headers: mcpEdgeBaseHeaders(baseUrl) });
+  }
+  if (!Object.hasOwn(parsedBody, "id")) return null;
+  if (typeof id !== "string" && !(typeof id === "number" && Number.isFinite(id))) return null;
+
+  if (method === "initialize") {
+    if (
+      !params ||
+      typeof params.protocolVersion !== "string" ||
+      typeof params.capabilities !== "object" ||
+      params.capabilities === null ||
+      Array.isArray(params.capabilities) ||
+      typeof params.clientInfo !== "object" ||
+      params.clientInfo === null ||
+      typeof params.clientInfo.name !== "string" ||
+      typeof params.clientInfo.version !== "string"
+    )
+      return null;
+    const negotiatedVersion = MCP_LEGACY_PROTOCOL_VERSIONS.has(params.protocolVersion)
+      ? params.protocolVersion
+      : MCP_DEFAULT_PROTOCOL_VERSION;
+    const resultJson =
+      MCP_INITIALIZE_RESULT_PREFIX + negotiatedVersion + MCP_INITIALIZE_RESULT_SUFFIX;
+    return mcpEdgeSseResponse(resultJson, id, baseUrl);
+  }
+  if (method === "ping") return mcpEdgeSseResponse("{}", id, baseUrl);
+  // Plain tools/list only; paginated cursors fall back to the SDK handler.
+  if (params && params.cursor !== undefined) return null;
+  return mcpEdgeSseResponse(MCP_TOOLS_LIST_RESULT_JSON, id, baseUrl);
 }
 
 function getHost(request) {
@@ -388,6 +492,20 @@ const worker = {
 
     if (MACHINE_PATHS.has(pathname))
       return finalizeResponse(await nextWorker.fetch(request, env, ctx));
+
+    if (!isCustomHost && pathname === "/mcp" && request.method === "POST") {
+      const bodyText = await request.text();
+      const fastResponse = buildMcpEdgeFastPath(bodyText, request, `https://${appRoot}`);
+      if (fastResponse) return finalizeResponse(fastResponse);
+      const replayHeaders = new Headers(request.headers);
+      replayHeaders.delete("content-length");
+      const replay = new Request(request.url, {
+        method: "POST",
+        headers: replayHeaders,
+        body: bodyText,
+      });
+      return finalizeResponse(await nextWorker.fetch(replay, env, ctx));
+    }
 
     if (
       !isCustomHost &&
