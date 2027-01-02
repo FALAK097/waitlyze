@@ -105,6 +105,23 @@ export async function createDraft(db, actorId, workspaceId, rawInput, options = 
     ? applyBlueprintToSnapshot(baseSnapshot, blueprintPayload)
     : baseSnapshot;
 
+  if (
+    resolvedKind === "WAITLIST" &&
+    input.templateId === "blank" &&
+    !options.copy &&
+    !blueprintPayload &&
+    input.name
+  ) {
+    snapshot = {
+      ...snapshot,
+      sections: Array.isArray(snapshot.sections)
+        ? snapshot.sections.map((section) =>
+            section?.type === "hero" ? { ...section, heading: input.name.slice(0, 140) } : section,
+          )
+        : snapshot.sections,
+    };
+  }
+
   if (options.importedForm && resolvedKind === "FORM") {
     snapshot = { ...snapshot, form: options.importedForm };
     const thanks = options.useImportedThanks && snapshot.form.endingScreens[0];

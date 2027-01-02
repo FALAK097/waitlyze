@@ -25,7 +25,7 @@ export function McpClientSetup() {
     }
   }
   const configs = getMcpClientConfigs({ endpoint, auth });
-  const activeConfig = configs.find((client) => client.id === selectedClient);
+  const activeConfig = configs.find((client) => client.id === selectedClient) || configs[0];
   const code = error ? "" : activeConfig.command || activeConfig.snippet;
 
   return (
@@ -105,12 +105,9 @@ export function McpClientSetup() {
         ))}
       </div>
       <div className="h-20">
-        <label
-          className={cn("grid gap-2 text-sm", activeConfig.type !== "json" ? "invisible" : "")}
-        >
+        <label className="grid gap-2 text-sm">
           Authentication
           <ChoiceSelect
-            disabled={activeConfig.type !== "json"}
             value={auth}
             onValueChange={setAuth}
             options={[
@@ -124,20 +121,26 @@ export function McpClientSetup() {
         {error}
       </p>
       <CodeBlock
-        language={activeConfig.type === "cli" ? "bash" : "json"}
+        language={activeConfig.language || (activeConfig.type === "cli" ? "bash" : "json")}
         code={code}
-        label={activeConfig.type === "cli" ? "Terminal" : "Client configuration · JSON"}
+        label={
+          activeConfig.type === "cli"
+            ? "Terminal"
+            : activeConfig.type === "toml"
+              ? "Client configuration · TOML"
+              : "Client configuration · JSON"
+        }
         onCopy={() =>
           trackClientEvent("mcp_config_copied", {
             source: "mcp_docs",
             client: selectedClient,
             instance_type: selfHosted ? "self_hosted" : "cloud",
-            auth_method: activeConfig.type === "cli" ? "oauth" : auth,
+            auth_method: auth,
           })
         }
       />
       <p className="m-0 min-h-12 text-xs leading-relaxed text-fd-muted-foreground">
-        {activeConfig.type === "cli" || auth === "oauth"
+        {auth === "oauth"
           ? "Complete sign-in and review permissions in your browser when the client prompts you. OAuth support depends on your client and instance version."
           : "Replace the placeholder in your client's secret settings. Never paste a real API key into this page, a chat, or source control."}
       </p>

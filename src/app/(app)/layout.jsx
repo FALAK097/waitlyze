@@ -86,14 +86,10 @@ function AppShellControlsFallback() {
 
 async function AppLayoutData({ children }) {
   const { user } = await currentWorkspace();
-  const onboarding = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: { isOnboarded: true },
-  });
 
   return (
     <div className={cn("product-ui min-h-dvh bg-product-bg-page", publicFontClasses)}>
-      <OnboardingProvider initialOpen={onboarding?.isOnboarded === false} userName={user.name}>
+      <OnboardingProvider initialOpen={user.isOnboarded === false} userName={user.name}>
         <ReactQueryProvider>
           <AppShell
             headerControls={

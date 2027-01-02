@@ -16,8 +16,13 @@ model User {
   emailVerified   Boolean        @default(false)
   image           String?
   imageUrl        String?
-  isOnboarded     Boolean        @default(false)
-  lastWorkspaceId String?
+  isOnboarded           Boolean        @default(false)
+  onboardingCompletedAt DateTime?
+  onboardingStep        String?
+  onboardingGoal        String?
+  acquisitionSource     String?
+  acquisitionDetail     String?
+  lastWorkspaceId       String?
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 

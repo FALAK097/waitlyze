@@ -6,6 +6,19 @@ let clientInitialized = false;
 let posthogInstance = null;
 let posthogLoadPromise = null;
 
+const SENSITIVE_TOKEN_PATTERN = /(?:draft|edit)\.[a-f0-9]{64}|wl2_[a-f0-9]{32}_[A-Za-z0-9_-]{43}/;
+
+function containsSensitiveToken(value, seen = new WeakSet()) {
+  if (typeof value === "string") return SENSITIVE_TOKEN_PATTERN.test(value);
+  if (!value || typeof value !== "object") return false;
+  if (seen.has(value)) return false;
+  seen.add(value);
+  if (Array.isArray(value)) {
+    return value.some((item) => containsSensitiveToken(item, seen));
+  }
+  return Object.values(value).some((entry) => containsSensitiveToken(entry, seen));
+}
+
 function isLocalBrowserHost() {
   if (typeof window === "undefined") return false;
   const host = String(window.location.hostname || "")
@@ -121,13 +134,7 @@ export async function initClientPostHog() {
         },
       },
       before_send: (event) => {
-        if (
-          event?.properties &&
-          Object.values(event.properties).some(
-            (value) => typeof value === "string" && /(?:draft|edit)\.[a-f0-9]{64}/.test(value),
-          )
-        )
-          return null;
+        if (event?.properties && containsSensitiveToken(event.properties)) return null;
         if (event?.properties) event.properties.environment = process.env.NODE_ENV;
         if (event?.properties?.$current_url) {
           try {
@@ -188,12 +195,31 @@ export function trackClientEvent(eventName, properties = {}, options = undefined
  * Identify authenticated user in PostHog.
  * Uses internal CUID/UUID (never raw emails as distinctId).
  */
-export function identifyClientUser(userId, userProperties = {}) {
+export function identifyClientUser(userId, userProperties = {}, userPropertiesSetOnce = undefined) {
   if (typeof window === "undefined" || !userId) return;
   loadPostHog()
     .then(async (posthog) => {
       if (!clientInitialized) await initClientPostHog();
-      posthog?.identify(String(userId), userProperties);
+      if (userPropertiesSetOnce && Object.keys(userPropertiesSetOnce).length > 0) {
+        posthog?.identify(String(userId), userProperties, userPropertiesSetOnce);
+      } else {
+        posthog?.identify(String(userId), userProperties);
+      }
+    })
+    .catch(() => {
+      // Fail open
+    });
+}
+
+/**
+ * Update person properties ($set / $set_once) for the current PostHog user.
+ */
+export function setClientPersonProperties(userProperties = {}, userPropertiesSetOnce = undefined) {
+  if (typeof window === "undefined") return;
+  loadPostHog()
+    .then(async (posthog) => {
+      if (!clientInitialized) await initClientPostHog();
+      posthog?.setPersonProperties?.(userProperties, userPropertiesSetOnce);
     })
     .catch(() => {
       // Fail open

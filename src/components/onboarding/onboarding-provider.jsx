@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -17,17 +16,11 @@ const ProductTour = dynamic(
 const OnboardingContext = createContext(null);
 
 export function OnboardingProvider({ children, initialOpen, userName }) {
-  const pathname = usePathname();
   const [needsCompletion, setNeedsCompletion] = useState(initialOpen);
-  const [dismissedFirstRun, setDismissedFirstRun] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
 
-  // Defer the automatic first-run tour on /projects/new so it never stacks on
-  // top of the auto-opened New Project dialog (e.g. template or blueprint signup).
-  const isDeferredRoute = pathname === "/projects/new";
-  const autoOpen = needsCompletion && !dismissedFirstRun && !isDeferredRoute;
-  const open = manualOpen || autoOpen;
-  const entry = manualOpen ? "account_menu" : "first_run";
+  const open = manualOpen;
+  const entry = "account_menu";
 
   const openTour = useCallback(() => {
     setManualOpen(true);
@@ -36,7 +29,6 @@ export function OnboardingProvider({ children, initialOpen, userName }) {
   const closeTour = useCallback(
     async ({ chapterId, outcome, stepId, stepIndex }) => {
       setManualOpen(false);
-      setDismissedFirstRun(true);
 
       trackClientEvent(POSTHOG_EVENTS.ONBOARDING_TOUR_FINISHED, {
         entry,
@@ -59,7 +51,7 @@ export function OnboardingProvider({ children, initialOpen, userName }) {
         toast.error("Could not save your tour progress.");
       }
     },
-    [entry, needsCompletion],
+    [needsCompletion],
   );
 
   const value = useMemo(() => ({ openTour }), [openTour]);

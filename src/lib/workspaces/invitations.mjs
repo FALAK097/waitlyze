@@ -101,6 +101,14 @@ export async function acceptWorkspaceInvitation(db, { token, user, now = new Dat
     create: { workspaceId: invite.workspaceId, userId: user.id, role: invite.role },
     update: {},
   });
+  try {
+    await db.user.updateMany({
+      where: { id: user.id, onboardingCompletedAt: null },
+      data: { onboardingCompletedAt: now, onboardingStep: "invited", isOnboarded: true },
+    });
+  } catch {
+    // Best effort: invitation acceptance and membership are already committed.
+  }
   return { success: true, workspaceId: invite.workspaceId };
 }
 

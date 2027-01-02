@@ -8,13 +8,13 @@ function Tabs({ className, orientation = "horizontal", ...props }) {
     <TabsPrimitive.Root
       data-slot="tabs"
       data-orientation={orientation}
-      className={cn("group/tabs flex gap-2 data-horizontal:flex-col", className)}
+      className={cn("group/tabs flex gap-2 data-[orientation=horizontal]:flex-col", className)}
       {...props}
     />
   );
 }
 const tabsListVariants = cva(
-  "group/tabs-list inline-flex w-fit items-center justify-center rounded-lg p-[3px] text-muted-foreground group-data-horizontal/tabs:h-8 group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col data-[variant=line]:rounded-none",
+  "group/tabs-list inline-flex w-fit items-center justify-center rounded-lg p-[3px] text-muted-foreground group-data-[orientation=horizontal]/tabs:h-8 group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col data-[variant=line]:rounded-none",
   {
     variants: {
       variant: {
@@ -52,4 +52,13 @@ function TabsTrigger({ className, ...props }) {
     />
   );
 }
-export { Tabs, TabsList, TabsTrigger, tabsListVariants };
+function TabsContent({ className, ...props }) {
+  return (
+    <TabsPrimitive.Panel
+      data-slot="tabs-content"
+      className={cn("w-full min-w-0 outline-none", className)}
+      {...props}
+    />
+  );
+}
+export { Tabs, TabsContent, TabsList, TabsTrigger, tabsListVariants };
