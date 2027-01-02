@@ -22,20 +22,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { MCP_CLIENT_CONFIGS } from "@/lib/mcp/client-configs";
+import {
+  CHATGPT_PLUGIN_URL,
+  MCP_CLIENT_CONFIGS,
+  buildMcpConnectionPrompt,
+} from "@/lib/mcp/client-configs";
 import { trackClientEvent } from "@/lib/posthog/client";
 import { cn } from "@/lib/utils";
 
-const CONNECTION_PROMPT = `Help me connect this AI assistant to my Waitlyze account using the remote MCP server at https://waitlyze.com/mcp.
-
-Follow https://waitlyze.com/docs/api/mcp for this client's setup. Use OAuth and let me complete sign-in and approve access in my browser. If this client cannot connect to a remote MCP server, tell me and suggest a supported option.
-
-Once connected, ask what form or waitlist I want to manage or analyze. Keep new changes as a draft for my review. Ask before publishing or deleting a project.`;
-
-// Keep the published ChatGPT app URL canonical so a stale deployment
-// environment variable cannot send visitors back to the setup documentation.
-const CHATGPT_PLUGIN_URL =
-  "https://chatgpt.com/plugins/plugin_asdk_app_6afd52b1b0b88191909f9dce4b695620";
+const CONNECTION_PROMPT = buildMcpConnectionPrompt();
 
 export function ConnectAiButton({ className = "" }) {
   const [open, setOpen] = useState(false);

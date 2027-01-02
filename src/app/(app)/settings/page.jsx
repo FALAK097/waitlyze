@@ -31,6 +31,7 @@ async function SelectedSettings({
   checkoutReturn,
   workspaceIsSelected,
   composioReturnContext,
+  initialApiKeysTab,
 }) {
   const canManage = ["OWNER", "ADMIN"].includes(role);
   if (section === "api-keys")
@@ -38,19 +39,18 @@ async function SelectedSettings({
       <section className="min-w-0 flex-1" aria-labelledby="settings-panel-heading">
         <header className="mb-8">
           <h2 id="settings-panel-heading" className="mb-1.5!">
-            API keys
+            API keys & MCP
           </h2>
           <p className="text-product-text-secondary">
-            Connect your server to forms and waitlists. Each key is shown only when you create it.
+            Use API keys for your backend, or connect an AI assistant via MCP.
           </p>
         </header>
-        {canManage ? (
-          <ApiKeysClient key={workspace.id} workspaceId={workspace.id} />
-        ) : (
-          <p className="text-product-text-secondary">
-            Only workspace owners and admins can manage API keys.
-          </p>
-        )}
+        <ApiKeysClient
+          key={workspace.id}
+          workspaceId={workspace.id}
+          initialTab={canManage ? initialApiKeysTab : "mcp"}
+          canManageKeys={canManage}
+        />
       </section>
     );
   if (section === "profile")
@@ -406,6 +406,7 @@ export default async function SettingsPage({ searchParams }) {
             role={context.workspace.members[0]?.role}
             checkoutReturn={query.checkout === "return"}
             workspaceIsSelected={context.workspace.id === currentContext.workspace.id}
+            initialApiKeysTab={query.tab === "mcp" ? "mcp" : "keys"}
             composioReturnContext={
               query.composioAttempt
                 ? {

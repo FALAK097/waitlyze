@@ -524,6 +524,7 @@ const worker = {
     const isPlatform = isPlatformHost(hostname);
     const shouldSendHsts = url.protocol === "https:" && !isPlatform;
     const isSensitiveFramePath =
+      pathname.startsWith("/onboarding") ||
       pathname.startsWith("/connect") ||
       pathname.startsWith("/projects") ||
       pathname.startsWith("/api-keys") ||
@@ -645,6 +646,7 @@ const worker = {
     }
 
     const protectedRoute =
+      pathname.startsWith("/onboarding") ||
       pathname.startsWith("/projects") ||
       pathname.startsWith("/api-keys") ||
       pathname.startsWith("/dashboard") ||

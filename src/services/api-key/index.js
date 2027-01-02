@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import {
   parseJsonStringArray,
   serializeJsonStringArray,
+  toSqliteIso,
   VALID_API_KEY_SCOPES,
 } from "@/lib/db/sqlite-helpers.mjs";
 import prisma from "@/lib/prisma";
@@ -17,6 +18,31 @@ export async function generateApiKey() {
     keyId,
     hashedKey: createHash("sha256").update(secret).digest("hex"),
   };
+}
+
+// A single SQLite write serializes competing tabs, even if one request stalls
+// before insertion. Only the successful writer may return its plaintext key.
+export async function createOnboardingApiKey({ userId, workspaceId }) {
+  const { apiKey, keyId, hashedKey } = await generateApiKey();
+  const id = crypto.randomUUID();
+  const name = "Default MCP & API key";
+  const scopes = serializeJsonStringArray(["mcp:read"]);
+  const nowIso = toSqliteIso(new Date());
+  const inserted = await prisma.$executeRaw`
+    INSERT INTO api_keys (id, name, keyHash, keyId, scopes, userId, workspaceId, createdAt, updatedAt)
+    SELECT ${id}, ${name}, ${hashedKey}, ${keyId}, ${scopes}, u.id, m.workspaceId, ${nowIso}, ${nowIso}
+    FROM users u JOIN workspace_members m ON m.userId = u.id
+    WHERE u.id = ${userId} AND u.onboardingCompletedAt IS NULL AND u.onboardingStep = 'connect'
+      AND m.workspaceId = ${workspaceId} AND m.role IN ('OWNER', 'ADMIN')
+      AND NOT EXISTS (
+        SELECT 1 FROM api_keys k
+        WHERE k.workspaceId = m.workspaceId AND k.waitlistId IS NULL AND k.revokedAt IS NULL
+          AND (k.expiresAt IS NULL OR CASE WHEN typeof(k.expiresAt) IN ('integer', 'real')
+            THEN k.expiresAt > unixepoch('now') * 1000
+            ELSE julianday(k.expiresAt) > julianday('now') END)
+      )
+  `;
+  return inserted === 1 ? { id, name, apiKey, keyId } : null;
 }
 
 export async function createApiKey({

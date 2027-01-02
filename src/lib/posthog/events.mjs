@@ -21,6 +21,20 @@ export const POSTHOG_EVENTS = Object.freeze({
   WORKSPACE_MEMBER_REMOVED: "workspace:member_removed",
 
   // C. Onboarding
+  ONBOARDING_STARTED: "onboarding:started",
+  ONBOARDING_IMPORT_CLICKED: "onboarding:import_clicked",
+  ONBOARDING_STEP_VIEWED: "onboarding:step_viewed",
+  ONBOARDING_STEP_COMPLETED: "onboarding:step_completed",
+  ONBOARDING_TEMPLATE_PREVIEWED: "onboarding:template_previewed",
+  ONBOARDING_ATTRIBUTION_SUBMITTED: "onboarding:attribution_submitted",
+  ONBOARDING_API_KEY_PROVISIONED: "onboarding:api_key_provisioned",
+  ONBOARDING_API_KEY_COPIED: "onboarding:api_key_copied",
+  ONBOARDING_MCP_CLIENT_SELECTED: "onboarding:mcp_client_selected",
+  ONBOARDING_MCP_CONFIG_COPIED: "onboarding:mcp_config_copied",
+  ONBOARDING_MCP_PROMPT_COPIED: "onboarding:mcp_prompt_copied",
+  ONBOARDING_CHATGPT_CLICKED: "onboarding:chatgpt_clicked",
+  ONBOARDING_COMPLETED: "onboarding:completed",
+  ONBOARDING_SKIPPED: "onboarding:skipped",
   ONBOARDING_TOUR_STARTED: "onboarding:tour_started",
   ONBOARDING_TOUR_STEP_VIEWED: "onboarding:tour_step_viewed",
   ONBOARDING_TOUR_FINISHED: "onboarding:tour_finished",
@@ -73,4 +87,14 @@ export const POSTHOG_EVENTS = Object.freeze({
   TOOL_BLUEPRINT_CREATED: "tool:blueprint_created",
   TOOL_BLUEPRINT_APPLIED: "tool:blueprint_applied",
   TOOL_RECHECK_COMPLETED: "tool:recheck_completed",
+
+  // I. MCP Setup
+  MCP_TAB_VIEWED: "mcp:tab_viewed",
+  MCP_CLIENT_SELECTED: "mcp:client_selected",
+  MCP_AUTH_METHOD_CHANGED: "mcp:auth_method_changed",
+  MCP_CONFIG_COPIED: "mcp:config_copied",
+  MCP_PROMPT_COPIED: "mcp:prompt_copied",
+  MCP_ENDPOINT_COPIED: "mcp:endpoint_copied",
+  MCP_CHATGPT_CLICKED: "mcp:chatgpt_clicked",
+  MCP_KEY_HANDOFF_CLICKED: "mcp:key_handoff_clicked",
 });

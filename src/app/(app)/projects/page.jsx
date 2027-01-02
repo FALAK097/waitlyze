@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { ProjectChoices } from "@/components/onboarding/product-tour";
+import { ResumeOnboardingBanner } from "@/components/onboarding/resume-onboarding-banner";
 import { ProductContentSkeleton } from "@/components/product/content-skeleton";
 import { CreateWaitlistDialog } from "@/components/product/create-waitlist-dialog";
 import { ProjectsTable } from "@/components/product/projects-table";
@@ -210,7 +211,7 @@ async function renderWaitlistsResults({
 }
 
 export default async function WaitlistsPage({ searchParams }) {
-  const [{ user, workspace }, params, cookieStore] = await Promise.all([
+  const [{ user, workspace, workspaces }, params, cookieStore] = await Promise.all([
     currentWorkspace(),
     searchParams,
     cookies(),
@@ -232,8 +233,14 @@ export default async function WaitlistsPage({ searchParams }) {
   const requestedPage =
     typeof params?.page === "string" && /^\d+$/.test(params.page) ? Number(params.page) : 1;
   const canManageBilling = workspace.members?.[0]?.role === "OWNER";
-  const [usage, results] = await Promise.all([
+  const [usage, onboardingRow, results] = await Promise.all([
     getWorkspaceUsageSummary(prisma, workspace.id).catch(() => null),
+    prisma.user
+      .findUnique({
+        where: { id: user.id },
+        select: { onboardingCompletedAt: true, onboardingStep: true },
+      })
+      .catch(() => null),
     Promise.resolve(
       renderWaitlistsResults({
         userId: user.id,
@@ -246,11 +253,42 @@ export default async function WaitlistsPage({ searchParams }) {
       }),
     ),
   ]);
+  const onboardingStep = onboardingRow?.onboardingStep || null;
+  if (
+    onboardingRow?.onboardingCompletedAt === null &&
+    workspaces.length === 1 &&
+    usage?.waitlistsUsed === 0 &&
+    usage.formsUsed === 0 &&
+    !query &&
+    !kind &&
+    !status &&
+    (!onboardingStep || ["workspace", "template"].includes(onboardingStep))
+  ) {
+    redirect("/onboarding");
+  }
+  const resumeStepId =
+    onboardingStep === "connect"
+      ? "connect"
+      : onboardingStep === "attribution" ||
+          (onboardingStep === "template" && (usage?.waitlistsUsed > 0 || usage?.formsUsed > 0))
+        ? "attribution"
+        : null;
+  const showResumeBanner = onboardingRow?.onboardingCompletedAt === null && Boolean(resumeStepId);
   if (usage?.waitlistsUsed === 0 && usage.formsUsed === 0 && !query && !kind && !status)
-    return <section aria-label="Projects">{results}</section>;
+    return (
+      <section aria-label="Projects">
+        {showResumeBanner ? (
+          <ResumeOnboardingBanner workspaceId={workspace.id} stepId={resumeStepId} />
+        ) : null}
+        {results}
+      </section>
+    );
   return (
     <WaitlistSearchProvider query={query}>
       <section aria-label="Projects">
+        {showResumeBanner ? (
+          <ResumeOnboardingBanner workspaceId={workspace.id} stepId={resumeStepId} />
+        ) : null}
         <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-3">
             <StatusTabs query={query} status={status} kind={kind} sort={sort} />

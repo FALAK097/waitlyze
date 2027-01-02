@@ -84,14 +84,27 @@ async function saveNewDraft(
     kind,
     presentationMode,
     importSource,
+    source = "dialog",
+    expectedWorkspaceId,
   },
   copy,
 ) {
   try {
+    const creationSource = source === "onboarding" ? "onboarding" : "dialog";
     await requireAuth();
     const { user, workspace } = await currentWorkspace();
     if (!user?.id || !workspace?.id) {
       return { ok: false, message: "Sign in to continue." };
+    }
+    if (
+      (creationSource === "onboarding" || expectedWorkspaceId !== undefined) &&
+      expectedWorkspaceId !== workspace.id
+    ) {
+      return {
+        ok: false,
+        code: "WORKSPACE_CHANGED",
+        message: "Your active workspace changed in another tab. Refresh this page to continue.",
+      };
     }
     if (copy && copy.workspaceId !== workspace.id)
       return { ok: false, message: "Workspace changed. Try again." };
@@ -270,6 +283,29 @@ async function saveNewDraft(
       }
     }
 
+    if (creationSource !== "onboarding") {
+      await prisma.user.updateMany({
+        where: { id: user.id, onboardingCompletedAt: null },
+        data: {
+          onboardingCompletedAt: new Date(),
+          onboardingStep: blueprint && blueprintClaimed ? "blueprint" : "direct_project",
+          isOnboarded: true,
+        },
+      });
+    } else {
+      await prisma.user.updateMany({
+        where: {
+          id: user.id,
+          onboardingCompletedAt: null,
+          OR: [{ onboardingStep: null }, { onboardingStep: { in: ["workspace", "template"] } }],
+        },
+        data: {
+          onboardingStep: "attribution",
+          onboardingGoal: draft.kind,
+        },
+      });
+    }
+
     if (!existingDraft) {
       await recordAuditEvent(prisma, {
         workspaceId: workspace.id,
@@ -293,8 +329,14 @@ async function saveNewDraft(
         event: POSTHOG_EVENTS.WAITLIST_CREATED,
         properties: {
           waitlist_id: draft.id,
+          kind: draft.kind,
           template_id: effectiveTemplateId,
-          creation_method: blueprint && blueprintClaimed ? "tool_blueprint" : "dialog",
+          creation_method:
+            blueprint && blueprintClaimed
+              ? "tool_blueprint"
+              : creationSource === "onboarding"
+                ? "onboarding"
+                : "dialog",
           ...(blueprint && blueprintClaimed ? { tool_slug: blueprint.toolSlug } : {}),
         },
         groups: {
@@ -320,6 +362,10 @@ async function saveNewDraft(
     return {
       ok: true,
       id: draft.id,
+      publicSlug: draft.publicSlug,
+      name: draft.name,
+      kind: draft.kind,
+      templateId: effectiveTemplateId,
       blueprintClaimed: blueprint ? blueprintClaimed : undefined,
     };
   } catch (error) {
