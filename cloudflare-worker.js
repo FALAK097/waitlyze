@@ -13,6 +13,9 @@ import {
   MCP_INITIALIZE_RESULT_PREFIX,
   MCP_INITIALIZE_RESULT_SUFFIX,
   MCP_LEGACY_PROTOCOL_VERSIONS,
+  MCP_PROMPTS_LIST_RESULT_JSON,
+  MCP_RESOURCES_LIST_RESULT_JSON,
+  MCP_RESOURCE_TEMPLATES_LIST_RESULT_JSON,
   MCP_TOOLS_LIST_RESULT_JSON,
 } from "./src/lib/mcp/edge-cache.mjs";
 import { reportError } from "./src/lib/observability/report-error.mjs";
@@ -173,7 +176,14 @@ async function serveWellKnownWithEdgeCache(request, env, ctx) {
 // MCP handshake/list methods are identical for every caller. Serving them here,
 // before Next.js loads the /mcp route chunk, avoids paying the OpenNext route
 // module-evaluation CPU on every cold isolate and directory-crawler request.
-const MCP_EDGE_FAST_METHODS = new Set(["initialize", "ping", "tools/list"]);
+const MCP_EDGE_FAST_METHODS = new Set([
+  "initialize",
+  "ping",
+  "tools/list",
+  "prompts/list",
+  "resources/list",
+  "resources/templates/list",
+]);
 const MCP_EDGE_MAX_BODY_BYTES = 64 * 1024;
 const MCP_EDGE_CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -192,14 +202,29 @@ function mcpEdgeBaseHeaders(baseUrl) {
   return headers;
 }
 
-function mcpEdgeSseResponse(resultJson, id, baseUrl) {
-  const body = `event: message\ndata: {"result":${resultJson},"jsonrpc":"2.0","id":${JSON.stringify(id)}}\n\n`;
+function mcpEdgeSseHeaders(baseUrl) {
   const headers = mcpEdgeBaseHeaders(baseUrl);
   headers.set("content-type", "text/event-stream");
   headers.set("cache-control", "no-cache, no-transform");
   headers.set("connection", "keep-alive");
   headers.set("x-accel-buffering", "no");
-  return new Response(body, { status: 200, headers });
+  return headers;
+}
+
+function mcpEdgeSseResponse(resultJson, id, baseUrl) {
+  const body = `event: message\ndata: {"result":${resultJson},"jsonrpc":"2.0","id":${JSON.stringify(id)}}\n\n`;
+  return new Response(body, { status: 200, headers: mcpEdgeSseHeaders(baseUrl) });
+}
+
+function mcpEdgeMethodNotFoundResponse(id, baseUrl) {
+  const body = `event: message\ndata: {"jsonrpc":"2.0","id":${JSON.stringify(id)},"error":{"code":-32601,"message":"Method not found"}}\n\n`;
+  return new Response(body, { status: 200, headers: mcpEdgeSseHeaders(baseUrl) });
+}
+
+function hasMcpAuthHeaders(headers) {
+  return (
+    headers.has("authorization") || headers.has("x-api-key") || headers.has("x-waitlyze-api-key")
+  );
 }
 
 function isLegacyMcpRequest(headers, parsedBody) {
@@ -225,6 +250,13 @@ function buildMcpEdgeFastPath(bodyText, request, baseUrl) {
   if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) return null;
   if (parsedBody.jsonrpc !== "2.0" || typeof parsedBody.method !== "string") return null;
   const { method, id, params } = parsedBody;
+  // Probing methods that this server does not implement: answer with the same
+  // JSON-RPC Method-not-found error the SDK handler returns, without loading it.
+  if (method === "server/discover" || method === "subscriptions/listen") {
+    if (!Object.hasOwn(parsedBody, "id")) return null;
+    if (typeof id !== "string" && !(typeof id === "number" && Number.isFinite(id))) return null;
+    return mcpEdgeMethodNotFoundResponse(id, baseUrl);
+  }
   const isNotification = method.startsWith("notifications/");
   if (!isNotification && !MCP_EDGE_FAST_METHODS.has(method)) return null;
   if (
@@ -262,9 +294,24 @@ function buildMcpEdgeFastPath(bodyText, request, baseUrl) {
     return mcpEdgeSseResponse(resultJson, id, baseUrl);
   }
   if (method === "ping") return mcpEdgeSseResponse("{}", id, baseUrl);
-  // Plain tools/list only; paginated cursors fall back to the SDK handler.
+  // Plain lists only; paginated cursors fall back to the SDK handler.
   if (params && params.cursor !== undefined) return null;
-  return mcpEdgeSseResponse(MCP_TOOLS_LIST_RESULT_JSON, id, baseUrl);
+  if (method === "tools/list") {
+    return mcpEdgeSseResponse(MCP_TOOLS_LIST_RESULT_JSON, id, baseUrl);
+  }
+  // Public list snapshots are served to anonymous callers. Authenticated callers
+  // may see per-workspace resources, so their requests stay on the full handler.
+  if (hasMcpAuthHeaders(request.headers)) return null;
+  if (method === "prompts/list") {
+    return mcpEdgeSseResponse(MCP_PROMPTS_LIST_RESULT_JSON, id, baseUrl);
+  }
+  if (method === "resources/list") {
+    return mcpEdgeSseResponse(MCP_RESOURCES_LIST_RESULT_JSON, id, baseUrl);
+  }
+  if (method === "resources/templates/list") {
+    return mcpEdgeSseResponse(MCP_RESOURCE_TEMPLATES_LIST_RESULT_JSON, id, baseUrl);
+  }
+  return null;
 }
 
 function getHost(request) {

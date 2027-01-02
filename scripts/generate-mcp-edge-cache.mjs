@@ -23,9 +23,12 @@ async function rpc(body) {
 }
 
 const tools = await rpc({ jsonrpc: "2.0", id: 1, method: "tools/list" });
+const prompts = await rpc({ jsonrpc: "2.0", id: 2, method: "prompts/list" });
+const resources = await rpc({ jsonrpc: "2.0", id: 3, method: "resources/list" });
+const resourceTemplates = await rpc({ jsonrpc: "2.0", id: 4, method: "resources/templates/list" });
 const init = await rpc({
   jsonrpc: "2.0",
-  id: 2,
+  id: 5,
   method: "initialize",
   params: {
     protocolVersion: versions[0],
@@ -50,9 +53,14 @@ export const MCP_LEGACY_PROTOCOL_VERSIONS = new Set(${JSON.stringify(versions)})
 export const MCP_DEFAULT_PROTOCOL_VERSION = ${JSON.stringify(versions[0])};
 
 export const MCP_TOOLS_LIST_RESULT_JSON = ${JSON.stringify(JSON.stringify(tools))};
+export const MCP_PROMPTS_LIST_RESULT_JSON = ${JSON.stringify(JSON.stringify(prompts))};
+export const MCP_RESOURCES_LIST_RESULT_JSON = ${JSON.stringify(JSON.stringify(resources))};
+export const MCP_RESOURCE_TEMPLATES_LIST_RESULT_JSON = ${JSON.stringify(JSON.stringify(resourceTemplates))};
 
 export const MCP_INITIALIZE_RESULT_PREFIX = ${JSON.stringify(prefix)};
 export const MCP_INITIALIZE_RESULT_SUFFIX = ${JSON.stringify(suffix)};
 `;
 writeFileSync(new URL("../src/lib/mcp/edge-cache.mjs", import.meta.url), out);
-console.log(`wrote edge-cache.mjs: ${tools.tools.length} tools, server ${init.serverInfo?.name} ${init.serverInfo?.version}`);
+console.log(
+  `wrote edge-cache.mjs: ${tools.tools.length} tools, server ${init.serverInfo?.name} ${init.serverInfo?.version}`,
+);
