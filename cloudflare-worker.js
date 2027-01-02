@@ -66,6 +66,103 @@ function hasSessionCookie(request) {
   });
 }
 
+const WELL_KNOWN_CACHE_PATHS = new Set([
+  "/.well-known/oauth-authorization-server",
+  "/.well-known/oauth-protected-resource",
+  "/.well-known/openid-configuration",
+  "/.well-known/api-catalog",
+]);
+const WELL_KNOWN_CACHE_STATUSES = new Set([200, 302]);
+const EDGE_HEALTH_CACHE_TTL_MS = 30 * 1000;
+const EDGE_HEALTH_FAILURE_TTL_MS = 5 * 1000;
+
+let edgeHealthProbe = { expiresAt: 0, ok: true, latencyMs: 0 };
+
+async function probeDatabaseForEdgeHealth(env) {
+  const now = Date.now();
+  if (edgeHealthProbe.expiresAt > now) return edgeHealthProbe;
+  const start = Date.now();
+  try {
+    await env.DB.prepare("SELECT 1").first();
+    edgeHealthProbe = {
+      expiresAt: now + EDGE_HEALTH_CACHE_TTL_MS,
+      ok: true,
+      latencyMs: Date.now() - start,
+    };
+  } catch {
+    edgeHealthProbe = {
+      expiresAt: now + EDGE_HEALTH_FAILURE_TTL_MS,
+      ok: false,
+      latencyMs: Date.now() - start,
+    };
+  }
+  return edgeHealthProbe;
+}
+
+async function edgeHealthResponse(request, env, pathname) {
+  const probe = await probeDatabaseForEdgeHealth(env);
+  const status = probe.ok ? 200 : 503;
+  const isApiV1 = pathname === "/api/v1/health";
+  const payload = isApiV1
+    ? { status: probe.ok ? "ok" : "degraded", component: "api" }
+    : {
+        status: probe.ok ? "ok" : "degraded",
+        database: probe.ok ? "connected" : "disconnected",
+        latencyMs: probe.latencyMs,
+        timestamp: new Date().toISOString(),
+      };
+  const headers = {
+    "content-type": "application/json",
+    "cache-control": isApiV1 ? "no-store" : "no-store, no-cache, must-revalidate",
+  };
+  if (request.method === "HEAD") return new Response(null, { status, headers });
+  return new Response(JSON.stringify(payload), { status, headers });
+}
+
+async function serveWellKnownWithEdgeCache(request, env, ctx) {
+  const cacheUrl = new URL(request.url);
+  cacheUrl.search = "";
+  cacheUrl.searchParams.set("__waitlyze_version", env.CF_VERSION_METADATA?.id || "unknown");
+  const cacheKey = new Request(cacheUrl.toString(), { method: "GET" });
+  const cached = await caches.default.match(cacheKey);
+  if (cached) {
+    return new Response(cached.body, {
+      status: cached.status,
+      statusText: cached.statusText,
+      headers: new Headers(cached.headers),
+    });
+  }
+  const response = await nextWorker.fetch(request, env, ctx);
+  const headers = new Headers(response.headers);
+  if (!headers.has("cache-control")) {
+    headers.set("cache-control", "public, max-age=3600");
+  }
+  const cacheControl = headers.get("cache-control") || "";
+  const canCache =
+    WELL_KNOWN_CACHE_STATUSES.has(response.status) &&
+    !headers.has("set-cookie") &&
+    !cacheControl.includes("no-store") &&
+    !cacheControl.includes("private");
+  if (!canCache) {
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  }
+  const toCache = new Response(response.clone().body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: new Headers(headers),
+  });
+  ctx.waitUntil(caches.default.put(cacheKey, toCache).catch(() => {}));
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 function getHost(request) {
   return new URL(request.url).hostname.toLowerCase().replace(/\.$/, "");
 }
@@ -353,6 +450,38 @@ const worker = {
       return finalizeResponse(
         await nextWorker.fetch(rewriteRequest(request, "/domain", ""), env, ctx),
       );
+    }
+
+    if (!isCustomHost && isReadMethod) {
+      if (
+        (pathname === "/api/health" &&
+          (url.searchParams.get("component") || "database") === "database") ||
+        pathname === "/api/v1/health"
+      ) {
+        return finalizeResponse(await edgeHealthResponse(request, env, pathname));
+      }
+      if (
+        pathname === "/api/auth/get-session" &&
+        request.method === "GET" &&
+        !hasSessionCookie(request)
+      ) {
+        return finalizeResponse(
+          new Response("null", {
+            status: 200,
+            headers: { "content-type": "application/json", "cache-control": "no-store" },
+          }),
+        );
+      }
+    }
+
+    if (
+      !isCustomHost &&
+      request.method === "GET" &&
+      WELL_KNOWN_CACHE_PATHS.has(pathname) &&
+      !request.headers.has("cookie") &&
+      !request.headers.has("authorization")
+    ) {
+      return finalizeResponse(await serveWellKnownWithEdgeCache(request, env, ctx));
     }
 
     if (isCacheablePublicDocument(request)) {

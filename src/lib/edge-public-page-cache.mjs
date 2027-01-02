@@ -32,6 +32,7 @@ const PUBLIC_PREFIXES = [
   "/features/",
   "/glossary/",
   "/use-cases/",
+  "/compare/",
 ];
 // Match the one-hour ISR revalidation used by the covered public pages so the
 // Worker cache cannot outlive a regenerated page by more than the ISR window.

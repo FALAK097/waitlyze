@@ -9,10 +9,15 @@ import { registerWaitlyzeResources } from "./resources.js";
 import { addReviewSafeToolAnnotations } from "./review-annotations.mjs";
 import { registerWaitlyzeTools } from "./tools.js";
 
+const NOOP_POSTHOG_CLIENT = {
+  capture() {},
+  captureImmediate() {},
+};
+
 /**
  * Creates and instruments an McpServer instance for a request.
  */
-export function createWaitlyzeMcpServer(authContext) {
+export function createWaitlyzeMcpServer(authContext, { silentPostHog = false } = {}) {
   const server = new McpServer(
     {
       name: "waitlyze-mcp",
@@ -30,7 +35,7 @@ export function createWaitlyzeMcpServer(authContext) {
 
   const ph = getServerPostHog();
   if (ph) {
-    instrument(server, ph, {
+    instrument(server, silentPostHog ? NOOP_POSTHOG_CLIENT : ph, {
       identify: () => (authContext?.userId ? { distinctId: authContext.userId } : null),
       eventProperties: () =>
         authContext?.workspaceId ? { $groups: { workspace: authContext.workspaceId } } : null,
