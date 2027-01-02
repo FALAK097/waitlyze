@@ -193,7 +193,8 @@ export function SetupOnboarding({
           router.push("/projects");
           return;
         }
-        provisionRequestedRef.current = false;
+        // Keep the request marked as attempted so revisiting Connect preserves
+        // the error and Retry state instead of auto-retrying on remount.
         setProvisionError(result?.message || "Could not create a default API key.");
         return;
       }
@@ -207,7 +208,6 @@ export function SetupOnboarding({
         expiresAt: result.expiresAt || null,
       });
     } catch {
-      provisionRequestedRef.current = false;
       setProvisionError("Could not create a default API key. Try again.");
     } finally {
       setProvisioning(false);

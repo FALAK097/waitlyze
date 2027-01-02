@@ -31,23 +31,6 @@ export function normalizeSlugInput(value) {
     .slice(0, 48);
 }
 
-export const PROVISIONING_CLAIM_PREFIX = "connect_provisioning:";
-export const PROVISIONING_CLAIM_TTL_MS = 30_000;
-
-export function isConnectOnboardingStep(step) {
-  return (
-    step === "connect" ||
-    step === "connect_provisioned" ||
-    (typeof step === "string" && step.startsWith(PROVISIONING_CLAIM_PREFIX))
-  );
-}
-
-export function parseProvisioningClaimTimestamp(step) {
-  if (typeof step !== "string" || !step.startsWith(PROVISIONING_CLAIM_PREFIX)) return null;
-  const ms = Number(step.slice(PROVISIONING_CLAIM_PREFIX.length));
-  return Number.isFinite(ms) && ms > 0 ? ms : null;
-}
-
 export function slugify(value) {
   return normalizeSlugInput(value).replace(/-+$/g, "");
 }

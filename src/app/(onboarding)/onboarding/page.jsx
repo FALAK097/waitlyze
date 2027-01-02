@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { SetupOnboarding } from "@/components/onboarding/setup-onboarding";
 import { getWorkspaceEntitlements } from "@/lib/billing/plans.mjs";
 import { parseJsonStringArray } from "@/lib/db/sqlite-helpers.mjs";
-import { isConnectOnboardingStep } from "@/lib/onboarding/constants.mjs";
 import prisma from "@/lib/prisma";
 import { currentWorkspace } from "@/lib/workspaces/current";
 
@@ -60,7 +59,7 @@ export default async function OnboardingPage() {
 
   const canResumeAfterProject = Boolean(latestProject);
   const initialStep = canResumeAfterProject
-    ? isConnectOnboardingStep(userRow?.onboardingStep) || Boolean(userRow?.acquisitionSource)
+    ? userRow?.onboardingStep === "connect" || Boolean(userRow?.acquisitionSource)
       ? "connect"
       : "attribution"
     : "workspace";

@@ -14,7 +14,6 @@ import {
   WaitlistSearchProvider,
 } from "@/components/product/waitlists-toolbar";
 import { getWorkspaceUsageSummary } from "@/lib/billing/audience-visibility.mjs";
-import { isConnectOnboardingStep } from "@/lib/onboarding/constants.mjs";
 import prisma from "@/lib/prisma";
 import {
   BLUEPRINT_COOKIE_NAME,
@@ -267,12 +266,13 @@ export default async function WaitlistsPage({ searchParams }) {
   ) {
     redirect("/onboarding");
   }
-  const resumeStepId = isConnectOnboardingStep(onboardingStep)
-    ? "connect"
-    : onboardingStep === "attribution" ||
-        (onboardingStep === "template" && (usage?.waitlistsUsed > 0 || usage?.formsUsed > 0))
-      ? "attribution"
-      : null;
+  const resumeStepId =
+    onboardingStep === "connect"
+      ? "connect"
+      : onboardingStep === "attribution" ||
+          (onboardingStep === "template" && (usage?.waitlistsUsed > 0 || usage?.formsUsed > 0))
+        ? "attribution"
+        : null;
   const showResumeBanner = onboardingRow?.onboardingCompletedAt === null && Boolean(resumeStepId);
   if (usage?.waitlistsUsed === 0 && usage.formsUsed === 0 && !query && !kind && !status)
     return (

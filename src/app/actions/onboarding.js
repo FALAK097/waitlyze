@@ -6,12 +6,7 @@ import { z } from "zod";
 
 import { auth } from "@/lib/auth";
 import { parseJsonStringArray } from "@/lib/db/sqlite-helpers.mjs";
-import {
-  ACQUISITION_SOURCE_IDS,
-  PROVISIONING_CLAIM_PREFIX,
-  PROVISIONING_CLAIM_TTL_MS,
-  parseProvisioningClaimTimestamp,
-} from "@/lib/onboarding/constants.mjs";
+import { ACQUISITION_SOURCE_IDS } from "@/lib/onboarding/constants.mjs";
 import { POSTHOG_EVENTS } from "@/lib/posthog/events.mjs";
 import { captureServerException, setServerGroup, trackServerEvent } from "@/lib/posthog/server.mjs";
 import prisma from "@/lib/prisma";
@@ -24,7 +19,7 @@ import {
   createWorkspaceService,
   workspaceRoleCan,
 } from "@/lib/workspaces/service.mjs";
-import { createApiKey } from "@/services/api-key";
+import { createOnboardingApiKey } from "@/services/api-key";
 
 const workspaceStepSchema = z.object({
   workspaceName: z.string(),
@@ -327,10 +322,9 @@ export async function provisionOnboardingApiKey(input) {
   }
 
   try {
-    const now = new Date();
     const userRow = await prisma.user.findUnique({
       where: { id: user.id },
-      select: { onboardingCompletedAt: true, onboardingStep: true },
+      select: { onboardingCompletedAt: true },
     });
     if (!userRow) {
       return { ok: false, code: "NOT_FOUND", message: "Account not found." };
@@ -343,91 +337,22 @@ export async function provisionOnboardingApiKey(input) {
       };
     }
 
-    const activeKeyWhere = {
-      workspaceId: workspace.id,
-      waitlistId: null,
-      revokedAt: null,
-      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-    };
-
-    const existing = await prisma.apiKey.findFirst({
-      where: activeKeyWhere,
-      orderBy: { createdAt: "desc" },
-      select: { id: true, name: true, keyId: true, scopes: true, expiresAt: true },
-    });
-    if (existing) {
-      return formatKeyResponse(existing);
-    }
-
-    const activeClaimTs = parseProvisioningClaimTimestamp(userRow.onboardingStep);
-    if (activeClaimTs !== null && now.getTime() - activeClaimTs < PROVISIONING_CLAIM_TTL_MS) {
-      return {
-        ok: false,
-        code: "PROVISION_IN_PROGRESS",
-        message: "Your default API key is already being created. Try again in a moment.",
-      };
-    }
-
-    // Timestamped CAS claim prevents concurrent duplicates while allowing
-    // recovery of abandoned claims or revoked default keys.
-    const claimToken = `${PROVISIONING_CLAIM_PREFIX}${now.getTime()}`;
-    const claimed = await prisma.user.updateMany({
-      where: {
-        id: user.id,
-        onboardingCompletedAt: null,
-        onboardingStep: userRow.onboardingStep,
-      },
-      data: { onboardingStep: claimToken },
-    });
-
-    if (claimed.count === 0) {
-      const concurrent = await prisma.apiKey.findFirst({
-        where: activeKeyWhere,
+    const created = await createOnboardingApiKey({ userId: user.id, workspaceId: workspace.id });
+    if (!created) {
+      const existing = await prisma.apiKey.findFirst({
+        where: {
+          workspaceId: workspace.id,
+          workspace: { members: { some: { userId: user.id, role: { in: ["OWNER", "ADMIN"] } } } },
+          waitlistId: null,
+          revokedAt: null,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        },
         orderBy: { createdAt: "desc" },
         select: { id: true, name: true, keyId: true, scopes: true, expiresAt: true },
       });
-      if (concurrent) return formatKeyResponse(concurrent);
-      return {
-        ok: false,
-        code: "PROVISION_IN_PROGRESS",
-        message: "Your default API key is already being created. Refresh in a moment.",
-      };
+      if (existing) return formatKeyResponse(existing);
+      return { ok: false, message: "Your setup changed. Refresh to continue." };
     }
-
-    let created;
-    try {
-      created = await createApiKey({
-        name: "Default MCP & API key",
-        userId: user.id,
-        workspaceId: workspace.id,
-        waitlistId: null,
-        expiresAt: null,
-        scopes: ["mcp:read"],
-      });
-    } catch (createError) {
-      await prisma.user
-        .updateMany({
-          where: {
-            id: user.id,
-            onboardingCompletedAt: null,
-            onboardingStep: claimToken,
-          },
-          data: { onboardingStep: "connect" },
-        })
-        .catch(() => {});
-      throw createError;
-    }
-
-    await prisma.user
-      .updateMany({
-        where: {
-          id: user.id,
-          onboardingCompletedAt: null,
-          onboardingStep: claimToken,
-        },
-        data: { onboardingStep: "connect_provisioned" },
-      })
-      .catch(() => {});
 
     await recordAuditEvent(prisma, {
       workspaceId: workspace.id,
