@@ -23,4 +23,4 @@ export const MCP_RESOURCE_TEMPLATES_LIST_RESULT_JSON =
 
 export const MCP_INITIALIZE_RESULT_PREFIX = '{"protocolVersion":"';
 export const MCP_INITIALIZE_RESULT_SUFFIX =
-  ',"capabilities":{"tools":{"listChanged":true},"resources":{"listChanged":true},"prompts":{"listChanged":true},"logging":{}},"serverInfo":{"name":"waitlyze-mcp","version":"1.7.0"}}';
+  '","capabilities":{"tools":{"listChanged":true},"resources":{"listChanged":true},"prompts":{"listChanged":true},"logging":{}},"serverInfo":{"name":"waitlyze-mcp","version":"1.7.0"}}';

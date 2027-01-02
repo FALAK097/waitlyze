@@ -227,14 +227,51 @@ function hasMcpAuthHeaders(headers) {
   );
 }
 
-function isLegacyMcpRequest(headers, parsedBody) {
-  const protocolVersion = headers.get("mcp-protocol-version");
-  if (protocolVersion && !MCP_LEGACY_PROTOCOL_VERSIONS.has(protocolVersion)) return false;
-  const params = parsedBody.params;
-  if (params && typeof params === "object" && params._meta && typeof params._meta === "object") {
-    if (Object.keys(params._meta).some((key) => key.includes("modelcontextprotocol"))) return false;
+const MCP_FULL_HANDLER_METHODS = new Set([
+  "tools/call",
+  "resources/read",
+  "resources/subscribe",
+  "resources/unsubscribe",
+  "prompts/get",
+  "completion/complete",
+  "logging/setLevel",
+]);
+
+function hasModernEnvelope(params) {
+  return Boolean(
+    params &&
+    typeof params === "object" &&
+    params._meta &&
+    typeof params._meta === "object" &&
+    Object.keys(params._meta).some((key) => key.includes("modelcontextprotocol")),
+  );
+}
+
+function mcpEdgeJsonHeaders(baseUrl) {
+  const headers = mcpEdgeBaseHeaders(baseUrl);
+  headers.set("content-type", "application/json");
+  headers.set("cache-control", "no-store");
+  return headers;
+}
+
+function mcpEdgeJsonError(status, code, message, id, baseUrl, data) {
+  const error = data === undefined ? { code, message } : { code, message, data };
+  return new Response(JSON.stringify({ jsonrpc: "2.0", error, id: id === undefined ? null : id }), {
+    status,
+    headers: mcpEdgeJsonHeaders(baseUrl),
+  });
+}
+
+function mcpEdgeModernMismatchResponse(method, id, protocolVersion, baseUrl) {
+  if (method === "initialize") {
+    const message =
+      "Bad Request: the request headers and body disagree: an initialize request (legacy handshake) was sent with a modern MCP-Protocol-Version header";
+    return mcpEdgeJsonError(400, -32020, message, id, baseUrl, {
+      mismatch: { header: protocolVersion, body: message },
+    });
   }
-  return true;
+  // The SDK rejects modern-only list probes without a modern envelope with an empty 400.
+  return new Response(null, { status: 400, headers: mcpEdgeBaseHeaders(baseUrl) });
 }
 
 function buildMcpEdgeFastPath(bodyText, request, baseUrl) {
@@ -245,33 +282,46 @@ function buildMcpEdgeFastPath(bodyText, request, baseUrl) {
   try {
     parsedBody = JSON.parse(bodyText);
   } catch {
-    return null;
+    return mcpEdgeJsonError(400, -32700, "Parse error", null, baseUrl);
   }
   if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) return null;
-  if (parsedBody.jsonrpc !== "2.0" || typeof parsedBody.method !== "string") return null;
+  if (parsedBody.jsonrpc !== "2.0" || typeof parsedBody.method !== "string") {
+    return mcpEdgeJsonError(400, -32600, "Invalid Request", parsedBody.id, baseUrl);
+  }
   const { method, id, params } = parsedBody;
+  const hasId = Object.hasOwn(parsedBody, "id");
+  const validId = typeof id === "string" || (typeof id === "number" && Number.isFinite(id));
+
   // Probing methods that this server does not implement: answer with the same
   // JSON-RPC Method-not-found error the SDK handler returns, without loading it.
   if (method === "server/discover" || method === "subscriptions/listen") {
-    if (!Object.hasOwn(parsedBody, "id")) return null;
-    if (typeof id !== "string" && !(typeof id === "number" && Number.isFinite(id))) return null;
+    if (!hasId || !validId) return null;
     return mcpEdgeMethodNotFoundResponse(id, baseUrl);
   }
-  const isNotification = method.startsWith("notifications/");
-  if (!isNotification && !MCP_EDGE_FAST_METHODS.has(method)) return null;
+  // Notifications are fire-and-forget for every protocol era; acknowledge cheaply.
+  if (method.startsWith("notifications/")) {
+    if (hasId && id !== undefined) return null;
+    return new Response(null, { status: 202, headers: mcpEdgeBaseHeaders(baseUrl) });
+  }
+  if (!MCP_EDGE_FAST_METHODS.has(method)) {
+    if (MCP_FULL_HANDLER_METHODS.has(method)) return null;
+    if (!hasId || !validId) return null;
+    return mcpEdgeMethodNotFoundResponse(id, baseUrl);
+  }
+  if (!hasId || !validId) return mcpEdgeJsonError(400, -32600, "Invalid Request", null, baseUrl);
   if (
     params !== undefined &&
     (params === null || typeof params !== "object" || Array.isArray(params))
   )
-    return null;
-  if (!isLegacyMcpRequest(request.headers, parsedBody)) return null;
+    return mcpEdgeJsonError(400, -32602, "Invalid params", id, baseUrl);
 
-  if (isNotification) {
-    if (Object.hasOwn(parsedBody, "id")) return null;
-    return new Response(null, { status: 202, headers: mcpEdgeBaseHeaders(baseUrl) });
+  const protocolVersion = request.headers.get("mcp-protocol-version");
+  const legacy = !protocolVersion || MCP_LEGACY_PROTOCOL_VERSIONS.has(protocolVersion);
+  if (!legacy) {
+    // A real 2026-07-28 client carries a modern request envelope; leave it to the SDK.
+    if (hasModernEnvelope(params)) return null;
+    return mcpEdgeModernMismatchResponse(method, id, protocolVersion, baseUrl);
   }
-  if (!Object.hasOwn(parsedBody, "id")) return null;
-  if (typeof id !== "string" && !(typeof id === "number" && Number.isFinite(id))) return null;
 
   if (method === "initialize") {
     if (
@@ -285,7 +335,7 @@ function buildMcpEdgeFastPath(bodyText, request, baseUrl) {
       typeof params.clientInfo.name !== "string" ||
       typeof params.clientInfo.version !== "string"
     )
-      return null;
+      return mcpEdgeJsonError(400, -32602, "Invalid params", id, baseUrl);
     const negotiatedVersion = MCP_LEGACY_PROTOCOL_VERSIONS.has(params.protocolVersion)
       ? params.protocolVersion
       : MCP_DEFAULT_PROTOCOL_VERSION;
